@@ -8,18 +8,19 @@ datasource db {
 }
 
 model User {
-  id            String     @id
+  id            String         @id
   name          String
   email         String
-  emailVerified Boolean    @default(false)
+  emailVerified Boolean        @default(false)
   image         String?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
   sessions      Session[]
   accounts      Account[]
   workflows     WorkFlow[]
   outreachTasks OutreachTask[]
   resume        ResumeAsset?
+  credentials   Credential[]
 
   @@unique([email])
   @@map("user")
@@ -73,6 +74,27 @@ model Verification {
   @@map("verification")
 }
 
+model Credential {
+  id        String   @id @default(cuid())
+  name      String
+  value     String
+  type CredentialType
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  node Node[]
+}
+
+enum CredentialType {
+  OPENAI
+  GEMINI
+  ANTHROPIC
+  GROQ
+}
+
 model WorkFlow {
   id        String   @id @default(cuid())
   name      String
@@ -82,8 +104,8 @@ model WorkFlow {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  nodes Node[]
-  connections Connection[]
+  nodes         Node[]
+  connections   Connection[]
   outreachTasks OutreachTask[]
 
   @@index([userId])
@@ -114,15 +136,15 @@ model OutreachTask {
 }
 
 model ResumeAsset {
-  id           String   @id @default(cuid())
-  userId       String   @unique
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  fileName     String
-  mimeType     String
-  sizeBytes    Int
-  content      Bytes
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  content   Bytes
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("resume_asset")
 }
@@ -141,6 +163,17 @@ enum NodeType {
   OPENAI
   GROQ
   GMAIL_SEND
+  GOOGLE_SHEETS
+  GOOGLE_SHEETS_TRIGGER
+}
+
+model SheetTriggerRow {
+  scope     String
+  key       String
+  createdAt DateTime @default(now())
+
+  @@id([scope, key])
+  @@map("sheet_trigger_row")
 }
 
 model SchedulerOccurrence {
@@ -153,34 +186,36 @@ model SchedulerOccurrence {
 }
 
 model Node {
-  id         String @id @default(cuid())
+  id         String   @id @default(cuid())
   workflowId String
-  workflow WorkFlow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workflow   WorkFlow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
 
-  name String
-  type NodeType
+  name     String
+  type     NodeType
   position Json
-  data Json @default("{}")
+  data     Json     @default("{}")
 
   outputConnections Connection[] @relation("FromNode")
   inputConnections  Connection[] @relation("ToNode")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  credential   Credential? @relation(fields: [credentialId], references: [id])
+  credentialId String?
 
   @@map("node")
 }
 
 model Connection {
-  id         String @id @default(cuid())
+  id         String   @id @default(cuid())
   workflowId String
-  workflow WorkFlow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workflow   WorkFlow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
 
   fromNodeId String
   fromNode   Node   @relation("FromNode", fields: [fromNodeId], references: [id], onDelete: Cascade)
 
   toNodeId String
-  toNode   Node @relation("ToNode", fields: [toNodeId], references: [id], onDelete: Cascade)
+  toNode   Node   @relation("ToNode", fields: [toNodeId], references: [id], onDelete: Cascade)
 
   fromOutput String @default("main")
   toInput    String @default("main")
@@ -188,7 +223,6 @@ model Connection {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([fromNodeId, toNodeId,fromOutput, toInput])
+  @@unique([fromNodeId, toNodeId, fromOutput, toInput])
   @@map("connection")
-  
 }

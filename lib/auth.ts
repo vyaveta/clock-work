@@ -1,4 +1,6 @@
 import prisma from "@/lib/db";
+import { checkout, polar, portal } from "@polar-sh/better-auth";
+import { createPolarCore } from "@polar-sh/sdk/2026-10";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 
@@ -21,6 +23,28 @@ export const auth = betterAuth({
             requireLocalEmailVerified: false,
         },
     },
+    plugins: [
+        polar({
+            client: createPolarCore({
+                accessToken: process.env.POLAR_ACCESS_TOKEN!,
+                environment: process.env.NODE_ENV === "production" ? "production" : "sandbox",
+            }),
+            createCustomerOnSignUp: true,
+            use: [
+                checkout({
+                    products: [
+                        {
+                            productId: "fe20077f-b5f6-416f-a48c-e34f2c7ddaa3",
+                            slug: "Clock-Work-Pro",
+                        },
+                    ],
+                    successUrl: process.env.POLAR_SUCCESS_URL,
+                    authenticatedUsersOnly: true,
+                }),
+                portal(),
+            ],
+        }),
+    ],
     socialProviders: {
         google: {
             clientId: process.env.GOOGLE_CLIENT_ID!,

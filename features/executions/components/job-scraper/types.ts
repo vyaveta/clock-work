@@ -1,4 +1,4 @@
-export type JobSource = "linkedin" | "indeed" | "naukri";
+export type JobSource = "linkedin" | "indeed" | "naukri" | "internshala" | "shine" | "remotive" | "remoteok" | "jobicy";
 export type JobFreshness = "2days" | "week" | "all";
 
 // Provider fields stay optional because listings frequently omit details.

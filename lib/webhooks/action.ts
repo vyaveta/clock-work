@@ -9,7 +9,7 @@ export async function getSignedWebhookUrl({
   feature,
 }: {
   workflowId: string;
-  feature: "google-forms" | "stripe";
+  feature: "google-forms" | "google-sheets" | "stripe";
 }): Promise<string> {
   if (!workflowId) throw new Error("workflowId is required");
 

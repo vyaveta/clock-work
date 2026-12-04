@@ -9,6 +9,7 @@ import { httpRequestChannel } from "./channels/http-request";
 export const executeWorkflow = inngest.createFunction(
     {
         id: "execute-workflow",
+        name: "Run workflow",
         triggers: {event: "workflow/execute"},
 },
     async ({event,step}) => {
@@ -52,6 +53,7 @@ export const executeWorkflow = inngest.createFunction(
                 NodeType.GOOGLE_FORM_TRIGGER,
                 NodeType.STRIPE_TRIGGER,
                 NodeType.SCHEDULE_TRIGGER,
+                NodeType.GOOGLE_SHEETS_TRIGGER,
                 //@ts-ignore
             ].includes(triggerNode.type as NodeType)) {
                 throw new NonRetriableError(`Node "${triggerNodeId}" is not a trigger`)

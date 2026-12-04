@@ -12,6 +12,10 @@ import { GeminiNode } from "@/features/executions/components/gemini/node";
 import { GroqNode } from "@/features/executions/components/groq/node";
 import { GmailSendNode } from "@/features/executions/components/gmail-send/node";
 
+import { GoogleSheetsNode } from "@/features/executions/components/google-sheets/node";
+
+import { GoogleSheetsTriggerNode } from "@/features/triggers/google-sheets-trigger/node";
+
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
     [NodeType.MANUAL_TRIGGER]: ManualTriggerNode,
@@ -24,6 +28,8 @@ export const nodeComponents = {
     [NodeType.GEMINI]: GeminiNode,
     [NodeType.GROQ]: GroqNode,
     [NodeType.GMAIL_SEND]: GmailSendNode,
+    [NodeType.GOOGLE_SHEETS]: GoogleSheetsNode,
+    [NodeType.GOOGLE_SHEETS_TRIGGER]: GoogleSheetsTriggerNode,
 } as const satisfies NodeTypes
 
 export type RegisterNodeType = keyof typeof nodeComponents

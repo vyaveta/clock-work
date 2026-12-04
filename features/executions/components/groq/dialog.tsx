@@ -17,6 +17,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import z from "zod"
 import { useEffect, useState } from "react"
+import { CredentialSelect } from "@/features/credentials/components/credential-select"
 import type { VariableInfo } from "@/lib/workflow-variables"
 import { Check, ChevronsUpDown, LoaderCircle, Search } from "lucide-react"
 
@@ -28,6 +29,7 @@ type GroqModelOption = {
 }
 
 const GroqSchema = z.object({
+  credentialId: z.string().min(1, { message: "Choose a Groq credential" }),
   model: z.string().min(1, { message: "Choose a Groq model" }),
   systemPrompt: z.string().optional(),
   userPrompt: z.string().min(1, { message: "user prompt is required " }),
@@ -67,14 +69,31 @@ export const GroqDialog = ({
   const [modelPickerOpen, setModelPickerOpen] = useState(false)
   const [modelSearch, setModelSearch] = useState("")
 
+  const form = useForm<GroqFormType>({
+    resolver: zodResolver(GroqSchema),
+    defaultValues: {
+      credentialId: defaultValues?.credentialId ?? "",
+      variableName: defaultValues?.variableName ?? "",
+      model: defaultValues?.model ?? "",
+      systemPrompt: defaultValues?.systemPrompt ?? "",
+      userPrompt: defaultValues?.userPrompt ?? "",
+    },
+  })
+  const credentialId = form.watch("credentialId")
+
+  // List with the selected credential; before one is chosen the route uses the server key.
   useEffect(() => {
+    setAvailableModels([])
+    setModelsLoaded(false)
+    setModelsError(null)
+    setModelsLoading(false)
     if (!open) return
 
     const controller = new AbortController()
     setModelsLoading(true)
     setModelsError(null)
 
-    fetch("/api/groq/models", { signal: controller.signal })
+    fetch(`/api/groq/models${credentialId ? `?credentialId=${encodeURIComponent(credentialId)}` : ""}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load Groq models")
         return (await response.json()) as { models: GroqModelOption[] }
@@ -92,7 +111,7 @@ export const GroqDialog = ({
       })
 
     return () => controller.abort()
-  }, [open])
+  }, [open, credentialId])
 
   const models = availableModels.some((model) => model.id === defaultValues?.model)
     ? availableModels
@@ -106,16 +125,6 @@ export const GroqDialog = ({
       .includes(modelSearch.trim().toLowerCase()),
   )
 
-  const form = useForm<GroqFormType>({
-    resolver: zodResolver(GroqSchema),
-    defaultValues: {
-      variableName: defaultValues?.variableName ?? "",
-      model: defaultValues?.model ?? "",
-      systemPrompt: defaultValues?.systemPrompt ?? "",
-      userPrompt: defaultValues?.userPrompt ?? "",
-    },
-  })
-
   const watchVariableName = form.watch("variableName") || "groq"
 
   const handleSubmit = (values: z.infer<typeof GroqSchema>) => {
@@ -127,6 +136,7 @@ export const GroqDialog = ({
   useEffect(() => {
     if (open) {
       form.reset({
+        credentialId: defaultValues?.credentialId ?? "",
         variableName: defaultValues?.variableName ?? "",
         model: defaultValues?.model ?? "",
         systemPrompt: defaultValues?.systemPrompt ?? "",
@@ -156,6 +166,20 @@ export const GroqDialog = ({
 
         <form onSubmit={form.handleSubmit(handleSubmit)} className="flex min-h-0 flex-1 flex-col">
           <FieldGroup className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+
+            <Controller
+              name="credentialId"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <CredentialSelect
+                  type="GROQ"
+                  enabled={open}
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={fieldState.error}
+                />
+              )}
+            />
 
             <Controller
               name="model"
@@ -255,7 +279,7 @@ export const GroqDialog = ({
                   </Popover>
                   {modelsLoading && <FieldDescription>Loading available Groq models…</FieldDescription>}
                   {modelsError && <FieldError>{modelsError}</FieldError>}
-                  {!modelsLoading && !modelsError && models.length === 0 && (
+                  {modelsLoaded && !modelsError && models.length === 0 && (
                     <FieldDescription>No Groq models are available for this API key.</FieldDescription>
                   )}
                   <FieldDescription>

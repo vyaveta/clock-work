@@ -75,6 +75,13 @@ export const workflowsRouter = createTRPCRouter({
             const workflow = await prisma.workFlow.findUniqueOrThrow({
                 where: { id, userId: ctx.auth.user.id }
             })
+            // Only link credentials that belong to this user; node data can be stale or forged.
+            const ownedCredentials = await prisma.credential.findMany({
+                where: { userId: ctx.auth.user.id },
+                select: { id: true }
+            })
+            const ownedCredentialIds = new Set(ownedCredentials.map((credential) => credential.id))
+
             // transaction to ensure consistency
 
             const savedWorkflow = await prisma.$transaction(async (tx) => {
@@ -94,6 +101,7 @@ export const workflowsRouter = createTRPCRouter({
                         type: node.type as NodeType,
                         position: node.position,
                         data: node.data || {},
+                        credentialId: ownedCredentialIds.has(node.data?.credentialId) ? node.data?.credentialId : null,
                     }))
                 })
 

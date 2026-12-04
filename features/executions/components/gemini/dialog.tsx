@@ -17,6 +17,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import z from "zod"
 import { useEffect, useState } from "react"
+import { CredentialSelect } from "@/features/credentials/components/credential-select"
 import type { VariableInfo } from "@/lib/workflow-variables"
 import { Check, ChevronsUpDown, LoaderCircle, Search } from "lucide-react"
 
@@ -29,6 +30,7 @@ type GeminiModelOption = {
 }
 
 const GeminiSchema = z.object({
+  credentialId: z.string().min(1, { message: "Choose a Gemini credential" }),
   model: z.string().min(1, { message: "Choose a Gemini model" }),
   systemPrompt: z.string().optional(),
   userPrompt: z.string().min(1, { message: "user prompt is required " }),
@@ -68,14 +70,31 @@ export const GeminiDialog = ({
   const [modelPickerOpen, setModelPickerOpen] = useState(false)
   const [modelSearch, setModelSearch] = useState("")
 
+  const form = useForm<GeminiFormType>({
+    resolver: zodResolver(GeminiSchema),
+    defaultValues: {
+      credentialId: defaultValues?.credentialId ?? "",
+      variableName: defaultValues?.variableName ?? "",
+      model: defaultValues?.model ?? "",
+      systemPrompt: defaultValues?.systemPrompt ?? "",
+      userPrompt: defaultValues?.userPrompt ?? "",
+    },
+  })
+  const credentialId = form.watch("credentialId")
+
+  // List with the selected credential; before one is chosen the route uses the server key.
   useEffect(() => {
+    setAvailableModels([])
+    setModelsLoaded(false)
+    setModelsError(null)
+    setModelsLoading(false)
     if (!open) return
 
     const controller = new AbortController()
     setModelsLoading(true)
     setModelsError(null)
 
-    fetch("/api/gemini/models", { signal: controller.signal })
+    fetch(`/api/gemini/models${credentialId ? `?credentialId=${encodeURIComponent(credentialId)}` : ""}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load Gemini models")
         return (await response.json()) as { models: GeminiModelOption[] }
@@ -93,7 +112,7 @@ export const GeminiDialog = ({
       })
 
     return () => controller.abort()
-  }, [open])
+  }, [open, credentialId])
 
   const models = availableModels.some((model) => model.id === defaultValues?.model)
     ? availableModels
@@ -107,16 +126,6 @@ export const GeminiDialog = ({
       .includes(modelSearch.trim().toLowerCase()),
   )
 
-  const form = useForm<GeminiFormType>({
-    resolver: zodResolver(GeminiSchema),
-    defaultValues: {
-      variableName: defaultValues?.variableName ?? "",
-      model: defaultValues?.model ?? "",
-      systemPrompt: defaultValues?.systemPrompt ?? "",
-      userPrompt: defaultValues?.userPrompt ?? "",
-    },
-  })
-
   const watchVariableName = form.watch("variableName") || "gemini"
 
   const handleSubmit = (values: z.infer<typeof GeminiSchema>) => {
@@ -128,6 +137,7 @@ export const GeminiDialog = ({
   useEffect(() => {
     if (open) {
       form.reset({
+        credentialId: defaultValues?.credentialId ?? "",
         variableName: defaultValues?.variableName ?? "",
         model: defaultValues?.model ?? "",
         systemPrompt: defaultValues?.systemPrompt ?? "",
@@ -157,6 +167,20 @@ export const GeminiDialog = ({
 
         <form onSubmit={form.handleSubmit(handleSubmit)} className="flex min-h-0 flex-1 flex-col">
           <FieldGroup className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+
+            <Controller
+              name="credentialId"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <CredentialSelect
+                  type="GEMINI"
+                  enabled={open}
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={fieldState.error}
+                />
+              )}
+            />
 
             <Controller
               name="model"
@@ -259,7 +283,7 @@ export const GeminiDialog = ({
                   </Popover>
                   {modelsLoading && <FieldDescription>Loading available Gemini models…</FieldDescription>}
                   {modelsError && <FieldError>{modelsError}</FieldError>}
-                  {!modelsLoading && !modelsError && models.length === 0 && (
+                  {modelsLoaded && !modelsError && models.length === 0 && (
                     <FieldDescription>No Gemini models are available for this API key.</FieldDescription>
                   )}
                   <FieldDescription>

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { authClient } from "@/lib/auth-client";
 import { getGmailConnectionStatus } from "./actions";
+import { GOOGLE_WORKSPACE_SCOPES } from "../google-sheets/scope";
 import type { VariableInfo } from "@/lib/workflow-variables";
 
 const schema = z.object({
@@ -45,7 +46,7 @@ export function GmailSendDialog({ open, onOpenChange, onSubmit, defaultValues, a
   const connect = async () => {
     await authClient.linkSocial({
       provider: "google",
-      scopes: ["https://www.googleapis.com/auth/gmail.send"],
+      scopes: GOOGLE_WORKSPACE_SCOPES,
       callbackURL: window.location.href,
     });
   };

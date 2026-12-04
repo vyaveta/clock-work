@@ -19,6 +19,12 @@ export interface VariableInfo {
     nodeLabel: string;
 }
 
+const aiOutput = (data: Record<string, unknown>, provider: string): VariableInfo[] => {
+    const name = (data.variableName as string | undefined)?.trim();
+    // Without a saved name the node cannot run, so there is nothing to reference yet.
+    return name ? [{ path: name, description: `Text written by the ${provider} node`, nodeId: "", nodeLabel: "" }] : [];
+};
+
 // Static schema: node type → variables it contributes to context
 const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>) => VariableInfo[]> = {
     [NodeType.GOOGLE_FORM_TRIGGER]: (_data) => [
@@ -28,6 +34,30 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>) => Vari
         { path: "googleForm.timestamp",        description: "Submission timestamp",    nodeId: "", nodeLabel: "" },
         { path: "googleForm.respondentEmail",  description: "Respondent's email",      nodeId: "", nodeLabel: "" },
         { path: "googleForm.responses",        description: "All form responses (object)", nodeId: "", nodeLabel: "" },
+    ],
+
+    [NodeType.GOOGLE_SHEETS_TRIGGER]: (data) => {
+        const varName = (data.variableName as string | undefined) || "googleSheet";
+        const columns = [...(Array.isArray(data.columns) ? data.columns as string[] : []), data.watchColumn as string, data.idColumn as string].filter(Boolean);
+        return [...new Set(columns)]
+            .map((column) => ({ path: `${varName}.row.${/^[A-Za-z_][A-Za-z0-9_]*$/.test(column) ? column : `[${column}]`}`, description: `Value of the ${column} column`, nodeId: "", nodeLabel: "" }))
+            .concat({ path: `${varName}.rowNumber`, description: "Row number in the sheet", nodeId: "", nodeLabel: "" });
+    },
+
+    // AI nodes store the reply as plain text under the variable name itself.
+    [NodeType.GEMINI]: (data) => aiOutput(data, "Gemini"),
+    [NodeType.GROQ]:   (data) => aiOutput(data, "Groq"),
+
+    [NodeType.STRIPE_TRIGGER]: (_data) => [
+        { path: "stripe.eventType", description: "Stripe event type",    nodeId: "", nodeLabel: "" },
+        { path: "stripe.eventId",   description: "Stripe event ID",      nodeId: "", nodeLabel: "" },
+        { path: "stripe.timestamp", description: "Event timestamp",      nodeId: "", nodeLabel: "" },
+        { path: "stripe.data",      description: "Event object",         nodeId: "", nodeLabel: "" },
+    ],
+
+    [NodeType.SCHEDULE_TRIGGER]: (_data) => [
+        { path: "scheduler.scheduledAt", description: "Scheduled run time (milliseconds)", nodeId: "", nodeLabel: "" },
+        { path: "scheduler.timezone",    description: "Schedule timezone",                 nodeId: "", nodeLabel: "" },
     ],
 
     [NodeType.HTTP_REQUEST]: (data) => {
@@ -46,6 +76,20 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>) => Vari
             { path: varName + ".threadId", description: "Gmail thread ID", nodeId: "", nodeLabel: "" },
             { path: varName + ".sent", description: "Whether Gmail accepted the message", nodeId: "", nodeLabel: "" },
         ];
+    },
+
+    [NodeType.GOOGLE_SHEETS]: (data) => {
+        const varName = (data.variableName as string | undefined) || "sheets";
+        const outputs: Record<string, [string, string][]> = {
+            read: [["rows", "Rows as objects keyed by column name"], ["count", "Number of rows returned"]],
+            append: [["appended", "Whether a row was added"], ["updatedRange", "Cells that were written"]],
+            update: [["updated", "Whether a matching row was updated"], ["row_number", "Matched row number"]],
+            append_or_update: [["updated", "Whether an existing row was updated"], ["appended", "Whether a row was added"]],
+            clear: [["cleared", "Whether the rows were cleared"]],
+        };
+        return (outputs[data.operation as string] ?? outputs.read).map(([key, description]) => (
+            { path: `${varName}.${key}`, description, nodeId: "", nodeLabel: "" }
+        ));
     },
 
     [NodeType.JOB_SCRAPER]: (data) => {

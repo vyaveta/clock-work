@@ -11,6 +11,7 @@ import { groqChannel } from "@/inngest/channels/groq"
 
 
 type GroqNodeData = {
+    credentialId?: string
     variableName?: string
     model?: string,
     userPrompt?: string,

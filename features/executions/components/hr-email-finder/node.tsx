@@ -15,7 +15,7 @@ export const HrEmailFinderNode = memo((props: NodeProps<HrEmailFinderNodeType>) 
   const { setNodes } = useReactFlow();
   const data = props.data;
   const defaults = useMemo(() => data, [data]);
-  const description = `${data.maxJobs ?? 25} matched jobs · public company sites`;
+  const description = `${data.maxJobs ?? 25} jobs · from ${data.storage === "sheets" ? "Google Sheets" : "MongoDB"}`;
 
   const handleSubmit = (values: HrEmailFinderForm) => {
     setNodes((nodes) => nodes.map((node) => node.id === props.id
@@ -28,7 +28,7 @@ export const HrEmailFinderNode = memo((props: NodeProps<HrEmailFinderNodeType>) 
 
   return <>
     <HrEmailFinderDialog open={open} onOpenChange={setOpen} onSubmit={handleSubmit} defaultValues={defaults} />
-    <BaseExecutionNode {...props} name="Find HR Emails" description={description} Icon={MailSearch} onSettings={() => setOpen(true)} onDoubleClick={() => setOpen(true)} onExecutionError={handleExecutionError} />
+    <BaseExecutionNode {...props} name="Find HR Emails (Web Scraping)" description={description} Icon={MailSearch} onSettings={() => setOpen(true)} onDoubleClick={() => setOpen(true)} onExecutionError={handleExecutionError} />
   </>;
 });
 

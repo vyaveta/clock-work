@@ -11,6 +11,7 @@ import { geminiChannel } from "@/inngest/channels/gemini"
 
 
 type GeminiNodeData = {
+    credentialId?: string
     variableName?: string
     model?: string,
     userPrompt?: string,

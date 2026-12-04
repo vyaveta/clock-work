@@ -15,7 +15,6 @@ export async function connectMongoose() {
 
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is not configured");
-  console.log(uri, "is uri ")
 
   if (!mongooseGlobal.__clockWorkMongoosePromise) {
     mongooseGlobal.__clockWorkMongoosePromise = mongoose.connect(uri, {

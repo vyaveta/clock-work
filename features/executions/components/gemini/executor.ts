@@ -1,6 +1,8 @@
 import type { NodeExecutor } from "@/features/executions/types";
 import { geminiChannel } from "@/inngest/channels/gemini";
 import { inngest } from "@/inngest/client";
+import { getCredentialValue } from "@/features/credentials/server/get-credential-value";
+import prisma from "@/lib/db";
 import Handlebars from "handlebars";
 
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
@@ -14,6 +16,7 @@ Handlebars.registerHelper("json", (context: unknown) => {
 })
 
 type GeminiData = {
+    credentialId?: string,
     variableName?: string,
     model?: string,
     systemPrompt?: string,
@@ -24,7 +27,8 @@ export const GeminiExecutor: NodeExecutor<GeminiData> = async ({
     data,
     nodeId,
     context,
-    step
+    step,
+    workflowId
 }) => {
     const channel = geminiChannel({ name: nodeId });
 
@@ -60,12 +64,19 @@ export const GeminiExecutor: NodeExecutor<GeminiData> = async ({
 
         const userPrompt = Handlebars.compile(data.userPrompt)(context)
 
-        // todo: fetch users creds
-        const credentialValue = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-        if (!credentialValue) {
-            throw new NonRetriableError("GOOGLE_GENERATIVE_AI_API_KEY is not configured")
+        if (!data.credentialId) {
+            throw new NonRetriableError("Choose a Gemini credential in the node settings and save the workflow.");
         }
 
+        // Looked up outside step.run so the decrypted key is never stored in Inngest state.
+        const { userId } = await prisma.workFlow.findUniqueOrThrow({
+            where: { id: workflowId },
+            select: { userId: true },
+        });
+        const credentialValue = await getCredentialValue(data.credentialId, userId, "GEMINI");
+        if (!credentialValue) {
+            throw new NonRetriableError("The Gemini credential for this node no longer exists. Choose another one.");
+        }
 
         const modelId = data.model?.replace(/^models\//, "").trim();
         if (!modelId) {

@@ -11,6 +11,7 @@ export type MatchedJobDocument = JobListing & {
   freshness: JobFreshness;
   companyWebsite?: string;
   hrEmails: string[];
+  generalEmails?: string[];
   emailCheckedAt?: Date;
   emailCheckStatus?: "found" | "not_found" | "website_not_found" | "error";
   emailCheckError?: string;
@@ -32,9 +33,11 @@ const matchedJobSchema = new Schema<MatchedJobDocument>({
   company: { type: String, required: true },
   location: { type: String, required: true },
   url: { type: String, required: true },
-  source: { type: String, enum: ["linkedin", "indeed", "naukri"], required: true },
+  source: { type: String, enum: ["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy", "indeed", "naukri"], required: true },
   companyWebsite: { type: String },
+  postedAt: { type: String },
   hrEmails: { type: [String], default: [] },
+  generalEmails: { type: [String], default: [] },
   emailCheckedAt: { type: Date },
   emailCheckStatus: { type: String, enum: ["found", "not_found", "website_not_found", "error"] },
   emailCheckError: { type: String },
@@ -166,6 +169,7 @@ export async function updateMatchedJobHrEmails(input: {
   id: string;
   companyWebsite?: string;
   hrEmails: string[];
+  generalEmails?: string[];
   status: "found" | "not_found" | "website_not_found" | "error";
   error?: string;
 }) {
@@ -176,6 +180,7 @@ export async function updateMatchedJobHrEmails(input: {
       $set: {
         ...(input.companyWebsite ? { companyWebsite: input.companyWebsite } : {}),
         hrEmails: input.hrEmails,
+        generalEmails: input.generalEmails ?? [],
         emailCheckedAt: new Date(),
         emailCheckStatus: input.status,
         ...(input.error ? { emailCheckError: input.error } : { emailCheckError: "" }),

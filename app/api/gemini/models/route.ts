@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-
-export const revalidate = 300;
+import { resolveModelsApiKey } from "@/features/credentials/server/resolve-models-api-key";
 
 type GeminiModel = {
   name?: string;
@@ -28,8 +27,8 @@ const freeTierModelIds = new Set([
 // excluded for API projects where Google does not provision it.
 const unavailableModelId = /^gemini-2\.0-flash(?:-|$)|^gemini-2\.5-flash(?:-\d{3})?$/;
 
-export async function GET() {
-  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+export async function GET(request: Request) {
+  const apiKey = await resolveModelsApiKey(request, "GEMINI", process.env.GOOGLE_GENERATIVE_AI_API_KEY);
 
   if (!apiKey) {
     return NextResponse.json(

@@ -1,10 +1,11 @@
 import "server-only";
 
 import * as cheerio from "cheerio";
-import type { JobFreshness } from "./types";
+import { fetchExtraSource, isFresh, toPostedDate, type ExtraSource } from "./sources";
+import type { JobFreshness, JobSource } from "./types";
 
-export type JobSource = "linkedin" | "indeed" | "naukri";
-const supportedSources: JobSource[] = ["linkedin", "indeed", "naukri"];
+export type { JobSource };
+const supportedSources: JobSource[] = ["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy", "indeed", "naukri"];
 
 export function normalizeJobSources(sources: unknown): JobSource[] {
   if (!Array.isArray(sources)) return [...supportedSources];
@@ -23,9 +24,13 @@ export type JobListing = {
   companyWebsite?: string;
   hrEmails?: string[];
   description?: string;
+  postedAt?: string;
 };
 
-const sourceHosts: Record<JobSource, string> = {
+type BoardSource = Exclude<JobSource, ExtraSource>;
+const isBoard = (source: JobSource): source is BoardSource => source === "linkedin" || source === "indeed" || source === "naukri";
+
+const sourceHosts: Record<BoardSource, string> = {
   linkedin: "www.linkedin.com",
   indeed: "www.indeed.com",
   naukri: "www.naukri.com",
@@ -56,7 +61,7 @@ function companyWebsite(href: string | undefined, base: string): string | undefi
   if (!value) return undefined;
   try {
     const host = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
-    if (["linkedin.com", "indeed.com", "naukri.com", "google.com", "facebook.com", "instagram.com", "youtube.com"].some((blocked) => host === blocked || host.endsWith(`.${blocked}`))) return undefined;
+    if (["linkedin.com", "indeed.com", "naukri.com", "internshala.com", "shine.com", "remotive.com", "remoteok.com", "jobicy.com", "google.com", "facebook.com", "instagram.com", "youtube.com"].some((blocked) => host === blocked || host.endsWith(`.${blocked}`))) return undefined;
     return value;
   } catch {
     return undefined;
@@ -87,6 +92,7 @@ function parseJsonLd(value: unknown, source: JobSource, base: string): JobListin
         .filter((part): part is string => typeof part === "string").join(", ") || "Location not listed",
       url: url ?? base,
       source,
+      postedAt: toPostedDate(typeof job.datePosted === "string" ? job.datePosted : undefined),
       ...(typeof job.description === "string" ? { description: job.description } : {}),
       ...(website ? { companyWebsite: website } : {}),
       ...(hrEmails.length ? { hrEmails } : {}),
@@ -94,7 +100,7 @@ function parseJsonLd(value: unknown, source: JobSource, base: string): JobListin
   });
 }
 
-function extractListings(html: string, source: JobSource, base: string): JobListing[] {
+function extractListings(html: string, source: BoardSource, base: string): JobListing[] {
   const $ = cheerio.load(html);
   const jsonLd = $("script[type='application/ld+json']").toArray().flatMap((script) => {
     try {
@@ -106,7 +112,7 @@ function extractListings(html: string, source: JobSource, base: string): JobList
   });
   if (jsonLd.length) return jsonLd;
 
-  const selectors: Record<JobSource, string[]> = {
+  const selectors: Record<BoardSource, string[]> = {
     linkedin: [".base-card", ".jobs-search__results-list li"],
     indeed: [".job_seen_beacon", ".jobsearch-ResultsList > li"],
     naukri: ["article.jobTuple", ".srp-jobtuple-wrapper"],
@@ -128,6 +134,7 @@ function extractListings(html: string, source: JobSource, base: string): JobList
         location: card.find(".job-search-card__location, .companyLocation, .loc, .locWdth").first().text().trim() || "Location not listed",
         url,
         source,
+        postedAt: toPostedDate(card.find("time").attr("datetime") ?? card.find("[class*='posted'], .date").first().text()),
         description: card.find(".description, .job-description, [data-testid='jobDescriptionText']").text().trim() || undefined,
         ...(website ? { companyWebsite: website } : {}),
         ...(hrEmails.length ? { hrEmails } : {}),
@@ -138,7 +145,7 @@ function extractListings(html: string, source: JobSource, base: string): JobList
   return results;
 }
 
-async function scrapeSource(source: JobSource, title: string, location: string, freshness: JobFreshness): Promise<JobListing[]> {
+async function scrapeSource(source: BoardSource, title: string, location: string, freshness: JobFreshness): Promise<JobListing[]> {
   const host = sourceHosts[source];
   const url = new URL(`https://${host}/jobs/search`);
   if (source === "linkedin") {
@@ -174,7 +181,15 @@ async function scrapeSource(source: JobSource, title: string, location: string, 
 }
 
 export async function scrapeJobs(title: string, location: string, sources: JobSource[], freshness: JobFreshness) {
-  const settled = await Promise.allSettled(sources.map(async (source) => ({ source, jobs: await scrapeSource(source, title, location, freshness) })));
+  const place = /^anywhere$/i.test(location) ? "" : location;
+  const settled = await Promise.allSettled(sources.map(async (source) => {
+    const jobs: JobListing[] = isBoard(source)
+      ? (await scrapeSource(source, title, place, freshness)).filter((job) => isFresh(job.postedAt, freshness))
+      : await fetchExtraSource(source, title, place, freshness);
+    // A reachable board with no readable cards is usually blocking us; say so instead of showing nothing.
+    if (!jobs.length && (source === "naukri" || source === "indeed")) throw new Error(`${source} did not return readable listings`);
+    return { source, jobs };
+  }));
   const jobs = settled.flatMap((result) => result.status === "fulfilled" ? result.value.jobs : []);
   const errors = settled.flatMap((result, index) => result.status === "rejected"
     ? [{ source: sources[index], message: result.reason instanceof Error ? result.reason.message : "Unable to load this job board" }]

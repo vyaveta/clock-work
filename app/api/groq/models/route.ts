@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-
-export const revalidate = 300;
+import { resolveModelsApiKey } from "@/features/credentials/server/resolve-models-api-key";
 
 type GroqModel = {
   id?: string;
@@ -12,8 +11,8 @@ type GroqModelList = {
   data?: GroqModel[];
 };
 
-export async function GET() {
-  const apiKey = process.env.GROQ_API_KEY;
+export async function GET(request: Request) {
+  const apiKey = await resolveModelsApiKey(request, "GROQ", process.env.GROQ_API_KEY);
 
   if (!apiKey) {
     return NextResponse.json(
