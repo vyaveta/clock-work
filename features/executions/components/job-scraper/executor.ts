@@ -6,8 +6,14 @@ import { normalizeJobSources, scrapeJobs } from "./scrape";
 import type { JobFreshness } from "./types";
 import { upsertMatchedJobs } from "./store";
 import prisma from "@/lib/db";
+import { addJobsToSheet } from "./job-sheet";
+import { getJobDedupeKey } from "./matching";
+import { getJobSheetTarget } from "./sheet-target";
 
 type JobScraperData = {
+  storage?: "mongodb" | "sheets";
+  spreadsheet?: string;
+  sheetName?: string;
   title?: string;
   location?: string;
   sources?: unknown;
@@ -31,7 +37,28 @@ export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, n
     const location = data.location?.trim() || "Anywhere";
     const result = await step.run(`job-scraper-${nodeId}`, () => scrapeJobs(title, location, sources, freshness));
     let persistence: { inserted: number; updated: number };
-    try {
+    if (data.storage === "sheets") {
+      const saved = await step.run(`job-scraper-sheets-${nodeId}`, async () => addJobsToSheet(
+        await getJobSheetTarget(workflowId, data.spreadsheet, data.sheetName),
+        result.jobs.map((job) => ({
+          job_id: getJobDedupeKey({ title: job.title, company: job.company, location: { displayName: job.location }, jobUrl: job.url }).slice(0, 16),
+          company: job.company,
+          title: job.title,
+          location: job.location,
+          source: job.source,
+          job_url: job.url,
+          apply_url: job.url,
+          company_website: job.companyWebsite,
+          posted_at: job.postedAt,
+          found_at: `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
+          hr_email: job.hrEmails?.[0],
+          email_type: job.hrEmails?.length ? "hiring" : "",
+          email_source: job.hrEmails?.length ? job.url : "",
+          status: job.hrEmails?.length ? "ready" : "new",
+        })),
+      ));
+      persistence = { inserted: saved.added, updated: 0 };
+    } else try {
       persistence = await step.run(`job-scraper-mongodb-${nodeId}`, async () => {
         const workflow = await prisma.workFlow.findUnique({
           where: { id: workflowId },

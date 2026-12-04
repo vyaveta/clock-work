@@ -7,13 +7,19 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { StorageFields, toStorageSettings, type StorageSettings } from "./storage-fields";
 
 const schema = z.object({
   title: z.string().trim().min(2, "Enter the job title you want to search for"),
   location: z.string().optional(),
   variableName: z.string().trim().regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, "Use a valid variable name"),
-  sources: z.array(z.enum(["linkedin", "indeed", "naukri"])).min(1, "Choose at least one job board"),
+  sources: z.array(z.enum(["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy", "indeed", "naukri"])).min(1, "Choose at least one job board"),
   freshness: z.enum(["2days", "week", "all"]),
+  storage: z.enum(["mongodb", "sheets"]),
+  spreadsheet: z.string().trim(),
+  sheetName: z.string().trim(),
+}).refine((values) => values.storage !== "sheets" || (values.spreadsheet && values.sheetName), {
+  path: ["spreadsheet"], message: "Enter the spreadsheet URL and tab name",
 });
 
 export type JobScraperForm = z.infer<typeof schema>;
@@ -27,16 +33,24 @@ type Props = {
 
 const boards = [
   { id: "linkedin", label: "LinkedIn", color: "bg-sky-500" },
-  { id: "indeed", label: "Indeed", color: "bg-blue-700" },
-  { id: "naukri", label: "Naukri", color: "bg-orange-500" },
+  { id: "internshala", label: "Internshala", color: "bg-cyan-500" },
+  { id: "shine", label: "Shine", color: "bg-amber-500" },
+  { id: "remotive", label: "Remotive", color: "bg-violet-500", hint: "Remote only" },
+  { id: "remoteok", label: "Remote OK", color: "bg-rose-500", hint: "Remote only" },
+  { id: "jobicy", label: "Jobicy", color: "bg-emerald-500", hint: "Remote only" },
+  { id: "indeed", label: "Indeed", color: "bg-blue-700", hint: "Usually blocked" },
+  { id: "naukri", label: "Naukri", color: "bg-orange-500", hint: "Usually blocked" },
 ] as const;
+
+// Indeed and Naukri refuse automated requests, so they are opt in.
+const defaultSources = ["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy"] as const;
 
 const boardIds = boards.map((board) => board.id);
 const normalizeSources = (sources?: readonly string[]): JobScraperForm["sources"] => {
   const validSources = (sources ?? []).filter(
     (source): source is JobScraperForm["sources"][number] => boardIds.includes(source as typeof boardIds[number]),
   );
-  return validSources.length ? [...new Set(validSources)] : [...boardIds];
+  return validSources.length ? [...new Set(validSources)] : [...defaultSources];
 };
 
 const commonRoles = [
@@ -65,8 +79,9 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
   const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
   const [variableName, setVariableName] = useState("jobSearch");
-  const [sources, setSources] = useState<JobScraperForm["sources"]>(["linkedin", "indeed", "naukri"]);
+  const [sources, setSources] = useState<JobScraperForm["sources"]>([...defaultSources]);
   const [freshness, setFreshness] = useState<JobScraperForm["freshness"]>("week");
+  const [storage, setStorage] = useState<StorageSettings>(toStorageSettings());
   const [errors, setErrors] = useState<Partial<Record<keyof JobScraperForm, string>>>({});
 
   useEffect(() => {
@@ -77,6 +92,7 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
       // Older saved nodes may still contain the previous paid provider ids.
       setSources(normalizeSources(defaultValues?.sources));
       setFreshness(defaultValues?.freshness ?? "week");
+      setStorage(toStorageSettings(defaultValues));
       setErrors({});
       setResumeName("");
     }
@@ -84,13 +100,14 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = schema.safeParse({ title, location, variableName, sources, freshness });
+    const result = schema.safeParse({ title, location, variableName, sources, freshness, ...storage });
     if (!result.success) {
       const fieldErrors = result.error.flatten().fieldErrors;
       setErrors({
         title: fieldErrors.title?.[0],
         variableName: fieldErrors.variableName?.[0],
         sources: fieldErrors.sources?.[0],
+        spreadsheet: fieldErrors.spreadsheet?.[0],
       });
       return;
     }
@@ -111,8 +128,8 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <div className="mb-1 flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></div>
-          <DialogTitle>Find your next role</DialogTitle>
-          <DialogDescription>Search public job listings across free job boards. A resume is optional.</DialogDescription>
+          <DialogTitle>Job Search (Web Scraping)</DialogTitle>
+          <DialogDescription>Uses web scraping on public job board pages, so a board may block or change and return fewer results. A resume is optional.</DialogDescription>
         </DialogHeader>
 
         <form className="mt-3 space-y-5" onSubmit={handleSave}>
@@ -138,7 +155,8 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
                 const active = sources.includes(board.id);
                 return <button key={board.id} type="button" aria-pressed={active} onClick={() => toggleSource(board.id)} className={`rounded-xl border p-3 text-left transition hover:border-primary/50 ${active ? "border-primary bg-primary/5 ring-1 ring-primary/20" : "bg-background"}`}>
                   <span className={`mb-2 block size-2.5 rounded-full ${board.color}`} />
-                  <span className="text-sm font-medium">{board.label}</span>
+                  <span className="block text-sm font-medium">{board.label}</span>
+                  {"hint" in board && <span className="block text-xs text-muted-foreground">{board.hint}</span>}
                 </button>;
               })}
             </div>
@@ -190,6 +208,8 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
             </label>
             <p className="text-xs text-muted-foreground">We read the PDF on this device to suggest a job title. Only the title you choose is saved with this workflow.</p>
           </div>
+
+          <StorageFields open={open} label="Save listings to" value={storage} onChange={setStorage} error={errors.spreadsheet} />
 
           <div className="rounded-xl bg-muted/40 p-3">
             <label htmlFor="job-variable" className="mb-1 block text-xs font-medium">Save results as</label>

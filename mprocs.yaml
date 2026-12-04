@@ -1,10 +1,10 @@
 procs:
   inngest:
-    cmd: ["npm", "run", "inngest:dev"]
+    shell: "npm run inngest:dev"
     autostart: true
     stop: "SIGTERM"
 
   next:
-    cmd: ["npm", "run", "dev"]
+    shell: "npm run dev"
     autostart: true
     stop: "SIGTERM"

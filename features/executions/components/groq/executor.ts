@@ -1,6 +1,8 @@
 import type { NodeExecutor } from "@/features/executions/types";
 import { groqChannel } from "@/inngest/channels/groq";
 import { inngest } from "@/inngest/client";
+import { getCredentialValue } from "@/features/credentials/server/get-credential-value";
+import prisma from "@/lib/db";
 import Handlebars from "handlebars";
 
 import { createGroq } from "@ai-sdk/groq";
@@ -14,6 +16,7 @@ Handlebars.registerHelper("json", (context: unknown) => {
 })
 
 type GroqData = {
+    credentialId?: string,
     variableName?: string,
     model?: string,
     systemPrompt?: string,
@@ -24,7 +27,8 @@ export const GroqExecutor: NodeExecutor<GroqData> = async ({
     data,
     nodeId,
     context,
-    step
+    step,
+    workflowId
 }) => {
     const channel = groqChannel({ name: nodeId });
 
@@ -60,12 +64,24 @@ export const GroqExecutor: NodeExecutor<GroqData> = async ({
 
         const userPrompt = Handlebars.compile(data.userPrompt)(context)
 
-        // todo: fetch users creds
-        const credentialValue = process.env.GROQ_API_KEY
-        if (!credentialValue) {
-            throw new NonRetriableError("GROQ_API_KEY is not configured")
+        if (!data.credentialId) {
+            throw new NonRetriableError("Choose a Groq credential in the node settings and save the workflow.");
         }
 
+        // Looked up outside step.run so the decrypted key is never stored in Inngest state.
+        const { userId } = await prisma.workFlow.findUniqueOrThrow({
+            where: { id: workflowId },
+            select: { userId: true },
+        });
+        const credentialValue = await getCredentialValue(data.credentialId, userId, "GROQ");
+        if (!credentialValue) {
+            throw new NonRetriableError("The Groq credential for this node no longer exists. Choose another one.");
+        }
+
+        const modelId = data.model?.trim();
+        if (!modelId) {
+            throw new NonRetriableError("Choose a Groq model in the node settings before running this workflow.");
+        }
 
         const groq = createGroq({
             apiKey: credentialValue
@@ -78,7 +94,7 @@ export const GroqExecutor: NodeExecutor<GroqData> = async ({
                 generateText,
                 {
                     //@ts-ignore
-                    model: groq(data.model || "openai/gpt-oss-20b"),
+                    model: groq(modelId),
                     system: systemPrompt,
                     prompt: userPrompt,
                     experimental_telemetry: {

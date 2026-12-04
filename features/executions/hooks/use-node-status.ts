@@ -10,7 +10,10 @@ import { schedulerTriggerChannel } from "@/inngest/channels/scheduler-trigger";
 import { jobScraperChannel } from "@/inngest/channels/job-scraper";
 import { geminiChannel } from "@/inngest/channels/gemini";
 
+import { googleSheetsChannel } from "@/inngest/channels/google-sheets";
+
 export type SupportedChannel =
+  | ReturnType<typeof googleSheetsChannel>
   | ReturnType<typeof httpRequestChannel>
   | ReturnType<typeof googleFormTriggerChannel>
   | ReturnType<typeof manualTriggerChannel>

@@ -27,7 +27,7 @@ export const JobScraperNode = memo((props: NodeProps<JobNode>) => {
 
   return <>
     <JobScraperDialog open={open} onOpenChange={setOpen} onSubmit={handleSubmit} defaultValues={defaults} />
-    <BaseExecutionNode {...props} name="Job Search" description={description} Icon={BriefcaseBusiness} onSettings={() => setOpen(true)} onDoubleClick={() => setOpen(true)} onExecutionError={handleExecutionError} />
+    <BaseExecutionNode {...props} name="Job Search (Web Scraping)" description={description} Icon={BriefcaseBusiness} onSettings={() => setOpen(true)} onDoubleClick={() => setOpen(true)} onExecutionError={handleExecutionError} />
   </>;
 });
 

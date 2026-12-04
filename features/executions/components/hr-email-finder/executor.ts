@@ -3,10 +3,15 @@ import type { NodeExecutor } from "@/features/executions/types";
 import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { inngest } from "@/inngest/client";
 import prisma from "@/lib/db";
-import { getMatchedJobsNeedingHrEmails, updateMatchedJobHrEmails } from "../job-scraper/store";
+import { getMatchedJobsNeedingHrEmails, getMatchedJobsWithHrEmails, updateMatchedJobHrEmails } from "../job-scraper/store";
 import { findCompanyHrEmails } from "./scrape";
+import { getRowsNeedingEmail, updateJobRow } from "../job-scraper/job-sheet";
+import { getJobSheetTarget } from "../job-scraper/sheet-target";
 
 type HrEmailFinderData = {
+  storage?: "mongodb" | "sheets";
+  spreadsheet?: string;
+  sheetName?: string;
   maxJobs?: number;
   variableName?: string;
 };
@@ -18,6 +23,45 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
 
   await step.realtime.publish(`status-loading-${nodeId}`, channel.status, { nodeId, status: "loading" });
   try {
+    if (data.storage === "sheets") {
+      const target = () => getJobSheetTarget(workflowId, data.spreadsheet, data.sheetName);
+      const rows = await step.run(`hr-email-sheet-rows-${nodeId}`, async () => getRowsNeedingEmail(await target(), maxJobs));
+      const cache = new Map<string, Awaited<ReturnType<typeof findCompanyHrEmails>>>();
+      const jobs = [];
+
+      for (const row of rows) {
+        const key = `${row.company}|${row.company_website ?? ""}`.toLowerCase();
+        const found = await step.run(`hr-email-sheet-scan-${nodeId}-${row.row_number}`, async () => cache.get(key) ?? findCompanyHrEmails({
+          company: row.company,
+          location: row.location ?? "",
+          companyWebsite: row.company_website || undefined,
+          jobUrl: row.job_url || undefined,
+        })) as Awaited<ReturnType<typeof findCompanyHrEmails>>;
+        cache.set(key, found);
+
+        const best = found.contacts[0];
+        // General inboxes are marked for the user to approve rather than treated as ready.
+        const status = !best ? "needs_email" : best.type === "hiring" ? "ready" : "needs_review";
+        await step.run(`hr-email-sheet-save-${nodeId}-${row.row_number}`, async () => updateJobRow(await target(), row, {
+          status,
+          ...(best ? { hr_email: best.email, email_type: best.type, email_source: best.source } : {}),
+          ...(!row.company_website && found.companyWebsite ? { company_website: found.companyWebsite } : {}),
+        }));
+        jobs.push({ company: row.company, title: row.title, hrEmails: found.hrEmails, email: best?.email ?? "", emailType: best?.type ?? "", status });
+      }
+
+      await step.realtime.publish(`status-success-${nodeId}`, channel.status, { nodeId, status: "success" });
+      return {
+        ...context,
+        [variableName]: {
+          scanned: jobs.length,
+          found: jobs.filter((job) => job.emailType === "hiring").length,
+          general: jobs.filter((job) => job.emailType === "general").length,
+          jobs,
+        },
+      };
+    }
+
     const workflow = await step.run(`hr-email-owner-${nodeId}`, () => prisma.workFlow.findUnique({
       where: { id: workflowId },
       select: { userId: true },
@@ -25,7 +69,7 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
     if (!workflow) throw new NonRetriableError("HR Email Finder: Workflow owner could not be found");
 
     const jobs = await step.run(`hr-email-load-matched-jobs-${nodeId}`, async () => {
-      const matchedJobs = await getMatchedJobsNeedingHrEmails(workflow.userId, maxJobs);
+      const matchedJobs = await getMatchedJobsNeedingHrEmails(workflow.userId, workflowId, maxJobs);
       return matchedJobs.map((job) => ({ ...job, _id: String(job._id) }));
     });
     const results: Array<{
@@ -51,11 +95,14 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
           location: job.location,
           companyWebsite: job.companyWebsite,
           jobUrl: job.url,
+          description: job.description,
         }));
       } catch (error) {
         discovery = {
           companyWebsite: job.companyWebsite,
           hrEmails: [],
+          generalEmails: [],
+          contacts: [],
           pagesScanned: 0,
           error: error instanceof Error ? error.message : "Could not scan the company website",
         };
@@ -72,6 +119,7 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
           id: jobId,
           companyWebsite: discovery.companyWebsite,
           hrEmails: discovery.hrEmails,
+          generalEmails: discovery.generalEmails,
           status,
           error: discovery.error,
         }));
@@ -94,6 +142,20 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
     }
 
     const found = results.filter((result) => result.hrEmails.length > 0).length;
+    await step.run("hr-email-outreach-tasks-" + nodeId, async () => {
+      const jobsWithEmails = await getMatchedJobsWithHrEmails(workflow.userId, workflowId);
+      const tasks = jobsWithEmails.flatMap((job) => job.hrEmails.map((contactEmail) => ({
+        userId: workflow.userId,
+        workflowId,
+        jobId: String(job._id),
+        contactEmail: contactEmail.toLowerCase(),
+        jobTitle: job.title,
+        company: job.company,
+        jobUrl: job.url,
+      })));
+      if (tasks.length) await prisma.outreachTask.createMany({ data: tasks, skipDuplicates: true });
+      return { createdCandidates: tasks.length };
+    });
     await step.realtime.publish(`status-success-${nodeId}`, channel.status, { nodeId, status: "success" });
     return {
       ...context,

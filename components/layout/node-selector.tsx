@@ -11,6 +11,7 @@ import {
     Mail,
     MousePointerIcon,
     ZapIcon,
+    Table2Icon,
 } from "lucide-react"
 import {
     Sheet,
@@ -56,6 +57,12 @@ const triggerNodes: NodeTypeOptions[] = [
         description: "Run at specific dates and times",
         icon: CalendarClockIcon,
     },
+    {
+        type: NodeType.GOOGLE_SHEETS_TRIGGER,
+        label: "Google Sheets Trigger",
+        description: "When a row is added or a column changes in a sheet",
+        icon: Table2Icon,
+    },
 ]
 
 const executionNodes: NodeTypeOptions[] = [
@@ -73,14 +80,14 @@ const executionNodes: NodeTypeOptions[] = [
     },
     {
         type: NodeType.JOB_SCRAPER,
-        label: "Job Search",
-        description: "Find public listings on LinkedIn, Indeed, and Naukri",
+        label: "Job Search (Web Scraping)",
+        description: "Web scraping of public LinkedIn, Indeed and Naukri listings",
         icon: BriefcaseBusiness,
     },
     {
         type: NodeType.HR_EMAIL_FINDER,
-        label: "Find HR Emails",
-        description: "Search matched jobs and public company contact pages",
+        label: "Find HR Emails (Web Scraping)",
+        description: "Web scraping of job posts and company websites",
         icon: MailSearch,
     },
     {
@@ -94,6 +101,12 @@ const executionNodes: NodeTypeOptions[] = [
         label: "Groq",
         description: "Run prompts with Groq-hosted models",
         icon: ZapIcon,
+    },
+    {
+        type: NodeType.GOOGLE_SHEETS,
+        label: "Google Sheets",
+        description: "Read, append, update or clear spreadsheet rows",
+        icon: Table2Icon,
     },
 ]
 

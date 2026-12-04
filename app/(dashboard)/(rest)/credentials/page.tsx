@@ -1,13 +1,32 @@
-import { requireAuth } from '@/lib/auth-utils'
-import React from 'react'
+import { CredentialsContainer, CredentialsError, CredentialsList, CredentialsLoading } from "@/features/credentials/components/credentials";
+import { credentialsParamsLoader } from "@/features/credentials/server/params-loader";
+import { prefetchCredentials } from "@/features/credentials/server/prefetch";
+import { requireAuth } from "@/lib/auth-utils";
+import { HydrateClient } from "@/trpc/server";
+import type { SearchParams } from "nuqs/server";
+import { Suspense } from "react";
+import { ErrorBoundary } from "react-error-boundary";
 
-const Credentials = async () => {
+type Props = {
+    searchParams: Promise<SearchParams>;
+};
 
-    await requireAuth()
+const Credentials = async ({ searchParams }: Props) => {
+    await requireAuth();
 
-  return (
-    <div>Credentials</div>
-  )
-}
+    prefetchCredentials(await credentialsParamsLoader(searchParams));
 
-export default Credentials
+    return (
+        <HydrateClient>
+            <CredentialsContainer>
+                <ErrorBoundary fallback={<CredentialsError />}>
+                    <Suspense fallback={<CredentialsLoading />}>
+                        <CredentialsList />
+                    </Suspense>
+                </ErrorBoundary>
+            </CredentialsContainer>
+        </HydrateClient>
+    );
+};
+
+export default Credentials;

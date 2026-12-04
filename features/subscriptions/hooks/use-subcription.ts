@@ -14,7 +14,7 @@ export const useSubcription = () => {
 export const useHasActiveSubcription = () => {
     const { data: customerState, isLoading, ...rest } = useSubcription()
 
-    const hasActiveSubscription = customerState?.activeSubscriptions && customerState.activeSubscriptions.length > 0;
+    const hasActiveSubscription = customerState?.active_subscriptions && customerState.active_subscriptions.length > 0;
 
-    return { hasActiveSubscription, subscription: customerState?.activeSubscriptions?.[0], isLoading, ...rest }
+    return { hasActiveSubscription, subscription: customerState?.active_subscriptions?.[0], isLoading, ...rest }
 }

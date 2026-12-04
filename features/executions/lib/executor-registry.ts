@@ -11,6 +11,10 @@ import { GeminiExecutor } from "../components/gemini/executor";
 import { GroqExecutor } from "../components/groq/executor";
 import { gmailSendExecutor } from "../components/gmail-send/executor";
 
+import { googleSheetsExecutor } from "../components/google-sheets/executor";
+
+import { googleSheetsTriggerExecutor } from "@/features/triggers/google-sheets-trigger/executor";
+
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
     [NodeType.INITIAL]: manualTriggerExecutor,
@@ -23,6 +27,8 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.GEMINI]: GeminiExecutor,
     [NodeType.GROQ]: GroqExecutor,
     [NodeType.GMAIL_SEND]: gmailSendExecutor,
+    [NodeType.GOOGLE_SHEETS]: googleSheetsExecutor,
+    [NodeType.GOOGLE_SHEETS_TRIGGER]: googleSheetsTriggerExecutor,
     //@ts-ignore temp ts fix, will add real executors for below later
     [NodeType.ANTHROPIC]: GeminiExecutor,
     [NodeType.OPENAI]: GeminiExecutor,

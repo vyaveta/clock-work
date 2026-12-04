@@ -1,11 +1,13 @@
 import type { NodeExecutor } from "@/features/executions/types";
 import { NonRetriableError } from "inngest";
 import Handlebars from "handlebars";
+import { httpRequestChannel } from "@/inngest/channels/http-request";
+import { inngest } from "@/inngest/client";
 import prisma from "@/lib/db";
 
 type GmailSendData = { variableName?: string; to?: string; subject?: string; body?: string };
 
-async function sendGmailMessage(userId: string, to: string, subject: string, body: string) {
+export async function sendGmailMessage(userId: string, to: string, subject: string, body: string, attachment?: { fileName: string; mimeType: string; content: Uint8Array }) {
   const account = await prisma.account.findFirst({
     where: {
       userId,
@@ -35,9 +37,30 @@ async function sendGmailMessage(userId: string, to: string, subject: string, bod
     });
   }
 
-  const mime = [
+  const encodedSubject = Buffer.from(subject.replace(/[\r\n]/g, " "), "utf8").toString("base64");
+  const safeName = attachment?.fileName.replace(/[\r\n"]/g, "_");
+  const boundary = "clockwork-" + crypto.randomUUID();
+  const mime = attachment ? [
     `To: ${to}`,
-    `Subject: =?UTF-8?B?${Buffer.from(subject.replace(/[\r\n]/g, " "), "utf8").toString("base64")}?=`,
+    `Subject: =?UTF-8?B?${encodedSubject}?=`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    body,
+    `--${boundary}`,
+    `Content-Type: ${attachment.mimeType}; name="${safeName}"`,
+    `Content-Disposition: attachment; filename="${safeName}"`,
+    "Content-Transfer-Encoding: base64",
+    "",
+    Buffer.from(attachment.content).toString("base64").replace(/.{1,76}/g, "$&\r\n"),
+    `--${boundary}--`,
+  ].join("\r\n") : [
+    `To: ${to}`,
+    `Subject: =?UTF-8?B?${encodedSubject}?=`,
     "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=UTF-8",
     "",
@@ -50,11 +73,29 @@ async function sendGmailMessage(userId: string, to: string, subject: string, bod
     body: JSON.stringify({ raw }),
   });
   const result = await response.json() as { id?: string; threadId?: string; error?: { message?: string } };
+  if (response.status === 403 && /insufficient.*scope/i.test(result.error?.message ?? "")) {
+    throw new NonRetriableError("Google has not given permission to send email. Open this Send Gmail node, press Reconnect Google, and tick every permission box.");
+  }
   if (!response.ok || !result.id) throw new NonRetriableError(result.error?.message || `Gmail send failed (${response.status}).`);
   return { messageId: result.id, threadId: result.threadId, to, sent: true };
 }
 
-export const gmailSendExecutor: NodeExecutor<GmailSendData> = async ({ data, nodeId, workflowId, context, step }) => {
+export const gmailSendExecutor: NodeExecutor<GmailSendData> = async (params) => {
+  const { nodeId, step } = params;
+  // The node listens on this channel by default.
+  const channel = httpRequestChannel({ name: nodeId });
+  await step.realtime.publish(`status-loading-${nodeId}`, channel.status, { nodeId, status: "loading" });
+  try {
+    const result = await sendFromNode(params);
+    await step.realtime.publish(`status-success-${nodeId}`, channel.status, { nodeId, status: "success" });
+    return result;
+  } catch (error) {
+    await inngest.realtime.publish(channel.status, { nodeId, status: "error", error: error instanceof Error ? error.message : "Unable to send the email" });
+    throw error;
+  }
+};
+
+const sendFromNode = async ({ data, nodeId, workflowId, context, step }: Parameters<NodeExecutor<GmailSendData>>[0]) => {
   if (!data.variableName || !data.to || !data.subject || !data.body) {
     throw new NonRetriableError("Gmail node requires a variable name, recipient, subject, and message body.");
   }
@@ -63,8 +104,8 @@ export const gmailSendExecutor: NodeExecutor<GmailSendData> = async ({ data, nod
   );
   if (!workflow) throw new NonRetriableError("Workflow was not found.");
   const to = Handlebars.compile(data.to)(context).trim();
-  const subject = Handlebars.compile(data.subject)(context);
-  const body = Handlebars.compile(data.body)(context);
+  const subject = Handlebars.compile(data.subject, { noEscape: true })(context);
+  const body = Handlebars.compile(data.body, { noEscape: true })(context);
   if (!to || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
     throw new NonRetriableError("Enter one valid recipient email address.");
   }
