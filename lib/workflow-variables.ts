@@ -104,7 +104,10 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>) => Vari
             { path: `${varName}.total`, description: "Number of listings found", nodeId: "", nodeLabel: "" },
             { path: `${varName}.saved`, description: "Listings inserted or updated in MongoDB", nodeId: "", nodeLabel: "" },
             { path: `${varName}.freshness`, description: "Selected posting freshness filter", nodeId: "", nodeLabel: "" },
-            { path: `${varName}.jobs`, description: "Job listings with title, company, location, URL, source, and any public HR emails found", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.jobs`, description: "Job listings with title, company, location, URL, source, description, and any public HR emails found", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.descriptions`, description: "Listings whose full description was read on this run", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.descriptionsNote`, description: "How many descriptions were read, and why some listings have none", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.summary`, description: "Listings found on each board, and why a board found none", nodeId: "", nodeLabel: "" },
             { path: `${varName}.sourceErrors`, description: "Job boards that could not be reached", nodeId: "", nodeLabel: "" },
         ];
     },
@@ -116,7 +119,8 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>) => Vari
             { path: `${varName}.found`, description: "Jobs with public HR emails found", nodeId: "", nodeLabel: "" },
             { path: `${varName}.emailsFound`, description: "Number of public HR email addresses discovered", nodeId: "", nodeLabel: "" },
             { path: `${varName}.jobs`, description: "Jobs with discovered company websites and HR emails", nodeId: "", nodeLabel: "" },
-            { path: `${varName}.errors`, description: "Company sites that could not be checked", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.websitesFound`, description: "Jobs whose company website was found", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.errors`, description: "Companies whose website could not be found or read", nodeId: "", nodeLabel: "" },
         ];
     },
 

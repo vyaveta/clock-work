@@ -5,6 +5,7 @@ import { BriefcaseBusiness, CheckIcon, FileTextIcon, Loader2Icon, MapPin, Search
 import z from "zod";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { ResultVariable, Section, Segmented, VARIABLE_NAME_HINT, isVariableName } from "../shared/fields";
 import { NodeDialog } from "../shared/node-dialog";
@@ -16,6 +17,7 @@ const schema = z.object({
   variableName: z.string().trim().refine(isVariableName, VARIABLE_NAME_HINT),
   sources: z.array(z.enum(["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy", "indeed", "naukri"])).min(1, "Choose at least one job board"),
   freshness: z.enum(["2days", "week", "all"]),
+  descriptions: z.boolean(),
   storage: z.enum(["mongodb", "sheets"]),
   spreadsheet: z.string().trim(),
   sheetName: z.string().trim(),
@@ -82,6 +84,7 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
   const [variableName, setVariableName] = useState("jobSearch");
   const [sources, setSources] = useState<Source[]>([...defaultSources]);
   const [freshness, setFreshness] = useState<JobScraperForm["freshness"]>("week");
+  const [descriptions, setDescriptions] = useState(true);
   const [storage, setStorage] = useState<StorageSettings>(toStorageSettings());
   const [errors, setErrors] = useState<Errors>({});
   const [resume, setResume] = useState<{ state: "reading" | "done" | "none" | "error"; name: string; role?: string } | null>(null);
@@ -98,6 +101,7 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
       // Older saved nodes may still contain the previous paid provider ids.
       setSources(normalizeSources(defaultValues?.sources));
       setFreshness(defaultValues?.freshness ?? "week");
+      setDescriptions(defaultValues?.descriptions ?? true);
       setStorage(toStorageSettings(defaultValues));
       setErrors({});
       setResume(null);
@@ -108,7 +112,7 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = schema.safeParse({ title, location: location.trim(), variableName, sources, freshness, ...storage });
+    const result = schema.safeParse({ title, location: location.trim(), variableName, sources, freshness, descriptions, ...storage });
     if (!result.success) {
       const fieldErrors = result.error.flatten().fieldErrors;
       setErrors({
@@ -260,6 +264,17 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
 
       <Section title="Save listings to" description="A listing that is already saved is never added twice.">
         <StorageFields mode="write" value={storage} onChange={(next) => { setStorage(next); clear("spreadsheet"); }} error={errors.spreadsheet} />
+        <label className="flex items-center justify-between gap-4 rounded-lg border px-3 py-2.5 text-sm">
+          <span>
+            Save full job descriptions
+            <span className="block text-xs text-muted-foreground">
+              {descriptions
+                ? "Opens each new listing's page to read it, a second or two each. LinkedIn does not allow this, so its listings are saved without one."
+                : "Only descriptions that boards include in their results are saved, as the remote boards do."}
+            </span>
+          </span>
+          <Switch checked={descriptions} onCheckedChange={setDescriptions} aria-label="Save full job descriptions" />
+        </label>
       </Section>
 
       <ResultVariable
@@ -268,7 +283,7 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
         onChange={(next) => { setVariableName(next); clear("variableName"); }}
         error={errors.variableName}
         fallback="jobSearch"
-        outputs={[["jobs", "Job listings with title, company, location and link"], ["total", "Number of listings found"], ["saved", "Listings saved or updated"], ["sourceErrors", "Job boards that could not be reached"]]}
+        outputs={[["jobs", "Job listings with title, company, location, link and description"], ["total", "Number of listings found"], ["saved", "Listings saved or updated"], ["descriptionsNote", "How many descriptions were read, and why some listings have none"], ["sourceErrors", "Job boards that could not be reached"]]}
       />
     </NodeDialog>
   );

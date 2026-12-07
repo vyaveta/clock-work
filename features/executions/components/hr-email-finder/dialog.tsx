@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowRightIcon, BriefcaseBusinessIcon, GlobeIcon, MailCheckIcon, MailSearch, ShieldCheckIcon } from "lucide-react";
+import { AlertTriangleIcon, ArrowRightIcon, BriefcaseBusinessIcon, GlobeIcon, MailCheckIcon, MailSearch, ShieldCheckIcon } from "lucide-react";
 import z from "zod";
+import { Button } from "@/components/ui/button";
+import { spreadsheetId } from "@/features/google/components/sheet-picker";
 import { Note, ResultVariable, Section, Segmented, VARIABLE_NAME_HINT, isVariableName } from "../shared/fields";
 import { NodeDialog } from "../shared/node-dialog";
 import { StorageFields, toStorageSettings, type StorageSettings } from "../job-scraper/storage-fields";
@@ -22,9 +24,31 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: HrEmailFinderForm) => void;
   defaultValues?: Partial<HrEmailFinderForm>;
+  /** Where the Job search step in this workflow saves listings, when it is set up. */
+  jobSearchStorage?: StorageSettings;
 };
 
 const LIMITS = ["10", "25", "50"] as const;
+
+/** Why this step would miss the listings Job search saves, or null when both use the same place. */
+function missedListings(jobSearch: StorageSettings, current: StorageSettings) {
+  const tab = `the "${jobSearch.sheetName.trim()}" tab`;
+  if (jobSearch.storage !== current.storage) {
+    return jobSearch.storage === "mongodb"
+      ? "Job search in this workflow saves listings to Clock Work, not Google Sheets."
+      : `Job search in this workflow saves listings to ${tab} in Google Sheets, not Clock Work.`;
+  }
+  if (jobSearch.storage === "mongodb") return null;
+  const linked = spreadsheetId(current.spreadsheet);
+  if (!linked) return `Job search in this workflow saves listings to ${tab} of a spreadsheet.`;
+  if (linked !== spreadsheetId(jobSearch.spreadsheet)) return `Job search in this workflow saves listings to ${tab} of a different spreadsheet.`;
+  const currentTab = current.sheetName.trim();
+  // Tab names in one spreadsheet differ by more than case.
+  if (currentTab.toLowerCase() === jobSearch.sheetName.trim().toLowerCase()) return null;
+  return currentTab
+    ? `Job search in this workflow saves listings to ${tab}, not "${currentTab}".`
+    : `Job search in this workflow saves listings to ${tab} of this spreadsheet.`;
+}
 
 const STEPS = [
   { icon: BriefcaseBusinessIcon, label: "Takes saved jobs that have no email yet" },
@@ -32,7 +56,7 @@ const STEPS = [
   { icon: MailCheckIcon, label: "Saves the public HR addresses it finds" },
 ];
 
-export function HrEmailFinderDialog({ open, onOpenChange, onSubmit, defaultValues }: Props) {
+export function HrEmailFinderDialog({ open, onOpenChange, onSubmit, defaultValues, jobSearchStorage }: Props) {
   const [maxJobs, setMaxJobs] = useState(25);
   const [variableName, setVariableName] = useState("hrContacts");
   const [variableError, setVariableError] = useState("");
@@ -47,10 +71,13 @@ export function HrEmailFinderDialog({ open, onOpenChange, onSubmit, defaultValue
       setMaxJobs(defaultValues?.maxJobs ?? 25);
       setVariableName(defaultValues?.variableName ?? "hrContacts");
       setVariableError("");
-      setStorage(toStorageSettings(defaultValues));
+      // A new step reads from wherever Job search saves.
+      setStorage(toStorageSettings(defaultValues?.storage ? defaultValues : jobSearchStorage ?? defaultValues));
       setStorageError("");
     }
   }
+
+  const missed = jobSearchStorage ? missedListings(jobSearchStorage, storage) : null;
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -86,6 +113,20 @@ export function HrEmailFinderDialog({ open, onOpenChange, onSubmit, defaultValue
 
       <Section title="Read jobs from" description="Put this step after Job search, and choose the same place it saves to.">
         <StorageFields mode="read" value={storage} onChange={(next) => { setStorage(next); setStorageError(""); }} error={storageError} />
+        {jobSearchStorage && missed && (
+          <Note icon={AlertTriangleIcon} tone="warning">
+            <p>{missed} Read from the same place so this step finds them.</p>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              className="mt-2 bg-background"
+              onClick={() => { setStorage(jobSearchStorage); setStorageError(""); }}
+            >
+              Use the same place
+            </Button>
+          </Note>
+        )}
       </Section>
 
       <Section title="Jobs to check per run" description="Fewer jobs finish sooner. The rest are checked on later runs.">
@@ -107,7 +148,7 @@ export function HrEmailFinderDialog({ open, onOpenChange, onSubmit, defaultValue
         onChange={(next) => { setVariableName(next); setVariableError(""); }}
         error={variableError}
         fallback="hrContacts"
-        outputs={[["jobs", "Jobs with the company websites and HR emails found"], ["emailsFound", "Number of HR addresses found"], ["found", "Jobs with at least one HR email"], ["scanned", "Jobs checked"], ["errors", "Sites that could not be checked"]]}
+        outputs={[["jobs", "Jobs with the company websites and HR emails found"], ["emailsFound", "Number of HR addresses found"], ["found", "Jobs with at least one HR email"], ["websitesFound", "Jobs whose company website was found"], ["scanned", "Jobs checked"], ["errors", "Sites that could not be checked"]]}
       />
     </NodeDialog>
   );

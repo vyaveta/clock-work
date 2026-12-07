@@ -4,9 +4,12 @@ import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { inngest } from "@/inngest/client";
 import prisma from "@/lib/db";
 import { getMatchedJobsNeedingHrEmails, getMatchedJobsWithHrEmails, updateMatchedJobHrEmails } from "../job-scraper/store";
-import { findCompanyHrEmails } from "./scrape";
+import { findCompanyHrEmails, type HrEmailSearch } from "./scrape";
 import { getRowsNeedingEmail, updateJobRow } from "../job-scraper/job-sheet";
 import { getJobSheetTarget } from "../job-scraper/sheet-target";
+
+// Notes this step writes, which it may replace on a later run; anything else in notes is the user's.
+const ownNote = /^(?:No email published on|Company website not found|Could not read|The listing does not name|Search engines gave no results|Only a general inbox)/;
 
 type HrEmailFinderData = {
   storage?: "mongodb" | "sheets";
@@ -26,7 +29,7 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
     if (data.storage === "sheets") {
       const target = () => getJobSheetTarget(workflowId, data.spreadsheet, data.sheetName);
       const rows = await step.run(`hr-email-sheet-rows-${nodeId}`, async () => getRowsNeedingEmail(await target(), maxJobs));
-      const cache = new Map<string, Awaited<ReturnType<typeof findCompanyHrEmails>>>();
+      const cache = new Map<string, HrEmailSearch>();
       const jobs = [];
 
       for (const row of rows) {
@@ -36,18 +39,34 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
           location: row.location ?? "",
           companyWebsite: row.company_website || undefined,
           jobUrl: row.job_url || undefined,
-        })) as Awaited<ReturnType<typeof findCompanyHrEmails>>;
+          // Saved by Job search; its addresses count even when the job page cannot be read again.
+          description: row.description || undefined,
+        })) as HrEmailSearch;
         cache.set(key, found);
 
         const best = found.contacts[0];
         // General inboxes are marked for the user to approve rather than treated as ready.
         const status = !best ? "needs_email" : best.type === "hiring" ? "ready" : "needs_review";
+        // Say why nothing was found, without touching notes the user wrote.
+        const currentNote = row.notes?.trim() ?? "";
+        const note = !currentNote || ownNote.test(currentNote) ? (best ? "" : found.note) : currentNote;
         const saved = await step.run(`hr-email-sheet-save-${nodeId}-${row.row_number}`, async () => updateJobRow(await target(), row, {
           status,
           ...(best ? { hr_email: best.email, email_type: best.type, email_source: best.source } : {}),
           ...(!row.company_website && found.companyWebsite ? { company_website: found.companyWebsite } : {}),
+          ...(note !== currentNote ? { notes: note } : {}),
         }));
-        jobs.push({ company: row.company, title: row.title, hrEmails: found.hrEmails, email: best?.email ?? "", emailType: best?.type ?? "", status: saved === "same_contact" ? saved : status });
+        jobs.push({
+          company: row.company,
+          title: row.title,
+          website: found.companyWebsite ?? row.company_website ?? "",
+          hrEmails: found.hrEmails,
+          email: best?.email ?? "",
+          emailType: best?.type ?? "",
+          status: saved === "same_contact" ? saved : status,
+          note: found.note,
+          pagesScanned: found.pagesScanned,
+        });
       }
 
       await step.realtime.publish(`status-success-${nodeId}`, channel.status, { nodeId, status: "success" });
@@ -57,6 +76,9 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
           scanned: jobs.length,
           found: jobs.filter((job) => job.emailType === "hiring").length,
           general: jobs.filter((job) => job.emailType === "general").length,
+          emailsFound: jobs.reduce((count, job) => count + job.hrEmails.length, 0),
+          websitesFound: jobs.filter((job) => job.website).length,
+          pagesScanned: jobs.reduce((count, job) => count + job.pagesScanned, 0),
           jobs,
         },
       };
@@ -81,36 +103,29 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
       hrEmails: string[];
       status: "found" | "not_found" | "website_not_found" | "error";
       pagesScanned: number;
-      error?: string;
+      note: string;
     }> = [];
     const errors: Array<{ company: string; message: string }> = [];
 
     for (const job of jobs) {
       const jobId = job._id;
-      let discovery: Awaited<ReturnType<typeof findCompanyHrEmails>>;
+      let discovery: HrEmailSearch;
       try {
-        //@ts-ignore
         discovery = await step.run(`hr-email-scan-${nodeId}-${jobId}`, () => findCompanyHrEmails({
           company: job.company,
           location: job.location,
           companyWebsite: job.companyWebsite,
           jobUrl: job.url,
           description: job.description,
-        }));
+        })) as HrEmailSearch;
       } catch (error) {
-        discovery = {
-          companyWebsite: job.companyWebsite,
-          hrEmails: [],
-          generalEmails: [],
-          contacts: [],
-          pagesScanned: 0,
-          error: error instanceof Error ? error.message : "Could not scan the company website",
-        };
+        const message = error instanceof Error ? error.message : "Could not scan the company website";
+        discovery = { companyWebsite: job.companyWebsite, hrEmails: [], generalEmails: [], contacts: [], pagesScanned: 0, note: message, error: message };
       }
 
       const status = discovery.hrEmails.length
         ? "found"
-        : discovery.error === "Could not locate the company website"
+        : !discovery.companyWebsite
           ? "website_not_found"
           : discovery.error ? "error" : "not_found";
 
@@ -121,13 +136,14 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
           hrEmails: discovery.hrEmails,
           generalEmails: discovery.generalEmails,
           status,
-          error: discovery.error,
+          // Why no hiring address was found, in a sentence.
+          error: discovery.hrEmails.length ? undefined : discovery.note,
         }));
       } catch (error) {
         throw new Error(`MongoDB HR contact update failed: ${error instanceof Error ? error.message : "Unknown database error"}`);
       }
 
-      if (discovery.error) errors.push({ company: job.company, message: discovery.error });
+      if (status === "error" || status === "website_not_found") errors.push({ company: job.company, message: discovery.note });
       results.push({
         jobId,
         title: job.title,
@@ -137,7 +153,7 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
         hrEmails: discovery.hrEmails,
         status,
         pagesScanned: discovery.pagesScanned,
-        ...(discovery.error ? { error: discovery.error } : {}),
+        note: discovery.note,
       });
     }
 

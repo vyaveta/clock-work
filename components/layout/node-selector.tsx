@@ -128,7 +128,7 @@ const NODES: NodeTypeOptions[] = [
     {
         type: NodeType.JOB_SCRAPER, category: "web", icon: BriefcaseBusinessIcon,
         label: "Job search",
-        description: "Find jobs on LinkedIn, Indeed and Naukri",
+        description: "Find jobs on LinkedIn, Internshala, Shine and more",
         details: "Searches public job listings for a role and location, and saves the matches for your job campaign.",
         needs: "Nothing to set up",
     },

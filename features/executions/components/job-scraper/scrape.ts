@@ -1,7 +1,8 @@
 import "server-only";
 
 import * as cheerio from "cheerio";
-import { fetchExtraSource, isFresh, toPostedDate, type ExtraSource } from "./sources";
+import { htmlToText } from "./description";
+import { fetchExtraSource, keepFresh, toPostedDate, type ExtraSource, type SourceResult } from "./sources";
 import type { JobFreshness, JobSource } from "./types";
 
 export type { JobSource };
@@ -26,6 +27,42 @@ export type JobListing = {
   description?: string;
   postedAt?: string;
 };
+
+export const boardNames: Record<JobSource, string> = {
+  linkedin: "LinkedIn", internshala: "Internshala", shine: "Shine", remotive: "Remotive",
+  remoteok: "Remote OK", jobicy: "Jobicy", indeed: "Indeed", naukri: "Naukri",
+};
+
+/** What one board gave: the number of listings kept, or why there are none. */
+export type SourceReport = { source: JobSource; found: number; note?: string };
+
+/** A board's failure in plain words. */
+function describeFailure(source: JobSource, reason: unknown) {
+  const name = boardNames[source];
+  const message = reason instanceof Error ? reason.message : "Unable to load this job board";
+  const status = Number(message.match(/HTTP (\d{3})/)?.[1]);
+  if (status === 403) return `${name} blocks automated requests (HTTP 403)`;
+  if (status === 429 || status === 999) return `${name} is limiting requests right now. Try again in a few minutes`;
+  if (status) return `${name} returned HTTP ${status}`;
+  if (/timeout|aborted/i.test(message)) return `${name} did not answer in time`;
+  return message;
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** LinkedIn job links carry tracking details that differ on every search; the same job keeps one address. */
+function canonicalJobUrl(value: string) {
+  try {
+    const url = new URL(value);
+    if (/(?:^|\.)linkedin\.com$/i.test(url.hostname) && url.pathname.startsWith("/jobs/view/")) {
+      url.search = "";
+      url.hash = "";
+    }
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
 
 type BoardSource = Exclude<JobSource, ExtraSource>;
 const isBoard = (source: JobSource): source is BoardSource => source === "linkedin" || source === "indeed" || source === "naukri";
@@ -85,6 +122,7 @@ function parseJsonLd(value: unknown, source: JobSource, base: string): JobListin
       : Array.isArray(companyValue?.sameAs) ? companyValue.sameAs.find((value): value is string => typeof value === "string") : undefined;
     const website = companyWebsite(companyUrlValue, base);
     const hrEmails = extractHrEmails([companyValue?.email, job.description].filter((part): part is string => typeof part === "string").join(" "));
+    const description = typeof job.description === "string" ? htmlToText(job.description) : "";
     return [{
       title: job.title,
       company: typeof companyValue?.name === "string" ? companyValue.name : "Company not listed",
@@ -93,7 +131,7 @@ function parseJsonLd(value: unknown, source: JobSource, base: string): JobListin
       url: url ?? base,
       source,
       postedAt: toPostedDate(typeof job.datePosted === "string" ? job.datePosted : undefined),
-      ...(typeof job.description === "string" ? { description: job.description } : {}),
+      ...(description ? { description } : {}),
       ...(website ? { companyWebsite: website } : {}),
       ...(hrEmails.length ? { hrEmails } : {}),
     }];
@@ -123,8 +161,10 @@ function extractListings(html: string, source: BoardSource, base: string): JobLi
       const card = $(element);
       const link = card.find("a.base-card__full-link, h2 a, a.title, a[href*='/jobs/view/'], a[href*='/job-listings/']").first();
       const title = link.text().trim() || card.find("h2, h3, .jobTitle, .title").first().text().trim();
-      const url = absoluteUrl(link.attr("href"), base);
-      if (!title || !url) return;
+      const href = absoluteUrl(link.attr("href"), base);
+      if (!title || !href) return;
+      const url = canonicalJobUrl(href);
+      if (results.some((job) => job.url === url)) return;
       const companyLink = card.find(".base-search-card__subtitle a, [data-testid='company-name'], .companyInfo a, .comp-name a").first();
       const website = companyWebsite(companyLink.attr("href"), base);
       const hrEmails = extractHrEmails(`${card.text()} ${card.find("a[href^='mailto:']").map((__, emailLink) => $(emailLink).attr("href")?.replace(/^mailto:/i, "") ?? "").get().join(" ")}`);
@@ -145,7 +185,7 @@ function extractListings(html: string, source: BoardSource, base: string): JobLi
   return results;
 }
 
-async function scrapeSource(source: BoardSource, title: string, location: string, freshness: JobFreshness): Promise<JobListing[]> {
+async function scrapeSource(source: BoardSource, title: string, location: string, freshness: JobFreshness): Promise<SourceResult> {
   const host = sourceHosts[source];
   const url = new URL(`https://${host}/jobs/search`);
   if (source === "linkedin") {
@@ -168,7 +208,7 @@ async function scrapeSource(source: BoardSource, title: string, location: string
     else url.searchParams.set("jobAge", String(days));
   }
 
-  const response = await fetch(url, {
+  const request = () => fetch(url, {
     headers: {
       "user-agent": "Mozilla/5.0 (compatible; ClockworkJobSearch/1.0; +https://example.com)",
       accept: "text/html,application/xhtml+xml",
@@ -176,25 +216,43 @@ async function scrapeSource(source: BoardSource, title: string, location: string
     },
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw new Error(`${source} returned HTTP ${response.status}`);
-  return extractListings(await response.text(), source, url.toString()).slice(0, 20);
+  let response = await request();
+  // LinkedIn limits how often it may be asked; one patient retry usually gets through.
+  if (response.status === 429 && source === "linkedin") {
+    await sleep(6_000);
+    response = await request();
+  }
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const listed = extractListings(await response.text(), source, url.toString());
+  // A reachable board with no readable cards is usually blocking us; say so instead of showing nothing.
+  if (!listed.length && source !== "linkedin") throw new Error(`${boardNames[source]} did not return readable listings`);
+  return keepFresh(listed, freshness, "No listings for this search");
 }
+
+const roleKey = (job: JobListing) => [job.title, job.company, job.location.split(",")[0]]
+  .map((part) => part.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()).join("|");
 
 export async function scrapeJobs(title: string, location: string, sources: JobSource[], freshness: JobFreshness) {
   const place = /^anywhere$/i.test(location) ? "" : location;
-  const settled = await Promise.allSettled(sources.map(async (source) => {
-    const jobs: JobListing[] = isBoard(source)
-      ? (await scrapeSource(source, title, place, freshness)).filter((job) => isFresh(job.postedAt, freshness))
-      : await fetchExtraSource(source, title, place, freshness);
-    // A reachable board with no readable cards is usually blocking us; say so instead of showing nothing.
-    if (!jobs.length && (source === "naukri" || source === "indeed")) throw new Error(`${source} did not return readable listings`);
-    return { source, jobs };
-  }));
-  const jobs = settled.flatMap((result) => result.status === "fulfilled" ? result.value.jobs : []);
+  const settled = await Promise.allSettled(sources.map((source): Promise<{ jobs: JobListing[]; note?: string }> => isBoard(source)
+    ? scrapeSource(source, title, place, freshness)
+    : fetchExtraSource(source, title, place, freshness)));
+
+  const reports: SourceReport[] = settled.map((result, index) => result.status === "fulfilled"
+    ? { source: sources[index], found: result.value.jobs.length, ...(result.value.note ? { note: result.value.note } : {}) }
+    : { source: sources[index], found: 0, note: describeFailure(sources[index], result.reason) });
   const errors = settled.flatMap((result, index) => result.status === "rejected"
-    ? [{ source: sources[index], message: result.reason instanceof Error ? result.reason.message : "Unable to load this job board" }]
+    ? [{ source: sources[index], message: describeFailure(sources[index], result.reason) }]
     : []);
+
+  // The same opening listed on two boards is kept once, from the first board.
   const unique = new Map<string, JobListing>();
-  for (const job of jobs) unique.set(job.url, job);
-  return { jobs: [...unique.values()], errors };
+  const roles = new Set<string>();
+  for (const job of settled.flatMap((result) => result.status === "fulfilled" ? result.value.jobs : [])) {
+    const role = roleKey(job);
+    if (unique.has(job.url) || (job.company !== "Company not listed" && roles.has(role))) continue;
+    unique.set(job.url, job);
+    roles.add(role);
+  }
+  return { jobs: [...unique.values()], errors, sources: reports };
 }

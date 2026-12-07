@@ -3,7 +3,8 @@
 export const JOB_COLUMNS = [
     "job_id", "company", "title", "location", "source", "job_url", "apply_url",
     "company_website", "hr_email", "email_type", "email_source", "status", "notes", "sent_at",
-    "posted_at", "found_at",
+    // Last, so its long text can spill into the empty cells to its right.
+    "posted_at", "found_at", "description",
 ] as const;
 
 export type SheetTarget = { accessToken: string; spreadsheetId: string; sheetName: string };
@@ -28,6 +29,14 @@ const client = ({ accessToken, spreadsheetId, sheetName }: SheetTarget, fetcher:
 
     const missingTab = (error: unknown) => error instanceof Error && error.message.startsWith("Unable to parse range");
 
+    /** Writes cells in several rows with one request. Columns missing from the header are skipped. */
+    const updateRows = (header: string[], updates: Array<{ rowNumber: string; changes: Record<string, string> }>) => call(`${base}:batchUpdate`, {
+        valueInputOption: "RAW",
+        data: updates.flatMap(({ rowNumber, changes }) => Object.entries(changes)
+            .filter(([name]) => header.includes(name))
+            .map(([name, value]) => ({ range: `${sheet}!${columnLetter(header.indexOf(name))}${rowNumber}`, values: [[value]] }))),
+    });
+
     return {
         missingTab,
         createTab: () => call(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}:batchUpdate`, {
@@ -47,12 +56,8 @@ const client = ({ accessToken, spreadsheetId, sheetName }: SheetTarget, fetcher:
             return { header, rows };
         },
         append: (rows: string[][]) => call(`${base}/${encodeURIComponent(sheet)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { values: rows }),
-        updateCells: (header: string[], rowNumber: string, changes: Record<string, string>) => call(`${base}:batchUpdate`, {
-            valueInputOption: "RAW",
-            data: Object.entries(changes)
-                .filter(([name]) => header.includes(name))
-                .map(([name, value]) => ({ range: `${sheet}!${columnLetter(header.indexOf(name))}${rowNumber}`, values: [[value]] })),
-        }),
+        updateRows,
+        updateCells: (header: string[], rowNumber: string, changes: Record<string, string>) => updateRows(header, [{ rowNumber, changes }]),
     };
 };
 
@@ -80,7 +85,7 @@ export async function addJobsToSheet(target: SheetTarget, jobs: NewJobRow[], fet
     });
 
     // Trackers made before a column existed get it added at the end.
-    const added = existingHeader.length ? ["posted_at", "found_at"].filter((name) => !header.includes(name)) : [];
+    const added = existingHeader.length ? ["posted_at", "found_at", "description"].filter((name) => !header.includes(name)) : [];
     if (added.length) {
         header.push(...added);
         await sheet.writeHeader(header);
@@ -89,7 +94,32 @@ export async function addJobsToSheet(target: SheetTarget, jobs: NewJobRow[], fet
     const values = fresh.map((job) => header.map((name) => String((job as Record<string, string | undefined>)[name] ?? "")));
     if (!existingHeader.length) values.unshift(header);
     if (values.length) await sheet.append(values);
-    return { added: fresh.length, skipped: jobs.length - fresh.length };
+
+    // Rows saved before their description could be read get it now. Descriptions already there are left alone.
+    const byKey = new Map<string, SheetRow>();
+    for (const row of rows) {
+        if (row.job_url) byKey.set(`url:${row.job_url}`, row);
+        if (row.job_id) byKey.set(`id:${row.job_id}`, row);
+    }
+    const fills = new Map<string, string>();
+    for (const job of jobs) {
+        const row = byKey.get(`id:${job.job_id}`) ?? byKey.get(`url:${job.job_url}`);
+        if (row && job.description && !row.description?.trim()) fills.set(row.row_number, job.description);
+    }
+    if (fills.size) await sheet.updateRows(header, [...fills].map(([rowNumber, description]) => ({ rowNumber, changes: { description } })));
+    return { added: fresh.length, skipped: jobs.length - fresh.length, described: fills.size };
+}
+
+/** The job links among `urls` whose rows already have a description. */
+export async function describedSheetUrls(target: SheetTarget, urls: string[], fetcher: typeof fetch = fetch) {
+    if (!urls.length) return [];
+    const sheet = client(target, fetcher);
+    const { rows } = await sheet.read().catch((error) => {
+        if (!sheet.missingTab(error)) throw error;
+        return { header: [] as string[], rows: [] as SheetRow[] };
+    });
+    const wanted = new Set(urls);
+    return rows.filter((row) => wanted.has(row.job_url) && row.description?.trim()).map((row) => row.job_url);
 }
 
 /** Rows that name a company, have no email yet and are not finished. Never-checked rows come first. */
