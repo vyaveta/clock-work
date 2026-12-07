@@ -98,6 +98,18 @@ export async function upsertMatchedJobs(input: {
   return { inserted: result.upsertedCount, updated: result.modifiedCount };
 }
 
+/** The job links among `urls` that are saved with a description already. */
+export async function getDescribedJobUrls(userId: string, urls: string[]) {
+  if (urls.length === 0) return [];
+  await connectMongoose();
+  await MatchedJob.init();
+  const jobs = await MatchedJob.find({ userId, url: { $in: urls }, description: { $nin: [null, ""] } })
+    .select({ url: 1 })
+    .lean()
+    .exec();
+  return jobs.map((job) => job.url);
+}
+
 export async function getMatchedJobsNeedingHrEmails(userId: string, workflowId: string, limit: number) {
   await connectMongoose();
   await MatchedJob.init();

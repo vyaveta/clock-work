@@ -2,13 +2,14 @@ import { NonRetriableError } from "inngest";
 import type { NodeExecutor } from "@/features/executions/types";
 import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { inngest } from "@/inngest/client";
-import { normalizeJobSources, scrapeJobs } from "./scrape";
+import { boardNames, normalizeJobSources, scrapeJobs } from "./scrape";
 import type { JobFreshness } from "./types";
-import { upsertMatchedJobs } from "./store";
+import { getDescribedJobUrls, upsertMatchedJobs } from "./store";
 import prisma from "@/lib/db";
-import { addJobsToSheet } from "./job-sheet";
+import { addJobsToSheet, describedSheetUrls } from "./job-sheet";
 import { getJobDedupeKey } from "./matching";
 import { getJobSheetTarget } from "./sheet-target";
+import { fetchDescriptions, planDescriptions, type DescriptionPlan } from "./description";
 
 type JobScraperData = {
   storage?: "mongodb" | "sheets";
@@ -19,7 +20,25 @@ type JobScraperData = {
   sources?: unknown;
   variableName?: string;
   freshness?: JobFreshness;
+  /** Read each new listing's page for its full description. On unless turned off. */
+  descriptions?: boolean;
 };
+
+// Listing pages read per step, so a step stays well inside a request's time limit.
+const pagesPerStep = 10;
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** What happened to descriptions on this run, in a sentence or two. */
+function descriptionNote(read: number, plan: DescriptionPlan & { saved: number }, limited: string[]) {
+  const parts = [`Descriptions: ${read} read on this run${plan.saved ? `, ${plan.saved} saved earlier` : ""}.`];
+  for (const { source, count } of plan.refused) {
+    parts.push(`${boardNames[source]} does not allow automated visits to its job pages (robots.txt), so ${plural(count, "listing")} from it ${count === 1 ? "has" : "have"} none.`);
+  }
+  if (limited.length) parts.push(`${limited.map((host) => host.replace(/^www\./, "")).join(" and ")} limited requests, so the rest are tried on the next run.`);
+  else if (plan.waiting) parts.push(`${plural(plan.waiting, "more listing")} ${plan.waiting === 1 ? "is" : "are"} left for the next run.`);
+  return parts.join(" ");
+}
 
 export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, nodeId, context, step, workflowId }) => {
   const channel = httpRequestChannel({ name: nodeId });
@@ -31,16 +50,48 @@ export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, n
   const sources = normalizeJobSources(data.sources);
   const variableName = data.variableName?.trim() || "jobSearch";
   const freshness = data.freshness === "2days" || data.freshness === "all" ? data.freshness : "week";
+  const sheets = data.storage === "sheets";
 
   await step.realtime.publish(`status-loading-${nodeId}`, channel.status, { nodeId, status: "loading" });
   try {
     const location = data.location?.trim() || "Anywhere";
     const result = await step.run(`job-scraper-${nodeId}`, () => scrapeJobs(title, location, sources, freshness));
+    const ownerId = sheets ? undefined : await step.run(`job-scraper-owner-${nodeId}`, async () => {
+      const workflow = await prisma.workFlow.findUnique({ where: { id: workflowId }, select: { userId: true } });
+      if (!workflow) throw new NonRetriableError("MongoDB save failed: The workflow owner could not be found");
+      return workflow.userId;
+    });
+
+    // Full descriptions: read from each listing's page, unless it is saved with one already or its site does not allow it.
+    let jobs = result.jobs;
+    let descriptionsNote = "";
+    if (data.descriptions !== false) {
+      const plan = await step.run(`job-scraper-description-plan-${nodeId}`, async () => {
+        const missing = result.jobs.filter((job) => !job.description);
+        const urls = missing.map((job) => job.url);
+        const described = new Set(ownerId
+          ? await getDescribedJobUrls(ownerId, urls)
+          : await describedSheetUrls(await getJobSheetTarget(workflowId, data.spreadsheet, data.sheetName), urls));
+        return { ...await planDescriptions(missing.filter((job) => !described.has(job.url))), saved: described.size };
+      });
+      const descriptions: Record<string, string> = {};
+      let limited: string[] = [];
+      for (let start = 0; start < plan.queue.length; start += pagesPerStep) {
+        const pages = plan.queue.slice(start, start + pagesPerStep);
+        const skip = limited;
+        const batch = await step.run(`job-scraper-descriptions-${nodeId}-${start / pagesPerStep}`, () => fetchDescriptions(pages, skip));
+        Object.assign(descriptions, batch.descriptions);
+        limited = [...new Set([...limited, ...batch.limited])];
+      }
+      jobs = result.jobs.map((job) => descriptions[job.url] ? { ...job, description: descriptions[job.url] } : job);
+      descriptionsNote = descriptionNote(Object.keys(descriptions).length + result.jobs.filter((job) => job.description).length, plan, limited);
+    }
+
     let persistence: { inserted: number; updated: number };
-    if (data.storage === "sheets") {
+    if (sheets) {
       const saved = await step.run(`job-scraper-sheets-${nodeId}`, async () => addJobsToSheet(
         await getJobSheetTarget(workflowId, data.spreadsheet, data.sheetName),
-        result.jobs.map((job) => ({
+        jobs.map((job) => ({
           job_id: getJobDedupeKey({ title: job.title, company: job.company, location: { displayName: job.location }, jobUrl: job.url }).slice(0, 16),
           company: job.company,
           title: job.title,
@@ -55,26 +106,19 @@ export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, n
           email_type: job.hrEmails?.length ? "hiring" : "",
           email_source: job.hrEmails?.length ? job.url : "",
           status: job.hrEmails?.length ? "ready" : "new",
+          description: job.description,
         })),
       ));
-      persistence = { inserted: saved.added, updated: 0 };
+      persistence = { inserted: saved.added, updated: saved.described };
     } else try {
-      persistence = await step.run(`job-scraper-mongodb-${nodeId}`, async () => {
-        const workflow = await prisma.workFlow.findUnique({
-          where: { id: workflowId },
-          select: { userId: true },
-        });
-        if (!workflow) throw new Error("The workflow owner could not be found");
-
-        return upsertMatchedJobs({
-          userId: workflow.userId,
-          workflowId,
-          searchTitle: title,
-          searchLocation: location,
-          freshness,
-          jobs: result.jobs,
-        });
-      });
+      persistence = await step.run(`job-scraper-mongodb-${nodeId}`, async () => upsertMatchedJobs({
+        userId: ownerId ?? "",
+        workflowId,
+        searchTitle: title,
+        searchLocation: location,
+        freshness,
+        jobs,
+      }));
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Unknown database error";
       throw new Error(`MongoDB save failed: ${detail}`);
@@ -87,11 +131,16 @@ export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, n
         title,
         location,
         freshness,
-        total: result.jobs.length,
+        total: jobs.length,
         saved: persistence.inserted + persistence.updated,
         inserted: persistence.inserted,
         updated: persistence.updated,
-        jobs: result.jobs,
+        jobs,
+        // Per board: how many listings it gave, or why none, e.g. "Shine 0 (57 listings, none from the past 2 days)".
+        summary: result.sources.map((report) => `${boardNames[report.source]} ${report.found}${report.note ? ` (${report.note})` : ""}`).join(" · "),
+        descriptions: jobs.filter((job) => job.description).length,
+        descriptionsNote,
+        sources: result.sources,
         sourceErrors: result.errors,
       },
     };
