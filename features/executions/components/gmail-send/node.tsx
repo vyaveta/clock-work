@@ -15,7 +15,7 @@ export const GmailSendNode = memo((props: NodeProps<Node<GmailNodeData>>) => {
   const submit = (values: GmailSendForm) => setNodes((nodes) => nodes.map((node) => node.id === props.id ? { ...node, data: { ...node.data, ...values } } : node));
   return <>
     <GmailSendDialog open={open} onOpenChange={setOpen} onSubmit={submit} defaultValues={props.data} availableVariables={variables} />
-    <BaseExecutionNode {...props} name="Send Gmail" description={props.data.to || "Not Configured"} Icon={Mail} onSettings={() => setOpen(true)} onDoubleClick={() => setOpen(true)} />
+    <BaseExecutionNode {...props} name="Send Gmail" description={props.data.to ? `To ${props.data.to}` : "Double-click to set up"} Icon={Mail} onSettings={() => setOpen(true)} onDoubleClick={() => setOpen(true)} />
   </>;
 });
 GmailSendNode.displayName = "GmailSendNode";

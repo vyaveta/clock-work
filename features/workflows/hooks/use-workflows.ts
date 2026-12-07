@@ -1,14 +1,23 @@
+import { useDeferredValue } from "react";
 import { useTRPC } from "@/trpc/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useWorkflowsParams } from "./use-workflows-params";
 
+/**
+ * The search, sort and page that the list on screen was loaded for. While newer ones load,
+ * this lags behind the URL, so the current list stays up instead of a loading skeleton.
+ */
+export const useShownWorkflowsParams = () => {
+    const [params] = useWorkflowsParams()
+    const shown = useDeferredValue(params)
+    return { shown, updating: JSON.stringify(shown) !== JSON.stringify(params) }
+}
+
 export const useSuspenseWorkflows = () => {
     const trpc = useTRPC()
-
-    const [params] = useWorkflowsParams()
-
-    return useSuspenseQuery(trpc.workflows.getMany.queryOptions(params))
+    const { shown } = useShownWorkflowsParams()
+    return useSuspenseQuery(trpc.workflows.getMany.queryOptions(shown))
 };
 
 
@@ -40,6 +49,20 @@ export const useRemoveWorkflow = () => {
         },
         onError: (error) => {
             toast.error(`Failed to remove workflow ${error.message}`)
+        }
+    }))
+}
+
+export const useDuplicateWorkflow = () => {
+    const queryClient = useQueryClient()
+    const trpc = useTRPC()
+
+    return useMutation(trpc.workflows.duplicate.mutationOptions({
+        onSuccess: () => {
+            queryClient.invalidateQueries(trpc.workflows.getMany.queryOptions({}))
+        },
+        onError: (error) => {
+            toast.error(`Failed to duplicate workflow ${error.message}`)
         }
     }))
 }

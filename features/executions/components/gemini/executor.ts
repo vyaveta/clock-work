@@ -6,7 +6,7 @@ import prisma from "@/lib/db";
 import Handlebars from "handlebars";
 
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { generateText } from "ai";
+import { runModel } from "@/features/executions/lib/run-model";
 import { NonRetriableError } from "inngest";
 
 Handlebars.registerHelper("json", (context: unknown) => {
@@ -28,7 +28,8 @@ export const GeminiExecutor: NodeExecutor<GeminiData> = async ({
     nodeId,
     context,
     step,
-    workflowId
+    workflowId,
+    report,
 }) => {
     const channel = geminiChannel({ name: nodeId });
 
@@ -86,6 +87,8 @@ export const GeminiExecutor: NodeExecutor<GeminiData> = async ({
             throw new NonRetriableError("Gemini 2.0 Flash has been shut down. Reopen this node, choose an available model, and save the workflow.");
         }
 
+        report?.({ input: { model: modelId, systemPrompt, prompt: userPrompt } })
+
         const google = createGoogleGenerativeAI({
             apiKey: credentialValue
         })
@@ -93,21 +96,17 @@ export const GeminiExecutor: NodeExecutor<GeminiData> = async ({
 
         try {
 
-            const { steps } = await step.ai.wrap("google-generative-ai",
-                generateText,
-                {
-                    model: google(modelId),
-                    system: systemPrompt,
-                    prompt: userPrompt,
-                    experimental_telemetry: {
-                        isEnabled: true,
-                        recordInputs: true,
-                        recordOutputs: true,
-                    }
-                },
-            )
-
-            const text = steps[0].content[0].type === "text" ? steps[0].content[0].text : ""
+            // A failed call fails this node straight away, so its "on error" path can run.
+            const text = await runModel(step, `gemini-${nodeId}`, {
+                model: google(modelId),
+                system: systemPrompt,
+                prompt: userPrompt,
+                experimental_telemetry: {
+                    isEnabled: true,
+                    recordInputs: true,
+                    recordOutputs: true,
+                }
+            })
 
             await step.realtime.publish(`status-success-${nodeId}`, channel.status, {
                 nodeId,

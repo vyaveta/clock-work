@@ -1,30 +1,65 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth-client";
 import { useParams } from "next/navigation";
+import { CheckIcon, ChevronDownIcon, CopyIcon, FilterIcon, ListPlusIcon, PencilLineIcon, PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { getSignedWebhookUrl } from "@/lib/webhooks/action";
+import { GoogleAccountPanel } from "@/features/google/components/google-account-panel";
+import { SheetPicker, spreadsheetId } from "@/features/google/components/sheet-picker";
+import type { GoogleAccess } from "@/features/google/actions";
+import { ChoiceCards, Note, ResultVariable, Section, Segmented, VARIABLE_NAME_HINT, isVariableName } from "@/features/executions/components/shared/fields";
+import { AsideTitle, NodeDialog } from "@/features/executions/components/shared/node-dialog";
 import { generateGoogleSheetsScript } from "./script";
-import { getSheetsConnectionStatus } from "@/features/executions/components/google-sheets/actions";
-import { GOOGLE_WORKSPACE_SCOPES } from "@/features/executions/components/google-sheets/scope";
-import { getSheetColumns } from "./actions";
 import type { SheetTriggerConfig } from "./rows";
 
-const selectClass = "h-9 w-full rounded-md border bg-background px-3 text-sm font-normal";
-const variablePath = (variable: string, column: string) =>
-    `{{${variable}.row.${/^[A-Za-z_][A-Za-z0-9_]*$/.test(column) ? column : `[${column}]`}}}`;
+const pathFor = (column: string) => `row.${/^[A-Za-z_][A-Za-z0-9_]*$/.test(column) ? column : `[${column}]`}`;
+const splitValues = (text: string) => text.split(",").map((value) => value.trim()).filter(Boolean);
 
-function Setting({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
+type Errors = Partial<Record<"spreadsheet" | "watchColumn" | "filter" | "variableName", string>>;
+
+/** Pick a column from row 1, or type one when the columns could not be loaded. */
+function ColumnPicker({ id, value, onChange, columns, placeholder, allowNone }: {
+    id: string;
+    value: string;
+    onChange: (value: string) => void;
+    columns: string[];
+    placeholder: string;
+    allowNone?: boolean;
+}) {
+    if (!columns.length) {
+        return <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />;
+    }
+    const options = value && !columns.includes(value) ? [value, ...columns] : columns;
     return (
-        <label className="block space-y-1 text-sm font-medium">
-            {label}
-            {children}
-            {help && <span className="block text-xs font-normal text-muted-foreground">{help}</span>}
-        </label>
+        <Select value={value || (allowNone ? "__none" : "")} onValueChange={(next) => next && onChange(next === "__none" ? "" : next)}>
+            <SelectTrigger id={id} className="w-full"><SelectValue placeholder={placeholder} /></SelectTrigger>
+            <SelectContent>
+                {allowNone && <SelectItem value="__none"><span className="text-muted-foreground">None</span></SelectItem>}
+                {options.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}
+            </SelectContent>
+        </Select>
+    );
+}
+
+function Check({ done, children }: { done: boolean; children: ReactNode }) {
+    return (
+        <li className="flex gap-2.5">
+            <span className={cn(
+                "mt-px flex size-4.5 shrink-0 items-center justify-center rounded-full border",
+                done ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/30",
+            )}>
+                {done && <CheckIcon className="size-3" />}
+            </span>
+            <span className={cn(done && "text-muted-foreground")}>{children}</span>
+        </li>
     );
 }
 
@@ -35,196 +70,281 @@ export function GoogleSheetsTriggerDialog({ open, onOpenChange, value, onSave }:
     onSave: (value: SheetTriggerConfig) => void;
 }) {
     const [form, setForm] = useState(value);
-    const [error, setError] = useState("");
-    const [connected, setConnected] = useState<boolean | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [columnError, setColumnError] = useState("");
-    const workflowId = useParams().workflow_id as string;
+    const [errors, setErrors] = useState<Errors>({});
+    const [access, setAccess] = useState<GoogleAccess | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
+    const [loadedColumns, setLoadedColumns] = useState<string[] | null>(null);
     const [webhookUrl, setWebhookUrl] = useState("");
+    const [copied, setCopied] = useState<"script" | "url" | null>(null);
+    const [filtering, setFiltering] = useState(false);
+    const workflowId = useParams().workflow_id as string;
+
+    // Each opening starts from the saved settings (not on every parent render).
+    const [wasOpen, setWasOpen] = useState(open);
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) {
+            setForm(value);
+            setErrors({});
+            setLoadedColumns(null);
+            setCopied(null);
+            setFiltering(!!value.filterColumn);
+        }
+    }
 
     useEffect(() => {
         if (!open || !workflowId) return;
         getSignedWebhookUrl({ workflowId, feature: "google-sheets" })
             .then(setWebhookUrl)
-            .catch(() => toast.error("Failed to generate webhook URL"));
+            .catch(() => toast.error("Could not make the webhook address"));
     }, [open, workflowId]);
 
-    const copy = async (text: string, label: string) => {
-        try {
-            await navigator.clipboard.writeText(text);
-            toast.success(`${label} copied`);
-        } catch {
-            toast.error(`Could not copy the ${label.toLowerCase()}`);
-        }
+    const set = (changes: Partial<SheetTriggerConfig>) => {
+        setForm((current) => ({ ...current, ...changes }));
+        setErrors({});
     };
 
-    useEffect(() => {
-        if (!open) return;
-        setForm(value);
-        setError("");
-        setColumnError("");
-        getSheetsConnectionStatus().then(setConnected);
-        // Only reset when the dialog opens, not on every parent render.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open]);
+    // Saved columns are hints until the sheet loads; then row 1 is the truth.
+    const columns = loadedColumns ?? form.columns;
+    const localhost = ["//localhost", "//127.0.0.1"].some((host) => webhookUrl.includes(host));
 
-    const set = (changes: Partial<SheetTriggerConfig>) => setForm((current) => ({ ...current, ...changes }));
-
-    const loadColumns = async () => {
-        setLoading(true);
-        const result = await getSheetColumns(form.spreadsheet, form.sheetName);
-        set({ columns: result.columns });
-        setColumnError(result.error ?? "");
-        setLoading(false);
+    const copy = async (kind: "script" | "url") => {
+        try {
+            await navigator.clipboard.writeText(kind === "script" ? generateGoogleSheetsScript(webhookUrl) : webhookUrl);
+            setCopied(kind);
+        } catch {
+            toast.error("Could not copy. Select the text and copy it yourself.");
+        }
     };
 
     const save = (event: FormEvent) => {
         event.preventDefault();
-        if (!form.spreadsheet.trim() || !form.sheetName.trim()) return setError("Enter the spreadsheet URL and tab name.");
-        if (form.event === "column_value" && !form.watchColumn.trim()) return setError("Choose the column to watch.");
-        if (!!form.filterColumn.trim() !== !!form.filterValues.trim()) return setError("A filter needs both a column and at least one value.");
-        if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(form.variableName)) return setError("Use a valid variable name.");
+        const next: Errors = {};
+        if (!spreadsheetId(form.spreadsheet) || !form.sheetName.trim()) next.spreadsheet = "Paste the spreadsheet's link and choose a tab.";
+        if (form.event === "column_value" && !form.watchColumn.trim()) next.watchColumn = "Choose the column to watch.";
+        if (filtering && (!form.filterColumn.trim() || !splitValues(form.filterValues).length)) next.filter = "Choose a column and at least one value, or remove the filter.";
+        if (!isVariableName(form.variableName)) next.variableName = VARIABLE_NAME_HINT;
+        if (Object.keys(next).length) return setErrors(next);
         onSave({
             ...form,
             spreadsheet: form.spreadsheet.trim(),
             sheetName: form.sheetName.trim(),
-            watchColumn: form.watchColumn.trim(),
+            watchColumn: form.event === "column_value" ? form.watchColumn.trim() : form.watchColumn,
             idColumn: form.idColumn.trim(),
-            filterColumn: form.filterColumn.trim(),
+            filterColumn: filtering ? form.filterColumn.trim() : "",
+            filterValues: filtering ? form.filterValues : "",
+            columns,
         });
         onOpenChange(false);
     };
 
-    const examples = form.columns.length ? form.columns.slice(0, 4) : [form.watchColumn || "email", "First Name"];
+    const sheetChosen = !!spreadsheetId(form.spreadsheet) && !!form.sheetName.trim();
+    const filterValues = splitValues(form.filterValues);
+
+    const aside = (
+        <div className="space-y-6 text-sm">
+            <div>
+                <AsideTitle>Setup checklist</AsideTitle>
+                <ol className="space-y-2.5">
+                    <Check done={!!access?.sheets}>Connect Google</Check>
+                    <Check done={sheetChosen}>Choose the sheet and tab</Check>
+                    <Check done={form.event === "new_row" || !!form.watchColumn}>Choose what starts the workflow</Check>
+                    <Check done={!!copied}>Add the Apps Script to the sheet</Check>
+                    <Check done={false}>Save, then save the workflow</Check>
+                </ol>
+            </div>
+            <div>
+                <AsideTitle>Good to know</AsideTitle>
+                <ul className="list-disc space-y-1.5 pl-4 text-xs text-muted-foreground">
+                    <li>Rows already in the sheet when you save the workflow don&apos;t start runs, unless you turn that on under More options.</li>
+                    <li>Up to 10 runs start per check. The rest follow on the next checks.</li>
+                    <li>A run that fails is not retried for the same row. See Executions.</li>
+                    <li>Changing the sheet or these settings starts fresh, so save before adding test rows.</li>
+                    <li>Try it on a copy of your sheet first, especially before sending emails.</li>
+                </ul>
+            </div>
+            <div>
+                <AsideTitle>Ideas</AsideTitle>
+                <ul className="space-y-1.5 text-xs text-muted-foreground">
+                    <li><span className="font-medium text-foreground">Welcome sign-ups:</span> a new row is added.</li>
+                    <li><span className="font-medium text-foreground">Email each contact once:</span> watch the email column, once per different value.</li>
+                    <li><span className="font-medium text-foreground">Act on approval:</span> watch status, only run when it is approved.</li>
+                </ul>
+            </div>
+        </div>
+    );
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-                <DialogHeader>
-                    <DialogTitle>Google Sheets Trigger</DialogTitle>
-                    <DialogDescription>Starts this workflow when something new appears in a sheet: orders, sign-ups, leads, tasks or anything else.</DialogDescription>
-                </DialogHeader>
+        <NodeDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            icon="/logos/googlesheets.webp"
+            title="Google Sheets trigger"
+            description="Starts this workflow when a row is added to a sheet, or when a column is filled in or changes."
+            onSubmit={save}
+            aside={aside}
+        >
+            <GoogleAccountPanel
+                need="sheets"
+                onAccess={(next) => {
+                    setAccess(next);
+                    setReloadKey((current) => current + 1);
+                }}
+            />
 
-                <details className="rounded-xl border bg-muted/30 p-3 text-sm" open={!value.spreadsheet}>
-                    <summary className="cursor-pointer font-medium">How to set it up</summary>
-                    <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
-                        <li>Put column names in row 1 of your tab, for example name, email, status.</li>
-                        <li>Connect Google, paste the sheet link, enter the tab name and press Load columns.</li>
-                        <li>Choose what should start the workflow.</li>
-                        <li>Connect this node to the next step, such as Send Gmail or an AI node.</li>
-                        <li>Add the Apps Script webhook shown below. Without it the workflow will not start.</li>
-                        <li>Save the workflow.</li>
-                        <li>Test with a copy of your sheet or your own email before using real data.</li>
-                    </ol>
-                    <p className="mt-3 font-medium">Examples</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
-                        <li>Welcome new sign-ups: &quot;A new row is added&quot;.</li>
-                        <li>Email a contact once: watch the email column, run once for each different value.</li>
-                        <li>Act on approval: watch the status column, then filter to only &quot;approved&quot;.</li>
-                    </ul>
-                    <p className="mt-3 font-medium">Good to know</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
-                        <li>Up to 10 runs start per check; the rest follow on later checks.</li>
-                        <li>A run that fails is not repeated for the same row. Check Executions.</li>
-                        <li>Changing the sheet or the trigger settings starts a fresh history.</li>
-                    </ul>
-                </details>
+            <Section step={1} title="Choose the sheet" description="Row 1 of the tab must hold the column names, like name, email, status.">
+                <SheetPicker
+                    id="sheet-trigger"
+                    value={{ spreadsheet: form.spreadsheet, sheetName: form.sheetName }}
+                    onChange={(next) => {
+                        const changedSheet = next.spreadsheet !== form.spreadsheet || next.sheetName !== form.sheetName;
+                        set({ ...next, ...(changedSheet ? { columns: [] } : {}) });
+                        if (changedSheet) setLoadedColumns(null);
+                    }}
+                    onColumns={setLoadedColumns}
+                    pickLoneTab
+                    reloadKey={reloadKey}
+                    error={errors.spreadsheet}
+                />
+            </Section>
 
-                <details className="rounded-xl border bg-muted/30 p-3 text-sm">
-                    <summary className="cursor-pointer font-medium">Apps Script webhook (required)</summary>
-                    <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
-                        <li>In your sheet, open Extensions → Apps Script.</li>
-                        <li>Paste the copied script and save.</li>
-                        <li>Open Triggers (clock icon) → Add Trigger.</li>
-                        <li>Function notifyClockWork, source &quot;From spreadsheet&quot;, event type &quot;On change&quot;.</li>
-                        <li>Save and allow the access Google asks for.</li>
-                        <li>Save this workflow too.</li>
-                    </ol>
-                    {["//localhost", "//127.0.0.1"].some((host) => webhookUrl.includes(host)) && (
-                        <p className="mt-2 text-xs text-destructive">Google cannot reach localhost. Start a public tunnel, set NEXT_PUBLIC_APP_URL to its address, restart the app, then copy the script again.</p>
-                    )}
-                    <div className="mt-2 flex gap-2">
-                        <Button type="button" variant="outline" size="sm" disabled={!webhookUrl} onClick={() => copy(generateGoogleSheetsScript(webhookUrl), "Script")}>Copy script</Button>
-                        <Button type="button" variant="outline" size="sm" disabled={!webhookUrl} onClick={() => copy(webhookUrl, "Webhook URL")}>Copy webhook URL</Button>
+            <Section step={2} title="Start the workflow when">
+                <ChoiceCards
+                    label="What starts the workflow"
+                    value={form.event}
+                    onChange={(event) => set({ event })}
+                    options={[
+                        { value: "new_row", label: "A new row is added", description: "Each new row runs the workflow once", icon: ListPlusIcon },
+                        { value: "column_value", label: "A column is filled in or changes", description: "For example, status becomes approved", icon: PencilLineIcon },
+                    ]}
+                />
+                {form.event === "column_value" && (
+                    <div className="grid gap-4 rounded-xl border bg-muted/25 p-3.5 sm:grid-cols-2">
+                        <Field data-invalid={!!errors.watchColumn}>
+                            <FieldLabel htmlFor="sheet-trigger-watch">Column to watch</FieldLabel>
+                            <ColumnPicker id="sheet-trigger-watch" value={form.watchColumn} onChange={(watchColumn) => set({ watchColumn })} columns={columns} placeholder="e.g. status" />
+                            {errors.watchColumn && <FieldError>{errors.watchColumn}</FieldError>}
+                        </Field>
+                        <Field>
+                            <FieldLabel>Run once for</FieldLabel>
+                            <Segmented
+                                label="Run once for"
+                                className="w-full"
+                                value={form.runOnce}
+                                onChange={(runOnce) => set({ runOnce })}
+                                options={[{ value: "row", label: "Each change" }, { value: "value", label: "Each value" }]}
+                            />
+                            <FieldDescription>
+                                {form.runOnce === "row"
+                                    ? "Runs whenever a row's value changes, e.g. each new status."
+                                    : "Runs once per different value in the whole sheet, so an address is never emailed twice."}
+                            </FieldDescription>
+                        </Field>
                     </div>
-                    <p className="mt-2 text-xs text-muted-foreground">The URL is private: anyone who has it can ask for a check. Changes made by apps or scripts may not fire the webhook; those rows are picked up the next time it fires.</p>
-                </details>
+                )}
 
-                <form onSubmit={save} className="space-y-4">
-                    <div className="flex items-center justify-between gap-2 rounded-xl border p-3 text-sm">
-                        <span>{connected === null ? "Checking Google connection…" : connected ? "Google Sheets connected" : "Google Sheets not connected"}</span>
-                        <Button type="button" variant="outline" size="sm" onClick={() => authClient.linkSocial({ provider: "google", scopes: GOOGLE_WORKSPACE_SCOPES, callbackURL: window.location.href })}>
-                            {connected ? "Reconnect" : "Connect"}
+                {filtering ? (
+                    <div className="space-y-2.5 rounded-xl border p-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="flex items-center gap-1.5 text-sm font-medium"><FilterIcon className="size-3.5 text-muted-foreground" />Only some rows</p>
+                            <Button type="button" variant="ghost" size="sm" className="h-7 text-muted-foreground" onClick={() => { setFiltering(false); set({ filterColumn: "", filterValues: "" }); }}>
+                                <XIcon className="size-3.5" />Remove filter
+                            </Button>
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)]">
+                            <Segmented
+                                label="Filter type"
+                                value={form.filterMode}
+                                onChange={(filterMode) => set({ filterMode })}
+                                options={[{ value: "only", label: "Only when" }, { value: "skip", label: "Skip when" }]}
+                            />
+                            <ColumnPicker id="sheet-trigger-filter" value={form.filterColumn} onChange={(filterColumn) => set({ filterColumn })} columns={columns} placeholder="Column, e.g. status" />
+                        </div>
+                        <Input aria-label="Values" placeholder="is one of: approved, paid (separate with commas)" value={form.filterValues} onChange={(event) => set({ filterValues: event.target.value })} />
+                        {filterValues.length > 0 && form.filterColumn && (
+                            <p className="text-xs text-muted-foreground">
+                                {form.filterMode === "only" ? "Runs only when" : "Skips rows where"} <span className="font-medium text-foreground">{form.filterColumn}</span> is{" "}
+                                {filterValues.map((item, index) => (
+                                    <span key={item}>
+                                        {index > 0 && (index === filterValues.length - 1 ? " or " : ", ")}
+                                        <span className="rounded bg-muted px-1 font-medium text-foreground">{item}</span>
+                                    </span>
+                                ))}
+                                . Capitals don&apos;t matter.
+                            </p>
+                        )}
+                        {errors.filter && <FieldError>{errors.filter}</FieldError>}
+                    </div>
+                ) : (
+                    <Button type="button" variant="ghost" size="sm" className="text-primary" onClick={() => setFiltering(true)}>
+                        <PlusIcon className="size-3.5" />Only run for some rows
+                    </Button>
+                )}
+            </Section>
+
+            <Section step={3} title="Let the sheet tell Clock Work about changes" description="A small Apps Script in the sheet sends a signal when it changes. Without it, the workflow never starts.">
+                <div className="space-y-3 rounded-xl border p-3.5">
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" disabled={!webhookUrl} onClick={() => copy("script")}>
+                            {copied === "script" ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+                            {copied === "script" ? "Script copied" : "Copy the script"}
+                        </Button>
+                        <Button type="button" variant="outline" size="sm" disabled={!webhookUrl} onClick={() => copy("url")}>
+                            {copied === "url" ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+                            {copied === "url" ? "Address copied" : "Copy webhook address"}
                         </Button>
                     </div>
-                    <Setting label="Spreadsheet URL or ID" help="Copy the address of the sheet from your browser.">
-                        <Input value={form.spreadsheet} onChange={(event) => set({ spreadsheet: event.target.value, columns: [] })} />
-                    </Setting>
-                    <Setting label="Tab name" help="The name shown at the bottom of the sheet.">
-                        <Input value={form.sheetName} onChange={(event) => set({ sheetName: event.target.value, columns: [] })} />
-                    </Setting>
-                    <div className="space-y-1">
-                        <Button type="button" variant="outline" size="sm" onClick={loadColumns} disabled={loading}>{loading ? "Loading…" : "Load columns"}</Button>
-                        {form.columns.length > 0 && <p className="text-xs text-muted-foreground">Found: {form.columns.join(", ")}</p>}
-                        {columnError && <p className="text-xs text-destructive">{columnError}</p>}
-                    </div>
-                    <datalist id="sheet-trigger-columns">{form.columns.map((column) => <option key={column} value={column} />)}</datalist>
-
-                    <Setting label="Start the workflow when">
-                        <select className={selectClass} value={form.event} onChange={(event) => set({ event: event.target.value as SheetTriggerConfig["event"] })}>
-                            <option value="new_row">A new row is added</option>
-                            <option value="column_value">A column is filled in or changes</option>
-                        </select>
-                    </Setting>
-                    {form.event === "column_value" && (
-                        <>
-                            <Setting label="Column to watch">
-                                <Input list="sheet-trigger-columns" value={form.watchColumn} onChange={(event) => set({ watchColumn: event.target.value })} />
-                            </Setting>
-                            <Setting label="Run once for">
-                                <select className={selectClass} value={form.runOnce} onChange={(event) => set({ runOnce: event.target.value as SheetTriggerConfig["runOnce"] })}>
-                                    <option value="row">Each row and value (status changes, scores)</option>
-                                    <option value="value">Each different value (never email an address twice)</option>
-                                </select>
-                            </Setting>
-                        </>
+                    <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
+                        <li>In the sheet, open <span className="font-medium text-foreground">Extensions → Apps Script</span>, paste the script and save.</li>
+                        <li>Open <span className="font-medium text-foreground">Triggers</span> (the clock icon) and press <span className="font-medium text-foreground">Add Trigger</span>.</li>
+                        <li>Choose function <code className="font-mono">notifyClockWork</code>, event source <span className="font-medium text-foreground">From spreadsheet</span>, event type <span className="font-medium text-foreground">On change</span>.</li>
+                        <li>Save, and allow the access Google asks for.</li>
+                    </ol>
+                    {localhost && (
+                        <Note icon={TriangleAlertIcon} tone="warning">
+                            Google cannot reach localhost. Start a public tunnel, set NEXT_PUBLIC_APP_URL to its address, restart Clock Work, then copy the script again.
+                        </Note>
                     )}
-                    <Setting label="ID column (optional, recommended)" help="A column unique to each row, such as an order number. Without it, editing a row can count as new (new row), or sorting can repeat runs (changes).">
-                        <Input list="sheet-trigger-columns" value={form.idColumn} onChange={(event) => set({ idColumn: event.target.value })} />
-                    </Setting>
+                    <p className="text-xs text-muted-foreground">Keep the address private: anyone with it can ask for a check. Rows written by other scripts may only be noticed at the next change.</p>
+                </div>
+            </Section>
 
-                    <fieldset className="space-y-2 rounded-xl border p-3">
-                        <legend className="px-1 text-sm font-medium">Filter (optional)</legend>
-                        <div className="grid grid-cols-2 gap-2">
-                            <Input aria-label="Filter column" placeholder="Column, e.g. status" list="sheet-trigger-columns" value={form.filterColumn} onChange={(event) => set({ filterColumn: event.target.value })} />
-                            <select aria-label="Filter type" className={selectClass} value={form.filterMode} onChange={(event) => set({ filterMode: event.target.value as SheetTriggerConfig["filterMode"] })}>
-                                <option value="only">Only run when it is</option>
-                                <option value="skip">Skip when it is</option>
-                            </select>
-                        </div>
-                        <Input aria-label="Filter values" placeholder="Values, separated by commas" value={form.filterValues} onChange={(event) => set({ filterValues: event.target.value })} />
-                    </fieldset>
-
-                    <label className="flex items-start gap-2 text-sm">
-                        <input type="checkbox" className="mt-1" checked={form.includeExisting} onChange={(event) => set({ includeExisting: event.target.checked })} />
-                        <span>Also run for rows already in the sheet<span className="block text-xs text-muted-foreground">Applies to the first check only. Later steps will act on those rows too, including sending emails.</span></span>
+            <Collapsible defaultOpen={!!value.idColumn || value.includeExisting} className="group/more">
+                <CollapsibleTrigger className="flex w-full items-center gap-1.5 text-sm font-semibold">
+                    <ChevronDownIcon className="size-4 -rotate-90 text-muted-foreground transition-transform group-data-[state=open]/more:rotate-0" />
+                    More options
+                    {(form.idColumn || form.includeExisting) && <span className="size-1.5 rounded-full bg-primary" />}
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-3 space-y-4">
+                    <Field>
+                        <FieldLabel htmlFor="sheet-trigger-id">ID column <span className="font-normal text-muted-foreground">· recommended</span></FieldLabel>
+                        <ColumnPicker id="sheet-trigger-id" value={form.idColumn} onChange={(idColumn) => set({ idColumn })} columns={columns} placeholder="e.g. order number" allowNone />
+                        <FieldDescription>A column that is different on every row, like an order number. Without it, editing a row can look like a new row, and sorting can repeat runs.</FieldDescription>
+                    </Field>
+                    <label className="flex items-start justify-between gap-4 rounded-lg border px-3 py-2.5 text-sm">
+                        <span>
+                            Also run for rows already in the sheet
+                            <span className="block text-xs text-muted-foreground">Applies when you save the workflow after changing these settings. Later steps act on those rows too, including sending emails.</span>
+                        </span>
+                        <Switch checked={form.includeExisting} onCheckedChange={(includeExisting) => set({ includeExisting })} className="mt-0.5" />
                     </label>
-                    <Setting label="Save the row as">
-                        <Input value={form.variableName} onChange={(event) => set({ variableName: event.target.value })} />
-                    </Setting>
-                    <div className="rounded-xl bg-muted/40 p-3 text-xs">
-                        <p className="mb-1 font-medium">Use the row in later steps</p>
-                        {examples.map((column) => <code key={column} className="block">{variablePath(form.variableName, column)}</code>)}
-                        <code className="block">{`{{${form.variableName}.rowNumber}}`}</code>
-                        <p className="mt-1 text-muted-foreground">Names with spaces need square brackets.</p>
-                    </div>
-                    {error && <p className="text-xs text-destructive">{error}</p>}
-                    <div className="flex justify-end gap-2">
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                        <Button type="submit">Save</Button>
-                    </div>
-                </form>
-            </DialogContent>
-        </Dialog>
+                    {form.includeExisting && (
+                        <Note icon={TriangleAlertIcon} tone="warning">Every row in the sheet will start a run. Check the steps after this one before saving.</Note>
+                    )}
+                </CollapsibleContent>
+            </Collapsible>
+
+            <ResultVariable
+                id="sheet-trigger-variable"
+                value={form.variableName}
+                onChange={(variableName) => set({ variableName })}
+                error={errors.variableName}
+                fallback="googleSheet"
+                outputs={[
+                    ...(columns.length ? columns : [form.watchColumn || "email"]).slice(0, 5).map((column): [string, string] => [pathFor(column), `Value of the ${column} column`]),
+                    ["rowNumber", "Row number in the sheet"],
+                ]}
+            />
+        </NodeDialog>
     );
 }

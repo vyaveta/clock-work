@@ -1,28 +1,30 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { BriefcaseBusiness, FileText, MapPin, Search, Sparkles } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { BriefcaseBusiness, CheckIcon, FileTextIcon, Loader2Icon, MapPin, Search, Sparkles } from "lucide-react";
 import z from "zod";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { ResultVariable, Section, Segmented, VARIABLE_NAME_HINT, isVariableName } from "../shared/fields";
+import { NodeDialog } from "../shared/node-dialog";
 import { StorageFields, toStorageSettings, type StorageSettings } from "./storage-fields";
 
 const schema = z.object({
-  title: z.string().trim().min(2, "Enter the job title you want to search for"),
+  title: z.string().trim().min(2, "Enter the job title to search for"),
   location: z.string().optional(),
-  variableName: z.string().trim().regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, "Use a valid variable name"),
+  variableName: z.string().trim().refine(isVariableName, VARIABLE_NAME_HINT),
   sources: z.array(z.enum(["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy", "indeed", "naukri"])).min(1, "Choose at least one job board"),
   freshness: z.enum(["2days", "week", "all"]),
   storage: z.enum(["mongodb", "sheets"]),
   spreadsheet: z.string().trim(),
   sheetName: z.string().trim(),
 }).refine((values) => values.storage !== "sheets" || (values.spreadsheet && values.sheetName), {
-  path: ["spreadsheet"], message: "Enter the spreadsheet URL and tab name",
+  path: ["spreadsheet"], message: "Paste the spreadsheet's link and choose a tab",
 });
 
 export type JobScraperForm = z.infer<typeof schema>;
+type Source = JobScraperForm["sources"][number];
 
 type Props = {
   open: boolean;
@@ -31,25 +33,23 @@ type Props = {
   defaultValues?: Partial<JobScraperForm>;
 };
 
-const boards = [
+export const JOB_BOARDS: { id: Source; label: string; color: string; hint?: string; blocked?: boolean }[] = [
   { id: "linkedin", label: "LinkedIn", color: "bg-sky-500" },
-  { id: "internshala", label: "Internshala", color: "bg-cyan-500" },
-  { id: "shine", label: "Shine", color: "bg-amber-500" },
+  { id: "internshala", label: "Internshala", color: "bg-cyan-500", hint: "India" },
+  { id: "shine", label: "Shine", color: "bg-amber-500", hint: "India" },
   { id: "remotive", label: "Remotive", color: "bg-violet-500", hint: "Remote only" },
   { id: "remoteok", label: "Remote OK", color: "bg-rose-500", hint: "Remote only" },
   { id: "jobicy", label: "Jobicy", color: "bg-emerald-500", hint: "Remote only" },
-  { id: "indeed", label: "Indeed", color: "bg-blue-700", hint: "Usually blocked" },
-  { id: "naukri", label: "Naukri", color: "bg-orange-500", hint: "Usually blocked" },
-] as const;
+  { id: "indeed", label: "Indeed", color: "bg-blue-700", hint: "Often blocks", blocked: true },
+  { id: "naukri", label: "Naukri", color: "bg-orange-500", hint: "Often blocks", blocked: true },
+];
 
 // Indeed and Naukri refuse automated requests, so they are opt in.
-const defaultSources = ["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy"] as const;
+const defaultSources: Source[] = ["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy"];
 
-const boardIds = boards.map((board) => board.id);
-const normalizeSources = (sources?: readonly string[]): JobScraperForm["sources"] => {
-  const validSources = (sources ?? []).filter(
-    (source): source is JobScraperForm["sources"][number] => boardIds.includes(source as typeof boardIds[number]),
-  );
+const boardIds = JOB_BOARDS.map((board) => board.id);
+const normalizeSources = (sources?: readonly string[]): Source[] => {
+  const validSources = (sources ?? []).filter((source): source is Source => boardIds.includes(source as Source));
   return validSources.length ? [...new Set(validSources)] : [...defaultSources];
 };
 
@@ -74,17 +74,23 @@ async function suggestRoleFromPdf(file: File): Promise<string | undefined> {
   return commonRoles.find((role) => text.includes(role.toLowerCase()));
 }
 
+type Errors = Partial<Record<"title" | "sources" | "spreadsheet" | "variableName", string>>;
+
 export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }: Props) {
-  const [resumeName, setResumeName] = useState("");
   const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
   const [variableName, setVariableName] = useState("jobSearch");
-  const [sources, setSources] = useState<JobScraperForm["sources"]>([...defaultSources]);
+  const [sources, setSources] = useState<Source[]>([...defaultSources]);
   const [freshness, setFreshness] = useState<JobScraperForm["freshness"]>("week");
   const [storage, setStorage] = useState<StorageSettings>(toStorageSettings());
-  const [errors, setErrors] = useState<Partial<Record<keyof JobScraperForm, string>>>({});
+  const [errors, setErrors] = useState<Errors>({});
+  const [resume, setResume] = useState<{ state: "reading" | "done" | "none" | "error"; name: string; role?: string } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  // Each opening starts from the saved settings.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setTitle(defaultValues?.title ?? "");
       setLocation(defaultValues?.location ?? "");
@@ -94,13 +100,15 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
       setFreshness(defaultValues?.freshness ?? "week");
       setStorage(toStorageSettings(defaultValues));
       setErrors({});
-      setResumeName("");
+      setResume(null);
     }
-  }, [open, defaultValues]);
+  }
+
+  const clear = (key: keyof Errors) => setErrors((current) => ({ ...current, [key]: undefined }));
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = schema.safeParse({ title, location, variableName, sources, freshness, ...storage });
+    const result = schema.safeParse({ title, location: location.trim(), variableName, sources, freshness, ...storage });
     if (!result.success) {
       const fieldErrors = result.error.flatten().fieldErrors;
       setErrors({
@@ -111,122 +119,157 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
       });
       return;
     }
-
     onSubmit(result.data);
     onOpenChange(false);
   };
 
-  const toggleSource = (id: JobScraperForm["sources"][number]) => {
-    setSources((current) => current.includes(id)
-      ? current.filter((source) => source !== id)
-      : [...current, id]);
-    setErrors((current) => ({ ...current, sources: undefined }));
+  const toggleSource = (id: Source) => {
+    setSources((current) => current.includes(id) ? current.filter((source) => source !== id) : [...current, id]);
+    clear("sources");
   };
 
+  const readResume = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setResume({ state: "error", name: file.name });
+      return;
+    }
+    setResume({ state: "reading", name: file.name });
+    try {
+      const role = await suggestRoleFromPdf(file);
+      setResume({ state: role ? "done" : "none", name: file.name, role });
+      if (role) {
+        setTitle(role);
+        clear("title");
+      }
+    } catch {
+      setResume({ state: "none", name: file.name });
+    }
+  };
+
+  const suggestions = commonRoles.filter((role) => !title.trim() || role.toLowerCase().includes(title.trim().toLowerCase())).slice(0, 6);
+  const recommended = sources.length === defaultSources.length && defaultSources.every((source) => sources.includes(source));
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <div className="mb-1 flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></div>
-          <DialogTitle>Job Search (Web Scraping)</DialogTitle>
-          <DialogDescription>Uses web scraping on public job board pages, so a board may block or change and return fewer results. A resume is optional.</DialogDescription>
-        </DialogHeader>
-
-        <form className="mt-3 space-y-5" onSubmit={handleSave}>
-          <div className="space-y-4 rounded-2xl border bg-muted/20 p-4">
-            <div className="space-y-2">
-              <Field data-invalid={!!errors.title}>
-                <FieldLabel htmlFor="job-title"><Search className="mr-1 inline size-3.5" /> Job title</FieldLabel>
-                <Input id="job-title" autoFocus placeholder="e.g. Product Designer" value={title} onChange={(event) => { setTitle(event.target.value); setErrors((current) => ({ ...current, title: undefined })); }} />
-                <FieldDescription>Enter a role, or add a resume PDF to suggest one automatically.</FieldDescription>
-                {errors.title && <FieldError errors={[{ message: errors.title }]} />}
-              </Field>
+    <NodeDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      icon={BriefcaseBusiness}
+      title="Job search"
+      description="Collects new listings from free public job boards on every run. Boards change and sometimes block visits, so a run can return fewer jobs."
+      onSubmit={handleSave}
+      submitLabel="Save search"
+      footer={<span className="inline-flex items-center gap-1.5"><Sparkles className="size-3.5" />Free public listings, no API keys</span>}
+    >
+      <Section title="What job are you looking for?">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Field data-invalid={!!errors.title}>
+            <FieldLabel htmlFor="job-title">Job title</FieldLabel>
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input id="job-title" className="pl-9" autoFocus placeholder="e.g. Product Designer" value={title} aria-invalid={!!errors.title} onChange={(event) => { setTitle(event.target.value); clear("title"); }} />
             </div>
-            <Field>
-              <FieldLabel htmlFor="job-location"><MapPin className="mr-1 inline size-3.5" /> Location <span className="text-muted-foreground">· optional</span></FieldLabel>
-              <Input id="job-location" placeholder="City, region, or Remote" value={location} onChange={(event) => setLocation(event.target.value)} />
-            </Field>
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Choose job boards</p>
-            <div className="grid grid-cols-3 gap-2">
-              {boards.map((board) => {
-                const active = sources.includes(board.id);
-                return <button key={board.id} type="button" aria-pressed={active} onClick={() => toggleSource(board.id)} className={`rounded-xl border p-3 text-left transition hover:border-primary/50 ${active ? "border-primary bg-primary/5 ring-1 ring-primary/20" : "bg-background"}`}>
-                  <span className={`mb-2 block size-2.5 rounded-full ${board.color}`} />
-                  <span className="block text-sm font-medium">{board.label}</span>
-                  {"hint" in board && <span className="block text-xs text-muted-foreground">{board.hint}</span>}
-                </button>;
-              })}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="job-location">Location <span className="font-normal text-muted-foreground">· optional</span></FieldLabel>
+            <div className="relative">
+              <MapPin className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input id="job-location" className="pl-9" placeholder="City, country or Remote" value={location} onChange={(event) => setLocation(event.target.value)} />
             </div>
-            {errors.sources && <p className="text-xs text-destructive">{errors.sources}</p>}
-          </div>
+          </Field>
+        </div>
+        {errors.title && <FieldError>{errors.title}</FieldError>}
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Posted within</p>
-            <div className="grid grid-cols-3 gap-2">
-              {([
-                ["2days", "Past 2 days"],
-                ["week", "Past week"],
-                ["all", "Any time"],
-              ] as const).map(([value, label]) => (
-                <button key={value} type="button" aria-pressed={freshness === value} onClick={() => setFreshness(value)} className={`rounded-xl border px-3 py-2.5 text-sm transition hover:border-primary/50 ${freshness === value ? "border-primary bg-primary/5 font-medium ring-1 ring-primary/20" : "bg-background text-muted-foreground"}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
+        {suggestions.length > 0 && !commonRoles.includes(title.trim()) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">Try:</span>
+            {suggestions.map((role) => (
+              <button key={role} type="button" onClick={() => { setTitle(role); clear("title"); }} className="rounded-full border px-2.5 py-0.5 text-xs transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary">
+                {role}
+              </button>
+            ))}
           </div>
+        )}
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Resume <span className="font-normal text-muted-foreground">· optional</span></p>
-            <label htmlFor="resume-file" className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-3 transition hover:border-primary/50 hover:bg-muted/30">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted"><FileText className="size-5 text-muted-foreground" /></span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{resumeName || "Add a resume PDF"}</span><span className="text-xs text-muted-foreground">PDF only · read on your device</span></span>
-              <span className="rounded-lg border px-3 py-1.5 text-xs font-medium">Browse</span>
-              <input id="resume-file" className="sr-only" type="file" accept="application/pdf,.pdf" onChange={async (event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-                  event.currentTarget.value = "";
-                  setResumeName("Please choose a PDF file");
-                  return;
-                }
-                setResumeName(file.name);
-                try {
-                  const suggestedRole = await suggestRoleFromPdf(file);
-                  if (suggestedRole && !title.trim()) {
-                    setTitle(suggestedRole);
-                    setResumeName(`${file.name} · suggested ${suggestedRole}`);
-                  } else if (!suggestedRole) {
-                    setResumeName(`${file.name} · enter a job title below`);
-                  }
-                } catch {
-                  setResumeName(`${file.name} · enter a job title below`);
-                }
-              }} />
-            </label>
-            <p className="text-xs text-muted-foreground">We read the PDF on this device to suggest a job title. Only the title you choose is saved with this workflow.</p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1.5 text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+          >
+            {resume?.state === "reading" ? <Loader2Icon className="size-3.5 animate-spin" /> : <FileTextIcon className="size-3.5" />}
+            Suggest a title from my resume
+          </button>
+          <input ref={fileInput} className="sr-only" type="file" accept="application/pdf,.pdf" tabIndex={-1} aria-hidden onChange={(event) => { readResume(event.target.files?.[0]); event.target.value = ""; }} />
+          <span className={cn("text-muted-foreground", resume?.state === "error" && "text-destructive")}>
+            {!resume ? "PDF, read on this device. Only the title is saved."
+              : resume.state === "reading" ? `Reading ${resume.name}…`
+                : resume.state === "done" ? <span className="inline-flex items-center gap-1"><CheckIcon className="size-3.5 text-primary" />Suggested &ldquo;{resume.role}&rdquo; from {resume.name}</span>
+                  : resume.state === "error" ? "Choose a PDF file."
+                    : `No common job title found in ${resume.name}. Type one above.`}
+          </span>
+        </div>
+      </Section>
 
-          <StorageFields open={open} label="Save listings to" value={storage} onChange={setStorage} error={errors.spreadsheet} />
+      <Section
+        title="Where to look"
+        description={`${sources.length} of ${JOB_BOARDS.length} boards`}
+        action={!recommended && (
+          <button type="button" onClick={() => { setSources([...defaultSources]); clear("sources"); }} className="text-xs font-medium text-primary hover:underline">
+            Use the recommended boards
+          </button>
+        )}
+      >
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {JOB_BOARDS.map((board) => {
+            const active = sources.includes(board.id);
+            return (
+              <button
+                key={board.id}
+                type="button"
+                role="checkbox"
+                aria-checked={active}
+                onClick={() => toggleSource(board.id)}
+                className={cn(
+                  "flex items-start gap-2 rounded-xl border p-2.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  active ? "border-primary/60 bg-primary/5 ring-1 ring-primary/20" : "bg-background hover:border-foreground/20",
+                )}
+              >
+                <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border", active ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/30")}>
+                  {active && <CheckIcon className="size-3" />}
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-sm font-medium"><span className={cn("size-2 shrink-0 rounded-full", board.color)} />{board.label}</span>
+                  {board.hint && <span className={cn("block text-[11px]", board.blocked ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>{board.hint}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {errors.sources && <FieldError>{errors.sources}</FieldError>}
+      </Section>
 
-          <div className="rounded-xl bg-muted/40 p-3">
-            <label htmlFor="job-variable" className="mb-1 block text-xs font-medium">Save results as</label>
-            <Input id="job-variable" className="h-9 bg-background font-mono text-sm" value={variableName} onChange={(event) => { setVariableName(event.target.value); setErrors((current) => ({ ...current, variableName: undefined })); }} />
-            <p className="mt-1 text-xs text-muted-foreground">Use <code>{`{{${variableName || "jobSearch"}.jobs}}`}</code> in later steps.</p>
-            {errors.variableName && <p className="mt-1 text-xs text-destructive">{errors.variableName}</p>}
-          </div>
+      <Section title="Posted within">
+        <Segmented
+          label="Posted within"
+          value={freshness}
+          onChange={setFreshness}
+          options={[{ value: "2days", label: "Past 2 days" }, { value: "week", label: "Past week" }, { value: "all", label: "Any time" }]}
+        />
+      </Section>
 
-          <div className="flex items-center justify-between gap-3 border-t pt-4">
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Sparkles className="size-3.5" /> Free public listings</p>
-            <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit" className="gap-2"><Search className="size-4" /> Save search</Button>
-            </div>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <Section title="Save listings to" description="A listing that is already saved is never added twice.">
+        <StorageFields mode="write" value={storage} onChange={(next) => { setStorage(next); clear("spreadsheet"); }} error={errors.spreadsheet} />
+      </Section>
+
+      <ResultVariable
+        id="job-variable"
+        value={variableName}
+        onChange={(next) => { setVariableName(next); clear("variableName"); }}
+        error={errors.variableName}
+        fallback="jobSearch"
+        outputs={[["jobs", "Job listings with title, company, location and link"], ["total", "Number of listings found"], ["saved", "Listings saved or updated"], ["sourceErrors", "Job boards that could not be reached"]]}
+      />
+    </NodeDialog>
   );
 }

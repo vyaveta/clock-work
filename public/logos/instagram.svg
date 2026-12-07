@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <defs>
+    <radialGradient id="instagram-glow" cx="0.28" cy="1.08" r="1.35">
+      <stop offset="0" stop-color="#FFD776"/>
+      <stop offset="0.12" stop-color="#FFC54D"/>
+      <stop offset="0.45" stop-color="#F9493F"/>
+      <stop offset="0.78" stop-color="#D3307F"/>
+      <stop offset="1" stop-color="#7E3BD1"/>
+    </radialGradient>
+  </defs>
+  <rect width="24" height="24" rx="6.5" fill="url(#instagram-glow)"/>
+  <rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+  <circle cx="12" cy="12" r="3.25" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+  <circle cx="16.15" cy="7.85" r="1.05" fill="#FFFFFF"/>
+</svg>

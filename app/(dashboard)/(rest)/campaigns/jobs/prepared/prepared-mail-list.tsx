@@ -2,11 +2,16 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowUpRight, Check, MailCheck, Send, Save } from "lucide-react"
+import { ArrowUpRight, MailCheck, Send, Save } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { UploadFileButton } from "@/features/files/components/upload-file-button"
+import type { OutreachDraft } from "@/lib/outreach"
+
+type DraftAttachment = NonNullable<OutreachDraft["attachment"]>
 
 type Draft = {
   id: string
@@ -19,9 +24,10 @@ type Draft = {
   subject: string
   body: string
   status: string
+  attachment: DraftAttachment
 }
 
-export function PreparedMailList({ drafts }: { drafts: Draft[] }) {
+export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resumeName: string | null }) {
   const router = useRouter()
   const [values, setValues] = useState(drafts)
   const [selected, setSelected] = useState<string[]>([])
@@ -29,6 +35,9 @@ export function PreparedMailList({ drafts }: { drafts: Draft[] }) {
   const [busy, setBusy] = useState(false)
   const allSelected =
     values.length > 0 && values.every((draft) => selected.includes(draft.id))
+
+  const setAttachment = (id: string, attachment: DraftAttachment) =>
+    setValues((items) => items.map((item) => (item.id === id ? { ...item, attachment } : item)))
 
   const update = (id: string, key: "subject" | "body", value: string) =>
     setValues((items) =>
@@ -41,7 +50,7 @@ export function PreparedMailList({ drafts }: { drafts: Draft[] }) {
       {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject: draft.subject, body: draft.body }),
+        body: JSON.stringify({ subject: draft.subject, body: draft.body, attachment: draft.attachment }),
       }
     )
     const result = (await response.json()) as { error?: string }
@@ -278,21 +287,56 @@ export function PreparedMailList({ drafts }: { drafts: Draft[] }) {
                       <ArrowUpRight className="size-3.5" />
                     </a>
                   </div>
-                  <div className="rounded-xl border bg-background p-3">
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                      <Check className="size-4 text-emerald-600" />
-                      Ready for review
-                    </div>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      Your resume will be attached when this message is sent.
-                    </p>
-                  </div>
+                  <AttachmentPicker
+                    value={draft.attachment}
+                    resumeName={resumeName}
+                    onChange={(attachment) => setAttachment(draft.id, attachment)}
+                  />
                 </aside>
               </div>
             </article>
           )
         })}
       </div>
+    </div>
+  )
+}
+
+/** Per email: the campaign resume, another uploaded file, or nothing. Saved with the draft. */
+function AttachmentPicker({ value, resumeName, onChange }: {
+  value: DraftAttachment
+  resumeName: string | null
+  onChange: (value: DraftAttachment) => void
+}) {
+  const [choosing, setChoosing] = useState(false)
+  const selected = choosing ? "file" : value.type
+
+  return (
+    <div className="space-y-2 rounded-xl border bg-background p-3">
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Attachment</p>
+      <NativeSelect
+        aria-label="Attachment"
+        size="sm"
+        value={selected}
+        onChange={(event) => {
+          const next = event.target.value
+          setChoosing(next === "file" && value.type !== "file")
+          if (next === "resume" || next === "none") onChange({ type: next })
+        }}
+      >
+        <NativeSelectOption value="resume">{resumeName ? `My resume (${resumeName})` : "My resume (none uploaded)"}</NativeSelectOption>
+        <NativeSelectOption value="file">A different file</NativeSelectOption>
+        <NativeSelectOption value="none">No attachment</NativeSelectOption>
+      </NativeSelect>
+      {value.type === "file" && !choosing && <p className="truncate text-sm">{value.fileName}</p>}
+      {selected === "file" && (
+        <UploadFileButton
+          label={value.type === "file" ? "Choose another" : "Upload file"}
+          onUploaded={(file) => { setChoosing(false); onChange({ type: "file", fileId: file.id, fileName: file.name }) }}
+        />
+      )}
+      {selected === "resume" && !resumeName && <p className="text-xs text-destructive">Upload a resume on the campaign page, or pick another option.</p>}
+      <p className="text-xs leading-5 text-muted-foreground">Applies to this email only. Saved when you press Save edits or Send.</p>
     </div>
   )
 }

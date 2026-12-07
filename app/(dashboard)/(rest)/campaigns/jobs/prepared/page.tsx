@@ -3,11 +3,15 @@ import { ArrowLeft, ArrowUpRight, MailCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { requireAuth } from "@/lib/auth-utils"
 import { listOutreachDrafts } from "@/lib/outreach"
+import prisma from "@/lib/db"
 import { PreparedMailList } from "./prepared-mail-list"
 
 export default async function PreparedMailsPage() {
   const session = await requireAuth()
-  const drafts = await listOutreachDrafts(session.user.id)
+  const [drafts, resume] = await Promise.all([
+    listOutreachDrafts(session.user.id),
+    prisma.resumeAsset.findUnique({ where: { userId: session.user.id }, select: { fileName: true } }),
+  ])
   const editable = drafts
     .filter((draft) => draft.status === "drafted")
     .map((draft) => ({
@@ -21,6 +25,7 @@ export default async function PreparedMailsPage() {
       subject: draft.subject ?? "",
       body: draft.body ?? "",
       status: draft.status,
+      attachment: draft.attachment ?? { type: "resume" as const },
     }))
 
   return (
@@ -73,7 +78,7 @@ export default async function PreparedMailsPage() {
         </Badge>
       </section>
 
-      <PreparedMailList drafts={editable} />
+      <PreparedMailList drafts={editable} resumeName={resume?.fileName ?? null} />
     </div>
   )
 }

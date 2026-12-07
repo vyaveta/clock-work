@@ -57,7 +57,8 @@ export const GroqNode = memo((props: NodeProps<GroqNodeType>) => {
         [dialogOpen, props.id],
     )
 
-    const description = nodeData?.userPrompt ? `${nodeData.model || "Groq"}: ${nodeData.userPrompt.slice(0, 50)}...` : "Not Configured"
+    const prompt = nodeData?.userPrompt?.replace(/\s+/g, " ").trim()
+    const description = prompt ? (prompt.length > 48 ? `${prompt.slice(0, 48)}…` : prompt) : "Double-click to set up"
 
     return (
         <>

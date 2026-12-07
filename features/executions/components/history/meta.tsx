@@ -1,0 +1,103 @@
+import Image from "next/image"
+import {
+    BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, GlobeIcon, LoaderIcon, MailIcon,
+    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, SendIcon, XIcon, ZapIcon, type LucideIcon,
+} from "lucide-react"
+import { cn } from "@/lib/utils"
+
+export type RunStatus = "RUNNING" | "SUCCESS" | "FAILED" | "CANCELLED"
+export type StepStatus = "running" | "success" | "failed" | "cancelled" | "skipped"
+
+export const RUN_STATUS: Record<RunStatus, { label: string; icon: LucideIcon; badge: string; ring: string }> = {
+    SUCCESS: { label: "Succeeded", icon: CheckIcon, badge: "bg-primary/12 text-primary", ring: "bg-primary text-primary-foreground" },
+    FAILED: { label: "Failed", icon: XIcon, badge: "bg-destructive/10 text-destructive", ring: "bg-destructive text-white" },
+    RUNNING: { label: "Running", icon: LoaderIcon, badge: "bg-amber-500/12 text-amber-800 dark:text-amber-300", ring: "bg-amber-500 text-white" },
+    CANCELLED: { label: "Cancelled", icon: BanIcon, badge: "bg-muted text-muted-foreground", ring: "bg-muted-foreground/60 text-background" },
+}
+
+export const STEP_STATUS: Record<StepStatus, { label: string; dot: string; text: string }> = {
+    success: { label: "Done", dot: "bg-primary", text: "text-primary" },
+    failed: { label: "Failed", dot: "bg-destructive", text: "text-destructive" },
+    running: { label: "Running", dot: "bg-amber-500 animate-pulse", text: "text-amber-700 dark:text-amber-300" },
+    cancelled: { label: "Stopped", dot: "bg-muted-foreground/50", text: "text-muted-foreground" },
+    skipped: { label: "Not run", dot: "border border-muted-foreground/40 bg-transparent", text: "text-muted-foreground" },
+}
+
+export const stepStatus = (status: string): StepStatus => (status in STEP_STATUS ? status : "failed") as StepStatus
+
+export function StatusBadge({ status, className }: { status: RunStatus; className?: string }) {
+    const meta = RUN_STATUS[status]
+    return (
+        <span className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium", meta.badge, className)}>
+            <meta.icon className={cn("size-3.5", status === "RUNNING" && "animate-spin")} />
+            {meta.label}
+        </span>
+    )
+}
+
+const NODE_ICONS: Record<string, LucideIcon | string> = {
+    INITIAL: PlayIcon,
+    MANUAL_TRIGGER: MousePointerIcon,
+    GOOGLE_FORM_TRIGGER: "/logos/googleform.svg",
+    STRIPE_TRIGGER: "/logos/stripe.svg",
+    SCHEDULE_TRIGGER: CalendarClockIcon,
+    GOOGLE_SHEETS_TRIGGER: "/logos/googlesheets.webp",
+    GOOGLE_SHEETS: "/logos/googlesheets.webp",
+    HTTP_REQUEST: GlobeIcon,
+    JOB_SCRAPER: BriefcaseBusinessIcon,
+    HR_EMAIL_FINDER: MailSearchIcon,
+    GEMINI: "/logos/gemini.svg",
+    OPENAI: "/logos/openai.svg",
+    ANTHROPIC: "/logos/anthropic.svg",
+    GROQ: ZapIcon,
+    GMAIL_SEND: MailIcon,
+    FACEBOOK_POST: "/logos/facebook.svg",
+    INSTAGRAM_POST: "/logos/instagram.svg",
+    CAMPAIGN: BriefcaseBusinessIcon,
+    CAMPAIGN_WRITE: PenLineIcon,
+    CAMPAIGN_SEND: SendIcon,
+}
+
+export function NodeIcon({ type, className }: { type?: string | null; className?: string }) {
+    const icon = (type && NODE_ICONS[type]) || CircleDashedIcon
+    if (typeof icon === "string") return <Image src={icon} alt="" width={16} height={16} className={cn("size-4 object-contain", className)} />
+    const Icon = icon
+    return <Icon className={cn("size-4", className)} />
+}
+
+/** Short description of what started a run, e.g. "Sheet row 12" or "Run manually". */
+export function triggerText(type: string | null, data: unknown) {
+    const values = data && typeof data === "object" ? Object.values(data as Record<string, unknown>) : []
+    switch (type) {
+        case "GOOGLE_SHEETS_TRIGGER": {
+            const row = values.find((value) => value && typeof value === "object" && "rowNumber" in value) as { rowNumber?: number } | undefined
+            return row?.rowNumber ? `Sheet row ${row.rowNumber}` : "Sheet change"
+        }
+        case "MANUAL_TRIGGER":
+        case "INITIAL":
+            return "Run manually"
+        case "SCHEDULE_TRIGGER":
+            return "On schedule"
+        case "GOOGLE_FORM_TRIGGER":
+            return "Form response"
+        case "STRIPE_TRIGGER":
+            return "Stripe event"
+        case "CAMPAIGN": {
+            const task = (data as { task?: string } | null)?.task
+            return task ? `Campaign · ${task.toLowerCase()}` : "Job campaign"
+        }
+        default:
+            return "Workflow run"
+    }
+}
+
+/** "820 ms", "4.2 s", "3 min 5 s". */
+export function formatDuration(start: Date | string, end?: Date | string | null) {
+    if (!end) return null
+    const ms = Math.max(0, new Date(end).getTime() - new Date(start).getTime())
+    if (ms < 1000) return `${ms} ms`
+    if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`
+    const minutes = Math.floor(ms / 60_000)
+    const seconds = Math.round((ms % 60_000) / 1000)
+    return minutes < 60 ? `${minutes} min${seconds ? ` ${seconds} s` : ""}` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`
+}

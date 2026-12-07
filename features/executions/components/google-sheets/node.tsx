@@ -2,7 +2,7 @@
 
 import { memo, useMemo, useState } from "react";
 import { useReactFlow, type Node, type NodeProps } from "@xyflow/react";
-import { Table2Icon } from "lucide-react";
+
 import { BaseExecutionNode } from "@/features/executions/components/base-execution-node";
 import { getUpstreamVariables } from "@/lib/workflow-variables";
 import { googleSheetsChannel } from "@/inngest/channels/google-sheets";
@@ -23,8 +23,8 @@ export const GoogleSheetsNode = memo((props: NodeProps<Node<Partial<GoogleSheets
             <BaseExecutionNode
                 {...props}
                 name="Google Sheets"
-                description={operation ? `${OPERATIONS[operation]}: ${sheetName}` : "Not Configured"}
-                Icon={Table2Icon}
+                description={operation && props.data.spreadsheet ? `${OPERATIONS[operation]} · ${sheetName}` : "Double-click to set up"}
+                Icon="/logos/googlesheets.webp"
                 refreshStatusToken={() => getGoogleSheetsRealtimeToken(props.id)}
                 statusChannel={googleSheetsChannel({ name: props.id })}
                 onSettings={() => setOpen(true)}

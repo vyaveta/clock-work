@@ -42,12 +42,12 @@ export const hrEmailFinderExecutor: NodeExecutor<HrEmailFinderData> = async ({ d
         const best = found.contacts[0];
         // General inboxes are marked for the user to approve rather than treated as ready.
         const status = !best ? "needs_email" : best.type === "hiring" ? "ready" : "needs_review";
-        await step.run(`hr-email-sheet-save-${nodeId}-${row.row_number}`, async () => updateJobRow(await target(), row, {
+        const saved = await step.run(`hr-email-sheet-save-${nodeId}-${row.row_number}`, async () => updateJobRow(await target(), row, {
           status,
           ...(best ? { hr_email: best.email, email_type: best.type, email_source: best.source } : {}),
           ...(!row.company_website && found.companyWebsite ? { company_website: found.companyWebsite } : {}),
         }));
-        jobs.push({ company: row.company, title: row.title, hrEmails: found.hrEmails, email: best?.email ?? "", emailType: best?.type ?? "", status });
+        jobs.push({ company: row.company, title: row.title, hrEmails: found.hrEmails, email: best?.email ?? "", emailType: best?.type ?? "", status: saved === "same_contact" ? saved : status });
       }
 
       await step.realtime.publish(`status-success-${nodeId}`, channel.status, { nodeId, status: "success" });

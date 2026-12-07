@@ -21,6 +21,8 @@ model User {
   outreachTasks OutreachTask[]
   resume        ResumeAsset?
   credentials   Credential[]
+  executions    Execution[]
+  metaPages     MetaPage[]
 
   @@unique([email])
   @@map("user")
@@ -107,6 +109,7 @@ model WorkFlow {
   nodes         Node[]
   connections   Connection[]
   outreachTasks OutreachTask[]
+  executions    Execution[]
 
   @@index([userId])
   @@map("workflow")
@@ -165,6 +168,8 @@ enum NodeType {
   GMAIL_SEND
   GOOGLE_SHEETS
   GOOGLE_SHEETS_TRIGGER
+  FACEBOOK_POST
+  INSTAGRAM_POST
 }
 
 model SheetTriggerRow {
@@ -225,4 +230,89 @@ model Connection {
 
   @@unique([fromNodeId, toNodeId, fromOutput, toInput])
   @@map("connection")
+}
+
+enum ExecutionStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+/// One workflow run or campaign email task, kept so users can see what happened.
+model Execution {
+  id           String          @id @default(cuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Null for campaign emails, or after the workflow is deleted (the title keeps its name).
+  workflowId   String?
+  workflow     WorkFlow?       @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  inngestRunId String          @unique
+  /// "workflow" or "campaign"
+  source       String          @default("workflow")
+  title        String
+  status       ExecutionStatus @default(RUNNING)
+  /// Trigger node type, or "CAMPAIGN".
+  triggerType  String?
+  triggerData  Json?
+  /// Nodes this run could reach, in order, so unreached ones can be shown too.
+  plan         Json?
+  error        String?
+  errorNodeId  String?
+  emailCount   Int             @default(0)
+  startedAt    DateTime        @default(now())
+  completedAt  DateTime?
+  steps        ExecutionStep[]
+
+  @@index([userId, startedAt])
+  @@index([workflowId, startedAt])
+  @@map("execution")
+}
+
+/// What one node did during an execution.
+model ExecutionStep {
+  id          String    @id @default(cuid())
+  executionId String
+  execution   Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  nodeId      String
+  nodeType    String
+  label       String
+  position    Int
+  /// "running", "success" or "failed"
+  status      String    @default("running")
+  /// The node's saved settings, with secrets removed.
+  settings    Json?
+  /// Values the node actually used, after variables were filled in.
+  input       Json?
+  /// Variables the node added to the workflow data.
+  output      Json?
+  /// Set when the node sent, or tried to send, an email.
+  email       Json?
+  error       String?
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@unique([executionId, nodeId])
+  @@map("execution_step")
+}
+
+/// A Facebook Page, and the Instagram professional account linked to it, connected through Facebook Login.
+model MetaPage {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pageId            String
+  name              String
+  /// Page access token, encrypted. It comes from a long-lived user token, so it does not expire.
+  accessToken       String
+  instagramId       String?
+  instagramUsername String?
+  /// Facebook name of the person who connected the Page.
+  connectedBy       String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, pageId])
+  @@index([userId])
+  @@map("meta_page")
 }

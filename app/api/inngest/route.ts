@@ -3,6 +3,7 @@ import { inngest } from "@/inngest/client";
 import { executeWorkflow } from "@/inngest/functions";
 import { executeScheduledWorkflow } from "@/inngest/scheduled-workflow";
 import { processOutreach } from "@/inngest/outreach";
+import { closeExecutionHistory } from "@/inngest/execution-history";
 import { pollGoogleSheetTriggers } from "@/features/triggers/google-sheets-trigger/poll";
 
 export const { GET, POST, PUT } = serve({
@@ -12,5 +13,6 @@ export const { GET, POST, PUT } = serve({
     executeScheduledWorkflow,
     processOutreach,
     pollGoogleSheetTriggers,
+    closeExecutionHistory,
   ],
 });

@@ -14,6 +14,8 @@ import { gmailSendExecutor } from "../components/gmail-send/executor";
 import { googleSheetsExecutor } from "../components/google-sheets/executor";
 
 import { googleSheetsTriggerExecutor } from "@/features/triggers/google-sheets-trigger/executor";
+import { facebookPostExecutor } from "../components/facebook-post/executor";
+import { instagramPostExecutor } from "../components/instagram-post/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
@@ -29,6 +31,8 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.GMAIL_SEND]: gmailSendExecutor,
     [NodeType.GOOGLE_SHEETS]: googleSheetsExecutor,
     [NodeType.GOOGLE_SHEETS_TRIGGER]: googleSheetsTriggerExecutor,
+    [NodeType.FACEBOOK_POST]: facebookPostExecutor as NodeExecutor,
+    [NodeType.INSTAGRAM_POST]: instagramPostExecutor as NodeExecutor,
     //@ts-ignore temp ts fix, will add real executors for below later
     [NodeType.ANTHROPIC]: GeminiExecutor,
     [NodeType.OPENAI]: GeminiExecutor,

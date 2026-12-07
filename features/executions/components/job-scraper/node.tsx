@@ -15,7 +15,10 @@ export const JobScraperNode = memo((props: NodeProps<JobNode>) => {
   const [open, setOpen] = useState(false);
   const { setNodes } = useReactFlow();
   const data = props.data;
-  const description = data.title ? `${data.title}${data.location ? ` · ${data.location}` : ""}` : "Set a job title to get started";
+  const boards = data.sources?.length;
+  const description = data.title
+    ? [data.title, data.location, boards ? `${boards} board${boards === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")
+    : "Double-click to set up";
   const defaults = useMemo(() => data, [data]);
   const handleExecutionError = useCallback((message: string) => {
     toast.error(message.startsWith("MongoDB save failed:") ? message : `Job search failed: ${message}`);
@@ -27,7 +30,7 @@ export const JobScraperNode = memo((props: NodeProps<JobNode>) => {
 
   return <>
     <JobScraperDialog open={open} onOpenChange={setOpen} onSubmit={handleSubmit} defaultValues={defaults} />
-    <BaseExecutionNode {...props} name="Job Search (Web Scraping)" description={description} Icon={BriefcaseBusiness} onSettings={() => setOpen(true)} onDoubleClick={() => setOpen(true)} onExecutionError={handleExecutionError} />
+    <BaseExecutionNode {...props} name="Job search" description={description} Icon={BriefcaseBusiness} onSettings={() => setOpen(true)} onDoubleClick={() => setOpen(true)} onExecutionError={handleExecutionError} />
   </>;
 });
 

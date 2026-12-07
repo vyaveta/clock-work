@@ -121,39 +121,18 @@ export async function getMatchedJobsWithHrEmails(userId: string, workflowId: str
     .exec();
 }
 
-export async function getMatchedJobsDashboard(userId: string, workflowIds: string[]) {
-  if (workflowIds.length === 0) return { jobsFound: 0, jobsWithContacts: 0, jobs: [] };
+/** Newest jobs first, for the campaign page. One extra is fetched to tell if the list was cut. */
+export async function getCampaignJobs(userId: string, workflowIds: string[], limit: number) {
+  if (workflowIds.length === 0) return { jobs: [], truncated: false };
   await connectMongoose();
   await MatchedJob.init();
-  const campaignFilter = { userId, workflowId: { $in: workflowIds } };
-  const [jobsFound, jobsWithContacts, jobs] = await Promise.all([
-    MatchedJob.countDocuments(campaignFilter),
-    MatchedJob.countDocuments({ ...campaignFilter, hrEmails: { $exists: true, $ne: [] } }),
-    MatchedJob.find(campaignFilter)
-      .sort({ lastSeenAt: -1 })
-      .limit(30)
-      .select({ title: 1, company: 1, location: 1, url: 1, source: 1, hrEmails: 1, emailCheckStatus: 1, lastSeenAt: 1, workflowId: 1, emailSent: 1, emailSentAt: 1 })
-      .lean()
-      .exec(),
-  ]);
-  return {
-    jobsFound,
-    jobsWithContacts,
-    jobs: jobs.map((job) => ({
-      id: String(job._id),
-      title: job.title,
-      company: job.company,
-      location: job.location,
-      url: job.url,
-      source: job.source,
-      hrEmails: job.hrEmails ?? [],
-      emailCheckStatus: job.emailCheckStatus,
-      lastSeenAt: job.lastSeenAt,
-      workflowId: job.workflowId,
-      emailSent: job.emailSent === true,
-      emailSentAt: job.emailSentAt,
-    })),
-  };
+  const jobs = await MatchedJob.find({ userId, workflowId: { $in: workflowIds } })
+    .sort({ lastSeenAt: -1 })
+    .limit(limit + 1)
+    .select({ title: 1, company: 1, location: 1, url: 1, source: 1, postedAt: 1, hrEmails: 1, emailCheckStatus: 1, lastSeenAt: 1, workflowId: 1, emailSent: 1 })
+    .lean()
+    .exec();
+  return { jobs: jobs.slice(0, limit), truncated: jobs.length > limit };
 }
 
 export async function markMatchedJobEmailSent(userId: string, jobId: string) {

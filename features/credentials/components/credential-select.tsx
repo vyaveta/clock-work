@@ -37,10 +37,10 @@ export const CredentialSelect = ({ type, enabled, value, onChange, error }: Prop
                     ))}
                 </SelectContent>
             </Select>
+            {error && <FieldError errors={[error]} />}
             <FieldDescription>
                 <Link href="/credentials/new" target="_blank" className="underline">Add a {label} credential</Link>
             </FieldDescription>
-            {error && <FieldError errors={[error]} />}
         </Field>
     );
 };
