@@ -8,6 +8,9 @@ import { NodeType } from "@/lib/generated/prisma/enums";
 import { Edge, Node, Position } from "@xyflow/react";
 import { inngest } from "@/inngest/client";
 import { queueNextSchedulerOccurrence } from "@/inngest/scheduling";
+import { createId } from "@paralleldrive/cuid2";
+import { summarizeNodes } from "./summary";
+import { WORKFLOW_SORTS } from "../params";
 
 export const workflowsRouter = createTRPCRouter({
     create: protectedProcedure.mutation(({ ctx }) => {
@@ -132,6 +135,14 @@ export const workflowsRouter = createTRPCRouter({
                     schedule: node.data?.schedule,
                 })))
 
+            // Check sheet triggers now, so rows already in the sheet are recorded at save
+            // time. Otherwise the first row added after a settings change would be
+            // swallowed as "already there" by the first webhook check.
+            if (nodes.some((node) => node.type === NodeType.GOOGLE_SHEETS_TRIGGER)) {
+                await inngest.send({ name: "sheets/changed", data: { workflowId: id } })
+                    .catch((error) => console.error("Could not start a sheet trigger check", error))
+            }
+
             return savedWorkflow
         }),
 
@@ -172,58 +183,115 @@ export const workflowsRouter = createTRPCRouter({
     getMany: protectedProcedure
         .input(
             z.object({
-                page: z
-                    .number()
-                    .int()
-                    .min(1)
-                    .optional()
-                    .default(PAGINATION.DEFAULT_PAGE),
-
-                pageSize: z
-                    .number()
-                    .int()
-                    .min(PAGINATION.MIN_PAGE_SIZE)
-                    .max(PAGINATION.MAX_PAGE_SIZE)
-                    .default(PAGINATION.DEFAULT_PAGE_SIZE),
-
+                page: z.number().int().min(1).optional().default(PAGINATION.DEFAULT_PAGE),
+                pageSize: z.number().int().min(PAGINATION.MIN_PAGE_SIZE).max(PAGINATION.MAX_PAGE_SIZE).default(PAGINATION.DEFAULT_PAGE_SIZE),
                 search: z.string().optional().default(""),
+                sort: z.enum(WORKFLOW_SORTS).optional().default("updated"),
             })
         ).
         query(async ({ ctx, input }) => {
+            const { page, pageSize, search, sort } = input
+            const userId = ctx.auth.user.id
+            const where = { userId, name: { contains: search, mode: "insensitive" as const } }
+            const orderBy = sort === "name" ? { name: "asc" as const } : sort === "created" ? { createdAt: "desc" as const } : { updatedAt: "desc" as const }
+            const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
 
-            const { page, pageSize, search } = input
-
-            const [items, totalCount] = await Promise.all([
+            const [rows, totalCount, allCount, weekRuns] = await Promise.all([
                 prisma.workFlow.findMany({
-                    where: {
-                        userId: ctx.auth.user.id,
-                        name: {
-                            contains: search,
-                            mode: "insensitive"
-                        }
-                    },
+                    where,
                     take: pageSize,
                     skip: (page - 1) * pageSize,
-                    orderBy: {
-                        updatedAt: "desc"
-                    }
+                    orderBy,
+                    select: { id: true, name: true, createdAt: true, updatedAt: true, nodes: { select: { type: true, position: true, data: true } } },
                 }),
-                prisma.workFlow.count({
-                    where: {
-                        userId: ctx.auth.user.id,
-                        name: {
-                            contains: search,
-                            mode: "insensitive"
-                        }
-                    }
-                })
+                prisma.workFlow.count({ where }),
+                prisma.workFlow.count({ where: { userId } }),
+                prisma.execution.groupBy({ by: ["status"], where: { userId, source: "workflow", startedAt: { gte: weekAgo } }, _count: { _all: true } }),
             ])
+
+            // Latest run and this week's runs, for the workflows on this page only.
+            const ids = rows.map((row) => row.id)
+            const latest = ids.length
+                ? await prisma.execution.groupBy({ by: ["workflowId"], where: { workflowId: { in: ids } }, _max: { startedAt: true } })
+                : []
+            const [lastRuns, weekByWorkflow] = await Promise.all([
+                latest.length
+                    ? prisma.execution.findMany({
+                        where: { OR: latest.map((item) => ({ workflowId: item.workflowId, startedAt: item._max.startedAt! })) },
+                        select: { id: true, workflowId: true, status: true, startedAt: true, completedAt: true, error: true },
+                    })
+                    : [],
+                ids.length
+                    ? prisma.execution.groupBy({ by: ["workflowId", "status"], where: { workflowId: { in: ids }, startedAt: { gte: weekAgo } }, _count: { _all: true } })
+                    : [],
+            ])
+
+            const items = rows.map(({ nodes, ...workflow }) => {
+                const week = weekByWorkflow.filter((item) => item.workflowId === workflow.id)
+                const run = lastRuns.find((item) => item.workflowId === workflow.id)
+                return {
+                    ...workflow,
+                    ...summarizeNodes(nodes),
+                    lastRun: run ? { id: run.id, status: run.status, startedAt: run.startedAt, completedAt: run.completedAt, error: run.error } : null,
+                    runsThisWeek: week.reduce((sum, item) => sum + item._count._all, 0),
+                    failedThisWeek: week.filter((item) => item.status === "FAILED").reduce((sum, item) => sum + item._count._all, 0),
+                }
+            })
+
+            const countOf = (status: string) => weekRuns.find((item) => item.status === status)?._count._all ?? 0
+            const stats = {
+                workflows: allCount,
+                runs: weekRuns.reduce((sum, item) => sum + item._count._all, 0),
+                succeeded: countOf("SUCCESS"),
+                failed: countOf("FAILED"),
+                running: countOf("RUNNING"),
+            }
 
             const totalPages = Math.ceil(totalCount / pageSize)
             const hasNextPage = page < totalPages
             const hasPrevPage = page > 1
 
-            return { items, totalCount, hasNextPage, hasPrevPage, totalPages, page }
+            return { items, totalCount, hasNextPage, hasPrevPage, totalPages, page, stats }
+        }),
+
+    /** Copies a workflow with all its nodes, settings and connections. */
+    duplicate: protectedProcedure.
+        input(z.object({ id: z.string() })).
+        mutation(async ({ ctx, input }) => {
+            const source = await prisma.workFlow.findUniqueOrThrow({
+                where: { id: input.id, userId: ctx.auth.user.id },
+                include: { nodes: true, connections: true },
+            })
+            // Fresh node ids, so trigger state (sheet rows already seen, schedules) starts clean.
+            const ids = new Map(source.nodes.map((node) => [node.id, createId()]))
+            return prisma.$transaction(async (tx) => {
+                const copy = await tx.workFlow.create({
+                    data: {
+                        name: `${source.name} copy`,
+                        userId: ctx.auth.user.id,
+                        nodes: {
+                            create: source.nodes.map((node) => ({
+                                id: ids.get(node.id)!,
+                                name: node.name,
+                                type: node.type,
+                                position: node.position ?? { x: 0, y: 0 },
+                                data: node.data ?? {},
+                                credentialId: node.credentialId,
+                            })),
+                        },
+                    },
+                })
+                await tx.connection.createMany({
+                    data: source.connections.map((connection) => ({
+                        workflowId: copy.id,
+                        fromNodeId: ids.get(connection.fromNodeId)!,
+                        toNodeId: ids.get(connection.toNodeId)!,
+                        fromOutput: connection.fromOutput,
+                        toInput: connection.toInput,
+                    })),
+                })
+                return copy
+            })
         }),
 
 

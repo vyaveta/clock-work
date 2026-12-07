@@ -12,6 +12,10 @@ export type OutreachDraft = {
   jobUrl: string;
   provider: "gemini" | "groq";
   model: string;
+  /** The user's saved AI key; without one the server key is used. */
+  credentialId?: string;
+  /** What to attach when sending; missing means the campaign resume. */
+  attachment?: { type: "resume" } | { type: "none" } | { type: "file"; fileId: string; fileName: string };
   status: "queued" | "drafted" | "sending" | "sent" | "failed";
   subject?: string;
   body?: string;

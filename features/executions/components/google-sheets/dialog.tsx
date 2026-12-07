@@ -1,47 +1,66 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Controller, useFieldArray, useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PlusIcon, TrashIcon } from "lucide-react";
+import { AlertTriangleIcon, EraserIcon, FilePenLineIcon, ListPlusIcon, PlusIcon, RowsIcon, SheetIcon, Trash2Icon, WandSparklesIcon } from "lucide-react";
 import z from "zod";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { authClient } from "@/lib/auth-client";
+import { Switch } from "@/components/ui/switch";
 import type { VariableInfo } from "@/lib/workflow-variables";
-import { getSheetsConnectionStatus } from "./actions";
-import { GOOGLE_WORKSPACE_SCOPES } from "./scope";
+import { GoogleAccountPanel } from "@/features/google/components/google-account-panel";
+import { SheetPicker } from "@/features/google/components/sheet-picker";
+import { ChoiceCards, Note, ResultVariable, Section, VARIABLE_NAME_HINT, VariableChips, insertAtCursor, isVariableName, useLastTextField, type Choice } from "../shared/fields";
+import { NodeDialog } from "../shared/node-dialog";
 
 export const OPERATIONS = {
     read: "Read rows",
-    append: "Append row",
-    update: "Update row",
-    append_or_update: "Append or update row",
+    append: "Add a row",
+    update: "Update a row",
+    append_or_update: "Add or update a row",
     clear: "Clear rows",
 } as const;
+
+type Operation = keyof typeof OPERATIONS;
+
+const CHOICES: Choice<Operation>[] = [
+    { value: "read", label: OPERATIONS.read, description: "Get rows to use in later steps", icon: RowsIcon },
+    { value: "append", label: OPERATIONS.append, description: "Write a new row at the bottom", icon: ListPlusIcon },
+    { value: "update", label: OPERATIONS.update, description: "Change the row that matches a value", icon: FilePenLineIcon },
+    { value: "append_or_update", label: "Add or update", description: "Update the matching row, or add one", icon: WandSparklesIcon },
+    { value: "clear", label: OPERATIONS.clear, description: "Delete every value below row 1", icon: EraserIcon, destructive: true },
+];
+
+const OUTPUTS: Record<Operation, [string, string][]> = {
+    read: [["rows", "Rows as objects keyed by column name"], ["count", "Number of rows returned"]],
+    append: [["appended", "Whether a row was added"], ["updatedRange", "Cells that were written"]],
+    update: [["updated", "Whether a matching row was updated"], ["row_number", "Matched row number"]],
+    append_or_update: [["updated", "Whether an existing row was updated"], ["appended", "Whether a row was added"]],
+    clear: [["cleared", "Whether the rows were cleared"]],
+};
 
 const writes = (operation: string) => operation === "append" || operation === "update" || operation === "append_or_update";
 const matches = (operation: string) => operation === "update" || operation === "append_or_update";
 
 const schema = z.object({
-    variableName: z.string().regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, "Use letters, numbers and underscores; start with a letter."),
+    variableName: z.string().refine(isVariableName, VARIABLE_NAME_HINT),
     operation: z.enum(["read", "append", "update", "append_or_update", "clear"]),
-    spreadsheet: z.string().trim().min(1, "Spreadsheet URL or ID is required"),
-    sheetName: z.string().min(1, "Sheet name is required"),
+    spreadsheet: z.string().trim().min(1, "Paste the spreadsheet's link"),
+    sheetName: z.string().trim().min(1, "Enter the tab name"),
     columns: z.array(z.object({ column: z.string(), value: z.string() })),
     matchColumn: z.string(),
-    limit: z.number("Enter a number").int().min(1).max(1000),
+    limit: z.number("Enter a number").int("Use a whole number").min(1, "At least 1").max(1000, "At most 1,000"),
     parseValues: z.boolean(),
 }).superRefine((values, context) => {
     const issue = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
     if (!writes(values.operation)) return;
-    if (!values.columns.length || values.columns.some(({ column }) => !column)) issue("columns", "Add at least one column, and name every column.");
-    if (matches(values.operation) && !values.columns.some(({ column }) => column === values.matchColumn)) {
-        issue("matchColumn", "The match column must be one of the columns below.");
+    if (!values.columns.length) issue("columns", "Add at least one column to write.");
+    else if (values.columns.some(({ column }) => !column.trim())) issue("columns", "Name the column for every value.");
+    if (matches(values.operation) && !values.columns.some(({ column }) => column.trim() && column.trim() === values.matchColumn)) {
+        issue("matchColumn", "Choose one of the columns you write.");
     }
 });
 
@@ -65,114 +84,197 @@ export function GoogleSheetsDialog({ open, onOpenChange, onSubmit, defaultValues
     defaultValues?: Partial<GoogleSheetsForm>;
     availableVariables?: VariableInfo[];
 }) {
-    const [connected, setConnected] = useState<boolean | null>(null);
     const form = useForm<GoogleSheetsForm>({ resolver: zodResolver(schema), defaultValues: toValues(defaultValues) });
     const columns = useFieldArray({ control: form.control, name: "columns" });
-    const operation = form.watch("operation");
+    const values = useWatch({ control: form.control }) as GoogleSheetsForm;
+    const operation = values.operation;
+    const [headers, setHeaders] = useState<string[]>([]);
+    const [reloadKey, setReloadKey] = useState(0);
+    const lastField = useLastTextField();
 
     useEffect(() => {
         if (!open) return;
         form.reset(toValues(defaultValues));
-        getSheetsConnectionStatus().then(setConnected);
     }, [open, defaultValues, form]);
 
-    const connect = () => authClient.linkSocial({ provider: "google", scopes: GOOGLE_WORKSPACE_SCOPES, callbackURL: window.location.href });
+    // Columns already written, and row 1 columns not used yet.
+    const used = new Set(values.columns?.map(({ column }) => column.trim()).filter(Boolean));
+    const unused = headers.filter((header) => !used.has(header));
+    const writtenColumns = [...used];
+    const errors = form.formState.errors;
 
-    const textField = (name: "spreadsheet" | "sheetName" | "variableName" | "matchColumn", label: string, placeholder: string, hint?: string) => (
-        <Controller name={name} control={form.control} render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={"sheets-" + name}>{label}</FieldLabel>
-                <Input {...field} id={"sheets-" + name} placeholder={placeholder} aria-invalid={fieldState.invalid} />
-                {hint && <FieldDescription>{hint}</FieldDescription>}
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-        )} />
-    );
-    const columnsError = form.formState.errors.columns;
+    // Blank rows make way for the sheet's columns.
+    const addSheetColumns = () => {
+        const kept = form.getValues("columns").filter(({ column, value }) => column.trim() || value);
+        columns.replace([...kept, ...unused.map((column) => ({ column, value: "" }))]);
+    };
+
+    const insertVariable = (token: string) => {
+        const element = lastField.current();
+        const name = element?.name as `columns.${number}.value` | undefined;
+        if (!element || !name?.startsWith("columns.")) {
+            // No value field used yet: fill the first empty value.
+            const index = form.getValues("columns").findIndex(({ value }) => !value);
+            if (index >= 0) form.setValue(`columns.${index}.value`, token, { shouldDirty: true });
+            return;
+        }
+        form.setValue(name, insertAtCursor(element, form.getValues(name) ?? "", token), { shouldDirty: true });
+    };
+
+    const save = form.handleSubmit((submitted) => {
+        onSubmit({
+            ...submitted,
+            spreadsheet: submitted.spreadsheet.trim(),
+            sheetName: submitted.sheetName.trim(),
+            columns: submitted.columns.map(({ column, value }) => ({ column: column.trim(), value })),
+        });
+        onOpenChange(false);
+    });
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
-                <DialogHeader>
-                    <DialogTitle>Google Sheets</DialogTitle>
-                    <DialogDescription>Read or write rows. Row 1 of the sheet must contain the column names.</DialogDescription>
-                </DialogHeader>
-                <div className="flex items-center justify-between gap-2 rounded-md border p-3 text-sm">
-                    <span>{connected === null ? "Checking Google connection…" : connected ? "Google Sheets connected" : "Google Sheets not connected"}</span>
-                    <Button type="button" variant="outline" onClick={connect}>{connected ? "Reconnect Google" : "Connect Google Sheets"}</Button>
-                </div>
-                <form onSubmit={form.handleSubmit((values) => { onSubmit(values); onOpenChange(false); })} className="space-y-6">
-                    <FieldGroup>
-                        <Controller name="operation" control={form.control} render={({ field }) => (
-                            <Field>
-                                <FieldLabel>Operation</FieldLabel>
-                                {/* Radix can emit "" while mounting; ignore it. */}
-                                <Select value={field.value} onValueChange={(next) => next && field.onChange(next)}>
-                                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        {Object.entries(OPERATIONS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                {field.value === "clear" && <FieldDescription>Deletes every value below the header row.</FieldDescription>}
-                            </Field>
-                        )} />
-                        {textField("spreadsheet", "Spreadsheet URL or ID", "https://docs.google.com/spreadsheets/d/…")}
-                        {textField("sheetName", "Sheet (tab) name", "Sheet1")}
-                        {textField("variableName", "Result variable", "sheets")}
+        <NodeDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            icon="/logos/googlesheets.webp"
+            title="Google Sheets"
+            description="Read rows from a sheet, or write rows from earlier steps. Row 1 of the tab holds the column names."
+            onSubmit={save}
+            onFocusCapture={lastField.onFocusCapture}
+        >
+            <GoogleAccountPanel need="sheets" onAccess={() => setReloadKey((current) => current + 1)} />
 
-                        {operation === "read" && (
-                            <Controller name="limit" control={form.control} render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel htmlFor="sheets-limit">Maximum rows</FieldLabel>
-                                    <Input id="sheets-limit" type="number" min={1} max={1000} value={Number.isNaN(field.value) ? "" : field.value}
-                                        onChange={(event) => field.onChange(event.target.valueAsNumber)} />
-                                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                                </Field>
-                            )} />
-                        )}
+            <Section title="What should it do?">
+                <Controller name="operation" control={form.control} render={({ field }) => (
+                    <ChoiceCards label="Operation" value={field.value} onChange={field.onChange} options={CHOICES} />
+                )} />
+            </Section>
 
-                        {matches(operation) && textField("matchColumn", "Match on column", "email", "The first row with the same value in this column is updated.")}
+            <Section title="Which sheet?">
+                <SheetPicker
+                    id="sheets"
+                    value={{ spreadsheet: values.spreadsheet ?? "", sheetName: values.sheetName ?? "" }}
+                    onChange={(next) => {
+                        form.setValue("spreadsheet", next.spreadsheet, { shouldValidate: form.formState.isSubmitted });
+                        form.setValue("sheetName", next.sheetName, { shouldValidate: form.formState.isSubmitted });
+                    }}
+                    onColumns={setHeaders}
+                    pickLoneTab
+                    reloadKey={reloadKey}
+                    error={errors.spreadsheet?.message ?? errors.sheetName?.message}
+                />
+            </Section>
 
-                        {writes(operation) && (
-                            <Field data-invalid={!!columnsError}>
-                                <FieldLabel>Columns to write</FieldLabel>
-                                {columns.fields.map((item, index) => (
-                                    <div key={item.id} className="flex gap-2">
-                                        <Input {...form.register(`columns.${index}.column`)} placeholder="Column name" aria-label="Column name" />
-                                        <Input {...form.register(`columns.${index}.value`)} placeholder="Value or {{variable}}" aria-label="Column value" />
-                                        <Button type="button" variant="ghost" size="icon" aria-label="Remove column" onClick={() => columns.remove(index)}>
-                                            <TrashIcon className="size-4" />
-                                        </Button>
-                                    </div>
-                                ))}
-                                <Button type="button" variant="outline" size="sm" onClick={() => columns.append({ column: "", value: "" })}>
-                                    <PlusIcon className="size-4" /> Add column
-                                </Button>
-                                {columnsError && <FieldError>{columnsError.message ?? columnsError.root?.message}</FieldError>}
-                                <Controller name="parseValues" control={form.control} render={({ field }) => (
-                                    <label className="flex items-start gap-2 text-sm">
-                                        <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
-                                        <span>Let Sheets interpret values (numbers, dates, formulas). Leave off for data from forms or other outside sources.</span>
-                                    </label>
-                                )} />
-                            </Field>
-                        )}
+            {operation === "read" && (
+                <Section title="How many rows?" description="Rows are read from the top, starting below the column names.">
+                    <Controller name="limit" control={form.control} render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                            <div className="flex items-center gap-2 text-sm">
+                                <span>Read up to</span>
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={1000}
+                                    aria-label="Maximum rows"
+                                    className="h-8 w-24"
+                                    value={Number.isNaN(field.value) ? "" : field.value}
+                                    onChange={(event) => field.onChange(event.target.valueAsNumber)}
+                                />
+                                <span>rows</span>
+                            </div>
+                            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                        </Field>
+                    )} />
+                </Section>
+            )}
 
-                        {availableVariables.length > 0 && (
-                            <div className="rounded-md border bg-muted/40 p-3">
-                                <p className="mb-2 text-xs font-medium text-muted-foreground">Available workflow variables</p>
-                                <ul className="space-y-1">
-                                    {availableVariables.map((v) => <li key={v.path} className="text-xs"><code>{"{{" + v.path + "}}"}</code> — {v.description}</li>)}
-                                </ul>
+            {operation === "clear" && (
+                <Note icon={AlertTriangleIcon} tone="danger">
+                    Every time this step runs, all values below row 1 of <strong>{values.sheetName || "the tab"}</strong> are deleted. The column names stay. Google Sheets keeps a version history if you need to undo.
+                </Note>
+            )}
+
+            {writes(operation) && (
+                <Section
+                    title="Values to write"
+                    description="One value per column. Type text, or insert values from earlier steps."
+                    action={unused.length > 0 && (
+                        <Button type="button" variant="outline" size="sm" onClick={addSheetColumns}>
+                            <SheetIcon className="size-3.5" />Add {used.size ? "the other" : "all"} {unused.length} column{unused.length === 1 ? "" : "s"}
+                        </Button>
+                    )}
+                >
+                    <datalist id="sheets-columns">{headers.map((header) => <option key={header} value={header} />)}</datalist>
+                    <div className="space-y-2">
+                        {columns.fields.length > 0 && (
+                            <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_2rem] gap-2 px-0.5 text-xs text-muted-foreground">
+                                <span>Column</span><span>Value</span>
                             </div>
                         )}
-                    </FieldGroup>
-                    <div className="flex justify-end gap-2">
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                        <Button type="submit">Save</Button>
+                        {columns.fields.map((item, index) => {
+                            const column = values.columns?.[index]?.column?.trim() ?? "";
+                            const unknown = headers.length > 0 && column !== "" && !headers.includes(column);
+                            return (
+                                <div key={item.id} className="space-y-1">
+                                    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_2rem] items-center gap-2">
+                                        <Input {...form.register(`columns.${index}.column`)} list="sheets-columns" placeholder="Column name" aria-label={`Column ${index + 1}`} />
+                                        <Input {...form.register(`columns.${index}.value`)} data-variables placeholder="Value or {{variable}}" aria-label={`Value for ${column || `column ${index + 1}`}`} />
+                                        <Button type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" aria-label={`Remove ${column || "this column"}`} onClick={() => columns.remove(index)}>
+                                            <Trash2Icon className="size-4" />
+                                        </Button>
+                                    </div>
+                                    {unknown && <p className="text-xs text-amber-700 dark:text-amber-400">Row 1 has no &ldquo;{column}&rdquo; column. Check the spelling, or add it to the sheet.</p>}
+                                </div>
+                            );
+                        })}
+                        <Button type="button" variant="ghost" size="sm" className="text-primary" onClick={() => columns.append({ column: "", value: "" })}>
+                            <PlusIcon className="size-3.5" />Add a column
+                        </Button>
+                        {errors.columns && <FieldError>{errors.columns.message ?? errors.columns.root?.message}</FieldError>}
                     </div>
-                </form>
-            </DialogContent>
-        </Dialog>
+                    {columns.fields.length > 0 && (
+                        <VariableChips variables={availableVariables} onInsert={insertVariable} empty="Connect a trigger or another step before this one to write its values, like the email from a form." />
+                    )}
+
+                    {matches(operation) && (
+                        <Controller name="matchColumn" control={form.control} render={({ field, fieldState }) => (
+                            <Field data-invalid={fieldState.invalid}>
+                                <FieldLabel>Find the row by</FieldLabel>
+                                <Select value={writtenColumns.includes(field.value) ? field.value : ""} onValueChange={(next) => next && field.onChange(next)} disabled={!writtenColumns.length}>
+                                    <SelectTrigger className="w-full sm:w-72" aria-invalid={fieldState.invalid}>
+                                        <SelectValue placeholder={writtenColumns.length ? "Choose a column" : "Name a column above first"} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {writtenColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <FieldDescription>
+                                    {operation === "update"
+                                        ? "The first row with the same value in this column is updated. Nothing changes when no row matches."
+                                        : "The first row with the same value in this column is updated. When none matches, a new row is added."}
+                                    {" "}An email address or order number works well.
+                                </FieldDescription>
+                                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                            </Field>
+                        )} />
+                    )}
+
+                    <Controller name="parseValues" control={form.control} render={({ field }) => (
+                        <label className="flex items-center justify-between gap-4 rounded-lg border px-3 py-2.5 text-sm">
+                            <span>
+                                Let Sheets read numbers, dates and formulas
+                                <span className="block text-xs text-muted-foreground">
+                                    {field.value ? "Values are treated as if you typed them, so =SUM(…) becomes a formula." : "Values are stored exactly as text. Safer for data from forms and other people."}
+                                </span>
+                            </span>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        </label>
+                    )} />
+                </Section>
+            )}
+
+            <Controller name="variableName" control={form.control} render={({ field, fieldState }) => (
+                <ResultVariable id="sheets-variable" value={field.value} onChange={field.onChange} error={fieldState.error?.message} outputs={OUTPUTS[operation]} fallback="sheets" />
+            )} />
+        </NodeDialog>
     );
 }

@@ -2,7 +2,7 @@
 
 import { memo, useState } from "react";
 import { useReactFlow, type NodeProps } from "@xyflow/react";
-import { Table2Icon } from "lucide-react";
+
 import { BaseTriggerNode } from "@/features/triggers/base-trigger-node";
 import { useNodeStatus } from "@/features/executions/hooks/use-node-status";
 import { getGoogleSheetsRealtimeToken } from "@/features/executions/components/google-sheets/actions";
@@ -30,9 +30,9 @@ export const GoogleSheetsTriggerNode = memo((props: NodeProps) => {
             />
             <BaseTriggerNode
                 {...props}
-                Icon={Table2Icon}
-                name="Google Sheets Trigger"
-                description={!config.spreadsheet ? "Not configured" : config.event === "new_row" ? `New row in ${config.sheetName}` : `"${config.watchColumn}" changes in ${config.sheetName}`}
+                Icon="/logos/googlesheets.webp"
+                name="Google Sheets trigger"
+                description={!config.spreadsheet ? "Double-click to set up" : config.event === "new_row" ? `New row in ${config.sheetName}` : `"${config.watchColumn}" changes in ${config.sheetName}`}
                 status={status}
                 onSettings={() => setOpen(true)}
                 onDoubleClick={() => setOpen(true)}

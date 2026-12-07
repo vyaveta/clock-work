@@ -8,19 +8,9 @@ import { useReactFlow, type NodeProps } from "@xyflow/react"
 import { memo, useState } from "react"
 import { SchedulerDialog } from "./dialog"
 import { getSchedulerRealtimeToken } from "./actions"
-import { createDefaultSchedulerConfig, type SchedulerConfig } from "./schedule-utils"
+import { createDefaultSchedulerConfig, describeSchedule, type SchedulerConfig } from "./schedule-utils"
 
 const channel = schedulerTriggerChannel();
-
-const getScheduleDescription = (schedule: SchedulerConfig) => {
-    const times = schedule.times.join(", ");
-    if (schedule.repeat === "once") return `Once on ${schedule.startDate} at ${times} (${schedule.timezone})`;
-    if (schedule.repeat === "daily") return `Daily at ${times} (${schedule.timezone})`;
-
-    const labels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const days = schedule.daysOfWeek.map((day) => labels[day]).join(", ");
-    return `${days || "Select days"} at ${times} (${schedule.timezone})`;
-};
 
 export const SchedulerNode = memo((props: NodeProps) => {
     const [open, setOpen] = useState(false)
@@ -52,7 +42,7 @@ export const SchedulerNode = memo((props: NodeProps) => {
                 {...props}
                 Icon={CalendarClockIcon}
                 name="Schedule"
-                description={getScheduleDescription(schedule)}
+                description={describeSchedule(schedule)}
                 status={status}
                 onSettings={() => setOpen(true)}
                 onDoubleClick={() => setOpen(true)}

@@ -8,6 +8,9 @@
 import { NodeType } from "@/lib/generated/prisma/enums";
 import type { Node, Edge } from "@xyflow/react";
 
+/** Handle id of a node's "on error" output; the run follows it when the node fails. */
+export const ERROR_OUTPUT = "error";
+
 export interface VariableInfo {
     /** Handlebars path, e.g.  googleForm.respondentEmail */
     path: string;
@@ -41,7 +44,10 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>) => Vari
         const columns = [...(Array.isArray(data.columns) ? data.columns as string[] : []), data.watchColumn as string, data.idColumn as string].filter(Boolean);
         return [...new Set(columns)]
             .map((column) => ({ path: `${varName}.row.${/^[A-Za-z_][A-Za-z0-9_]*$/.test(column) ? column : `[${column}]`}`, description: `Value of the ${column} column`, nodeId: "", nodeLabel: "" }))
-            .concat({ path: `${varName}.rowNumber`, description: "Row number in the sheet", nodeId: "", nodeLabel: "" });
+            .concat(
+                { path: `json ${varName}.row`, description: "The whole row, every column with its name (good for AI prompts)", nodeId: "", nodeLabel: "" },
+                { path: `${varName}.rowNumber`, description: "Row number in the sheet", nodeId: "", nodeLabel: "" },
+            );
     },
 
     // AI nodes store the reply as plain text under the variable name itself.
@@ -114,6 +120,24 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>) => Vari
         ];
     },
 
+    [NodeType.FACEBOOK_POST]: (data) => {
+        const varName = (data.variableName as string | undefined) || "facebookPost";
+        return [
+            { path: `${varName}.url`, description: "Link to the published Facebook post", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.postId`, description: "Facebook post ID", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.pageName`, description: "Page it was posted on", nodeId: "", nodeLabel: "" },
+        ];
+    },
+
+    [NodeType.INSTAGRAM_POST]: (data) => {
+        const varName = (data.variableName as string | undefined) || "instagramPost";
+        return [
+            { path: `${varName}.url`, description: "Link to the published Instagram post", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.mediaId`, description: "Instagram media ID", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.username`, description: "Account it was posted to", nodeId: "", nodeLabel: "" },
+        ];
+    },
+
     [NodeType.MANUAL_TRIGGER]: (_data) => [],
     [NodeType.INITIAL]:        (_data) => [],
 };
@@ -129,6 +153,7 @@ export function getUpstreamVariables(
 ): VariableInfo[] {
     // Build adjacency: toNodeId → [fromNodeId, ...]
     const incomingEdges = new Map<string, string[]>();
+    const errorEdges = edges.filter((edge) => edge.sourceHandle === ERROR_OUTPUT);
     for (const edge of edges) {
         const arr = incomingEdges.get(edge.target) ?? [];
         arr.push(edge.source);
@@ -147,6 +172,7 @@ export function getUpstreamVariables(
         }
     }
     visited.delete(targetNodeId); // exclude the node itself
+    const errorSources = errorEdges.filter((edge) => edge.target === targetNodeId || visited.has(edge.target));
 
     const nodeMap = new Map(nodes.map((n) => [n.id, n]));
     const variables: VariableInfo[] = [];
@@ -173,6 +199,13 @@ export function getUpstreamVariables(
         variables.push(...vars);
     }
 
+    if (errorSources.length) {
+        const nodeLabel = "Failed node";
+        variables.push(
+            { path: "lastError.message", description: "Why the earlier node failed (only set on an error path)", nodeId: errorSources[0].source, nodeLabel },
+            { path: "lastError.nodeType", description: "Type of the node that failed", nodeId: errorSources[0].source, nodeLabel },
+        );
+    }
     return variables;
 }
 

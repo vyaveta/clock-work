@@ -177,3 +177,37 @@ export const getNextSchedulerOccurrence = (config: SchedulerConfig, after: Date)
 
     return null;
 };
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const listTimes = (times: string[]) => (times.length > 3 ? `${times.slice(0, 3).join(", ")} +${times.length - 3}` : times.join(", "));
+
+/** A short summary, e.g. "Weekdays at 09:00" or "Once, 10 Dec at 14:00". */
+export const describeSchedule = (value: unknown) => {
+    const config = normalizeSchedulerConfig(value);
+    if (!config) return "On a schedule";
+    const times = listTimes(config.times);
+    if (config.repeat === "once") {
+        const date = new Date(`${config.startDate}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+        return `Once, ${date} at ${times}`;
+    }
+    if (config.repeat === "daily") return `Daily at ${times}`;
+    const days = [...config.daysOfWeek].sort((a, b) => a - b);
+    if (days.length === 7) return `Daily at ${times}`;
+    if (days.join() === "1,2,3,4,5") return `Weekdays at ${times}`;
+    if (days.join() === "0,6") return `Weekends at ${times}`;
+    return `${days.map((day) => DAY_NAMES[day]).join(", ")} at ${times}`;
+};
+
+/** The next `count` start times, soonest first. */
+export const getNextSchedulerOccurrences = (config: SchedulerConfig, after: Date, count: number) => {
+    const found: Date[] = [];
+    let from = after;
+    while (found.length < count) {
+        const next = getNextSchedulerOccurrence(config, from);
+        if (!next) break;
+        found.push(next);
+        from = next;
+    }
+    return found;
+};

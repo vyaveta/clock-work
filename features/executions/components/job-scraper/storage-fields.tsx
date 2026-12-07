@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth-client";
-import { getSheetsConnectionStatus } from "../google-sheets/actions";
-import { GOOGLE_WORKSPACE_SCOPES } from "../google-sheets/scope";
+import { useState } from "react";
+import { DatabaseIcon } from "lucide-react";
+import { GoogleAccountPanel } from "@/features/google/components/google-account-panel";
+import { SheetPicker } from "@/features/google/components/sheet-picker";
+import { ChoiceCards } from "../shared/fields";
 
 export type StorageSettings = { storage: "mongodb" | "sheets"; spreadsheet: string; sheetName: string };
 
@@ -15,44 +14,60 @@ export const toStorageSettings = (data?: Partial<StorageSettings>): StorageSetti
   sheetName: data?.sheetName ?? "Jobs",
 });
 
-export function StorageFields({ open, label, value, onChange, error }: {
-  open: boolean;
-  label: string;
+/**
+ * Where job listings are kept: the app's own database, or a Google Sheet.
+ * `mode` "write" saves listings there (the tab is created when missing); "read" takes them from there.
+ */
+export function StorageFields({ mode, value, onChange, error }: {
+  mode: "write" | "read";
   value: StorageSettings;
   onChange: (value: StorageSettings) => void;
   error?: string;
 }) {
-  const [connected, setConnected] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    if (open && value.storage === "sheets") getSheetsConnectionStatus().then(setConnected);
-  }, [open, value.storage]);
-
+  const [reloadKey, setReloadKey] = useState(0);
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium">{label}</p>
-      <div className="grid grid-cols-2 gap-2">
-        {([["mongodb", "App database (MongoDB)"], ["sheets", "Google Sheets"]] as const).map(([id, text]) => (
-          <button key={id} type="button" aria-pressed={value.storage === id} onClick={() => onChange({ ...value, storage: id })}
-            className={`rounded-xl border px-3 py-2.5 text-sm transition hover:border-primary/50 ${value.storage === id ? "border-primary bg-primary/5 font-medium ring-1 ring-primary/20" : "bg-background text-muted-foreground"}`}>
-            {text}
-          </button>
-        ))}
-      </div>
+      <ChoiceCards
+        label={mode === "write" ? "Save listings to" : "Read jobs from"}
+        value={value.storage}
+        onChange={(storage) => onChange({ ...value, storage })}
+        options={[
+          {
+            value: "mongodb",
+            label: "Clock Work",
+            description: mode === "write" ? "Kept in the app. See them on the Job Search Campaign page." : "Jobs saved by Job search in the app",
+            icon: DatabaseIcon,
+          },
+          {
+            value: "sheets",
+            label: "Google Sheets",
+            description: mode === "write" ? "A tab you can sort, filter and share" : "Jobs in a tab written by Job search",
+            icon: "/logos/googlesheets.webp",
+          },
+        ]}
+      />
       {value.storage === "sheets" && (
-        <div className="space-y-2 rounded-xl border bg-muted/20 p-3">
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span>{connected === null ? "Checking Google connection…" : connected ? "Google Sheets connected" : "Google Sheets not connected"}</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => authClient.linkSocial({ provider: "google", scopes: GOOGLE_WORKSPACE_SCOPES, callbackURL: window.location.href })}>
-              {connected ? "Reconnect" : "Connect"}
-            </Button>
-          </div>
-          <Input aria-label="Spreadsheet URL or ID" placeholder="Spreadsheet URL or ID" value={value.spreadsheet} onChange={(event) => onChange({ ...value, spreadsheet: event.target.value })} />
-          <Input aria-label="Tab name" placeholder="Tab name" value={value.sheetName} onChange={(event) => onChange({ ...value, sheetName: event.target.value })} />
-          <p className="text-xs text-muted-foreground">Job Search creates the tab and tracker columns if they are missing.</p>
+        <div className="space-y-3">
+          <GoogleAccountPanel need="sheets" onAccess={() => setReloadKey((current) => current + 1)} />
+          <SheetPicker
+            id={`storage-${mode}`}
+            value={value}
+            onChange={(next) => onChange({ ...value, ...next })}
+            allowNewTab={mode === "write"}
+            missingTabNote={mode === "write"
+              ? `There is no "${value.sheetName.trim()}" tab yet. Job search creates it, with tracker columns, on the first run.`
+              : `There is no "${value.sheetName.trim()}" tab yet. Job search creates it on its first run, or pick the tab it writes to.`}
+            reloadKey={reloadKey}
+            error={error}
+          />
+          <p className="text-xs text-muted-foreground">
+            {mode === "write"
+              ? "Use a new or empty tab. Job search adds its own columns (job_id, company, title and more) and fills one row per listing."
+              : "Use the tab Job search writes to. Rows that already have an email are skipped."}
+          </p>
         </div>
       )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {value.storage === "mongodb" && error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

@@ -5,20 +5,27 @@ import { topologicalSort } from "./utils";
 import { NodeType } from "@/lib/generated/prisma/enums";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
 import { httpRequestChannel } from "./channels/http-request";
+import { ERROR_OUTPUT } from "@/lib/workflow-variables";
+import { contextChanges, finishExecution, finishStep, startExecution, startStep, type NodeReport } from "@/features/executions/server/history";
+import { nodeLabel } from "@/features/executions/node-labels";
+import { ExecutionStatus } from "@/lib/generated/prisma/enums";
 
 export const executeWorkflow = inngest.createFunction(
     {
         id: "execute-workflow",
         name: "Run workflow",
         triggers: {event: "workflow/execute"},
+        // A failed step is retried once, then its "on error" path runs. The default of 4
+        // retries with growing waits held fallbacks back for many minutes.
+        retries: 1,
 },
-    async ({event,step}) => {
+    async ({event,step,runId}) => {
 
         const workflowId = event.data.workflowId
 
         if(!workflowId) throw new NonRetriableError("workflowId is required")
 
-        const sortedNodes = await step.run("prepare-workflow", async () => {
+        const { triggerNodeId, userId, workflowName, nodes: sortedNodes, connections } = await step.run("prepare-workflow", async () => {
 
             const workflow = await prisma.workFlow.findUniqueOrThrow({
                 where: {
@@ -78,7 +85,13 @@ export const executeWorkflow = inngest.createFunction(
                 reachableNodeIds.has(connection.fromNodeId) && reachableNodeIds.has(connection.toNodeId),
             )
 
-            return topologicalSort(reachableNodes, reachableConnections)
+            return {
+                triggerNodeId,
+                userId: workflow.userId,
+                workflowName: workflow.name,
+                nodes: topologicalSort(reachableNodes, reachableConnections),
+                connections: reachableConnections.map(({ fromNodeId, toNodeId, fromOutput }) => ({ fromNodeId, toNodeId, fromOutput })),
+            }
 
         })
 
@@ -90,17 +103,84 @@ export const executeWorkflow = inngest.createFunction(
         //initialize context with any initial data from the trigger
         let context: Record<string,unknown> = event.data.initialData || {}
 
-        //execute each node in topological order
-        for (const node of sortedNodes){
-            const executor = getExecutor(node.type as NodeType)
-            context = await executor({
-                data: node.data as Record<string, unknown>,
-                nodeId: node.id,
-                context,
-                step,
-                workflowId,
-            })
+        const triggerType = sortedNodes.find((node) => node.id === triggerNodeId)?.type
+        const executionId = await step.run("history-start", () => startExecution({
+            runId,
+            userId,
+            workflowId,
+            source: "workflow",
+            title: workflowName,
+            triggerType,
+            triggerData: event.data.initialData,
+            plan: sortedNodes.map((node) => ({ id: node.id, type: node.type, label: nodeLabel(node.type) })),
+        }))
+        let failedNodeId: string | undefined
+        try {
+            // Nodes run in topological order, but only once a path reaches them: the normal
+            // output after success, the "on error" output after a failure.
+            const reached = new Set([triggerNodeId])
+            for (const node of sortedNodes){
+                if (!reached.has(node.id)) continue
+                const outgoing = connections.filter((connection) => connection.fromNodeId === node.id)
+                const onError = outgoing.filter((connection) => connection.fromOutput === ERROR_OUTPUT)
+                const executor = getExecutor(node.type as NodeType)
+                await step.run(`history-step-start-${node.id}`, () => startStep(executionId, {
+                    nodeId: node.id,
+                    nodeType: node.type,
+                    label: nodeLabel(node.type),
+                    position: sortedNodes.indexOf(node),
+                    settings: node.data,
+                }))
+                // Executors describe what they used (resolved prompt, email sent) through report().
+                let report: NodeReport = {}
+                const before = context
+                try {
+                    context = await executor({
+                        data: node.data as Record<string, unknown>,
+                        nodeId: node.id,
+                        context,
+                        step,
+                        workflowId,
+                        report: (details) => { report = { ...report, ...details } },
+                    })
+                } catch (error) {
+                    const message = error instanceof Error ? error.message : String(error)
+                    await step.run(`history-step-end-${node.id}`, () => finishStep(executionId, node.id, { status: "failed", report, error: message }))
+                    // Without a fallback the run fails as before.
+                    if (onError.length === 0) {
+                        failedNodeId = node.id
+                        throw error
+                    }
+                    console.warn("Workflow node failed; following its error path", { workflowId, nodeId: node.id })
+                    context = {
+                        ...context,
+                        lastError: {
+                            message: error instanceof Error ? error.message : String(error),
+                            nodeId: node.id,
+                            nodeType: node.type,
+                        },
+                    }
+                    for (const connection of onError) reached.add(connection.toNodeId)
+                    continue
+                }
+                await step.run(`history-step-end-${node.id}`, () => finishStep(executionId, node.id, {
+                    status: "success",
+                    report,
+                    output: contextChanges(before, context),
+                }))
+                for (const connection of outgoing) {
+                    if (connection.fromOutput !== ERROR_OUTPUT) reached.add(connection.toNodeId)
+                }
+            }
+        } catch (error) {
+            await step.run("history-failed", () => finishExecution(runId, {
+                status: ExecutionStatus.FAILED,
+                error: error instanceof Error ? error.message : String(error),
+                errorNodeId: failedNodeId,
+            }))
+            throw error
         }
+        await step.run("history-finish", () => finishExecution(runId, { status: ExecutionStatus.SUCCESS }))
 
         return {
             workflowId,

@@ -46,9 +46,18 @@ export function useNodeStatus({
     pauseOnHidden: false,
   });
 
+  // Some trigger channels are shared by every node of that type (in every workflow),
+  // so only the latest status addressed to this node counts.
+  const latest = (() => {
+    for (let index = messages.all.length - 1; index >= 0; index--) {
+      const message = messages.all[index] as { topic?: string; data?: { nodeId?: string } };
+      if (message.topic === "status" && message.data?.nodeId === nodeId) return message;
+    }
+    return undefined;
+  })();
+
   useEffect(() => {
-    // The node-specific channel keeps this as the most recent state for this node.
-    const relevant = messages.byTopic.status;
+    const relevant = latest;
 
     if (!relevant) return;
 
@@ -68,10 +77,9 @@ export function useNodeStatus({
     connectionStatus,
     // optional: expose last error for this node
     error: (() => {
-      // @ts-ignore realtime data is narrowed by the status channel schema above.
-      const latest = messages.byTopic.status?.data;
-      if (latest?.status === "error") return latest.error ?? "Workflow node failed";
-      if (latest?.status === "loading" && runStatus === "failed") {
+      const data = latest?.data as { status?: string; error?: string } | undefined;
+      if (data?.status === "error") return data.error ?? "Workflow node failed";
+      if (data?.status === "loading" && runStatus === "failed") {
         return "The workflow run failed before this node reported completion";
       }
       return null;

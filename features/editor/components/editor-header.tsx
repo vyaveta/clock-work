@@ -4,11 +4,12 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbS
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { useSuspenseWorkflow, useUpdateWorkflow, useUpdateWorkflowName } from "@/features/workflows/hooks/use-workflows"
 import { cn } from "@/lib/utils"
 import { editorAtom } from "@/store/atoms"
 import { useAtomValue } from "jotai"
-import { SaveIcon } from "lucide-react"
+import { HistoryIcon, SaveIcon } from "lucide-react"
 import Link from "next/link"
 import React, { useEffect, useRef, useState } from "react"
 
@@ -138,7 +139,13 @@ export const EditorHeader = ({ workflowId }: { workflowId: string }) => {
             <SidebarTrigger />
             <div className="flex flex-row items-center justify-between gap-x-4 w-full" >
                 <EditorBreadcrumbs workflowId={workflowId} />
-                <EditorSaveButton workflowId={workflowId} />
+                <div className="flex items-center gap-x-4">
+                    <ThemeToggle />
+                    <Button variant="ghost" size="sm" asChild>
+                        <Link href={`/executions?source=${workflowId}`}><HistoryIcon className="size-4" />History</Link>
+                    </Button>
+                    <EditorSaveButton workflowId={workflowId} />
+                </div>
 
             </div>
         </header>

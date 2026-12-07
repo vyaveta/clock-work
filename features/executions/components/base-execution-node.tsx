@@ -10,6 +10,7 @@ import { BaseNode, BaseNodeContent } from "@/components/react-flow/base-node"
 import { NodeStatus, NodeStatusIndicator } from "@/components/react-flow/node-status-indicator"
 import { useNodeStatus, type SupportedChannel } from "../hooks/use-node-status"
 import { getNodeRealtimeToken } from "./http-request/actions"
+import { ERROR_OUTPUT } from "@/lib/workflow-variables"
 
 interface BaseExecutionNodeProps extends NodeProps {
     name: string
@@ -71,7 +72,7 @@ export const BaseExecutionNode = memo(
                     >
                         <BaseNodeContent >
                             {typeof Icon === "string" ? (
-                                <Image src={Icon} alt={name} width={16} height={16} />
+                                <Image src={Icon} alt={name} width={16} height={16} className="size-4 object-contain" />
                             ) :
                                 <Icon className="size-4 text-muted-foreground" />
                             }
@@ -85,6 +86,13 @@ export const BaseExecutionNode = memo(
                                 id={"source-1"}
                                 type="source"
                                 position={Position.Right}
+                            />
+                            <BaseHandle
+                                id={ERROR_OUTPUT}
+                                type="source"
+                                position={Position.Bottom}
+                                title="On error: connect a fallback node that runs only if this node fails"
+                                className="!border-red-400 !bg-red-500"
                             />
                         </BaseNodeContent>
                     </BaseNode>

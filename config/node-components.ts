@@ -15,6 +15,8 @@ import { GmailSendNode } from "@/features/executions/components/gmail-send/node"
 import { GoogleSheetsNode } from "@/features/executions/components/google-sheets/node";
 
 import { GoogleSheetsTriggerNode } from "@/features/triggers/google-sheets-trigger/node";
+import { FacebookPostNode } from "@/features/executions/components/facebook-post/node";
+import { InstagramPostNode } from "@/features/executions/components/instagram-post/node";
 
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
@@ -30,6 +32,8 @@ export const nodeComponents = {
     [NodeType.GMAIL_SEND]: GmailSendNode,
     [NodeType.GOOGLE_SHEETS]: GoogleSheetsNode,
     [NodeType.GOOGLE_SHEETS_TRIGGER]: GoogleSheetsTriggerNode,
+    [NodeType.FACEBOOK_POST]: FacebookPostNode,
+    [NodeType.INSTAGRAM_POST]: InstagramPostNode,
 } as const satisfies NodeTypes
 
 export type RegisterNodeType = keyof typeof nodeComponents

@@ -4,10 +4,45 @@ import Handlebars from "handlebars";
 import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { inngest } from "@/inngest/client";
 import prisma from "@/lib/db";
+import { getUploadedFiles, MAX_ATTACHMENTS_BYTES, type Attachment } from "@/features/files/server/store";
 
-type GmailSendData = { variableName?: string; to?: string; subject?: string; body?: string };
+type GmailSendData = {
+  variableName?: string; to?: string; subject?: string; body?: string;
+  /** Attach the resume uploaded on the Job Search Campaign page. */
+  attachResume?: boolean;
+  /** Files uploaded in the node settings. */
+  attachments?: { id: string; name: string }[];
+};
 
-export async function sendGmailMessage(userId: string, to: string, subject: string, body: string, attachment?: { fileName: string; mimeType: string; content: Uint8Array }) {
+/** RFC 822 message: plain text, plus a multipart wrapper when there are attachments. */
+export function buildMimeMessage(to: string, subject: string, body: string, attachments: Attachment[] = []) {
+  const encodedSubject = Buffer.from(subject.replace(/[\r\n]/g, " "), "utf8").toString("base64");
+  const headers = [`To: ${to}`, `Subject: =?UTF-8?B?${encodedSubject}?=`, "MIME-Version: 1.0"];
+  const textPart = ["Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", body];
+  if (attachments.length) {
+    const boundary = "clockwork-" + crypto.randomUUID();
+    const fileParts = attachments.flatMap((file) => {
+      // Non-ASCII names are encoded so every mail client shows them correctly.
+      const name = `=?UTF-8?B?${Buffer.from(file.fileName.replace(/[\r\n"]/g, "_"), "utf8").toString("base64")}?=`;
+      return [
+        `--${boundary}`,
+        `Content-Type: ${file.mimeType}; name="${name}"`,
+        `Content-Disposition: attachment; filename="${name}"`,
+        "Content-Transfer-Encoding: base64",
+        "",
+        Buffer.from(file.content).toString("base64").replace(/.{1,76}/g, "$&\r\n"),
+      ];
+    });
+    return [...headers, `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, ...textPart, ...fileParts, `--${boundary}--`].join("\r\n");
+  } else {
+    return [...headers, ...textPart].join("\r\n");
+  }
+}
+
+export async function sendGmailMessage(userId: string, to: string, subject: string, body: string, attachments: Attachment[] = []) {
+  const totalBytes = attachments.reduce((total, file) => total + file.content.byteLength, 0);
+  if (totalBytes > MAX_ATTACHMENTS_BYTES) throw new NonRetriableError("Attachments are too large for Gmail. Keep them under 18 MB in total.");
+
   const account = await prisma.account.findFirst({
     where: {
       userId,
@@ -37,40 +72,12 @@ export async function sendGmailMessage(userId: string, to: string, subject: stri
     });
   }
 
-  const encodedSubject = Buffer.from(subject.replace(/[\r\n]/g, " "), "utf8").toString("base64");
-  const safeName = attachment?.fileName.replace(/[\r\n"]/g, "_");
-  const boundary = "clockwork-" + crypto.randomUUID();
-  const mime = attachment ? [
-    `To: ${to}`,
-    `Subject: =?UTF-8?B?${encodedSubject}?=`,
-    "MIME-Version: 1.0",
-    `Content-Type: multipart/mixed; boundary="${boundary}"`,
-    "",
-    `--${boundary}`,
-    "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: 8bit",
-    "",
-    body,
-    `--${boundary}`,
-    `Content-Type: ${attachment.mimeType}; name="${safeName}"`,
-    `Content-Disposition: attachment; filename="${safeName}"`,
-    "Content-Transfer-Encoding: base64",
-    "",
-    Buffer.from(attachment.content).toString("base64").replace(/.{1,76}/g, "$&\r\n"),
-    `--${boundary}--`,
-  ].join("\r\n") : [
-    `To: ${to}`,
-    `Subject: =?UTF-8?B?${encodedSubject}?=`,
-    "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=UTF-8",
-    "",
-    body,
-  ].join("\r\n");
-  const raw = Buffer.from(mime, "utf8").toString("base64url");
-  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+  const mime = buildMimeMessage(to, subject, body, attachments);
+  // The upload endpoint accepts messages up to 35 MB; the JSON one is far smaller.
+  const response = await fetch("https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media", {
     method: "POST",
-    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ raw }),
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "message/rfc822" },
+    body: mime,
   });
   const result = await response.json() as { id?: string; threadId?: string; error?: { message?: string } };
   if (response.status === 403 && /insufficient.*scope/i.test(result.error?.message ?? "")) {
@@ -95,7 +102,7 @@ export const gmailSendExecutor: NodeExecutor<GmailSendData> = async (params) => 
   }
 };
 
-const sendFromNode = async ({ data, nodeId, workflowId, context, step }: Parameters<NodeExecutor<GmailSendData>>[0]) => {
+const sendFromNode = async ({ data, nodeId, workflowId, context, step, report }: Parameters<NodeExecutor<GmailSendData>>[0]) => {
   if (!data.variableName || !data.to || !data.subject || !data.body) {
     throw new NonRetriableError("Gmail node requires a variable name, recipient, subject, and message body.");
   }
@@ -109,6 +116,22 @@ const sendFromNode = async ({ data, nodeId, workflowId, context, step }: Paramet
   if (!to || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
     throw new NonRetriableError("Enter one valid recipient email address.");
   }
-  const sent = await step.run(`gmail-send-${nodeId}`, () => sendGmailMessage(workflow.userId, to, subject, body));
+  // Recorded before sending, so a failed send still shows what was attempted.
+  const plannedAttachments = [...(data.attachResume ? ["Resume"] : []), ...(data.attachments ?? []).map((file) => file.name)];
+  report?.({ email: { to, subject, body, attachments: plannedAttachments } });
+  const sent = await step.run(`gmail-send-${nodeId}`, async () => {
+    // Files are loaded inside the step so their bytes never end up in step output.
+    const attachments: Attachment[] = [];
+    if (data.attachResume) {
+      const resume = await prisma.resumeAsset.findUnique({ where: { userId: workflow.userId } });
+      if (!resume) throw new NonRetriableError("Attach resume is on, but no resume is uploaded. Upload one on the Job Search Campaign page.");
+      attachments.push({ fileName: resume.fileName, mimeType: resume.mimeType, content: new Uint8Array(resume.content) });
+    }
+    const fileIds = (data.attachments ?? []).map((file) => file.id);
+    attachments.push(...await getUploadedFiles(workflow.userId, fileIds).catch((error) => { throw new NonRetriableError(error.message); }));
+    const result = await sendGmailMessage(workflow.userId, to, subject, body, attachments);
+    return { ...result, attachments: attachments.map((file) => file.fileName) };
+  });
+  report?.({ email: { to, subject, body, attachments: sent.attachments, messageId: sent.messageId, threadId: sent.threadId } });
   return { ...context, [data.variableName]: sent };
 };

@@ -6,7 +6,7 @@ import prisma from "@/lib/db";
 import Handlebars from "handlebars";
 
 import { createGroq } from "@ai-sdk/groq";
-import { generateText } from "ai";
+import { runModel } from "@/features/executions/lib/run-model";
 import { NonRetriableError } from "inngest";
 
 Handlebars.registerHelper("json", (context: unknown) => {
@@ -28,7 +28,8 @@ export const GroqExecutor: NodeExecutor<GroqData> = async ({
     nodeId,
     context,
     step,
-    workflowId
+    workflowId,
+    report,
 }) => {
     const channel = groqChannel({ name: nodeId });
 
@@ -83,6 +84,8 @@ export const GroqExecutor: NodeExecutor<GroqData> = async ({
             throw new NonRetriableError("Choose a Groq model in the node settings before running this workflow.");
         }
 
+        report?.({ input: { model: modelId, systemPrompt, prompt: userPrompt } })
+
         const groq = createGroq({
             apiKey: credentialValue
         })
@@ -90,24 +93,18 @@ export const GroqExecutor: NodeExecutor<GroqData> = async ({
 
         try {
 
-            const { steps } = await step.ai.wrap("groq",
-                generateText,
-                {
-                    //@ts-ignore
-                    model: groq(modelId),
-                    system: systemPrompt,
-                    prompt: userPrompt,
-                    experimental_telemetry: {
-                        isEnabled: true,
-                        recordInputs: true,
-                        recordOutputs: true,
-                    }
-                },
-            )
-
-            const content = Array.isArray(steps?.[0]?.content) ? steps[0].content : [];
-
-            const text = content.find(c => c?.type === "text")?.text ?? "";
+            // A failed call fails this node straight away, so its "on error" path can run.
+            const text = await runModel(step, `groq-${nodeId}`, {
+                // @ts-ignore -- @ai-sdk/groq types lag behind the ai package
+                model: groq(modelId),
+                system: systemPrompt,
+                prompt: userPrompt,
+                experimental_telemetry: {
+                    isEnabled: true,
+                    recordInputs: true,
+                    recordOutputs: true,
+                }
+            })
 
             await step.realtime.publish(`status-success-${nodeId}`, channel.status, {
                 nodeId,

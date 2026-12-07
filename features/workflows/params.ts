@@ -3,7 +3,14 @@ import {
     createParser,
     parseAsInteger,
     parseAsString,
+    parseAsStringLiteral,
 } from "nuqs/server";
+
+export const WORKFLOW_SORTS = ["updated", "created", "name"] as const;
+export type WorkflowSort = (typeof WORKFLOW_SORTS)[number];
+
+/** Twelve fills the card grid evenly at two, three and four columns. */
+export const WORKFLOWS_PAGE_SIZE = 12;
 
 const pageSizeParser = createParser({
     parse(value) {
@@ -30,11 +37,15 @@ export const workflowsParams = {
         .withOptions({ clearOnDefault: true }),
 
     pageSize: pageSizeParser
-        .withDefault(PAGINATION.DEFAULT_PAGE_SIZE)
+        .withDefault(WORKFLOWS_PAGE_SIZE)
         .withOptions({ clearOnDefault: true }),
 
     search: parseAsString
         .withDefault("")
+        .withOptions({ clearOnDefault: true }),
+
+    sort: parseAsStringLiteral(WORKFLOW_SORTS)
+        .withDefault("updated")
         .withOptions({ clearOnDefault: true }),
 };
 
