@@ -14,8 +14,18 @@ import ExecuteWorkflowButton from "./execute-workflow-button"
 import { ERROR_OUTPUT } from "@/lib/workflow-variables"
 import { useTheme } from "next-themes"
 import { ErrorEdge } from "./error-edge"
+import { BranchEdge } from "./branch-edge"
+import { usePreferences } from "@/features/settings/hooks/use-preferences"
+import { BRANCH_OUTPUTS } from "@/features/executions/components/if-else/config"
 
-const edgeTypes = { error: ErrorEdge }
+const edgeTypes = { error: ErrorEdge, branch: BranchEdge }
+const isBranch = (handle: string | null | undefined) => BRANCH_OUTPUTS.some((output) => output === handle)
+const SNAP_GRID: [number, number] = [16, 16]
+// Settings → Canvas background. Grid snapping uses the same 16px spacing, so nodes line up with the pattern.
+const BACKGROUNDS = {
+    dots: { variant: BackgroundVariant.Dots, gap: 16, size: 1 },
+    lines: { variant: BackgroundVariant.Lines, gap: 16, size: 1 },
+} as const
 
 export const EditorLoading = () => {
     return <LoadingView message="loading editor..." />
@@ -36,6 +46,9 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     const [mounted, setMounted] = useState(false)
     useEffect(() => setMounted(true), [])
 
+    const { snapToGrid, minimap, canvasBackground } = usePreferences()
+    const background = canvasBackground === "none" ? null : BACKGROUNDS[canvasBackground]
+
     const [nodes, setNodes] = useState<Node[]>(workflow.nodes);
     const [edges, setEdges] = useState<Edge[]>(workflow.edges);
 
@@ -43,8 +56,10 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     const onEdgesChange = useCallback((changes: EdgeChange[]) => setEdges((edgesSnapshot) => applyEdgeChanges(changes, edgesSnapshot)), []);
     const onConnect = useCallback((params: Connection) => setEdges((edgesSnapshot) => addEdge(params, edgesSnapshot)), []);
 
-    // Error paths use their own edge so they read differently from the normal flow.
-    const shownEdges = useMemo(() => edges.map((edge) => edge.sourceHandle === ERROR_OUTPUT ? { ...edge, type: "error" } : edge), [edges])
+    // Error paths and If/Else branches use their own edges so they read differently from the normal flow.
+    const shownEdges = useMemo(() => edges.map((edge) => edge.sourceHandle === ERROR_OUTPUT
+        ? { ...edge, type: "error" }
+        : isBranch(edge.sourceHandle) ? { ...edge, type: "branch" } : edge), [edges])
 
     const manualTrigger = useMemo(() => {
         return nodes.find((node) => node.type === NodeType.MANUAL_TRIGGER)
@@ -61,17 +76,17 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
                 nodeTypes={nodeComponents}
                 edgeTypes={edgeTypes}
                 onInit={setEditor}
-                // snapGrid={[10, 10]}
-                // snapToGrid
+                snapGrid={SNAP_GRID}
+                snapToGrid={snapToGrid}
                 panOnScroll
                 panOnDrag={false}
                 selectionOnDrag
                 fitView
                 colorMode={mounted && resolvedTheme === "dark" ? "dark" : "light"}
             >
-                <Background />
+                {background && <Background variant={background.variant} gap={background.gap} size={background.size} />}
                 <Controls />
-                <MiniMap />
+                {minimap && <MiniMap />}
                 <Panel position="top-right">
                     <AddNodeButton />
                 </Panel>

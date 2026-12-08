@@ -34,8 +34,13 @@ export const executeWorkflow = inngest.createFunction(
                 include: {
                     nodes: true,
                     connections: true,
+                    user: { select: { banned: true } },
                 }
             })
+            // Every trigger (schedule, sheet, RSS, webhook, manual) starts runs here.
+            if (workflow.user.banned) {
+                throw new NonRetriableError("This workflow's owner is banned, so it doesn't run.")
+            }
 
             const initialData = event.data.initialData as Record<string, unknown> | undefined
             const inferredTriggerType = initialData?.stripe
@@ -113,12 +118,23 @@ export const executeWorkflow = inngest.createFunction(
             title: workflowName,
             triggerType,
             triggerData: event.data.initialData,
-            plan: sortedNodes.map((node) => ({ id: node.id, type: node.type, label: nodeLabel(node.type) })),
+            plan: sortedNodes.map((node) => ({
+                id: node.id,
+                type: node.type,
+                label: nodeLabel(node.type),
+                // Incoming connections, so the history can say why a step didn't run (e.g. an If/Else took the other branch).
+                from: connections
+                    .filter((connection) => connection.toNodeId === node.id)
+                    .map((connection) => ({ node: connection.fromNodeId, output: connection.fromOutput })),
+            })),
         }))
         let failedNodeId: string | undefined
         try {
             // Nodes run in topological order, but only once a path reaches them: the normal
-            // output after success, the "on error" output after a failure.
+            // output after success, the "on error" output after a failure, and for a branching
+            // node (If/Else) only the output it picked. A node joined from several paths runs
+            // when any one of them reaches it. Unreached nodes are skipped, and so is everything
+            // that can only be reached through them.
             const reached = new Set([triggerNodeId])
             for (const node of sortedNodes){
                 if (!reached.has(node.id)) continue
@@ -134,6 +150,8 @@ export const executeWorkflow = inngest.createFunction(
                 }))
                 // Executors describe what they used (resolved prompt, email sent) through report().
                 let report: NodeReport = {}
+                // Set by branching nodes. Replays give the same answer: the If/Else saves its decision in a step.
+                const choice: { output?: string } = {}
                 const before = context
                 try {
                     context = await executor({
@@ -143,6 +161,7 @@ export const executeWorkflow = inngest.createFunction(
                         step,
                         workflowId,
                         report: (details) => { report = { ...report, ...details } },
+                        selectOutput: (output) => { choice.output = output },
                     })
                 } catch (error) {
                     const message = error instanceof Error ? error.message : String(error)
@@ -167,10 +186,13 @@ export const executeWorkflow = inngest.createFunction(
                 await step.run(`history-step-end-${node.id}`, () => finishStep(executionId, node.id, {
                     status: "success",
                     report,
-                    output: contextChanges(before, context),
+                    // A branching node adds no variables; its output in the history is the branch it took.
+                    output: contextChanges(before, context) ?? (choice.output ? { branch: choice.output } : undefined),
                 }))
                 for (const connection of outgoing) {
-                    if (connection.fromOutput !== ERROR_OUTPUT) reached.add(connection.toNodeId)
+                    if (connection.fromOutput === ERROR_OUTPUT) continue
+                    if (choice.output !== undefined && connection.fromOutput !== choice.output) continue
+                    reached.add(connection.toNodeId)
                 }
             }
         } catch (error) {

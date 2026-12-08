@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { assertNotBanned, assertSignupAllowed, clearInvites, promoteFirstAccount } from "@/lib/account-policy";
 import { checkout, polar, portal } from "@polar-sh/better-auth";
 import { createPolarCore } from "@polar-sh/sdk/2026-10";
 import { betterAuth } from "better-auth";
@@ -11,6 +12,34 @@ export const auth = betterAuth({
     emailAndPassword: {
         enabled: true,
         autoSignIn: true,
+    },
+    // These run for every sign-up and sign-in method, email and Google alike.
+    databaseHooks: {
+        user: {
+            create: {
+                before: async () => {
+                    await assertSignupAllowed();
+                },
+                after: async (user) => {
+                    await promoteFirstAccount(user.id).catch((error) => console.error("Could not make the first account an admin", error));
+                },
+            },
+        },
+        session: {
+            create: {
+                before: async (session) => {
+                    await assertNotBanned(session.userId);
+                },
+            },
+        },
+        account: {
+            create: {
+                // An invited user who set a password, or signed in with Google, no longer needs the link.
+                after: async (account) => {
+                    await clearInvites(account.userId).catch((error) => console.error("Could not clear invite links", error));
+                },
+            },
+        },
     },
     account: {
         accountLinking: {

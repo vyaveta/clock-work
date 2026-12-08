@@ -19,6 +19,8 @@ export const NODE_LABELS: Record<string, string> = {
     FACEBOOK_POST: "Post to Facebook",
     INSTAGRAM_POST: "Post to Instagram",
     RSS_READ: "RSS Read",
+    DELAY: "Delay",
+    IF_ELSE: "If/Else",
     CAMPAIGN: "Job campaign",
     CAMPAIGN_WRITE: "Write email with AI",
     CAMPAIGN_SEND: "Send email",

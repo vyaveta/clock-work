@@ -11,6 +11,17 @@ import { NodeStatus, NodeStatusIndicator } from "@/components/react-flow/node-st
 import { useNodeStatus, type SupportedChannel } from "../hooks/use-node-status"
 import { getNodeRealtimeToken } from "./http-request/actions"
 import { ERROR_OUTPUT } from "@/lib/workflow-variables"
+import { cn } from "@/lib/utils"
+
+/** A named output, e.g. the True and False branches of an If/Else. */
+export type NodeOutput = {
+    /** Saved as the connection's `fromOutput`; the run follows it when the node picks it. */
+    id: string
+    label: string
+    /** Handle colours. */
+    className?: string
+    labelClassName?: string
+}
 
 interface BaseExecutionNodeProps extends NodeProps {
     name: string
@@ -23,11 +34,14 @@ interface BaseExecutionNodeProps extends NodeProps {
     onExecutionError?: (message: string) => void
     refreshStatusToken?: () => Promise<any>
     statusChannel?: SupportedChannel
-
+    /** Several named outputs on the right in place of the usual single one (If/Else: True and False). */
+    outputs?: NodeOutput[]
+    /** The red "on error" output at the bottom. Off for nodes that can only fail on bad settings. */
+    errorOutput?: boolean
 }
 
 export const BaseExecutionNode = memo(
-    ({ id, data, Icon, name, description, children, status = "initial", targetPosition, sourcePosition, onSettings, onDoubleClick, onExecutionError, refreshStatusToken, statusChannel }: BaseExecutionNodeProps) => {
+    ({ id, data, Icon, name, description, children, status = "initial", targetPosition, sourcePosition, onSettings, onDoubleClick, onExecutionError, refreshStatusToken, statusChannel, outputs, errorOutput = true }: BaseExecutionNodeProps) => {
 
 
         const { setNodes, setEdges } = useReactFlow()
@@ -70,7 +84,8 @@ export const BaseExecutionNode = memo(
                         onDoubleClick={onDoubleClick}
                         status={nodeStatus}
                     >
-                        <BaseNodeContent >
+                        {/* A node with several outputs is taller, so its handles have room. */}
+                        <BaseNodeContent className={cn(outputs && outputs.length > 1 && "py-5")}>
                             {typeof Icon === "string" ? (
                                 <Image src={Icon} alt={name} width={16} height={16} className="size-4 object-contain" />
                             ) :
@@ -82,18 +97,48 @@ export const BaseExecutionNode = memo(
                                 type="target"
                                 position={Position.Left}
                             />
-                            <BaseHandle
-                                id={"source-1"}
-                                type="source"
-                                position={Position.Right}
-                            />
-                            <BaseHandle
-                                id={ERROR_OUTPUT}
-                                type="source"
-                                position={Position.Bottom}
-                                title="On error: connect a fallback node that runs only if this node fails"
-                                className="!border-red-400 !bg-red-500"
-                            />
+                            {outputs ? outputs.map((output, index) => {
+                                // Spread evenly down the right side; the first label sits above its handle, the others below,
+                                // so the labels never cover the lines leaving the handles.
+                                const top = `${((index + 1) / (outputs.length + 1)) * 100}%`
+                                return (
+                                    <BaseHandle
+                                        key={output.id}
+                                        id={output.id}
+                                        type="source"
+                                        position={Position.Right}
+                                        title={`${output.label}: connect the steps to run when this is the result`}
+                                        style={{ top }}
+                                        className={output.className}
+                                    >
+                                        <span
+                                            aria-hidden
+                                            className={cn(
+                                                "pointer-events-none absolute left-3.5 text-[9px] leading-none font-semibold whitespace-nowrap select-none",
+                                                index === 0 ? "bottom-2" : "top-2",
+                                                output.labelClassName,
+                                            )}
+                                        >
+                                            {output.label}
+                                        </span>
+                                    </BaseHandle>
+                                )
+                            }) : (
+                                <BaseHandle
+                                    id={"source-1"}
+                                    type="source"
+                                    position={Position.Right}
+                                />
+                            )}
+                            {errorOutput && (
+                                <BaseHandle
+                                    id={ERROR_OUTPUT}
+                                    type="source"
+                                    position={Position.Bottom}
+                                    title="On error: connect a fallback node that runs only if this node fails"
+                                    className="!border-red-400 !bg-red-500"
+                                />
+                            )}
                         </BaseNodeContent>
                     </BaseNode>
                 </NodeStatusIndicator>

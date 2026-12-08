@@ -38,9 +38,10 @@ const loginSchema = z.object({
 
 type LoginSchema = z.infer<typeof loginSchema>
 
-const LoginForm = () => {
+const LoginForm = ({ initialError = null }: { initialError?: string | null }) => {
     const router = useRouter()
-    const [error, setError] = useState<string | null>(null)
+    // A failed Google sign-in returns here with its reason.
+    const [error, setError] = useState<string | null>(initialError)
 
     const form = useForm<LoginSchema>({
         resolver: zodResolver(loginSchema),
@@ -73,7 +74,7 @@ const LoginForm = () => {
     const handleSocialLogin = async (provider: "google" | "github") => {
         setError(null)
         try {
-            const { error } = await authClient.signIn.social({ provider, callbackURL: "/" })
+            const { error } = await authClient.signIn.social({ provider, callbackURL: "/", errorCallbackURL: "/signin" })
             if (error) setError(getAuthErrorMessage(error, `We couldn’t sign in with ${provider === "google" ? "Google" : "GitHub"}. Please try again.`))
         } catch (error) {
             setError(getAuthErrorMessage(error, `We couldn’t sign in with ${provider === "google" ? "Google" : "GitHub"}. Please try again.`))

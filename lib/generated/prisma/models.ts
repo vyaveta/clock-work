@@ -11,6 +11,7 @@
 export type * from './models/User'
 export type * from './models/Session'
 export type * from './models/Account'
+export type * from './models/AppSettings'
 export type * from './models/Verification'
 export type * from './models/Credential'
 export type * from './models/WorkFlow'

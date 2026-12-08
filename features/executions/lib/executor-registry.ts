@@ -18,6 +18,8 @@ import { facebookPostExecutor } from "../components/facebook-post/executor";
 import { instagramPostExecutor } from "../components/instagram-post/executor";
 import { rssReadExecutor } from "../components/rss-read/executor";
 import { rssTriggerExecutor } from "@/features/triggers/rss-trigger/executor";
+import { delayExecutor } from "../components/delay/executor";
+import { ifElseExecutor } from "../components/if-else/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
@@ -37,6 +39,8 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.INSTAGRAM_POST]: instagramPostExecutor as NodeExecutor,
     [NodeType.RSS_READ]: rssReadExecutor as NodeExecutor,
     [NodeType.RSS_TRIGGER]: rssTriggerExecutor,
+    [NodeType.DELAY]: delayExecutor as NodeExecutor,
+    [NodeType.IF_ELSE]: ifElseExecutor as NodeExecutor,
     //@ts-ignore temp ts fix, will add real executors for below later
     [NodeType.ANTHROPIC]: GeminiExecutor,
     [NodeType.OPENAI]: GeminiExecutor,

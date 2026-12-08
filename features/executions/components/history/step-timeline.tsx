@@ -19,7 +19,7 @@ export type TimelineStep = {
     output?: unknown
     error?: string | null
     email?: { to?: string; sent?: boolean } | null
-    /** Why a node did not run, or that it ran because an earlier step failed. */
+    /** A short line under the status: why a node did not run, which branch an If/Else took, how long a Delay waits. */
     note?: string
 }
 

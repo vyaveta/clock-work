@@ -21,7 +21,8 @@ export const pollGoogleSheetTriggers = inngest.createFunction(
         // A webhook call checks one workflow; a timer run (if enabled) checks all of them.
         const workflowId = event.name === "sheets/changed" ? String(event.data.workflowId) : undefined;
         const nodes = await step.run("load-sheet-triggers", () => prisma.node.findMany({
-            where: { type: NodeType.GOOGLE_SHEETS_TRIGGER, workflowId },
+            // A banned owner's sheets are not read: their runs would be refused anyway.
+            where: { type: NodeType.GOOGLE_SHEETS_TRIGGER, workflowId, workflow: { user: { banned: false } } },
             select: { id: true, workflowId: true, data: true, workflow: { select: { userId: true, name: true } } },
         }));
 

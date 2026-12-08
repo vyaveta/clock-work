@@ -27,3 +27,7 @@ See [AUTH_README.md](./AUTH_README.md) for the authentication flow, route guards
 ## Groq workflow node
 
 The Groq node sends prompts to Groq-hosted models and requires a server-side `GROQ_API_KEY`. Get a key from [Groq Console](https://console.groq.com/keys), then add it to your local environment. The node loads available models from Groq's [Models API](https://console.groq.com/docs/models). Groq's [free plan](https://console.groq.com/docs/rate-limits) has per-model rate limits; check your account's current limits before relying on it for a workload.
+
+## Delay and If/Else nodes
+
+The **Delay** node pauses a run for 1 second to 7 days. The **If/Else** node checks values from earlier steps and sends the run down its True or False branch. See [DELAY_AND_IF_ELSE_NODES.md](./DELAY_AND_IF_ELSE_NODES.md) for how both work: the settings and limits, the comparison rules, which steps run or are skipped after a branch, and the history notes.

@@ -26,7 +26,13 @@ export type NodeReport = {
     email?: EmailRecord;
 };
 
-export type PlannedNode = { id: string; type: string; label: string };
+export type PlannedNode = {
+    id: string;
+    type: string;
+    label: string;
+    /** Connections into the node: which node, and which of its outputs. Older runs don't have this. */
+    from?: { node: string; output: string }[];
+};
 
 const MAX_JSON_CHARS = 40_000;
 const SECRET_KEY = /authorization|api[-_]?key|token|secret|password|cookie/i;

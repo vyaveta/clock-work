@@ -6,6 +6,7 @@ import prisma from "@/lib/db";
 import { getSheetsAccessToken } from "@/features/executions/components/google-sheets/access-token";
 import { parseSpreadsheetId } from "@/features/executions/components/google-sheets/sheets-api";
 import { GMAIL_SEND_SCOPE, SHEETS_SCOPE } from "@/features/executions/components/google-sheets/scope";
+import { emailFromIdToken } from "./id-token";
 
 export type GoogleAccess = {
     signedIn: boolean;
@@ -17,16 +18,6 @@ export type GoogleAccess = {
     gmail: boolean;
     /** Google gave ongoing access, so runs work while the user is away. */
     offline: boolean;
-};
-
-/** The address inside Google's ID token. It came from Google at sign-in and is stored with the account. */
-const emailFromIdToken = (idToken: string | null) => {
-    try {
-        const payload = JSON.parse(Buffer.from(idToken?.split(".")[1] ?? "", "base64url").toString("utf8")) as { email?: unknown };
-        return typeof payload.email === "string" ? payload.email : null;
-    } catch {
-        return null;
-    }
 };
 
 /** What the signed in user's Google connection allows. Only ever describes their own account. */

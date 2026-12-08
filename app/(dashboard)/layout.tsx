@@ -1,10 +1,20 @@
+import { cookies } from "next/headers"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { isAdmin } from "@/lib/account-policy"
+import { getSession } from "@/lib/auth-utils"
 
-const Layout = ({ children }: {children: React.ReactNode}) => {
+const Layout = async ({ children }: { children: React.ReactNode }) => {
+    // Pages check the session themselves; here it fills the account menu and decides whether the Admin link shows.
+    const [session, cookieStore] = await Promise.all([getSession(), cookies()])
+    const admin = session ? await isAdmin(session.user.id) : false
+    const user = session ? { name: session.user.name, email: session.user.email, image: session.user.image ?? null } : null
+    // The sidebar saves whether it was collapsed in this cookie; reading it here keeps it that way after a reload.
+    const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false"
+
     return (
-        <SidebarProvider>
-            <AppSidebar />
+        <SidebarProvider defaultOpen={defaultOpen}>
+            <AppSidebar isAdmin={admin} user={user} />
             <SidebarInset className="bg-accent/20">
                 {children}
             </SidebarInset>

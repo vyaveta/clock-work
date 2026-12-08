@@ -1,128 +1,197 @@
-"use client";
+"use client"
 
+import { useState } from "react"
+import Image from "next/image"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import {
-    FolderOpenIcon,
+    ChevronRightIcon,
     HistoryIcon,
-    KeyIcon,
-    LogOutIcon,
-    ChartNoAxesCombinedIcon,
-} from 'lucide-react'
-
-import Image from 'next/image';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+    KeyRoundIcon,
+    MegaphoneIcon,
+    Settings2Icon,
+    ShieldCheckIcon,
+    WorkflowIcon,
+    type LucideIcon,
+} from "lucide-react"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
     SidebarGroup,
-    SidebarGroupContent,
+    SidebarGroupLabel,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    SidebarMenuSub,
+    SidebarMenuSubButton,
+    SidebarMenuSubItem,
+    SidebarRail,
+    useSidebar,
 } from "@/components/ui/sidebar"
-import { authClient } from '@/lib/auth-client';
+import { CAMPAIGNS } from "./campaigns"
+import { NavUser, type SidebarUser } from "./nav-user"
 
-const menuItems = [
-    {
-        title: "Main",
-        items: [
-            {
-                title: "Workflows",
-                icon: FolderOpenIcon,
-                url: "/workflows",
-            },
-            {
-                title: "Credentials",
-                icon: KeyIcon,
-                url: "/credentials"
-            },
-            {
-                title: "Executions",
-                icon: HistoryIcon,
-                url: "/executions",
-            },
+type NavItem = { title: string; url: string; icon: LucideIcon }
 
-        ]
-    },
-    {
-        title: "Campaign",
-        items: [
-            {
-                title: "Job Search Campaign",
-                icon: ChartNoAxesCombinedIcon,
-                url: "/campaigns/jobs",
-            },
-        ],
-    }
+const workspace: NavItem[] = [
+    { title: "Workflows", url: "/workflows", icon: WorkflowIcon },
+    { title: "Credentials", url: "/credentials", icon: KeyRoundIcon },
+    { title: "Executions", url: "/executions", icon: HistoryIcon },
 ]
 
-export const AppSidebar = () => {
+const admin: NavItem = { title: "Admin panel", url: "/admin", icon: ShieldCheckIcon }
+const settings: NavItem = { title: "Settings", url: "/settings", icon: Settings2Icon }
 
-    const router = useRouter()
-    const pathname = usePathname()
+const isActive = (pathname: string, url: string) => pathname === url || pathname.startsWith(`${url}/`)
+
+/** On a phone the sidebar is a sheet over the page; following a link should close it. */
+function useCloseOnPhone() {
+    const { isMobile, setOpenMobile } = useSidebar()
+    return () => {
+        if (isMobile) setOpenMobile(false)
+    }
+}
+
+function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
+    const close = useCloseOnPhone()
+    return (
+        <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip={item.title} isActive={isActive(pathname, item.url)}>
+                <Link href={item.url} onClick={close}>
+                    <item.icon />
+                    <span>{item.title}</span>
+                </Link>
+            </SidebarMenuButton>
+        </SidebarMenuItem>
+    )
+}
+
+function CampaignsFolder({ pathname }: { pathname: string }) {
+    const { state, isMobile } = useSidebar()
+    const close = useCloseOnPhone()
+    const [open, setOpen] = useState(true)
+    const inside = CAMPAIGNS.some((campaign) => isActive(pathname, campaign.url))
+
+    // Collapsed to icons, the folder can't unfold in place, so it opens a menu beside the sidebar.
+    if (state === "collapsed" && !isMobile) {
+        return (
+            <SidebarMenuItem>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <SidebarMenuButton tooltip="Campaigns" isActive={inside}>
+                            <MegaphoneIcon />
+                            <span>Campaigns</span>
+                        </SidebarMenuButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent side="right" align="start" sideOffset={8} className="min-w-48">
+                        <DropdownMenuLabel>Campaigns</DropdownMenuLabel>
+                        {CAMPAIGNS.map((campaign) => (
+                            <DropdownMenuItem key={campaign.url} asChild>
+                                <Link href={campaign.url}><campaign.icon />{campaign.title}</Link>
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </SidebarMenuItem>
+        )
+    }
 
     return (
-        <Sidebar collapsible='icon' >
-            <SidebarHeader>
-                <SidebarMenuItem>
-                    <SidebarMenuButton asChild className='gap-x-4 h-10 px-4'>
-                        <Link prefetch href={"/"} >
-                            <Image src={"/logos/full-logo.svg"} alt="clockwork" width={130} height={150} />
-                        </Link>
+        <Collapsible asChild open={open} onOpenChange={setOpen} className="group/collapsible">
+            <SidebarMenuItem>
+                <CollapsibleTrigger asChild>
+                    {/* A closed folder still shows that you're on one of its pages. */}
+                    <SidebarMenuButton tooltip="Campaigns" isActive={inside && !open}>
+                        <MegaphoneIcon />
+                        <span>Campaigns</span>
+                        <ChevronRightIcon className="ml-auto text-muted-foreground transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                     </SidebarMenuButton>
-                </SidebarMenuItem>
-            </SidebarHeader>
-            <SidebarContent>
-                {menuItems.map((group) => (
-                    <SidebarGroup key={group.title} >
-                        <SidebarGroupContent>
-                            <SidebarMenu>
-                                {group.items.map((item) => (
-                                    <SidebarMenuItem key={item.title} className='my-1'>
-                                        <SidebarMenuButton
-                                            tooltip={item.title}
-                                            isActive={item.url === "/" ? pathname === "/" : pathname.startsWith(item.url)}
-                                            asChild
-                                            className='gap-x-4 h-10 px-4'
-                                        >
-                                            <Link href={item.url} prefetch>
-                                                <item.icon className='size-4' />
-                                                <span>{item.title}</span>
-                                            </Link>
-                                        </SidebarMenuButton>
-                                    </SidebarMenuItem>
-                                ))}
-                            </SidebarMenu>
-                        </SidebarGroupContent>
-                    </SidebarGroup>
-                ))}
-            </SidebarContent>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                    <SidebarMenuSub>
+                        {CAMPAIGNS.map((campaign) => (
+                            <SidebarMenuSubItem key={campaign.url}>
+                                <SidebarMenuSubButton asChild isActive={isActive(pathname, campaign.url)}>
+                                    <Link href={campaign.url} onClick={close}>
+                                        <campaign.icon />
+                                        <span>{campaign.title}</span>
+                                    </Link>
+                                </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                        ))}
+                    </SidebarMenuSub>
+                </CollapsibleContent>
+            </SidebarMenuItem>
+        </Collapsible>
+    )
+}
 
-            <SidebarFooter>
+export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user: SidebarUser | null }) => {
+    const pathname = usePathname()
+    const close = useCloseOnPhone()
+
+    return (
+        <Sidebar collapsible="icon">
+            <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton
-                            tooltip={"Sign out"}
-                            className='gap-x-4 h-10 px-4'
-                            onClick={() => {
-                                authClient.signOut({
-                                    fetchOptions: {
-                                        onSuccess: () => {
-                                            router.push("/signin")
-                                        }
-                                    }
-                                })
-                            }}
-                        >
-                            <LogOutIcon className='h-4 w-4' />
-                            <span>Sign out</span>
+                        <SidebarMenuButton size="lg" asChild tooltip="Clock Work">
+                            <Link href="/workflows" onClick={close}>
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-accent/70">
+                                    <Image src="/logos/logo-mark.svg" alt="" width={22} height={20} priority />
+                                </span>
+                                <span className="grid min-w-0 flex-1 leading-tight">
+                                    <span className="truncate font-semibold tracking-tight">Clock Work</span>
+                                    <span className="truncate text-xs text-muted-foreground">Workflow automation</span>
+                                </span>
+                            </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
-            </SidebarFooter>
+            </SidebarHeader>
 
+            <SidebarContent>
+                <SidebarGroup>
+                    <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+                    <SidebarMenu>
+                        {workspace.map((item) => <NavLink key={item.url} item={item} pathname={pathname} />)}
+                        <CampaignsFolder pathname={pathname} />
+                    </SidebarMenu>
+                </SidebarGroup>
+
+                {/* Only admins see this; the page checks too. */}
+                {isAdmin && (
+                    <SidebarGroup>
+                        <SidebarGroupLabel>Admin</SidebarGroupLabel>
+                        <SidebarMenu>
+                            <NavLink item={admin} pathname={pathname} />
+                        </SidebarMenu>
+                    </SidebarGroup>
+                )}
+
+                <SidebarGroup className="mt-auto">
+                    <SidebarMenu>
+                        <NavLink item={settings} pathname={pathname} />
+                    </SidebarMenu>
+                </SidebarGroup>
+            </SidebarContent>
+
+            {user && (
+                <SidebarFooter className="border-t border-sidebar-border">
+                    <NavUser user={user} isAdmin={isAdmin} />
+                </SidebarFooter>
+            )}
+            <SidebarRail />
         </Sidebar>
     )
 }

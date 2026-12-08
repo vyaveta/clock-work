@@ -19,6 +19,8 @@ import { FacebookPostNode } from "@/features/executions/components/facebook-post
 import { InstagramPostNode } from "@/features/executions/components/instagram-post/node";
 import { RssReadNode } from "@/features/executions/components/rss-read/node";
 import { RssTriggerNode } from "@/features/triggers/rss-trigger/node";
+import { DelayNode } from "@/features/executions/components/delay/node";
+import { IfElseNode } from "@/features/executions/components/if-else/node";
 
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
@@ -38,6 +40,8 @@ export const nodeComponents = {
     [NodeType.INSTAGRAM_POST]: InstagramPostNode,
     [NodeType.RSS_READ]: RssReadNode,
     [NodeType.RSS_TRIGGER]: RssTriggerNode,
+    [NodeType.DELAY]: DelayNode,
+    [NodeType.IF_ELSE]: IfElseNode,
 } as const satisfies NodeTypes
 
 export type RegisterNodeType = keyof typeof nodeComponents
