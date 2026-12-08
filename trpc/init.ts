@@ -5,6 +5,7 @@ import { cache } from 'react';
 import superjson from "superjson"
 import "server-only";
 import { polarClient } from '@/lib/polar';
+import { isAdmin } from '@/lib/account-policy';
 
 export const createTRPCContext = cache(async () => {
     const session = await auth.api.getSession({
@@ -59,6 +60,14 @@ export const protectedProcedure = baseProcedure.use(async ({ ctx, next }) => {
     }
 
     return next({ ctx: { ...ctx, auth: session } });
+});
+
+/** Only for admins. The role is read from the database on every call, so a change applies at once. */
+export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+    if (!await isAdmin(ctx.auth.user.id)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Only an admin can do that." });
+    }
+    return next();
 });
 
 

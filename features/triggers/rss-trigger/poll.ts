@@ -81,7 +81,7 @@ async function sendInBatches(events: { id: string; name: string; data: Record<st
 export async function checkRssFeeds(nodeId: string, slot: number) {
     const node = await prisma.node.findUnique({
         where: { id: nodeId },
-        select: { type: true, data: true, workflowId: true, workflow: { select: { name: true } } },
+        select: { type: true, data: true, workflowId: true, workflow: { select: { name: true, user: { select: { banned: true } } } } },
     });
     if (!node || node.type !== NodeType.RSS_TRIGGER) {
         await forget(nodeId);
@@ -95,6 +95,15 @@ export async function checkRssFeeds(nodeId: string, slot: number) {
     const urls = parseFeedUrls(config.feedUrls).slice(0, MAX_FEEDS);
     const interval = config.interval * MINUTE;
     const now = Date.now();
+
+    // A banned owner's feeds are not read. The checks go on, so after an unban
+    // the articles published meanwhile start their runs, as the Sheets trigger's rows do.
+    if (node.workflow.user.banned) {
+        const next = Math.ceil((now + interval) / 1000) * 1000;
+        await inngest.send(checkEvent(nodeId, next));
+        await prisma.rssTriggerState.updateMany({ where: { nodeId, slot: BigInt(slot) }, data: { slot: BigInt(next) } });
+        return { paused: "The workflow's owner is banned", next: new Date(next).toISOString() };
+    }
 
     const previous = (state.feeds ?? {}) as FeedStates;
     const feeds: FeedStates = {};

@@ -13,8 +13,49 @@ import { PostCard } from "@/features/executions/components/history/post-card"
 import { SOCIAL_NODE_TYPES, asStoredPost } from "@/features/executions/components/history/post-data"
 import { StepTimeline, type TimelineStep } from "@/features/executions/components/history/step-timeline"
 import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, stepStatus, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
+import { describeDelay, toDelayData } from "@/features/executions/components/delay/config"
 
 type Props = { params: Promise<{ execution_id: string }> }
+
+type PlannedNode = { id: string; type: string; label?: string; from?: { node: string; output: string }[] }
+type RecordedStep = { status: string; label: string; output: unknown }
+
+const BRANCH_LABELS: Record<string, string> = { true: "True", false: "False" }
+const branchTaken = (output: unknown) =>
+    output && typeof output === "object" && "branch" in output && typeof output.branch === "string" ? output.branch : undefined
+
+/**
+ * Why a planned step never ran, worked out from the connections into it. Runs from before
+ * the plan recorded connections get the general message.
+ */
+function whyNotRun(node: PlannedNode, recorded: Map<string, RecordedStep>, status: RunStatus) {
+    const links = (node.from ?? []).map((link) => ({ link, source: recorded.get(link.node) }))
+    for (const { link, source } of links) {
+        if (source?.status === "success" && link.output in BRANCH_LABELS) {
+            const taken = branchTaken(source.output) ?? (link.output === "true" ? "false" : "true")
+            return `Skipped: ${source.label} took the ${BRANCH_LABELS[taken] ?? taken} branch`
+        }
+    }
+    for (const { link, source } of links) {
+        if (source?.status === "success" && link.output === "error") return `Not needed: ${source.label} didn't fail`
+    }
+    if (status === "RUNNING") return "Waiting"
+    if (status !== "SUCCESS") return "Not reached: the run stopped before this step"
+    if (links.length && links.every(({ source }) => !source)) return "Skipped: the step before it didn't run"
+    return "Not reached in this run"
+}
+
+/** A short line under steps that branch or wait: which branch an If/Else took, how long a Delay waits. */
+function stepNote(step: { nodeType: string; status: string; output: unknown; settings: unknown }) {
+    const branch = branchTaken(step.output)
+    if (branch) return `Took the ${BRANCH_LABELS[branch] ?? branch} branch`
+    if (step.nodeType === "DELAY") {
+        const wait = describeDelay(toDelayData(step.settings))
+        if (step.status === "running") return `Waiting ${wait}`
+        if (step.status === "success") return `Waited ${wait}`
+    }
+    return undefined
+}
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -32,7 +73,7 @@ export default async function ExecutionPage({ params }: Props) {
     if (!execution) notFound()
 
     const status = execution.status as RunStatus
-    const plan = (Array.isArray(execution.plan) ? execution.plan : []) as { id: string; type: string; label?: string }[]
+    const plan = (Array.isArray(execution.plan) ? execution.plan : []) as PlannedNode[]
     const recorded = new Map(execution.steps.map((step) => [step.nodeId, step]))
     const running = status === "RUNNING"
 
@@ -52,12 +93,13 @@ export default async function ExecutionPage({ params }: Props) {
         output: step.output,
         error: step.error,
         email: step.email as StoredEmail | null,
+        note: stepNote(step),
     } : {
         nodeId: node!.id,
         label: node!.label ?? nodeLabel(node!.type),
         nodeType: node!.type,
         status: "skipped" as const,
-        note: running ? "Waiting" : "Not reached in this run",
+        note: whyNotRun(node!, recorded, status),
     })
 
     const emails = execution.steps.filter((step) => step.email).map((step) => ({ step, email: step.email as StoredEmail }))

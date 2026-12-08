@@ -9,7 +9,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import Link from "next/link"
-import { EyeIcon, EyeOffIcon, MailIcon } from "lucide-react"
+import { EyeIcon, EyeOffIcon, MailIcon, UserRoundXIcon } from "lucide-react"
 
 import {
     Field,
@@ -47,11 +47,13 @@ const signupSchema = z
 
 type SignupSchema = z.infer<typeof signupSchema>
 
-const SignupForm = () => {
+/** `closed`: the account limit is reached, so the page explains that instead of showing the form. */
+const SignupForm = ({ closed = false, initialError = null }: { closed?: boolean; initialError?: string | null }) => {
     const router = useRouter()
     const [showPassword, setShowPassword] = useState(false)
     const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-    const [error, setError] = useState<string | null>(null)
+    // A failed Google sign-up returns here with its reason.
+    const [error, setError] = useState<string | null>(initialError)
 
     const form = useForm<SignupSchema>({
         resolver: zodResolver(signupSchema),
@@ -89,7 +91,7 @@ const SignupForm = () => {
     const handleSocialSignup = async (provider: "google" | "github") => {
         setError(null)
         try {
-            const { error: authError } = await authClient.signIn.social({ provider, callbackURL: "/" })
+            const { error: authError } = await authClient.signIn.social({ provider, callbackURL: "/", errorCallbackURL: "/signup" })
             if (authError) {
                 setError(getAuthErrorMessage(authError, `We couldn’t sign up with ${provider === "google" ? "Google" : "GitHub"}. Please try again.`))
             }
@@ -104,10 +106,22 @@ const SignupForm = () => {
                 <CardHeader className="text-center">
                     <CardTitle className="text-xl">Create an account</CardTitle>
                     <CardDescription>
-                        Get started by creating your account
+                        {closed ? "Sign-ups are closed right now" : "Get started by creating your account"}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
+                    {closed ? (
+                        <div role="status" className="flex gap-3 rounded-lg border bg-muted/40 p-4 text-sm">
+                            <UserRoundXIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                            <div className="space-y-1.5">
+                                <p className="font-medium">Clock Work has reached its account limit</p>
+                                <p className="text-muted-foreground">
+                                    New accounts can&apos;t be created here for now. Ask the admin to create one for you:
+                                    they&apos;ll send you a link where you choose your own password.
+                                </p>
+                            </div>
+                        </div>
+                    ) : (
                     <div className="grid gap-6">
                         {/* Social signup buttons */}
                         <div className="flex flex-col gap-3">
@@ -299,6 +313,7 @@ const SignupForm = () => {
                             </FieldGroup>
                         </form>
                     </div>
+                    )}
                 </CardContent>
                 <CardFooter className="justify-center">
                     <p className="text-sm text-muted-foreground">

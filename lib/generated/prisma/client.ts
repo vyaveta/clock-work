@@ -57,6 +57,11 @@ export type Session = Prisma.SessionModel
  */
 export type Account = Prisma.AccountModel
 /**
+ * Model AppSettings
+ * App-wide settings, kept in a single row (id 1).
+ */
+export type AppSettings = Prisma.AppSettingsModel
+/**
  * Model Verification
  * 
  */

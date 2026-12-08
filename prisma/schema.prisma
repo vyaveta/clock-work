@@ -7,6 +7,12 @@ datasource db {
   provider = "postgresql"
 }
 
+/// Admins manage accounts from the admin panel. They don't count toward the account limit.
+enum UserRole {
+  USER
+  ADMIN
+}
+
 model User {
   id            String         @id
   name          String
@@ -15,6 +21,12 @@ model User {
   image         String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
+  role          UserRole       @default(USER)
+  /// A banned user can't sign in, and their workflows and campaign emails don't run.
+  banned        Boolean        @default(false)
+  bannedAt      DateTime?
+  /// Why the user was banned; only admins see it.
+  banReason     String?
   sessions      Session[]
   accounts      Account[]
   workflows     WorkFlow[]
@@ -62,6 +74,16 @@ model Account {
 
   @@index([userId])
   @@map("account")
+}
+
+/// App-wide settings, kept in a single row (id 1).
+model AppSettings {
+  id           Int      @id @default(1)
+  /// How many accounts may exist before sign-ups close. Admins don't count; banned accounts do.
+  accountLimit Int      @default(5)
+  updatedAt    DateTime @updatedAt
+
+  @@map("app_settings")
 }
 
 model Verification {
@@ -177,6 +199,8 @@ enum NodeType {
   INSTAGRAM_POST
   RSS_READ
   RSS_TRIGGER
+  DELAY
+  IF_ELSE
 }
 
 model SheetTriggerRow {

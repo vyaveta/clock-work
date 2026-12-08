@@ -1,7 +1,7 @@
 import Image from "next/image"
 import {
-    BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, GlobeIcon, LoaderIcon, MailIcon,
-    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, SendIcon, XIcon, ZapIcon, type LucideIcon,
+    BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, GlobeIcon, HourglassIcon, LoaderIcon, MailIcon,
+    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, SendIcon, SplitIcon, XIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -55,6 +55,8 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     GMAIL_SEND: MailIcon,
     FACEBOOK_POST: "/logos/facebook.svg",
     INSTAGRAM_POST: "/logos/instagram.svg",
+    DELAY: HourglassIcon,
+    IF_ELSE: SplitIcon,
     CAMPAIGN: BriefcaseBusinessIcon,
     CAMPAIGN_WRITE: PenLineIcon,
     CAMPAIGN_SEND: SendIcon,

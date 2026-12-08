@@ -21,6 +21,19 @@ const messagesByCode: Record<string, string> = {
   PROVIDER_NOT_FOUND: "This sign-in provider is unavailable right now. Please try another option.",
   FAILED_TO_GET_USER_INFO: "We couldn’t get your account details from the provider. Please try again.",
   TOO_MANY_REQUESTS: "Too many attempts. Please wait a moment and try again.",
+  // Set by the account rules in lib/account-policy.ts.
+  SIGNUPS_CLOSED: "Sign-ups are closed: Clock Work has reached its account limit. Ask the admin to create an account for you.",
+  ACCOUNT_BANNED: "This account is banned. Contact the admin if you think this is a mistake.",
+  INVALID_TOKEN: "This invite link no longer works: it expired, was replaced or was already used. Ask the admin for a new one.",
+}
+
+/**
+ * A failed Google sign-in comes back to the page as `?error=CODE`.
+ * Our own codes get their message; anything else gets the fallback.
+ */
+export function getRedirectErrorMessage(code: string | string[] | undefined, fallback: string) {
+  if (typeof code !== "string" || !code) return null
+  return messagesByCode[code] ?? fallback
 }
 
 export function getAuthErrorMessage(error: unknown, fallback: string) {

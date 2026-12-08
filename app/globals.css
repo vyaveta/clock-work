@@ -5,8 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: var(--font-sans);
+    /* The font picked in Settings; see "Preferences" below. */
+    --font-heading: var(--app-font);
+    --font-sans: var(--app-font);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -118,6 +119,74 @@
     --sidebar-accent-foreground: oklch(0.93 0.03 115);
     --sidebar-border: oklch(1 0 0 / 7%);
     --sidebar-ring: oklch(0.74 0.09 118);
+}
+
+/*
+ * Preferences (Settings page). lib/preferences.ts puts these attributes on <html>
+ * before the first paint; a default leaves its attribute off.
+ */
+
+/* Font. next/font defines each --font-* family on <html>. */
+:root { --app-font: var(--font-geist), ui-sans-serif, system-ui, sans-serif; }
+:root[data-font="inter"] { --app-font: var(--font-inter), ui-sans-serif, system-ui, sans-serif; }
+:root[data-font="jakarta"] { --app-font: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif; }
+:root[data-font="plex"] { --app-font: var(--font-plex), ui-sans-serif, system-ui, sans-serif; }
+:root[data-font="atkinson"] { --app-font: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif; }
+:root[data-font="system"] { --app-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+
+/* Text size. Everything is sized in rem, so the whole interface scales with it. */
+:root[data-text-size="sm"] { font-size: 93.75%; }
+:root[data-text-size="lg"] { font-size: 112.5%; }
+
+/*
+ * Accent color. Olive, the default, is the palette above. Each other accent sets a hue and a
+ * chroma, and these two rules (light, then dark) build the colors that carry it from them.
+ * Both rules must set the same properties: the light one also matches in dark mode.
+ */
+:root[data-accent] {
+    --primary: oklch(0.5 var(--brand-chroma) var(--brand-hue));
+    --primary-foreground: oklch(0.985 0.005 var(--brand-hue));
+    --secondary: oklch(0.955 0.014 var(--brand-hue));
+    --secondary-foreground: oklch(0.33 0.06 var(--brand-hue));
+    --accent: oklch(0.95 0.024 var(--brand-hue));
+    --accent-foreground: oklch(0.34 0.07 var(--brand-hue));
+    --ring: oklch(0.62 calc(var(--brand-chroma) * 0.8) var(--brand-hue));
+    --chart-1: oklch(0.52 var(--brand-chroma) var(--brand-hue));
+    --sidebar-primary: oklch(0.5 var(--brand-chroma) var(--brand-hue));
+    --sidebar-primary-foreground: oklch(0.985 0.005 var(--brand-hue));
+    --sidebar-accent: oklch(0.935 0.03 var(--brand-hue));
+    --sidebar-accent-foreground: oklch(0.32 0.07 var(--brand-hue));
+    --sidebar-ring: oklch(0.62 calc(var(--brand-chroma) * 0.8) var(--brand-hue));
+}
+:root.dark[data-accent] {
+    --primary: oklch(0.74 var(--brand-chroma) var(--brand-hue));
+    --primary-foreground: oklch(0.2 0.03 var(--brand-hue));
+    --secondary: oklch(0.26 0.018 var(--brand-hue));
+    --secondary-foreground: oklch(0.9 0.03 var(--brand-hue));
+    --accent: oklch(0.28 0.03 var(--brand-hue));
+    --accent-foreground: oklch(0.92 0.035 var(--brand-hue));
+    --ring: oklch(0.74 var(--brand-chroma) var(--brand-hue));
+    --chart-1: oklch(0.74 var(--brand-chroma) var(--brand-hue));
+    --sidebar-primary: oklch(0.74 var(--brand-chroma) var(--brand-hue));
+    --sidebar-primary-foreground: oklch(0.2 0.03 var(--brand-hue));
+    --sidebar-accent: oklch(0.27 0.03 var(--brand-hue));
+    --sidebar-accent-foreground: oklch(0.93 0.035 var(--brand-hue));
+    --sidebar-ring: oklch(0.74 var(--brand-chroma) var(--brand-hue));
+}
+:root[data-accent="teal"] { --brand-hue: 185; --brand-chroma: 0.1; }
+:root[data-accent="blue"] { --brand-hue: 255; --brand-chroma: 0.14; }
+:root[data-accent="violet"] { --brand-hue: 295; --brand-chroma: 0.15; }
+:root[data-accent="rose"] { --brand-hue: 12; --brand-chroma: 0.15; }
+:root[data-accent="amber"] { --brand-hue: 65; --brand-chroma: 0.13; }
+
+/* Reduce motion: animations and transitions end at once. Loading spinners keep turning. */
+:root[data-motion="reduce"] *:not(.animate-spin),
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
 }
 
 @layer base {

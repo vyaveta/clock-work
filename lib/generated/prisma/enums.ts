@@ -9,6 +9,14 @@
 * 🟢 You can import this file directly.
 */
 
+export const UserRole = {
+  USER: 'USER',
+  ADMIN: 'ADMIN'
+} as const
+
+export type UserRole = (typeof UserRole)[keyof typeof UserRole]
+
+
 export const CredentialType = {
   OPENAI: 'OPENAI',
   GEMINI: 'GEMINI',
@@ -39,7 +47,9 @@ export const NodeType = {
   FACEBOOK_POST: 'FACEBOOK_POST',
   INSTAGRAM_POST: 'INSTAGRAM_POST',
   RSS_READ: 'RSS_READ',
-  RSS_TRIGGER: 'RSS_TRIGGER'
+  RSS_TRIGGER: 'RSS_TRIGGER',
+  DELAY: 'DELAY',
+  IF_ELSE: 'IF_ELSE'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

@@ -1,0 +1,16 @@
+import { BriefcaseBusinessIcon, type LucideIcon } from "lucide-react"
+
+export type Campaign = { title: string; url: string; icon: LucideIcon }
+
+/**
+ * Every campaign: the sidebar's Campaigns folder and the page header's breadcrumbs both read this list.
+ * To add one, put its page under app/(dashboard)/(rest)/campaigns/ and add it here.
+ */
+export const CAMPAIGNS: Campaign[] = [
+    { title: "Job Search", url: "/campaigns/jobs", icon: BriefcaseBusinessIcon },
+]
+
+/** Names for pages inside a campaign, by path. */
+export const CAMPAIGN_PAGES: Record<string, string> = {
+    "/campaigns/jobs/prepared": "Drafts to review",
+}

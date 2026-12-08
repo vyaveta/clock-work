@@ -6,8 +6,8 @@ import { createId } from "@paralleldrive/cuid2"
 import { useReactFlow } from "@xyflow/react"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import {
-    BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CornerDownLeftIcon, GlobeIcon, LayoutGridIcon,
-    MailIcon, MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, SearchIcon, SparklesIcon, ZapIcon, type LucideIcon,
+    BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CornerDownLeftIcon, GlobeIcon, HourglassIcon, LayoutGridIcon,
+    MailIcon, MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, SearchIcon, SparklesIcon, SplitIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { NodeType } from "@/lib/generated/prisma/enums"
@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
 
-type Category = "trigger" | "ai" | "google" | "social" | "web"
+type Category = "trigger" | "ai" | "google" | "social" | "web" | "flow"
 
 export type NodeTypeOptions = {
     type: NodeType
@@ -38,6 +38,7 @@ const CATEGORIES: { id: Category; label: string; icon: LucideIcon | string; hint
     { id: "google", label: "Google", icon: "/logos/google.svg" },
     { id: "social", label: "Social", icon: MegaphoneIcon },
     { id: "web", label: "Web & data", icon: GlobeIcon },
+    { id: "flow", label: "Flow", icon: SplitIcon, hint: "Wait or branch" },
 ]
 
 const NODES: NodeTypeOptions[] = [
@@ -153,6 +154,20 @@ const NODES: NodeTypeOptions[] = [
         details: "Reads RSS, Atom or JSON feeds each time the workflow runs and returns the newest articles, for a digest or an AI summary.",
         needs: "The address of a feed, or of a site that has one",
     },
+    {
+        type: NodeType.IF_ELSE, category: "flow", icon: SplitIcon,
+        label: "If/Else",
+        description: "Take one branch if a condition is true, another if not",
+        details: "Checks values from earlier steps, like a number, a date or some text, and carries on down the True or the False branch. Steps on the other branch are skipped.",
+        needs: "Nothing to set up",
+    },
+    {
+        type: NodeType.DELAY, category: "flow", icon: HourglassIcon,
+        label: "Delay",
+        description: "Wait a set time before the next step",
+        details: "Pauses the run for seconds, minutes, hours or days (up to 7 days), then carries on. Nothing runs while it waits, and the data passes through unchanged.",
+        needs: "Nothing to set up",
+    },
 ]
 
 /**
@@ -174,6 +189,7 @@ const TONE: Record<Category, string> = {
     google: "text-sky-700 dark:text-sky-400",
     social: "text-rose-600 dark:text-rose-400",
     web: "text-teal-700 dark:text-teal-400",
+    flow: "text-violet-600 dark:text-violet-400",
 }
 
 function Glyph({ icon, className, imageSize = 20 }: { icon: LucideIcon | string; className?: string; imageSize?: number }) {

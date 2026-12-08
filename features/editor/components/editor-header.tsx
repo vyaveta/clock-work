@@ -3,6 +3,7 @@
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { useSuspenseWorkflow, useUpdateWorkflow, useUpdateWorkflowName } from "@/features/workflows/hooks/use-workflows"
@@ -136,7 +137,8 @@ export const EditorHeader = ({ workflowId }: { workflowId: string }) => {
 
     return (
         <header className='flex h-14 shrink-0 items-center gap-2 border-b px-4 bg-background' >
-            <SidebarTrigger />
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
             <div className="flex flex-row items-center justify-between gap-x-4 w-full" >
                 <EditorBreadcrumbs workflowId={workflowId} />
                 <div className="flex items-center gap-x-4">

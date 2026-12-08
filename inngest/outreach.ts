@@ -5,6 +5,7 @@ import z from "zod";
 import { NonRetriableError } from "inngest";
 import { ObjectId } from "mongodb";
 import prisma from "@/lib/db";
+import { isBanned } from "@/lib/account-policy";
 import { getMongoDatabase } from "@/lib/mongodb";
 import { getOutreachCollection, markJobMailSent, type OutreachDraft } from "@/lib/outreach";
 import { getCredentialValue } from "@/features/credentials/server/get-credential-value";
@@ -48,6 +49,10 @@ export const processOutreach = inngest.createFunction(
       drafts.updateOne({ _id: data.id, userId: data.userId }, { $set: { ...changes, updatedAt: new Date() } });
 
     try {
+      // A banned account's queued emails are neither written nor sent.
+      if (await step.run("check-account", () => isBanned(data.userId))) {
+        throw new NonRetriableError("This account is banned, so its campaign emails are not sent.");
+      }
       const draft = await step.run("load-draft", () => drafts.findOne({ _id: data.id, userId: data.userId }));
       if (!draft) throw new NonRetriableError("This outreach task no longer exists.");
       if (draft.status === "sent") return { id: data.id, status: "sent" };
