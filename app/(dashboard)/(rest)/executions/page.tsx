@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils"
 import { getExecutionList, parseFilters, type ExecutionListItem } from "@/features/executions/server/queries"
 import { ExecutionFilters } from "@/features/executions/components/history/filters"
 import { AutoRefresh, RelativeTime } from "@/features/executions/components/history/client-bits"
-import { NodeIcon, RUN_STATUS, STEP_STATUS, StatusBadge, formatDuration, stepStatus, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
+import { StepDots } from "@/features/executions/components/history/step-dots"
+import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -16,20 +17,6 @@ function Stat({ label, value, hint, tone }: { label: string; value: number; hint
             <p className="text-xs text-muted-foreground">{label}</p>
             <p className={cn("mt-1 text-2xl font-semibold tabular-nums", tone)}>{value.toLocaleString()}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
-        </div>
-    )
-}
-
-/** One dot per node that ran, coloured by how it ended. */
-function StepDots({ steps }: { steps: ExecutionListItem["steps"] }) {
-    if (!steps.length) return <span className="text-xs text-muted-foreground">No steps yet</span>
-    const shown = steps.slice(0, 10)
-    return (
-        <div className="flex items-center gap-1" aria-label={`${steps.length} steps`}>
-            {shown.map((step) => (
-                <span key={step.nodeId} title={`${step.label}: ${STEP_STATUS[stepStatus(step.status)].label}`} className={cn("size-2 rounded-full", STEP_STATUS[stepStatus(step.status)].dot)} />
-            ))}
-            {steps.length > shown.length && <span className="ml-0.5 text-xs text-muted-foreground">+{steps.length - shown.length}</span>}
         </div>
     )
 }

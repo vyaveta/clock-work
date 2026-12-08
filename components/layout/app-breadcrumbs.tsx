@@ -1,9 +1,9 @@
 "use client"
 
-import { Fragment } from "react"
+import { Fragment, useCallback, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useQuery } from "@tanstack/react-query"
+import { notifyManager, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -27,16 +27,26 @@ const SECTIONS: Record<string, Crumb> = {
     admin: { label: "Admin", href: "/admin" },
     settings: { label: "Settings", href: "/settings" },
     profile: { label: "Profile", href: "/profile" },
+    explore: { label: "Explore", href: "/explore" },
+    // Profiles are opened from Explore, so they sit under it.
+    people: { label: "Explore", href: "/explore" },
 }
 
+/** Names of what a page shows, from data it has already loaded. */
+type Names = { credential?: string; workflow?: string; person?: string }
+
 /** The trail for a path, ending with the page you're on. */
-function trailFor([section, second, third]: string[], credentialName?: string): Crumb[] {
+function trailFor([section, second, third]: string[], names: Names): Crumb[] {
     const root = SECTIONS[section]
     if (!root) return []
     switch (section) {
         case "credentials":
             if (!second) return [root]
-            return [root, { label: second === "new" ? "New credential" : credentialName || "Credential" }]
+            return [root, { label: second === "new" ? "New credential" : names.credential || "Credential" }]
+        case "explore":
+            return second ? [root, { label: names.workflow || "Workflow" }] : [root]
+        case "people":
+            return [root, { label: names.person || "Profile" }]
         case "executions":
             return second ? [root, { label: "Run details" }] : [root]
         case "campaigns": {
@@ -51,15 +61,35 @@ function trailFor([section, second, third]: string[], credentialName?: string): 
     }
 }
 
+/**
+ * Data a page has loaded, read without adding the query to the cache. A disabled useQuery would add
+ * an empty entry before the page's prefetched data arrives, and TanStack Query then holds that data
+ * back until after the first render, so the page fetches it again on the server, without cookies.
+ * Changes are passed on after the render that caused them, as TanStack Query's own hooks do.
+ */
+function useCached<TKey extends QueryKey>(queryKey: TKey | null) {
+    const queryClient = useQueryClient()
+    const subscribe = useCallback((onChange: () => void) => queryClient.getQueryCache().subscribe(notifyManager.batchCalls(onChange)), [queryClient])
+    return useSyncExternalStore(subscribe, () => (queryKey ? queryClient.getQueryData(queryKey) : undefined), () => undefined)
+}
+
 /** Where you are, shown in the page header. On narrow screens only the current page is shown. */
 export function AppBreadcrumbs() {
     const pathname = usePathname()
     const trpc = useTRPC()
     const parts = pathname.split("/").filter(Boolean)
     const credentialId = parts[0] === "credentials" && parts[1] && parts[1] !== "new" ? parts[1] : ""
-    // The credential's page has already loaded it, so this only reads what's there and never fetches.
-    const { data: credential } = useQuery({ ...trpc.credentials.getOne.queryOptions({ id: credentialId }), enabled: false })
-    const trail = trailFor(parts, credential?.name)
+    const publicId = parts[0] === "explore" && parts[1] ? parts[1] : ""
+    const userId = parts[0] === "people" && parts[1] ? parts[1] : ""
+    // Each page has already loaded what it shows, so these only read what's there and never fetch.
+    const credential = useCached(credentialId ? trpc.credentials.getOne.queryKey({ id: credentialId }) : null)
+    const workflow = useCached(publicId ? trpc.explore.get.queryKey({ publicId }) : null)
+    const person = useCached(userId ? trpc.people.get.queryKey({ userId }) : null)
+    const trail = trailFor(parts, {
+        credential: credential?.name,
+        workflow: workflow?.name,
+        person: person ? (person.visible ? person.person.name : "Private profile") : undefined,
+    })
     if (!trail.length) return null
 
     return (

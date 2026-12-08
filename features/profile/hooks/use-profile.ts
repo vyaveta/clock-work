@@ -90,3 +90,25 @@ export const useRevokeOtherSessions = () => {
         onError: (error) => toast.error("Could not sign the other devices out", { description: error.message }),
     }));
 };
+
+/**
+ * Privacy, bio and links for other users. Explore and profile pages are read again too, since they
+ * show the name as "Private user" or not. A problem with one field shows under it.
+ */
+export const useUpdatePublicProfile = () => {
+    const trpc = useTRPC();
+    const queryClient = useQueryClient();
+    const refresh = useRefreshProfile();
+    return useMutation(trpc.profile.updatePublicProfile.mutationOptions({
+        onSuccess: async () => {
+            await Promise.all([
+                refresh(),
+                queryClient.invalidateQueries(trpc.people.pathFilter()),
+                queryClient.invalidateQueries(trpc.explore.pathFilter()),
+            ]);
+        },
+        onError: (error) => {
+            if (!error.data?.field) toast.error("Could not save your public profile", { description: error.message });
+        },
+    }));
+};

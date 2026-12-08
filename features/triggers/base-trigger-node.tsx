@@ -7,6 +7,7 @@ import { memo, type ReactNode } from "react"
 import WorkflowNode from "@/components/layout/workflow-node"
 import { BaseHandle } from "@/components/react-flow/base-handle"
 import { BaseNode, BaseNodeContent } from "@/components/react-flow/base-node"
+import { useCanvasPreview } from "@/components/react-flow/canvas-preview"
 import { NodeStatus, NodeStatusIndicator } from "@/components/react-flow/node-status-indicator"
 
 interface BaseTriggerNodeProps extends NodeProps {
@@ -25,6 +26,7 @@ export const BaseTriggerNode = memo(
 
 
         const { setNodes, setEdges } = useReactFlow()
+        const preview = useCanvasPreview()
 
         const handleRemove = () => {
             setNodes((nodes) => nodes.filter((node) => node.id !== id))
@@ -45,7 +47,7 @@ export const BaseTriggerNode = memo(
                 >
                     <BaseNode
                         status={status}
-                        onDoubleClick={onDoubleClick}
+                        onDoubleClick={preview ? undefined : onDoubleClick}
                         className="rounded-l-2xl relative group"
                     >
                         <BaseNodeContent >

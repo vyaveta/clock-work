@@ -47,6 +47,12 @@ export { Prisma }
  */
 export type User = Prisma.UserModel
 /**
+ * Model Profile
+ * What other signed-in users see about someone: on their profile page and on their workflows in Explore.
+ * A user without a row has a public profile with no bio or links.
+ */
+export type Profile = Prisma.ProfileModel
+/**
  * Model Session
  * 
  */
@@ -76,6 +82,12 @@ export type Credential = Prisma.CredentialModel
  * 
  */
 export type WorkFlow = Prisma.WorkFlowModel
+/**
+ * Model Star
+ * A user's star on someone else's public workflow. It stays if the workflow goes private,
+ * and counts again if it's made public again.
+ */
+export type Star = Prisma.StarModel
 /**
  * Model OutreachTask
  * 

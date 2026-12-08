@@ -4,8 +4,8 @@ import { useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
-    ArrowUpRightIcon, CalendarClockIcon, ChevronRightIcon, CopyIcon, HistoryIcon, Loader2Icon, MoreHorizontalIcon, PencilIcon, PlusIcon,
-    RssIcon, Trash2Icon, TriangleAlertIcon, ZapIcon,
+    ArrowUpRightIcon, CalendarClockIcon, ChevronRightIcon, CopyIcon, GitForkIcon, GlobeIcon, HistoryIcon, Loader2Icon, MoreHorizontalIcon, PencilIcon, PlusIcon,
+    RssIcon, Share2Icon, StarIcon, Trash2Icon, TriangleAlertIcon, ZapIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import {
@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils"
 import { nodeLabel } from "@/features/executions/node-labels"
 import { NodeIcon } from "@/features/executions/components/history/meta"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
+import { ShareWorkflowDialog } from "@/features/explore/components/share-workflow-dialog"
 import { useDuplicateWorkflow, useRemoveWorkflow, useSuspenseWorkflows, useUpdateWorkflowName } from "../hooks/use-workflows"
 
 export type WorkflowSummary = ReturnType<typeof useSuspenseWorkflows>["data"]["items"][number]
@@ -36,7 +37,7 @@ const RUN_DOT: Record<string, { dot: string; label: string; text: string }> = {
 }
 
 /** The workflow's steps as a row of icons: trigger first, then actions left to right. */
-function StepStrip({ steps }: { steps: string[] }) {
+export function StepStrip({ steps }: { steps: string[] }) {
     if (!steps.length) {
         return (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -108,13 +109,14 @@ function LastRun({ run }: { run: WorkflowSummary["lastRun"] }) {
 export function WorkflowCard({ workflow }: { workflow: WorkflowSummary }) {
     const router = useRouter()
     const [renaming, setRenaming] = useState(false)
+    const [sharing, setSharing] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const duplicate = useDuplicateWorkflow()
     const remove = useRemoveWorkflow()
     const href = `/workflows/${workflow.id}`
     // A dialog opens only once the menu has fully closed. Opened sooner, the menu (still
     // fading out under the pointer) takes focus back from the dialog's first field.
-    const dialogAfterMenu = useRef<"rename" | "delete" | null>(null)
+    const dialogAfterMenu = useRef<"rename" | "share" | "delete" | null>(null)
 
     const copy = () => duplicate.mutate({ id: workflow.id }, {
         onSuccess: (created) => toast.success(`Made a copy: ${created.name}`, {
@@ -145,6 +147,7 @@ export function WorkflowCard({ workflow }: { workflow: WorkflowSummary }) {
                         className="w-44"
                         onCloseAutoFocus={() => {
                             if (dialogAfterMenu.current === "rename") setRenaming(true)
+                            if (dialogAfterMenu.current === "share") setSharing(true)
                             if (dialogAfterMenu.current === "delete") setDeleting(true)
                             dialogAfterMenu.current = null
                         }}
@@ -152,6 +155,7 @@ export function WorkflowCard({ workflow }: { workflow: WorkflowSummary }) {
                         <DropdownMenuItem asChild><Link href={href}><ArrowUpRightIcon />Open</Link></DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => { dialogAfterMenu.current = "rename" }}><PencilIcon />Rename</DropdownMenuItem>
                         <DropdownMenuItem onSelect={copy}><CopyIcon />Duplicate</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => { dialogAfterMenu.current = "share" }}><Share2Icon />Share…</DropdownMenuItem>
                         <DropdownMenuItem asChild><Link href={`/executions?source=${workflow.id}`}><HistoryIcon />Run history</Link></DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" onSelect={() => { dialogAfterMenu.current = "delete" }}><Trash2Icon />Delete</DropdownMenuItem>
@@ -160,11 +164,31 @@ export function WorkflowCard({ workflow }: { workflow: WorkflowSummary }) {
             </div>
 
             <div className="mt-4 min-w-0 space-y-1">
-                <h3 className="flex items-center gap-1 truncate font-semibold tracking-tight transition-colors group-hover:text-primary">
-                    <span className="truncate">{workflow.name}</span>
-                    <ChevronRightIcon className="size-4 shrink-0 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
-                </h3>
+                <div className="flex min-w-0 items-center gap-2">
+                    <h3 className="flex min-w-0 items-center gap-1 font-semibold tracking-tight transition-colors group-hover:text-primary">
+                        <span className="truncate">{workflow.name}</span>
+                        <ChevronRightIcon className="size-4 shrink-0 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
+                    </h3>
+                    {workflow.isPublic && workflow.publicId && (
+                        <Link
+                            href={`/explore/${workflow.publicId}`}
+                            title="Public: listed in Explore. Open its page there."
+                            className="relative z-10 ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/15"
+                        >
+                            <GlobeIcon className="size-3" />Public
+                        </Link>
+                    )}
+                </div>
                 <TriggerLine workflow={workflow} />
+                {workflow.forkedFrom && (
+                    <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                        <GitForkIcon className="size-3.5 shrink-0" />
+                        <span className="shrink-0">Forked from</span>
+                        <Link href={`/explore/${workflow.forkedFrom.publicId}`} className="relative z-10 truncate text-foreground hover:underline">
+                            {workflow.forkedFrom.name}
+                        </Link>
+                    </p>
+                )}
             </div>
 
             <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3">
@@ -176,11 +200,23 @@ export function WorkflowCard({ workflow }: { workflow: WorkflowSummary }) {
                     </span>
                 )}
             </div>
-            <p className="mt-1.5 text-[11px] text-muted-foreground/80">
-                {workflow.nodeCount} step{workflow.nodeCount === 1 ? "" : "s"} · edited <RelativeTime date={workflow.updatedAt} />
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-1 text-[11px] text-muted-foreground/80">
+                <span>{workflow.nodeCount} step{workflow.nodeCount === 1 ? "" : "s"} · edited <RelativeTime date={workflow.updatedAt} /></span>
+                {workflow.isPublic && (
+                    <span className="inline-flex items-center gap-2 tabular-nums">
+                        <span aria-hidden>·</span>
+                        <span className="inline-flex items-center gap-0.5" title={`${workflow.starCount} star${workflow.starCount === 1 ? "" : "s"}`}>
+                            <StarIcon className="size-3" />{workflow.starCount}<span className="sr-only"> stars</span>
+                        </span>
+                        <span className="inline-flex items-center gap-0.5" title={`Forked by ${workflow.forkCount} ${workflow.forkCount === 1 ? "person" : "people"}`}>
+                            <GitForkIcon className="size-3" />{workflow.forkCount}<span className="sr-only"> forks</span>
+                        </span>
+                    </span>
+                )}
             </p>
 
             <RenameDialog workflow={workflow} open={renaming} onOpenChange={setRenaming} />
+            <ShareWorkflowDialog workflow={workflow} open={sharing} onOpenChange={setSharing} />
 
             <AlertDialog open={deleting} onOpenChange={setDeleting}>
                 <AlertDialogContent>
@@ -188,7 +224,8 @@ export function WorkflowCard({ workflow }: { workflow: WorkflowSummary }) {
                         <AlertDialogTitle>Delete {workflow.name}?</AlertDialogTitle>
                         <AlertDialogDescription>
                             This deletes the workflow and its {workflow.nodeCount} step{workflow.nodeCount === 1 ? "" : "s"}, and its triggers stop.
-                            Past runs stay in Executions. This cannot be undone.
+                            {workflow.isPublic && " It's removed from Explore too, with its stars; forks people made stay theirs."}
+                            {" "}Past runs stay in Executions. This cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

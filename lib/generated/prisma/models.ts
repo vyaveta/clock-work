@@ -9,12 +9,14 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User'
+export type * from './models/Profile'
 export type * from './models/Session'
 export type * from './models/Account'
 export type * from './models/AppSettings'
 export type * from './models/Verification'
 export type * from './models/Credential'
 export type * from './models/WorkFlow'
+export type * from './models/Star'
 export type * from './models/OutreachTask'
 export type * from './models/ResumeAsset'
 export type * from './models/SheetTriggerRow'

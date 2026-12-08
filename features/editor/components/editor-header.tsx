@@ -8,15 +8,18 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { useSuspenseWorkflow, useUpdateWorkflow, useUpdateWorkflowName } from "@/features/workflows/hooks/use-workflows"
 import { cn } from "@/lib/utils"
-import { editorAtom } from "@/store/atoms"
+import { editorAtom, editorDirtyAtom } from "@/store/atoms"
 import { useAtomValue } from "jotai"
-import { HistoryIcon, SaveIcon } from "lucide-react"
+import { GlobeIcon, SaveIcon, Share2Icon } from "lucide-react"
 import Link from "next/link"
 import React, { useEffect, useRef, useState } from "react"
+import { ShareWorkflowDialog } from "@/features/explore/components/share-workflow-dialog"
+import { RunHistoryButton, RunHistoryPanel } from "./run-history"
 
 export const EditorSaveButton = ({ workflowId }: { workflowId: string }) => {
 
     const editor = useAtomValue(editorAtom)
+    const dirty = useAtomValue(editorDirtyAtom)
     const saveWorkflow = useUpdateWorkflow()
 
     const handleSave = () => {
@@ -31,14 +34,40 @@ export const EditorSaveButton = ({ workflowId }: { workflowId: string }) => {
     }
 
     return (
-        <div className="ml-auto" >
-            <Button size={"sm"} onClick={handleSave} disabled={saveWorkflow.isPending} >
+        <div className="ml-auto flex items-center gap-2.5" >
+            {dirty && (
+                <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
+                    <span className="size-1.5 rounded-full bg-amber-500" />Unsaved changes
+                </span>
+            )}
+            <Button size={"sm"} onClick={handleSave} disabled={saveWorkflow.isPending} aria-label={dirty ? "Save (unsaved changes)" : undefined}>
                 <SaveIcon className="size-4" />
                 Save
             </Button>
         </div>
     )
 }
+/** Opens the share settings; shows "Public" while the workflow is listed in Explore. */
+export const EditorShareButton = ({ workflowId }: { workflowId: string }) => {
+    const { data: workflow } = useSuspenseWorkflow(workflowId)
+    const [open, setOpen] = useState(false)
+    return (
+        <>
+            <Button
+                variant="ghost"
+                size="sm"
+                aria-haspopup="dialog"
+                onClick={() => setOpen(true)}
+                title={workflow.isPublic ? "Public: listed in Explore. Change who can see it." : "Share it in Explore"}
+            >
+                {workflow.isPublic ? <GlobeIcon className="size-4 text-primary" /> : <Share2Icon className="size-4" />}
+                {workflow.isPublic ? "Public" : "Share"}
+            </Button>
+            <ShareWorkflowDialog workflow={workflow} open={open} onOpenChange={setOpen} />
+        </>
+    )
+}
+
 export const EditorBreadcrumbs = ({ workflowId }: { workflowId: string }) => {
     return (
         <Breadcrumb>
@@ -143,13 +172,13 @@ export const EditorHeader = ({ workflowId }: { workflowId: string }) => {
                 <EditorBreadcrumbs workflowId={workflowId} />
                 <div className="flex items-center gap-x-4">
                     <ThemeToggle />
-                    <Button variant="ghost" size="sm" asChild>
-                        <Link href={`/executions?source=${workflowId}`}><HistoryIcon className="size-4" />History</Link>
-                    </Button>
+                    <EditorShareButton workflowId={workflowId} />
+                    <RunHistoryButton workflowId={workflowId} />
                     <EditorSaveButton workflowId={workflowId} />
                 </div>
 
             </div>
+            <RunHistoryPanel workflowId={workflowId} workflowName={workflow.name} />
         </header>
     )
 }

@@ -5,16 +5,19 @@ import React from 'react'
 import { useAtomValue } from 'jotai'
 import { editorAtom } from '@/store/atoms'
 import { useUpdateWorkflow } from '@/features/workflows/hooks/use-workflows'
+import { useExpectRun } from '@/features/executions/hooks/use-workflow-runs'
 
 const ExecuteWorkflowButton = ({workflow_id, trigger_node_id}: {workflow_id: string, trigger_node_id: string}) => {
 
     const executeWorkflow = useExecuteWorkflow()
     const saveWorkflow = useUpdateWorkflow()
     const editor = useAtomValue(editorAtom)
+    const expectRun = useExpectRun(workflow_id)
 
     const handleExecute = async () => {
         if (!editor) return
 
+        const started = expectRun()
         try {
             await saveWorkflow.mutateAsync({
                 id: workflow_id,
@@ -22,6 +25,8 @@ const ExecuteWorkflowButton = ({workflow_id, trigger_node_id}: {workflow_id: str
                 edges: editor.getEdges(),
             })
             await executeWorkflow.mutateAsync({id: workflow_id, triggerNodeId: trigger_node_id})
+            // The execution console follows the new run from here.
+            started()
         } catch {
             // Both mutations surface their own error toast.
         }

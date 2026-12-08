@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 const fallbackFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })
 
 /** Current time, rounded to the interval; null while rendering on the server and during hydration. */
-function useNow(intervalMs: number) {
+export function useNow(intervalMs: number) {
     const subscribe = useCallback((notify: () => void) => {
         const timer = setInterval(notify, intervalMs)
         return () => clearInterval(timer)

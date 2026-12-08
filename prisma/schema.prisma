@@ -35,9 +35,32 @@ model User {
   credentials   Credential[]
   executions    Execution[]
   metaPages     MetaPage[]
+  profile       Profile?
+  stars         Star[]
 
   @@unique([email])
   @@map("user")
+}
+
+/// What other signed-in users see about someone: on their profile page and on their workflows in Explore.
+/// A user without a row has a public profile with no bio or links.
+model Profile {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Off: the name, picture, bio and links are hidden, and Explore shows "Private user" instead.
+  isPublic  Boolean  @default(true)
+  bio       String?
+  /// Full https links, each checked against its site's address.
+  linkedin  String?
+  github    String?
+  x         String?
+  instagram String?
+  youtube   String?
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("profile")
 }
 
 model Session {
@@ -130,6 +153,26 @@ model WorkFlow {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  /// Public workflows are listed in Explore, where any signed-in user can view, star and fork them.
+  isPublic     Boolean    @default(false)
+  /// The workflow's address in Explore, set the first time it's made public. Public pages use it
+  /// instead of the id, because triggers and live run status are addressed by the id.
+  publicId     String?    @unique
+  publishedAt  DateTime?
+  /// Optional; shown in Explore.
+  description  String?
+  /// Up to 5 short lowercase tags; shown in Explore.
+  tags         String[]   @default([])
+  /// The public workflow this one was forked from. Null if it wasn't, or once the original is deleted.
+  forkedFromId String?
+  forkedFrom   WorkFlow?  @relation("Forks", fields: [forkedFromId], references: [id], onDelete: SetNull)
+  forks        WorkFlow[] @relation("Forks")
+  /// Counted again after every star, fork and deleted fork, so Explore can sort by them.
+  /// forkCount is how many people have a fork; popularity is stars plus forks.
+  starCount    Int        @default(0)
+  forkCount    Int        @default(0)
+  popularity   Int        @default(0)
+
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -137,9 +180,26 @@ model WorkFlow {
   connections   Connection[]
   outreachTasks OutreachTask[]
   executions    Execution[]
+  stars         Star[]
 
   @@index([userId])
+  @@index([isPublic, popularity])
+  @@index([forkedFromId])
   @@map("workflow")
+}
+
+/// A user's star on someone else's public workflow. It stays if the workflow goes private,
+/// and counts again if it's made public again.
+model Star {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workflowId String
+  workflow   WorkFlow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, workflowId])
+  @@index([workflowId])
+  @@map("star")
 }
 
 model OutreachTask {

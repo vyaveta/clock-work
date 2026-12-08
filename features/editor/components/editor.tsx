@@ -5,21 +5,19 @@ import { nodeComponents } from "@/config/node-components"
 import { useSuspenseWorkflow } from "@/features/workflows/hooks/use-workflows"
 import { Background, BackgroundVariant, Controls, MiniMap, Panel, ReactFlow, addEdge, applyEdgeChanges, applyNodeChanges, type Connection, type Edge, type EdgeChange, type Node, type NodeChange } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { AddNodeButton } from "./add-node-button"
 import { useSetAtom } from "jotai"
-import { editorAtom } from "@/store/atoms"
+import { editorAtom, editorDirtyAtom } from "@/store/atoms"
 import { NodeType } from "@/lib/generated/prisma/enums"
 import ExecuteWorkflowButton from "./execute-workflow-button"
-import { ERROR_OUTPUT } from "@/lib/workflow-variables"
 import { useTheme } from "next-themes"
-import { ErrorEdge } from "./error-edge"
-import { BranchEdge } from "./branch-edge"
 import { usePreferences } from "@/features/settings/hooks/use-preferences"
-import { BRANCH_OUTPUTS } from "@/features/executions/components/if-else/config"
+import { graphKey } from "@/features/editor/lib/graph-key"
+import { edgeTypes, withEdgeTypes } from "@/features/editor/lib/edge-types"
+import { ExecutionConsole } from "./execution-console"
+import { UnsavedChangesGuard } from "./unsaved-changes-guard"
 
-const edgeTypes = { error: ErrorEdge, branch: BranchEdge }
-const isBranch = (handle: string | null | undefined) => BRANCH_OUTPUTS.some((output) => output === handle)
 const SNAP_GRID: [number, number] = [16, 16]
 // Settings → Canvas background. Grid snapping uses the same 16px spacing, so nodes line up with the pattern.
 const BACKGROUNDS = {
@@ -56,48 +54,62 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     const onEdgesChange = useCallback((changes: EdgeChange[]) => setEdges((edgesSnapshot) => applyEdgeChanges(changes, edgesSnapshot)), []);
     const onConnect = useCallback((params: Connection) => setEdges((edgesSnapshot) => addEdge(params, edgesSnapshot)), []);
 
-    // Error paths and If/Else branches use their own edges so they read differently from the normal flow.
-    const shownEdges = useMemo(() => edges.map((edge) => edge.sourceHandle === ERROR_OUTPUT
-        ? { ...edge, type: "error" }
-        : isBranch(edge.sourceHandle) ? { ...edge, type: "branch" } : edge), [edges])
+    // Unsaved changes: the canvas differs from the saved workflow, which is read again after every save.
+    // Worked out from deferred copies, so dragging a node never waits on it.
+    const setDirty = useSetAtom(editorDirtyAtom)
+    const savedKey = useMemo(() => graphKey(workflow.nodes, workflow.edges), [workflow.nodes, workflow.edges])
+    const currentNodes = useDeferredValue(nodes)
+    const currentEdges = useDeferredValue(edges)
+    const currentKey = useMemo(() => graphKey(currentNodes, currentEdges), [currentNodes, currentEdges])
+    const dirty = currentKey !== savedKey
+    useEffect(() => {
+        setDirty(dirty)
+    }, [dirty, setDirty])
+    useEffect(() => () => setDirty(false), [setDirty])
+
+    const shownEdges = useMemo(() => withEdgeTypes(edges), [edges])
 
     const manualTrigger = useMemo(() => {
         return nodes.find((node) => node.type === NodeType.MANUAL_TRIGGER)
     }, [nodes])
 
     return (
-        <div className="size-full">
-            <ReactFlow
-                nodes={nodes}
-                edges={shownEdges}
-                onNodesChange={onNodesChange}
-                onEdgesChange={onEdgesChange}
-                onConnect={onConnect}
-                nodeTypes={nodeComponents}
-                edgeTypes={edgeTypes}
-                onInit={setEditor}
-                snapGrid={SNAP_GRID}
-                snapToGrid={snapToGrid}
-                panOnScroll
-                panOnDrag={false}
-                selectionOnDrag
-                fitView
-                colorMode={mounted && resolvedTheme === "dark" ? "dark" : "light"}
-            >
-                {background && <Background variant={background.variant} gap={background.gap} size={background.size} />}
-                <Controls />
-                {minimap && <MiniMap />}
-                <Panel position="top-right">
-                    <AddNodeButton />
-                </Panel>
-                {
-                    manualTrigger && (
-                        <Panel position="bottom-center" className=''>
-                            <ExecuteWorkflowButton workflow_id={workflowId} trigger_node_id={manualTrigger.id} />
-                        </Panel>
-                    )
-                }
-            </ReactFlow>
+        <div className="flex size-full flex-col">
+            <div className="relative min-h-0 flex-1">
+                <ReactFlow
+                    nodes={nodes}
+                    edges={shownEdges}
+                    onNodesChange={onNodesChange}
+                    onEdgesChange={onEdgesChange}
+                    onConnect={onConnect}
+                    nodeTypes={nodeComponents}
+                    edgeTypes={edgeTypes}
+                    onInit={setEditor}
+                    snapGrid={SNAP_GRID}
+                    snapToGrid={snapToGrid}
+                    panOnScroll
+                    panOnDrag={false}
+                    selectionOnDrag
+                    fitView
+                    colorMode={mounted && resolvedTheme === "dark" ? "dark" : "light"}
+                >
+                    {background && <Background variant={background.variant} gap={background.gap} size={background.size} />}
+                    <Controls />
+                    {minimap && <MiniMap />}
+                    <Panel position="top-right">
+                        <AddNodeButton />
+                    </Panel>
+                    {
+                        manualTrigger && (
+                            <Panel position="bottom-center" className=''>
+                                <ExecuteWorkflowButton workflow_id={workflowId} trigger_node_id={manualTrigger.id} />
+                            </Panel>
+                        )
+                    }
+                </ReactFlow>
+            </div>
+            <ExecutionConsole workflowId={workflowId} />
+            <UnsavedChangesGuard workflowId={workflowId} />
         </div>
     )
 }

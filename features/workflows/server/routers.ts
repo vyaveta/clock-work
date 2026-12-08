@@ -1,7 +1,10 @@
 import { generateSlug } from "random-word-slugs"
 
+import { TRPCError } from "@trpc/server";
 import prisma from "@/lib/db";
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
+import { recountPopularity } from "@/features/explore/server/popularity";
+import { MAX_DESCRIPTION_LENGTH, MAX_TAGS, normalizeDescription, normalizeTags } from "@/features/explore/lib/sharing";
 import z from "zod";
 import { PAGINATION } from "@/config/constants";
 import { NodeType } from "@/lib/generated/prisma/enums";
@@ -32,12 +35,54 @@ export const workflowsRouter = createTRPCRouter({
 
     remove: protectedProcedure.
         input(z.object({ id: z.string() })).
-        mutation(({ ctx, input }) => {
-            return prisma.workFlow.delete({
+        mutation(async ({ ctx, input }) => {
+            const workflow = await prisma.workFlow.delete({
                 where: {
                     userId: ctx.auth.user.id,
                     id: input.id
                 }
+            })
+            // A deleted fork no longer counts toward the original's forks.
+            await recountPopularity([workflow.forkedFromId])
+            return workflow
+        }),
+
+    /**
+     * Who can see the workflow, and how Explore describes it. The first time it's made public it
+     * gets its public address, which stays the same if it's made private and public again.
+     */
+    updateSharing: protectedProcedure
+        .input(z.object({
+            id: z.string(),
+            isPublic: z.boolean(),
+            description: z.string().max(5000),
+            tags: z.array(z.string().max(200)).max(50),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const userId = ctx.auth.user.id
+            const description = normalizeDescription(input.description)
+            if (description.length > MAX_DESCRIPTION_LENGTH) throw fieldError("description", `Keep it under ${MAX_DESCRIPTION_LENGTH} characters.`)
+            const tags = normalizeTags(input.tags)
+            if (tags.length > MAX_TAGS) throw fieldError("tags", `Use at most ${MAX_TAGS} tags.`)
+
+            const workflow = await prisma.workFlow.findUniqueOrThrow({
+                where: { id: input.id, userId },
+                select: { publicId: true, publishedAt: true, nodes: { where: { type: { not: NodeType.INITIAL } }, select: { id: true }, take: 1 } },
+            })
+            if (input.isPublic && !workflow.nodes.length) {
+                throw new TRPCError({ code: "BAD_REQUEST", message: "Add a step and save the workflow before you make it public." })
+            }
+
+            return prisma.workFlow.update({
+                where: { id: input.id, userId },
+                data: {
+                    isPublic: input.isPublic,
+                    description: description || null,
+                    tags,
+                    ...(input.isPublic && !workflow.publicId ? { publicId: createId() } : {}),
+                    ...(input.isPublic && !workflow.publishedAt ? { publishedAt: new Date() } : {}),
+                },
+                select: { id: true, name: true, isPublic: true, publicId: true, description: true, tags: true },
             })
         }),
 
@@ -207,7 +252,13 @@ export const workflowsRouter = createTRPCRouter({
                     take: pageSize,
                     skip: (page - 1) * pageSize,
                     orderBy,
-                    select: { id: true, name: true, createdAt: true, updatedAt: true, nodes: { select: { type: true, position: true, data: true } } },
+                    select: {
+                        id: true, name: true, createdAt: true, updatedAt: true,
+                        isPublic: true, publicId: true, description: true, tags: true, starCount: true, forkCount: true,
+                        // Shown as "Forked from …" while the original is still public.
+                        forkedFrom: { select: { name: true, publicId: true, isPublic: true, user: { select: { banned: true } } } },
+                        nodes: { select: { type: true, position: true, data: true } },
+                    },
                 }),
                 prisma.workFlow.count({ where }),
                 prisma.workFlow.count({ where: { userId } }),
@@ -231,11 +282,14 @@ export const workflowsRouter = createTRPCRouter({
                     : [],
             ])
 
-            const items = rows.map(({ nodes, ...workflow }) => {
+            const items = rows.map(({ nodes, forkedFrom, ...workflow }) => {
                 const week = weekByWorkflow.filter((item) => item.workflowId === workflow.id)
                 const run = lastRuns.find((item) => item.workflowId === workflow.id)
                 return {
                     ...workflow,
+                    forkedFrom: forkedFrom?.publicId && forkedFrom.isPublic && !forkedFrom.user.banned
+                        ? { name: forkedFrom.name, publicId: forkedFrom.publicId }
+                        : null,
                     ...summarizeNodes(nodes),
                     lastRun: run ? { id: run.id, status: run.status, startedAt: run.startedAt, completedAt: run.completedAt, error: run.error } : null,
                     runsThisWeek: week.reduce((sum, item) => sum + item._count._all, 0),
@@ -274,6 +328,9 @@ export const workflowsRouter = createTRPCRouter({
                     data: {
                         name: `${source.name} copy`,
                         userId: ctx.auth.user.id,
+                        // The copy starts private; its description and tags are ready if it's shared.
+                        description: source.description,
+                        tags: source.tags,
                         nodes: {
                             create: source.nodes.map((node) => ({
                                 id: ids.get(node.id)!,

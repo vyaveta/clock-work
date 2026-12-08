@@ -4,12 +4,18 @@ import { createTRPCRouter } from "../init"
 import { workflowsRouter } from "@/features/workflows/server/routers"
 import { adminRouter } from "@/features/admin/server/routers"
 import { profileRouter } from "@/features/profile/server/routers"
+import { executionsRouter } from "@/features/executions/server/routers"
+import { exploreRouter } from "@/features/explore/server/routers"
+import { peopleRouter } from "@/features/people/server/routers"
 
 export const appRouter = createTRPCRouter({
   workflows: workflowsRouter,
   credentials: credentialsRouter,
   admin: adminRouter,
   profile: profileRouter,
+  executions: executionsRouter,
+  explore: exploreRouter,
+  people: peopleRouter,
 })
 
 // export type definition of API

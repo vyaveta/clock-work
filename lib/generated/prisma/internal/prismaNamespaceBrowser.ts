@@ -52,12 +52,14 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  Profile: 'Profile',
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
   Verification: 'Verification',
   Credential: 'Credential',
   WorkFlow: 'WorkFlow',
+  Star: 'Star',
   OutreachTask: 'OutreachTask',
   ResumeAsset: 'ResumeAsset',
   SheetTriggerRow: 'SheetTriggerRow',
@@ -102,6 +104,23 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const ProfileScalarFieldEnum = {
+  userId: 'userId',
+  isPublic: 'isPublic',
+  bio: 'bio',
+  linkedin: 'linkedin',
+  github: 'github',
+  x: 'x',
+  instagram: 'instagram',
+  youtube: 'youtube',
+  website: 'website',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProfileScalarFieldEnum = (typeof ProfileScalarFieldEnum)[keyof typeof ProfileScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {
@@ -177,10 +196,28 @@ export const WorkFlowScalarFieldEnum = {
   name: 'name',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
+  isPublic: 'isPublic',
+  publicId: 'publicId',
+  publishedAt: 'publishedAt',
+  description: 'description',
+  tags: 'tags',
+  forkedFromId: 'forkedFromId',
+  starCount: 'starCount',
+  forkCount: 'forkCount',
+  popularity: 'popularity',
   userId: 'userId'
 } as const
 
 export type WorkFlowScalarFieldEnum = (typeof WorkFlowScalarFieldEnum)[keyof typeof WorkFlowScalarFieldEnum]
+
+
+export const StarScalarFieldEnum = {
+  userId: 'userId',
+  workflowId: 'workflowId',
+  createdAt: 'createdAt'
+} as const
+
+export type StarScalarFieldEnum = (typeof StarScalarFieldEnum)[keyof typeof StarScalarFieldEnum]
 
 
 export const OutreachTaskScalarFieldEnum = {

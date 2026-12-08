@@ -7,6 +7,7 @@ import prisma from "@/lib/db";
 import { GMAIL_SEND_SCOPE, SHEETS_SCOPE } from "@/features/executions/components/google-sheets/scope";
 import { emailFromIdToken } from "@/features/google/id-token";
 import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
+import { isProfilePublic } from "@/features/explore/server/public-data";
 import {
     AVATAR_DATA_URL,
     MAX_AVATAR_LENGTH,
@@ -14,6 +15,15 @@ import {
     MAX_PASSWORD_LENGTH,
     MIN_PASSWORD_LENGTH,
 } from "../limits";
+import {
+    EMPTY_LINKS,
+    MAX_BIO_LENGTH,
+    SOCIAL_SITES,
+    normalizeBio,
+    normalizeSocialLink,
+    type SocialKey,
+    type SocialLinks,
+} from "../lib/public-profile";
 
 const passwordProblem = (password: string) =>
     password.length < MIN_PASSWORD_LENGTH ? `Use at least ${MIN_PASSWORD_LENGTH} characters.`
@@ -27,10 +37,10 @@ const passwordProblem = (password: string) =>
 export const profileRouter = createTRPCRouter({
     get: protectedProcedure.query(async ({ ctx }) => {
         const userId = ctx.auth.user.id;
-        const [user, accounts, sessions, workflows, credentials, executions] = await Promise.all([
+        const [user, accounts, sessions, workflows, credentials, executions, profile] = await Promise.all([
             prisma.user.findUniqueOrThrow({
                 where: { id: userId },
-                select: { name: true, email: true, image: true, role: true, createdAt: true },
+                select: { id: true, name: true, email: true, image: true, role: true, createdAt: true },
             }),
             prisma.account.findMany({
                 where: { userId },
@@ -45,6 +55,7 @@ export const profileRouter = createTRPCRouter({
             prisma.workFlow.count({ where: { userId } }),
             prisma.credential.count({ where: { userId } }),
             prisma.execution.count({ where: { userId } }),
+            prisma.profile.findUnique({ where: { userId } }),
         ]);
 
         const scopes = (scope: string | null) => scope?.split(/[ ,]+/) ?? [];
@@ -66,8 +77,39 @@ export const profileRouter = createTRPCRouter({
                 .map((session) => ({ ...session, current: session.id === current }))
                 .sort((a, b) => Number(b.current) - Number(a.current)),
             counts: { workflows, credentials, executions },
+            publicProfile: {
+                isPublic: isProfilePublic(profile),
+                bio: profile?.bio ?? "",
+                links: Object.fromEntries(SOCIAL_SITES.map((site) => [site.key, profile?.[site.key] ?? ""])) as SocialLinks,
+            },
         };
     }),
+
+    /** What other users see on the profile page and on the user's public workflows. */
+    updatePublicProfile: protectedProcedure
+        .input(z.object({
+            isPublic: z.boolean(),
+            bio: z.string().max(5000),
+            links: z.object(Object.fromEntries(SOCIAL_SITES.map((site) => [site.key, z.string().max(2000)])) as Record<SocialKey, z.ZodString>),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const userId = ctx.auth.user.id;
+            const bio = normalizeBio(input.bio);
+            if (bio.length > MAX_BIO_LENGTH) throw fieldError("bio", `Keep it under ${MAX_BIO_LENGTH} characters.`);
+
+            const links = { ...EMPTY_LINKS };
+            const saved: Partial<Record<SocialKey, string | null>> = {};
+            for (const site of SOCIAL_SITES) {
+                const result = normalizeSocialLink(site.key, input.links[site.key] ?? "");
+                if ("error" in result) throw fieldError(`links.${site.key}`, result.error);
+                saved[site.key] = result.url;
+                links[site.key] = result.url ?? "";
+            }
+
+            const data = { isPublic: input.isPublic, bio: bio || null, ...saved };
+            await prisma.profile.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+            return { isPublic: input.isPublic, bio, links };
+        }),
 
     updateName: protectedProcedure
         .input(z.object({ name: z.string().max(1000) }))
