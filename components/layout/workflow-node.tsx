@@ -4,6 +4,10 @@ import { NodeToolbar, Position } from "@xyflow/react"
 import { SettingsIcon, TrashIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { Button } from "../ui/button"
+import { useCanvasPreview } from "../react-flow/canvas-preview"
+
+/** What an unset step says in the editor; a read-only canvas can't be double-clicked. */
+const SET_UP_HINT = "Double-click to set up"
 
 interface WorkflowNodeProps {
     children: ReactNode
@@ -14,9 +18,11 @@ interface WorkflowNodeProps {
     description?: string
 }
 
-export default function WorkflowNode({ children, onRemove, onSettings, showToolbar = true, name, description }: WorkflowNodeProps) {
+export default function WorkflowNode({ children, onRemove, onSettings, showToolbar = true, name, description: givenDescription }: WorkflowNodeProps) {
+    const preview = useCanvasPreview()
+    const description = preview && givenDescription === SET_UP_HINT ? "Not set up" : givenDescription
     return <>
-        {showToolbar && (
+        {showToolbar && !preview && (
             <NodeToolbar>
                 <Button size={"sm"} variant={"ghost"} onClick={onSettings}>
                     <SettingsIcon className="size-4" />

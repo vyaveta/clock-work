@@ -6,7 +6,7 @@ import Link from "next/link"
 import { ErrorBoundary } from "react-error-boundary"
 import type { inferRouterOutputs } from "@trpc/server"
 import {
-    AlertTriangleIcon, CameraIcon, HistoryIcon, KeyRoundIcon, Loader2Icon, LogOutIcon, MonitorIcon, RefreshCwIcon,
+    AlertTriangleIcon, ArrowUpRightIcon, CameraIcon, HistoryIcon, KeyRoundIcon, Loader2Icon, LogOutIcon, MonitorIcon, RefreshCwIcon,
     SmartphoneIcon, Trash2Icon, UploadIcon, WorkflowIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -14,7 +14,11 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import { SOCIAL_ICONS } from "@/features/people/components/social-links"
 import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
@@ -24,7 +28,10 @@ import { MAX_NAME_LENGTH } from "../limits"
 import { AVATAR_ACCEPT, toAvatarDataUrl } from "../lib/avatar-image"
 import { describeDevice, displayIp } from "../lib/device"
 import {
-    useRefreshProfile, useRevokeOtherSessions, useRevokeSession, useSuspenseProfile, useUpdateImage, useUpdateName,
+    MAX_BIO_LENGTH, MAX_LINK_LENGTH, SOCIAL_SITES, normalizeBio, normalizeSocialLink, type SocialKey,
+} from "../lib/public-profile"
+import {
+    useRefreshProfile, useRevokeOtherSessions, useRevokeSession, useSuspenseProfile, useUpdateImage, useUpdateName, useUpdatePublicProfile,
 } from "../hooks/use-profile"
 import { ChangePasswordDialog, SetPasswordDialog } from "./password-dialogs"
 
@@ -54,20 +61,22 @@ function ProfilePage() {
             {photo.input}
             <ProfileHeader profile={data} photo={photo} />
             <DetailsSection user={data.user} photo={photo} />
+            <PublicProfileSection userId={data.user.id} profile={data.publicProfile} />
             <SignInSection profile={data} />
             <DevicesSection sessions={data.sessions} />
         </>
     )
 }
 
-function Section({ title, description, action, children }: {
+function Section({ id, title, description, action, children }: {
+    id?: string
     title: string
     description: string
     action?: React.ReactNode
     children: React.ReactNode
 }) {
     return (
-        <section className="overflow-hidden rounded-xl border bg-card">
+        <section id={id} className="scroll-mt-6 overflow-hidden rounded-xl border bg-card">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
                 <div className="min-w-0">
                     <h2 className="font-medium">{title}</h2>
@@ -262,9 +271,170 @@ function NameForm({ name }: { name: string }) {
                         Save name
                     </Button>
                 </div>
-                {problem ? <FieldError>{problem}</FieldError> : <FieldDescription>Shown in the sidebar and to the admin.</FieldDescription>}
+                {problem
+                    ? <FieldError>{problem}</FieldError>
+                    : <FieldDescription>Shown in the sidebar and to the admin, and to other users while your profile is public.</FieldDescription>}
             </Field>
         </form>
+    )
+}
+
+/* ---------- Public profile ---------- */
+
+type Problems = Partial<Record<"bio" | SocialKey, string>>
+
+const without = (problems: Problems, field: keyof Problems) => {
+    const rest = { ...problems }
+    delete rest[field]
+    return rest
+}
+
+function PublicProfileSection({ userId, profile }: { userId: string; profile: Profile["publicProfile"] }) {
+    const save = useUpdatePublicProfile()
+    const [bio, setBio] = useState(profile.bio)
+    const [links, setLinks] = useState(profile.links)
+    const [problems, setProblems] = useState<Problems>({})
+    // The saved bio and links can change (here, or in another tab); the form follows them.
+    // Turning the profile public or private leaves unsaved edits alone.
+    const savedKey = JSON.stringify([profile.bio, profile.links])
+    const [shownKey, setShownKey] = useState(savedKey)
+    if (savedKey !== shownKey) {
+        setShownKey(savedKey)
+        setBio(profile.bio)
+        setLinks(profile.links)
+        setProblems({})
+    }
+
+    const changed = bio.trim() !== profile.bio || SOCIAL_SITES.some((site) => links[site.key].trim() !== profile.links[site.key])
+    // The switch shows the new setting while it's saved.
+    const switching = save.isPending && save.variables?.isPublic !== profile.isPublic
+    const isPublic = switching ? !profile.isPublic : profile.isPublic
+
+    const setPublic = (next: boolean) => save.mutate({ isPublic: next, bio: profile.bio, links: profile.links }, {
+        onSuccess: () => toast.success(next ? "Your profile is public" : "Your profile is private", {
+            description: next
+                ? "People can see your name, photo, bio and links."
+                : "Your profile shows as private, and your shared workflows show “Private user”.",
+        }),
+    })
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault()
+        // Checked here first, so most mistakes show without a round trip; the server checks again.
+        const found: Problems = {}
+        if (normalizeBio(bio).length > MAX_BIO_LENGTH) found.bio = `Keep it under ${MAX_BIO_LENGTH} characters.`
+        for (const site of SOCIAL_SITES) {
+            const result = normalizeSocialLink(site.key, links[site.key])
+            if ("error" in result) found[site.key] = result.error
+        }
+        if (Object.keys(found).length) return setProblems(found)
+
+        save.mutate({ isPublic: profile.isPublic, bio, links }, {
+            onSuccess: () => toast.success("Public profile saved"),
+            onError: (error) => {
+                const field = error.data?.field
+                if (field === "bio") setProblems({ bio: error.message })
+                else if (field?.startsWith("links.")) setProblems({ [field.slice("links.".length)]: error.message })
+            },
+        })
+    }
+
+    const discard = () => {
+        setBio(profile.bio)
+        setLinks(profile.links)
+        setProblems({})
+    }
+
+    return (
+        <Section
+            id="public-profile"
+            title="Public profile"
+            description="What other people see when they open your shared workflows in Explore. Your email is never shown."
+            action={(
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`/people/${encodeURIComponent(userId)}`}>View profile<ArrowUpRightIcon /></Link>
+                </Button>
+            )}
+        >
+            <div className="flex items-start gap-4 px-5 py-4">
+                <div className="min-w-0 flex-1">
+                    <Label htmlFor="profile-public" className="text-sm font-medium">Public profile</Label>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                        {isPublic
+                            ? "On: people can open your profile, and see your name on the workflows you share."
+                            : "Off: your profile shows as private, and the workflows you share show “Private user”."}
+                    </p>
+                </div>
+                <Switch id="profile-public" checked={isPublic} onCheckedChange={setPublic} disabled={save.isPending} />
+            </div>
+
+            <form onSubmit={submit} noValidate className="space-y-4 px-5 py-4">
+                <Field data-invalid={!!problems.bio || undefined}>
+                    <FieldLabel htmlFor="profile-bio">Bio</FieldLabel>
+                    <Textarea
+                        id="profile-bio"
+                        value={bio}
+                        onChange={(event) => { setBio(event.target.value); setProblems((current) => without(current, "bio")) }}
+                        maxLength={MAX_BIO_LENGTH}
+                        rows={3}
+                        placeholder="What you build, or what you're looking for"
+                        aria-invalid={!!problems.bio}
+                        disabled={save.isPending}
+                        className="resize-none"
+                    />
+                    {problems.bio
+                        ? <FieldError>{problems.bio}</FieldError>
+                        : (
+                            <FieldDescription className="flex justify-between gap-3">
+                                <span>A line or two about you.</span>
+                                <span className="tabular-nums">{bio.length}/{MAX_BIO_LENGTH}</span>
+                            </FieldDescription>
+                        )}
+                </Field>
+
+                <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+                    {SOCIAL_SITES.map((site) => {
+                        const Icon = SOCIAL_ICONS[site.key]
+                        const problem = problems[site.key]
+                        return (
+                            <Field key={site.key} data-invalid={!!problem || undefined}>
+                                <FieldLabel htmlFor={`profile-${site.key}`}>{site.label}</FieldLabel>
+                                <div className="relative">
+                                    <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                                    <Input
+                                        id={`profile-${site.key}`}
+                                        value={links[site.key]}
+                                        onChange={(event) => {
+                                            const value = event.target.value
+                                            setLinks((current) => ({ ...current, [site.key]: value }))
+                                            setProblems((current) => without(current, site.key))
+                                        }}
+                                        placeholder={site.example}
+                                        maxLength={MAX_LINK_LENGTH}
+                                        inputMode="url"
+                                        autoComplete="url"
+                                        spellCheck={false}
+                                        aria-invalid={!!problem}
+                                        disabled={save.isPending}
+                                        className="pl-9"
+                                    />
+                                </div>
+                                {problem && <FieldError>{problem}</FieldError>}
+                            </Field>
+                        )
+                    })}
+                </div>
+                <p className="text-xs text-muted-foreground">Paste a link, or type a username like @your-name. Links open in a new tab.</p>
+
+                <div className="flex justify-end gap-2">
+                    {changed && <Button type="button" variant="ghost" onClick={discard} disabled={save.isPending}>Discard</Button>}
+                    <Button type="submit" disabled={!changed || save.isPending}>
+                        {save.isPending && !switching && <Loader2Icon className="animate-spin" />}
+                        Save profile
+                    </Button>
+                </div>
+            </form>
+        </Section>
     )
 }
 

@@ -20,8 +20,22 @@ export type WorkFlowModel = runtime.Types.Result.DefaultSelection<Prisma.$WorkFl
 
 export type AggregateWorkFlow = {
   _count: WorkFlowCountAggregateOutputType | null
+  _avg: WorkFlowAvgAggregateOutputType | null
+  _sum: WorkFlowSumAggregateOutputType | null
   _min: WorkFlowMinAggregateOutputType | null
   _max: WorkFlowMaxAggregateOutputType | null
+}
+
+export type WorkFlowAvgAggregateOutputType = {
+  starCount: number | null
+  forkCount: number | null
+  popularity: number | null
+}
+
+export type WorkFlowSumAggregateOutputType = {
+  starCount: number | null
+  forkCount: number | null
+  popularity: number | null
 }
 
 export type WorkFlowMinAggregateOutputType = {
@@ -29,6 +43,14 @@ export type WorkFlowMinAggregateOutputType = {
   name: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  isPublic: boolean | null
+  publicId: string | null
+  publishedAt: Date | null
+  description: string | null
+  forkedFromId: string | null
+  starCount: number | null
+  forkCount: number | null
+  popularity: number | null
   userId: string | null
 }
 
@@ -37,6 +59,14 @@ export type WorkFlowMaxAggregateOutputType = {
   name: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  isPublic: boolean | null
+  publicId: string | null
+  publishedAt: Date | null
+  description: string | null
+  forkedFromId: string | null
+  starCount: number | null
+  forkCount: number | null
+  popularity: number | null
   userId: string | null
 }
 
@@ -45,16 +75,45 @@ export type WorkFlowCountAggregateOutputType = {
   name: number
   createdAt: number
   updatedAt: number
+  isPublic: number
+  publicId: number
+  publishedAt: number
+  description: number
+  tags: number
+  forkedFromId: number
+  starCount: number
+  forkCount: number
+  popularity: number
   userId: number
   _all: number
 }
 
+
+export type WorkFlowAvgAggregateInputType = {
+  starCount?: true
+  forkCount?: true
+  popularity?: true
+}
+
+export type WorkFlowSumAggregateInputType = {
+  starCount?: true
+  forkCount?: true
+  popularity?: true
+}
 
 export type WorkFlowMinAggregateInputType = {
   id?: true
   name?: true
   createdAt?: true
   updatedAt?: true
+  isPublic?: true
+  publicId?: true
+  publishedAt?: true
+  description?: true
+  forkedFromId?: true
+  starCount?: true
+  forkCount?: true
+  popularity?: true
   userId?: true
 }
 
@@ -63,6 +122,14 @@ export type WorkFlowMaxAggregateInputType = {
   name?: true
   createdAt?: true
   updatedAt?: true
+  isPublic?: true
+  publicId?: true
+  publishedAt?: true
+  description?: true
+  forkedFromId?: true
+  starCount?: true
+  forkCount?: true
+  popularity?: true
   userId?: true
 }
 
@@ -71,6 +138,15 @@ export type WorkFlowCountAggregateInputType = {
   name?: true
   createdAt?: true
   updatedAt?: true
+  isPublic?: true
+  publicId?: true
+  publishedAt?: true
+  description?: true
+  tags?: true
+  forkedFromId?: true
+  starCount?: true
+  forkCount?: true
+  popularity?: true
   userId?: true
   _all?: true
 }
@@ -113,6 +189,18 @@ export type WorkFlowAggregateArgs<ExtArgs extends runtime.Types.Extensions.Inter
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: WorkFlowAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: WorkFlowSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: WorkFlowMinAggregateInputType
@@ -143,6 +231,8 @@ export type WorkFlowGroupByArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   _count?: WorkFlowCountAggregateInputType | true
+  _avg?: WorkFlowAvgAggregateInputType
+  _sum?: WorkFlowSumAggregateInputType
   _min?: WorkFlowMinAggregateInputType
   _max?: WorkFlowMaxAggregateInputType
 }
@@ -152,8 +242,19 @@ export type WorkFlowGroupByOutputType = {
   name: string
   createdAt: Date
   updatedAt: Date
+  isPublic: boolean
+  publicId: string | null
+  publishedAt: Date | null
+  description: string | null
+  tags: string[]
+  forkedFromId: string | null
+  starCount: number
+  forkCount: number
+  popularity: number
   userId: string
   _count: WorkFlowCountAggregateOutputType | null
+  _avg: WorkFlowAvgAggregateOutputType | null
+  _sum: WorkFlowSumAggregateOutputType | null
   _min: WorkFlowMinAggregateOutputType | null
   _max: WorkFlowMaxAggregateOutputType | null
 }
@@ -181,12 +282,24 @@ export type WorkFlowWhereInput = {
   name?: Prisma.StringFilter<"WorkFlow"> | string
   createdAt?: Prisma.DateTimeFilter<"WorkFlow"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"WorkFlow"> | Date | string
+  isPublic?: Prisma.BoolFilter<"WorkFlow"> | boolean
+  publicId?: Prisma.StringNullableFilter<"WorkFlow"> | string | null
+  publishedAt?: Prisma.DateTimeNullableFilter<"WorkFlow"> | Date | string | null
+  description?: Prisma.StringNullableFilter<"WorkFlow"> | string | null
+  tags?: Prisma.StringNullableListFilter<"WorkFlow">
+  forkedFromId?: Prisma.StringNullableFilter<"WorkFlow"> | string | null
+  starCount?: Prisma.IntFilter<"WorkFlow"> | number
+  forkCount?: Prisma.IntFilter<"WorkFlow"> | number
+  popularity?: Prisma.IntFilter<"WorkFlow"> | number
   userId?: Prisma.StringFilter<"WorkFlow"> | string
+  forkedFrom?: Prisma.XOR<Prisma.WorkFlowNullableScalarRelationFilter, Prisma.WorkFlowWhereInput> | null
+  forks?: Prisma.WorkFlowListRelationFilter
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   nodes?: Prisma.NodeListRelationFilter
   connections?: Prisma.ConnectionListRelationFilter
   outreachTasks?: Prisma.OutreachTaskListRelationFilter
   executions?: Prisma.ExecutionListRelationFilter
+  stars?: Prisma.StarListRelationFilter
 }
 
 export type WorkFlowOrderByWithRelationInput = {
@@ -194,39 +307,74 @@ export type WorkFlowOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  isPublic?: Prisma.SortOrder
+  publicId?: Prisma.SortOrderInput | Prisma.SortOrder
+  publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
+  tags?: Prisma.SortOrder
+  forkedFromId?: Prisma.SortOrderInput | Prisma.SortOrder
+  starCount?: Prisma.SortOrder
+  forkCount?: Prisma.SortOrder
+  popularity?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  forkedFrom?: Prisma.WorkFlowOrderByWithRelationInput
+  forks?: Prisma.WorkFlowOrderByRelationAggregateInput
   user?: Prisma.UserOrderByWithRelationInput
   nodes?: Prisma.NodeOrderByRelationAggregateInput
   connections?: Prisma.ConnectionOrderByRelationAggregateInput
   outreachTasks?: Prisma.OutreachTaskOrderByRelationAggregateInput
   executions?: Prisma.ExecutionOrderByRelationAggregateInput
+  stars?: Prisma.StarOrderByRelationAggregateInput
 }
 
 export type WorkFlowWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  publicId?: string
   AND?: Prisma.WorkFlowWhereInput | Prisma.WorkFlowWhereInput[]
   OR?: Prisma.WorkFlowWhereInput[]
   NOT?: Prisma.WorkFlowWhereInput | Prisma.WorkFlowWhereInput[]
   name?: Prisma.StringFilter<"WorkFlow"> | string
   createdAt?: Prisma.DateTimeFilter<"WorkFlow"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"WorkFlow"> | Date | string
+  isPublic?: Prisma.BoolFilter<"WorkFlow"> | boolean
+  publishedAt?: Prisma.DateTimeNullableFilter<"WorkFlow"> | Date | string | null
+  description?: Prisma.StringNullableFilter<"WorkFlow"> | string | null
+  tags?: Prisma.StringNullableListFilter<"WorkFlow">
+  forkedFromId?: Prisma.StringNullableFilter<"WorkFlow"> | string | null
+  starCount?: Prisma.IntFilter<"WorkFlow"> | number
+  forkCount?: Prisma.IntFilter<"WorkFlow"> | number
+  popularity?: Prisma.IntFilter<"WorkFlow"> | number
   userId?: Prisma.StringFilter<"WorkFlow"> | string
+  forkedFrom?: Prisma.XOR<Prisma.WorkFlowNullableScalarRelationFilter, Prisma.WorkFlowWhereInput> | null
+  forks?: Prisma.WorkFlowListRelationFilter
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   nodes?: Prisma.NodeListRelationFilter
   connections?: Prisma.ConnectionListRelationFilter
   outreachTasks?: Prisma.OutreachTaskListRelationFilter
   executions?: Prisma.ExecutionListRelationFilter
-}, "id">
+  stars?: Prisma.StarListRelationFilter
+}, "id" | "publicId">
 
 export type WorkFlowOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  isPublic?: Prisma.SortOrder
+  publicId?: Prisma.SortOrderInput | Prisma.SortOrder
+  publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
+  tags?: Prisma.SortOrder
+  forkedFromId?: Prisma.SortOrderInput | Prisma.SortOrder
+  starCount?: Prisma.SortOrder
+  forkCount?: Prisma.SortOrder
+  popularity?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   _count?: Prisma.WorkFlowCountOrderByAggregateInput
+  _avg?: Prisma.WorkFlowAvgOrderByAggregateInput
   _max?: Prisma.WorkFlowMaxOrderByAggregateInput
   _min?: Prisma.WorkFlowMinOrderByAggregateInput
+  _sum?: Prisma.WorkFlowSumOrderByAggregateInput
 }
 
 export type WorkFlowScalarWhereWithAggregatesInput = {
@@ -237,6 +385,15 @@ export type WorkFlowScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"WorkFlow"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"WorkFlow"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"WorkFlow"> | Date | string
+  isPublic?: Prisma.BoolWithAggregatesFilter<"WorkFlow"> | boolean
+  publicId?: Prisma.StringNullableWithAggregatesFilter<"WorkFlow"> | string | null
+  publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"WorkFlow"> | Date | string | null
+  description?: Prisma.StringNullableWithAggregatesFilter<"WorkFlow"> | string | null
+  tags?: Prisma.StringNullableListFilter<"WorkFlow">
+  forkedFromId?: Prisma.StringNullableWithAggregatesFilter<"WorkFlow"> | string | null
+  starCount?: Prisma.IntWithAggregatesFilter<"WorkFlow"> | number
+  forkCount?: Prisma.IntWithAggregatesFilter<"WorkFlow"> | number
+  popularity?: Prisma.IntWithAggregatesFilter<"WorkFlow"> | number
   userId?: Prisma.StringWithAggregatesFilter<"WorkFlow"> | string
 }
 
@@ -245,11 +402,22 @@ export type WorkFlowCreateInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forkedFrom?: Prisma.WorkFlowCreateNestedOneWithoutForksInput
+  forks?: Prisma.WorkFlowCreateNestedManyWithoutForkedFromInput
   user: Prisma.UserCreateNestedOneWithoutWorkflowsInput
   nodes?: Prisma.NodeCreateNestedManyWithoutWorkflowInput
   connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateInput = {
@@ -257,11 +425,22 @@ export type WorkFlowUncheckedCreateInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
   userId: string
+  forks?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput
   nodes?: Prisma.NodeUncheckedCreateNestedManyWithoutWorkflowInput
   connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUpdateInput = {
@@ -269,11 +448,22 @@ export type WorkFlowUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forkedFrom?: Prisma.WorkFlowUpdateOneWithoutForksNestedInput
+  forks?: Prisma.WorkFlowUpdateManyWithoutForkedFromNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutWorkflowsNestedInput
   nodes?: Prisma.NodeUpdateManyWithoutWorkflowNestedInput
   connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateInput = {
@@ -281,11 +471,22 @@ export type WorkFlowUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  forks?: Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput
   nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
   connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateManyInput = {
@@ -293,6 +494,15 @@ export type WorkFlowCreateManyInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
   userId: string
 }
 
@@ -301,6 +511,14 @@ export type WorkFlowUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type WorkFlowUncheckedUpdateManyInput = {
@@ -308,6 +526,15 @@ export type WorkFlowUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -321,12 +548,40 @@ export type WorkFlowOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  isEmpty?: boolean
+}
+
+export type WorkFlowNullableScalarRelationFilter = {
+  is?: Prisma.WorkFlowWhereInput | null
+  isNot?: Prisma.WorkFlowWhereInput | null
+}
+
 export type WorkFlowCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  isPublic?: Prisma.SortOrder
+  publicId?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrder
+  description?: Prisma.SortOrder
+  tags?: Prisma.SortOrder
+  forkedFromId?: Prisma.SortOrder
+  starCount?: Prisma.SortOrder
+  forkCount?: Prisma.SortOrder
+  popularity?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+}
+
+export type WorkFlowAvgOrderByAggregateInput = {
+  starCount?: Prisma.SortOrder
+  forkCount?: Prisma.SortOrder
+  popularity?: Prisma.SortOrder
 }
 
 export type WorkFlowMaxOrderByAggregateInput = {
@@ -334,6 +589,14 @@ export type WorkFlowMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  isPublic?: Prisma.SortOrder
+  publicId?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrder
+  description?: Prisma.SortOrder
+  forkedFromId?: Prisma.SortOrder
+  starCount?: Prisma.SortOrder
+  forkCount?: Prisma.SortOrder
+  popularity?: Prisma.SortOrder
   userId?: Prisma.SortOrder
 }
 
@@ -342,17 +605,26 @@ export type WorkFlowMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  isPublic?: Prisma.SortOrder
+  publicId?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrder
+  description?: Prisma.SortOrder
+  forkedFromId?: Prisma.SortOrder
+  starCount?: Prisma.SortOrder
+  forkCount?: Prisma.SortOrder
+  popularity?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+}
+
+export type WorkFlowSumOrderByAggregateInput = {
+  starCount?: Prisma.SortOrder
+  forkCount?: Prisma.SortOrder
+  popularity?: Prisma.SortOrder
 }
 
 export type WorkFlowScalarRelationFilter = {
   is?: Prisma.WorkFlowWhereInput
   isNot?: Prisma.WorkFlowWhereInput
-}
-
-export type WorkFlowNullableScalarRelationFilter = {
-  is?: Prisma.WorkFlowWhereInput | null
-  isNot?: Prisma.WorkFlowWhereInput | null
 }
 
 export type WorkFlowCreateNestedManyWithoutUserInput = {
@@ -395,6 +667,87 @@ export type WorkFlowUncheckedUpdateManyWithoutUserNestedInput = {
   update?: Prisma.WorkFlowUpdateWithWhereUniqueWithoutUserInput | Prisma.WorkFlowUpdateWithWhereUniqueWithoutUserInput[]
   updateMany?: Prisma.WorkFlowUpdateManyWithWhereWithoutUserInput | Prisma.WorkFlowUpdateManyWithWhereWithoutUserInput[]
   deleteMany?: Prisma.WorkFlowScalarWhereInput | Prisma.WorkFlowScalarWhereInput[]
+}
+
+export type WorkFlowCreatetagsInput = {
+  set: string[]
+}
+
+export type WorkFlowCreateNestedOneWithoutForksInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutForksInput, Prisma.WorkFlowUncheckedCreateWithoutForksInput>
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutForksInput
+  connect?: Prisma.WorkFlowWhereUniqueInput
+}
+
+export type WorkFlowCreateNestedManyWithoutForkedFromInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutForkedFromInput, Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput> | Prisma.WorkFlowCreateWithoutForkedFromInput[] | Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput[]
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutForkedFromInput | Prisma.WorkFlowCreateOrConnectWithoutForkedFromInput[]
+  createMany?: Prisma.WorkFlowCreateManyForkedFromInputEnvelope
+  connect?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+}
+
+export type WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutForkedFromInput, Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput> | Prisma.WorkFlowCreateWithoutForkedFromInput[] | Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput[]
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutForkedFromInput | Prisma.WorkFlowCreateOrConnectWithoutForkedFromInput[]
+  createMany?: Prisma.WorkFlowCreateManyForkedFromInputEnvelope
+  connect?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+}
+
+export type WorkFlowUpdatetagsInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
+export type WorkFlowUpdateOneWithoutForksNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutForksInput, Prisma.WorkFlowUncheckedCreateWithoutForksInput>
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutForksInput
+  upsert?: Prisma.WorkFlowUpsertWithoutForksInput
+  disconnect?: Prisma.WorkFlowWhereInput | boolean
+  delete?: Prisma.WorkFlowWhereInput | boolean
+  connect?: Prisma.WorkFlowWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkFlowUpdateToOneWithWhereWithoutForksInput, Prisma.WorkFlowUpdateWithoutForksInput>, Prisma.WorkFlowUncheckedUpdateWithoutForksInput>
+}
+
+export type WorkFlowUpdateManyWithoutForkedFromNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutForkedFromInput, Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput> | Prisma.WorkFlowCreateWithoutForkedFromInput[] | Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput[]
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutForkedFromInput | Prisma.WorkFlowCreateOrConnectWithoutForkedFromInput[]
+  upsert?: Prisma.WorkFlowUpsertWithWhereUniqueWithoutForkedFromInput | Prisma.WorkFlowUpsertWithWhereUniqueWithoutForkedFromInput[]
+  createMany?: Prisma.WorkFlowCreateManyForkedFromInputEnvelope
+  set?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+  disconnect?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+  delete?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+  connect?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+  update?: Prisma.WorkFlowUpdateWithWhereUniqueWithoutForkedFromInput | Prisma.WorkFlowUpdateWithWhereUniqueWithoutForkedFromInput[]
+  updateMany?: Prisma.WorkFlowUpdateManyWithWhereWithoutForkedFromInput | Prisma.WorkFlowUpdateManyWithWhereWithoutForkedFromInput[]
+  deleteMany?: Prisma.WorkFlowScalarWhereInput | Prisma.WorkFlowScalarWhereInput[]
+}
+
+export type WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutForkedFromInput, Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput> | Prisma.WorkFlowCreateWithoutForkedFromInput[] | Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput[]
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutForkedFromInput | Prisma.WorkFlowCreateOrConnectWithoutForkedFromInput[]
+  upsert?: Prisma.WorkFlowUpsertWithWhereUniqueWithoutForkedFromInput | Prisma.WorkFlowUpsertWithWhereUniqueWithoutForkedFromInput[]
+  createMany?: Prisma.WorkFlowCreateManyForkedFromInputEnvelope
+  set?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+  disconnect?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+  delete?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+  connect?: Prisma.WorkFlowWhereUniqueInput | Prisma.WorkFlowWhereUniqueInput[]
+  update?: Prisma.WorkFlowUpdateWithWhereUniqueWithoutForkedFromInput | Prisma.WorkFlowUpdateWithWhereUniqueWithoutForkedFromInput[]
+  updateMany?: Prisma.WorkFlowUpdateManyWithWhereWithoutForkedFromInput | Prisma.WorkFlowUpdateManyWithWhereWithoutForkedFromInput[]
+  deleteMany?: Prisma.WorkFlowScalarWhereInput | Prisma.WorkFlowScalarWhereInput[]
+}
+
+export type WorkFlowCreateNestedOneWithoutStarsInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutStarsInput, Prisma.WorkFlowUncheckedCreateWithoutStarsInput>
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutStarsInput
+  connect?: Prisma.WorkFlowWhereUniqueInput
+}
+
+export type WorkFlowUpdateOneRequiredWithoutStarsNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutStarsInput, Prisma.WorkFlowUncheckedCreateWithoutStarsInput>
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutStarsInput
+  upsert?: Prisma.WorkFlowUpsertWithoutStarsInput
+  connect?: Prisma.WorkFlowWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkFlowUpdateToOneWithWhereWithoutStarsInput, Prisma.WorkFlowUpdateWithoutStarsInput>, Prisma.WorkFlowUncheckedUpdateWithoutStarsInput>
 }
 
 export type WorkFlowCreateNestedOneWithoutOutreachTasksInput = {
@@ -460,10 +813,21 @@ export type WorkFlowCreateWithoutUserInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forkedFrom?: Prisma.WorkFlowCreateNestedOneWithoutForksInput
+  forks?: Prisma.WorkFlowCreateNestedManyWithoutForkedFromInput
   nodes?: Prisma.NodeCreateNestedManyWithoutWorkflowInput
   connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutUserInput = {
@@ -471,10 +835,21 @@ export type WorkFlowUncheckedCreateWithoutUserInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forks?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput
   nodes?: Prisma.NodeUncheckedCreateNestedManyWithoutWorkflowInput
   connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutUserInput = {
@@ -511,7 +886,294 @@ export type WorkFlowScalarWhereInput = {
   name?: Prisma.StringFilter<"WorkFlow"> | string
   createdAt?: Prisma.DateTimeFilter<"WorkFlow"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"WorkFlow"> | Date | string
+  isPublic?: Prisma.BoolFilter<"WorkFlow"> | boolean
+  publicId?: Prisma.StringNullableFilter<"WorkFlow"> | string | null
+  publishedAt?: Prisma.DateTimeNullableFilter<"WorkFlow"> | Date | string | null
+  description?: Prisma.StringNullableFilter<"WorkFlow"> | string | null
+  tags?: Prisma.StringNullableListFilter<"WorkFlow">
+  forkedFromId?: Prisma.StringNullableFilter<"WorkFlow"> | string | null
+  starCount?: Prisma.IntFilter<"WorkFlow"> | number
+  forkCount?: Prisma.IntFilter<"WorkFlow"> | number
+  popularity?: Prisma.IntFilter<"WorkFlow"> | number
   userId?: Prisma.StringFilter<"WorkFlow"> | string
+}
+
+export type WorkFlowCreateWithoutForksInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forkedFrom?: Prisma.WorkFlowCreateNestedOneWithoutForksInput
+  user: Prisma.UserCreateNestedOneWithoutWorkflowsInput
+  nodes?: Prisma.NodeCreateNestedManyWithoutWorkflowInput
+  connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+}
+
+export type WorkFlowUncheckedCreateWithoutForksInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  userId: string
+  nodes?: Prisma.NodeUncheckedCreateNestedManyWithoutWorkflowInput
+  connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+}
+
+export type WorkFlowCreateOrConnectWithoutForksInput = {
+  where: Prisma.WorkFlowWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkFlowCreateWithoutForksInput, Prisma.WorkFlowUncheckedCreateWithoutForksInput>
+}
+
+export type WorkFlowCreateWithoutForkedFromInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forks?: Prisma.WorkFlowCreateNestedManyWithoutForkedFromInput
+  user: Prisma.UserCreateNestedOneWithoutWorkflowsInput
+  nodes?: Prisma.NodeCreateNestedManyWithoutWorkflowInput
+  connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+}
+
+export type WorkFlowUncheckedCreateWithoutForkedFromInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  userId: string
+  forks?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput
+  nodes?: Prisma.NodeUncheckedCreateNestedManyWithoutWorkflowInput
+  connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+}
+
+export type WorkFlowCreateOrConnectWithoutForkedFromInput = {
+  where: Prisma.WorkFlowWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkFlowCreateWithoutForkedFromInput, Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput>
+}
+
+export type WorkFlowCreateManyForkedFromInputEnvelope = {
+  data: Prisma.WorkFlowCreateManyForkedFromInput | Prisma.WorkFlowCreateManyForkedFromInput[]
+  skipDuplicates?: boolean
+}
+
+export type WorkFlowUpsertWithoutForksInput = {
+  update: Prisma.XOR<Prisma.WorkFlowUpdateWithoutForksInput, Prisma.WorkFlowUncheckedUpdateWithoutForksInput>
+  create: Prisma.XOR<Prisma.WorkFlowCreateWithoutForksInput, Prisma.WorkFlowUncheckedCreateWithoutForksInput>
+  where?: Prisma.WorkFlowWhereInput
+}
+
+export type WorkFlowUpdateToOneWithWhereWithoutForksInput = {
+  where?: Prisma.WorkFlowWhereInput
+  data: Prisma.XOR<Prisma.WorkFlowUpdateWithoutForksInput, Prisma.WorkFlowUncheckedUpdateWithoutForksInput>
+}
+
+export type WorkFlowUpdateWithoutForksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forkedFrom?: Prisma.WorkFlowUpdateOneWithoutForksNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutWorkflowsNestedInput
+  nodes?: Prisma.NodeUpdateManyWithoutWorkflowNestedInput
+  connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+}
+
+export type WorkFlowUncheckedUpdateWithoutForksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
+  connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+}
+
+export type WorkFlowUpsertWithWhereUniqueWithoutForkedFromInput = {
+  where: Prisma.WorkFlowWhereUniqueInput
+  update: Prisma.XOR<Prisma.WorkFlowUpdateWithoutForkedFromInput, Prisma.WorkFlowUncheckedUpdateWithoutForkedFromInput>
+  create: Prisma.XOR<Prisma.WorkFlowCreateWithoutForkedFromInput, Prisma.WorkFlowUncheckedCreateWithoutForkedFromInput>
+}
+
+export type WorkFlowUpdateWithWhereUniqueWithoutForkedFromInput = {
+  where: Prisma.WorkFlowWhereUniqueInput
+  data: Prisma.XOR<Prisma.WorkFlowUpdateWithoutForkedFromInput, Prisma.WorkFlowUncheckedUpdateWithoutForkedFromInput>
+}
+
+export type WorkFlowUpdateManyWithWhereWithoutForkedFromInput = {
+  where: Prisma.WorkFlowScalarWhereInput
+  data: Prisma.XOR<Prisma.WorkFlowUpdateManyMutationInput, Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromInput>
+}
+
+export type WorkFlowCreateWithoutStarsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forkedFrom?: Prisma.WorkFlowCreateNestedOneWithoutForksInput
+  forks?: Prisma.WorkFlowCreateNestedManyWithoutForkedFromInput
+  user: Prisma.UserCreateNestedOneWithoutWorkflowsInput
+  nodes?: Prisma.NodeCreateNestedManyWithoutWorkflowInput
+  connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+}
+
+export type WorkFlowUncheckedCreateWithoutStarsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  userId: string
+  forks?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput
+  nodes?: Prisma.NodeUncheckedCreateNestedManyWithoutWorkflowInput
+  connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+}
+
+export type WorkFlowCreateOrConnectWithoutStarsInput = {
+  where: Prisma.WorkFlowWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkFlowCreateWithoutStarsInput, Prisma.WorkFlowUncheckedCreateWithoutStarsInput>
+}
+
+export type WorkFlowUpsertWithoutStarsInput = {
+  update: Prisma.XOR<Prisma.WorkFlowUpdateWithoutStarsInput, Prisma.WorkFlowUncheckedUpdateWithoutStarsInput>
+  create: Prisma.XOR<Prisma.WorkFlowCreateWithoutStarsInput, Prisma.WorkFlowUncheckedCreateWithoutStarsInput>
+  where?: Prisma.WorkFlowWhereInput
+}
+
+export type WorkFlowUpdateToOneWithWhereWithoutStarsInput = {
+  where?: Prisma.WorkFlowWhereInput
+  data: Prisma.XOR<Prisma.WorkFlowUpdateWithoutStarsInput, Prisma.WorkFlowUncheckedUpdateWithoutStarsInput>
+}
+
+export type WorkFlowUpdateWithoutStarsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forkedFrom?: Prisma.WorkFlowUpdateOneWithoutForksNestedInput
+  forks?: Prisma.WorkFlowUpdateManyWithoutForkedFromNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutWorkflowsNestedInput
+  nodes?: Prisma.NodeUpdateManyWithoutWorkflowNestedInput
+  connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+}
+
+export type WorkFlowUncheckedUpdateWithoutStarsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  forks?: Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput
+  nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
+  connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateWithoutOutreachTasksInput = {
@@ -519,10 +1181,21 @@ export type WorkFlowCreateWithoutOutreachTasksInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forkedFrom?: Prisma.WorkFlowCreateNestedOneWithoutForksInput
+  forks?: Prisma.WorkFlowCreateNestedManyWithoutForkedFromInput
   user: Prisma.UserCreateNestedOneWithoutWorkflowsInput
   nodes?: Prisma.NodeCreateNestedManyWithoutWorkflowInput
   connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutOutreachTasksInput = {
@@ -530,10 +1203,21 @@ export type WorkFlowUncheckedCreateWithoutOutreachTasksInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
   userId: string
+  forks?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput
   nodes?: Prisma.NodeUncheckedCreateNestedManyWithoutWorkflowInput
   connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutOutreachTasksInput = {
@@ -557,10 +1241,21 @@ export type WorkFlowUpdateWithoutOutreachTasksInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forkedFrom?: Prisma.WorkFlowUpdateOneWithoutForksNestedInput
+  forks?: Prisma.WorkFlowUpdateManyWithoutForkedFromNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutWorkflowsNestedInput
   nodes?: Prisma.NodeUpdateManyWithoutWorkflowNestedInput
   connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutOutreachTasksInput = {
@@ -568,10 +1263,21 @@ export type WorkFlowUncheckedUpdateWithoutOutreachTasksInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  forks?: Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput
   nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
   connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateWithoutNodesInput = {
@@ -579,10 +1285,21 @@ export type WorkFlowCreateWithoutNodesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forkedFrom?: Prisma.WorkFlowCreateNestedOneWithoutForksInput
+  forks?: Prisma.WorkFlowCreateNestedManyWithoutForkedFromInput
   user: Prisma.UserCreateNestedOneWithoutWorkflowsInput
   connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutNodesInput = {
@@ -590,10 +1307,21 @@ export type WorkFlowUncheckedCreateWithoutNodesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
   userId: string
+  forks?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput
   connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutNodesInput = {
@@ -617,10 +1345,21 @@ export type WorkFlowUpdateWithoutNodesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forkedFrom?: Prisma.WorkFlowUpdateOneWithoutForksNestedInput
+  forks?: Prisma.WorkFlowUpdateManyWithoutForkedFromNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutWorkflowsNestedInput
   connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutNodesInput = {
@@ -628,10 +1367,21 @@ export type WorkFlowUncheckedUpdateWithoutNodesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  forks?: Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput
   connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateWithoutConnectionsInput = {
@@ -639,10 +1389,21 @@ export type WorkFlowCreateWithoutConnectionsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forkedFrom?: Prisma.WorkFlowCreateNestedOneWithoutForksInput
+  forks?: Prisma.WorkFlowCreateNestedManyWithoutForkedFromInput
   user: Prisma.UserCreateNestedOneWithoutWorkflowsInput
   nodes?: Prisma.NodeCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutConnectionsInput = {
@@ -650,10 +1411,21 @@ export type WorkFlowUncheckedCreateWithoutConnectionsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
   userId: string
+  forks?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput
   nodes?: Prisma.NodeUncheckedCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutConnectionsInput = {
@@ -677,10 +1449,21 @@ export type WorkFlowUpdateWithoutConnectionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forkedFrom?: Prisma.WorkFlowUpdateOneWithoutForksNestedInput
+  forks?: Prisma.WorkFlowUpdateManyWithoutForkedFromNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutWorkflowsNestedInput
   nodes?: Prisma.NodeUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutConnectionsInput = {
@@ -688,10 +1471,21 @@ export type WorkFlowUncheckedUpdateWithoutConnectionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  forks?: Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput
   nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateWithoutExecutionsInput = {
@@ -699,10 +1493,21 @@ export type WorkFlowCreateWithoutExecutionsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forkedFrom?: Prisma.WorkFlowCreateNestedOneWithoutForksInput
+  forks?: Prisma.WorkFlowCreateNestedManyWithoutForkedFromInput
   user: Prisma.UserCreateNestedOneWithoutWorkflowsInput
   nodes?: Prisma.NodeCreateNestedManyWithoutWorkflowInput
   connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutExecutionsInput = {
@@ -710,10 +1515,21 @@ export type WorkFlowUncheckedCreateWithoutExecutionsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
   userId: string
+  forks?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput
   nodes?: Prisma.NodeUncheckedCreateNestedManyWithoutWorkflowInput
   connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutExecutionsInput = {
@@ -737,10 +1553,21 @@ export type WorkFlowUpdateWithoutExecutionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forkedFrom?: Prisma.WorkFlowUpdateOneWithoutForksNestedInput
+  forks?: Prisma.WorkFlowUpdateManyWithoutForkedFromNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutWorkflowsNestedInput
   nodes?: Prisma.NodeUpdateManyWithoutWorkflowNestedInput
   connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutExecutionsInput = {
@@ -748,10 +1575,21 @@ export type WorkFlowUncheckedUpdateWithoutExecutionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  forks?: Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput
   nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
   connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateManyUserInput = {
@@ -759,6 +1597,15 @@ export type WorkFlowCreateManyUserInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
 }
 
 export type WorkFlowUpdateWithoutUserInput = {
@@ -766,10 +1613,21 @@ export type WorkFlowUpdateWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forkedFrom?: Prisma.WorkFlowUpdateOneWithoutForksNestedInput
+  forks?: Prisma.WorkFlowUpdateManyWithoutForkedFromNestedInput
   nodes?: Prisma.NodeUpdateManyWithoutWorkflowNestedInput
   connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutUserInput = {
@@ -777,10 +1635,21 @@ export type WorkFlowUncheckedUpdateWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forks?: Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput
   nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
   connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateManyWithoutUserInput = {
@@ -788,6 +1657,91 @@ export type WorkFlowUncheckedUpdateManyWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+}
+
+export type WorkFlowCreateManyForkedFromInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  userId: string
+}
+
+export type WorkFlowUpdateWithoutForkedFromInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forks?: Prisma.WorkFlowUpdateManyWithoutForkedFromNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutWorkflowsNestedInput
+  nodes?: Prisma.NodeUpdateManyWithoutWorkflowNestedInput
+  connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+}
+
+export type WorkFlowUncheckedUpdateWithoutForkedFromInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  forks?: Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput
+  nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
+  connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+}
+
+export type WorkFlowUncheckedUpdateManyWithoutForkedFromInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 
@@ -796,17 +1750,21 @@ export type WorkFlowUncheckedUpdateManyWithoutUserInput = {
  */
 
 export type WorkFlowCountOutputType = {
+  forks: number
   nodes: number
   connections: number
   outreachTasks: number
   executions: number
+  stars: number
 }
 
 export type WorkFlowCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  forks?: boolean | WorkFlowCountOutputTypeCountForksArgs
   nodes?: boolean | WorkFlowCountOutputTypeCountNodesArgs
   connections?: boolean | WorkFlowCountOutputTypeCountConnectionsArgs
   outreachTasks?: boolean | WorkFlowCountOutputTypeCountOutreachTasksArgs
   executions?: boolean | WorkFlowCountOutputTypeCountExecutionsArgs
+  stars?: boolean | WorkFlowCountOutputTypeCountStarsArgs
 }
 
 /**
@@ -817,6 +1775,13 @@ export type WorkFlowCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Ext
    * Select specific fields to fetch from the WorkFlowCountOutputType
    */
   select?: Prisma.WorkFlowCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * WorkFlowCountOutputType without action
+ */
+export type WorkFlowCountOutputTypeCountForksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WorkFlowWhereInput
 }
 
 /**
@@ -847,18 +1812,37 @@ export type WorkFlowCountOutputTypeCountExecutionsArgs<ExtArgs extends runtime.T
   where?: Prisma.ExecutionWhereInput
 }
 
+/**
+ * WorkFlowCountOutputType without action
+ */
+export type WorkFlowCountOutputTypeCountStarsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StarWhereInput
+}
+
 
 export type WorkFlowSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  isPublic?: boolean
+  publicId?: boolean
+  publishedAt?: boolean
+  description?: boolean
+  tags?: boolean
+  forkedFromId?: boolean
+  starCount?: boolean
+  forkCount?: boolean
+  popularity?: boolean
   userId?: boolean
+  forkedFrom?: boolean | Prisma.WorkFlow$forkedFromArgs<ExtArgs>
+  forks?: boolean | Prisma.WorkFlow$forksArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   nodes?: boolean | Prisma.WorkFlow$nodesArgs<ExtArgs>
   connections?: boolean | Prisma.WorkFlow$connectionsArgs<ExtArgs>
   outreachTasks?: boolean | Prisma.WorkFlow$outreachTasksArgs<ExtArgs>
   executions?: boolean | Prisma.WorkFlow$executionsArgs<ExtArgs>
+  stars?: boolean | Prisma.WorkFlow$starsArgs<ExtArgs>
   _count?: boolean | Prisma.WorkFlowCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["workFlow"]>
 
@@ -867,7 +1851,17 @@ export type WorkFlowSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  isPublic?: boolean
+  publicId?: boolean
+  publishedAt?: boolean
+  description?: boolean
+  tags?: boolean
+  forkedFromId?: boolean
+  starCount?: boolean
+  forkCount?: boolean
+  popularity?: boolean
   userId?: boolean
+  forkedFrom?: boolean | Prisma.WorkFlow$forkedFromArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["workFlow"]>
 
@@ -876,7 +1870,17 @@ export type WorkFlowSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  isPublic?: boolean
+  publicId?: boolean
+  publishedAt?: boolean
+  description?: boolean
+  tags?: boolean
+  forkedFromId?: boolean
+  starCount?: boolean
+  forkCount?: boolean
+  popularity?: boolean
   userId?: boolean
+  forkedFrom?: boolean | Prisma.WorkFlow$forkedFromArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["workFlow"]>
 
@@ -885,39 +1889,85 @@ export type WorkFlowSelectScalar = {
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  isPublic?: boolean
+  publicId?: boolean
+  publishedAt?: boolean
+  description?: boolean
+  tags?: boolean
+  forkedFromId?: boolean
+  starCount?: boolean
+  forkCount?: boolean
+  popularity?: boolean
   userId?: boolean
 }
 
-export type WorkFlowOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt" | "userId", ExtArgs["result"]["workFlow"]>
+export type WorkFlowOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt" | "isPublic" | "publicId" | "publishedAt" | "description" | "tags" | "forkedFromId" | "starCount" | "forkCount" | "popularity" | "userId", ExtArgs["result"]["workFlow"]>
 export type WorkFlowInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  forkedFrom?: boolean | Prisma.WorkFlow$forkedFromArgs<ExtArgs>
+  forks?: boolean | Prisma.WorkFlow$forksArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   nodes?: boolean | Prisma.WorkFlow$nodesArgs<ExtArgs>
   connections?: boolean | Prisma.WorkFlow$connectionsArgs<ExtArgs>
   outreachTasks?: boolean | Prisma.WorkFlow$outreachTasksArgs<ExtArgs>
   executions?: boolean | Prisma.WorkFlow$executionsArgs<ExtArgs>
+  stars?: boolean | Prisma.WorkFlow$starsArgs<ExtArgs>
   _count?: boolean | Prisma.WorkFlowCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type WorkFlowIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  forkedFrom?: boolean | Prisma.WorkFlow$forkedFromArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 export type WorkFlowIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  forkedFrom?: boolean | Prisma.WorkFlow$forkedFromArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 
 export type $WorkFlowPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "WorkFlow"
   objects: {
+    forkedFrom: Prisma.$WorkFlowPayload<ExtArgs> | null
+    forks: Prisma.$WorkFlowPayload<ExtArgs>[]
     user: Prisma.$UserPayload<ExtArgs>
     nodes: Prisma.$NodePayload<ExtArgs>[]
     connections: Prisma.$ConnectionPayload<ExtArgs>[]
     outreachTasks: Prisma.$OutreachTaskPayload<ExtArgs>[]
     executions: Prisma.$ExecutionPayload<ExtArgs>[]
+    stars: Prisma.$StarPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
     createdAt: Date
     updatedAt: Date
+    /**
+     * Public workflows are listed in Explore, where any signed-in user can view, star and fork them.
+     */
+    isPublic: boolean
+    /**
+     * The workflow's address in Explore, set the first time it's made public. Public pages use it
+     * instead of the id, because triggers and live run status are addressed by the id.
+     */
+    publicId: string | null
+    publishedAt: Date | null
+    /**
+     * Optional; shown in Explore.
+     */
+    description: string | null
+    /**
+     * Up to 5 short lowercase tags; shown in Explore.
+     */
+    tags: string[]
+    /**
+     * The public workflow this one was forked from. Null if it wasn't, or once the original is deleted.
+     */
+    forkedFromId: string | null
+    /**
+     * Counted again after every star, fork and deleted fork, so Explore can sort by them.
+     * forkCount is how many people have a fork; popularity is stars plus forks.
+     */
+    starCount: number
+    forkCount: number
+    popularity: number
     userId: string
   }, ExtArgs["result"]["workFlow"]>
   composites: {}
@@ -1313,11 +2363,14 @@ readonly fields: WorkFlowFieldRefs;
  */
 export interface Prisma__WorkFlowClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  forkedFrom<T extends Prisma.WorkFlow$forkedFromArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$forkedFromArgs<ExtArgs>>): Prisma.Prisma__WorkFlowClient<runtime.Types.Result.GetResult<Prisma.$WorkFlowPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  forks<T extends Prisma.WorkFlow$forksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$forksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkFlowPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   nodes<T extends Prisma.WorkFlow$nodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$nodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   connections<T extends Prisma.WorkFlow$connectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$connectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConnectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   outreachTasks<T extends Prisma.WorkFlow$outreachTasksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$outreachTasksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OutreachTaskPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   executions<T extends Prisma.WorkFlow$executionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$executionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExecutionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  stars<T extends Prisma.WorkFlow$starsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$starsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StarPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1351,6 +2404,15 @@ export interface WorkFlowFieldRefs {
   readonly name: Prisma.FieldRef<"WorkFlow", 'String'>
   readonly createdAt: Prisma.FieldRef<"WorkFlow", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"WorkFlow", 'DateTime'>
+  readonly isPublic: Prisma.FieldRef<"WorkFlow", 'Boolean'>
+  readonly publicId: Prisma.FieldRef<"WorkFlow", 'String'>
+  readonly publishedAt: Prisma.FieldRef<"WorkFlow", 'DateTime'>
+  readonly description: Prisma.FieldRef<"WorkFlow", 'String'>
+  readonly tags: Prisma.FieldRef<"WorkFlow", 'String[]'>
+  readonly forkedFromId: Prisma.FieldRef<"WorkFlow", 'String'>
+  readonly starCount: Prisma.FieldRef<"WorkFlow", 'Int'>
+  readonly forkCount: Prisma.FieldRef<"WorkFlow", 'Int'>
+  readonly popularity: Prisma.FieldRef<"WorkFlow", 'Int'>
   readonly userId: Prisma.FieldRef<"WorkFlow", 'String'>
 }
     
@@ -1753,6 +2815,49 @@ export type WorkFlowDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
 }
 
 /**
+ * WorkFlow.forkedFrom
+ */
+export type WorkFlow$forkedFromArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WorkFlow
+   */
+  select?: Prisma.WorkFlowSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WorkFlow
+   */
+  omit?: Prisma.WorkFlowOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WorkFlowInclude<ExtArgs> | null
+  where?: Prisma.WorkFlowWhereInput
+}
+
+/**
+ * WorkFlow.forks
+ */
+export type WorkFlow$forksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WorkFlow
+   */
+  select?: Prisma.WorkFlowSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WorkFlow
+   */
+  omit?: Prisma.WorkFlowOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WorkFlowInclude<ExtArgs> | null
+  where?: Prisma.WorkFlowWhereInput
+  orderBy?: Prisma.WorkFlowOrderByWithRelationInput | Prisma.WorkFlowOrderByWithRelationInput[]
+  cursor?: Prisma.WorkFlowWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WorkFlowScalarFieldEnum | Prisma.WorkFlowScalarFieldEnum[]
+}
+
+/**
  * WorkFlow.nodes
  */
 export type WorkFlow$nodesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1846,6 +2951,30 @@ export type WorkFlow$executionsArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.ExecutionScalarFieldEnum | Prisma.ExecutionScalarFieldEnum[]
+}
+
+/**
+ * WorkFlow.stars
+ */
+export type WorkFlow$starsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Star
+   */
+  select?: Prisma.StarSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Star
+   */
+  omit?: Prisma.StarOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StarInclude<ExtArgs> | null
+  where?: Prisma.StarWhereInput
+  orderBy?: Prisma.StarOrderByWithRelationInput | Prisma.StarOrderByWithRelationInput[]
+  cursor?: Prisma.StarWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StarScalarFieldEnum | Prisma.StarScalarFieldEnum[]
 }
 
 /**

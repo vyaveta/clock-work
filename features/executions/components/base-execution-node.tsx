@@ -7,6 +7,7 @@ import { memo, useEffect, useRef, type ReactNode } from "react"
 import WorkflowNode from "@/components/layout/workflow-node"
 import { BaseHandle } from "@/components/react-flow/base-handle"
 import { BaseNode, BaseNodeContent } from "@/components/react-flow/base-node"
+import { useCanvasPreview } from "@/components/react-flow/canvas-preview"
 import { NodeStatus, NodeStatusIndicator } from "@/components/react-flow/node-status-indicator"
 import { useNodeStatus, type SupportedChannel } from "../hooks/use-node-status"
 import { getNodeRealtimeToken } from "./http-request/actions"
@@ -45,6 +46,7 @@ export const BaseExecutionNode = memo(
 
 
         const { setNodes, setEdges } = useReactFlow()
+        const preview = useCanvasPreview()
 
         const handleRemove = () => {
             setNodes((nodes) => nodes.filter((node) => node.id !== id))
@@ -81,7 +83,7 @@ export const BaseExecutionNode = memo(
                     variant="border"
                 >
                     <BaseNode
-                        onDoubleClick={onDoubleClick}
+                        onDoubleClick={preview ? undefined : onDoubleClick}
                         status={nodeStatus}
                     >
                         {/* A node with several outputs is taller, so its handles have room. */}

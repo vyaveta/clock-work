@@ -6,6 +6,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
     ChevronRightIcon,
+    CompassIcon,
     HistoryIcon,
     KeyRoundIcon,
     MegaphoneIcon,
@@ -41,7 +42,8 @@ import {
 import { CAMPAIGNS } from "./campaigns"
 import { NavUser, type SidebarUser } from "./nav-user"
 
-type NavItem = { title: string; url: string; icon: LucideIcon }
+/** `also`: other sections that count as this item, for pages reached from it. */
+type NavItem = { title: string; url: string; icon: LucideIcon; also?: string[] }
 
 const workspace: NavItem[] = [
     { title: "Workflows", url: "/workflows", icon: WorkflowIcon },
@@ -49,10 +51,14 @@ const workspace: NavItem[] = [
     { title: "Executions", url: "/executions", icon: HistoryIcon },
 ]
 
+// People's profiles are opened from their workflows in Explore.
+const explore: NavItem = { title: "Explore", url: "/explore", icon: CompassIcon, also: ["/people"] }
 const admin: NavItem = { title: "Admin panel", url: "/admin", icon: ShieldCheckIcon }
 const settings: NavItem = { title: "Settings", url: "/settings", icon: Settings2Icon }
 
-const isActive = (pathname: string, url: string) => pathname === url || pathname.startsWith(`${url}/`)
+const isActive = (pathname: string, item: string | NavItem) =>
+    (typeof item === "string" ? [item] : [item.url, ...(item.also ?? [])])
+        .some((url) => pathname === url || pathname.startsWith(`${url}/`))
 
 /** On a phone the sidebar is a sheet over the page; following a link should close it. */
 function useCloseOnPhone() {
@@ -66,7 +72,7 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
     const close = useCloseOnPhone()
     return (
         <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={item.title} isActive={isActive(pathname, item.url)}>
+            <SidebarMenuButton asChild tooltip={item.title} isActive={isActive(pathname, item)}>
                 <Link href={item.url} onClick={close}>
                     <item.icon />
                     <span>{item.title}</span>
@@ -166,6 +172,13 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
                     <SidebarMenu>
                         {workspace.map((item) => <NavLink key={item.url} item={item} pathname={pathname} />)}
                         <CampaignsFolder pathname={pathname} />
+                    </SidebarMenu>
+                </SidebarGroup>
+
+                <SidebarGroup>
+                    <SidebarGroupLabel>Community</SidebarGroupLabel>
+                    <SidebarMenu>
+                        <NavLink item={explore} pathname={pathname} />
                     </SidebarMenu>
                 </SidebarGroup>
 

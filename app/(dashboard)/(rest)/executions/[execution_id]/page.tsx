@@ -1,61 +1,21 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { AlertTriangleIcon, ArrowLeftIcon, ArrowUpRightIcon, CircleAlertIcon, MailIcon, MegaphoneIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowUpRightIcon, MailIcon, MegaphoneIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { requireAuth } from "@/lib/auth-utils"
 import { cn } from "@/lib/utils"
 import { getExecutionDetail } from "@/features/executions/server/queries"
-import { nodeLabel } from "@/features/executions/node-labels"
+import { buildTimeline } from "@/features/executions/lib/timeline"
 import { AutoRefresh, CopyButton, LocalDateTime } from "@/features/executions/components/history/client-bits"
 import { DataView } from "@/features/executions/components/history/data-view"
 import { EmailCard, type StoredEmail } from "@/features/executions/components/history/email-card"
 import { PostCard } from "@/features/executions/components/history/post-card"
 import { SOCIAL_NODE_TYPES, asStoredPost } from "@/features/executions/components/history/post-data"
-import { StepTimeline, type TimelineStep } from "@/features/executions/components/history/step-timeline"
-import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, stepStatus, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
-import { describeDelay, toDelayData } from "@/features/executions/components/delay/config"
+import { RunAlerts } from "@/features/executions/components/history/run-alerts"
+import { StepTimeline } from "@/features/executions/components/history/step-timeline"
+import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
 
 type Props = { params: Promise<{ execution_id: string }> }
-
-type PlannedNode = { id: string; type: string; label?: string; from?: { node: string; output: string }[] }
-type RecordedStep = { status: string; label: string; output: unknown }
-
-const BRANCH_LABELS: Record<string, string> = { true: "True", false: "False" }
-const branchTaken = (output: unknown) =>
-    output && typeof output === "object" && "branch" in output && typeof output.branch === "string" ? output.branch : undefined
-
-/**
- * Why a planned step never ran, worked out from the connections into it. Runs from before
- * the plan recorded connections get the general message.
- */
-function whyNotRun(node: PlannedNode, recorded: Map<string, RecordedStep>, status: RunStatus) {
-    const links = (node.from ?? []).map((link) => ({ link, source: recorded.get(link.node) }))
-    for (const { link, source } of links) {
-        if (source?.status === "success" && link.output in BRANCH_LABELS) {
-            const taken = branchTaken(source.output) ?? (link.output === "true" ? "false" : "true")
-            return `Skipped: ${source.label} took the ${BRANCH_LABELS[taken] ?? taken} branch`
-        }
-    }
-    for (const { link, source } of links) {
-        if (source?.status === "success" && link.output === "error") return `Not needed: ${source.label} didn't fail`
-    }
-    if (status === "RUNNING") return "Waiting"
-    if (status !== "SUCCESS") return "Not reached: the run stopped before this step"
-    if (links.length && links.every(({ source }) => !source)) return "Skipped: the step before it didn't run"
-    return "Not reached in this run"
-}
-
-/** A short line under steps that branch or wait: which branch an If/Else took, how long a Delay waits. */
-function stepNote(step: { nodeType: string; status: string; output: unknown; settings: unknown }) {
-    const branch = branchTaken(step.output)
-    if (branch) return `Took the ${BRANCH_LABELS[branch] ?? branch} branch`
-    if (step.nodeType === "DELAY") {
-        const wait = describeDelay(toDelayData(step.settings))
-        if (step.status === "running") return `Waiting ${wait}`
-        if (step.status === "success") return `Waited ${wait}`
-    }
-    return undefined
-}
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -73,34 +33,9 @@ export default async function ExecutionPage({ params }: Props) {
     if (!execution) notFound()
 
     const status = execution.status as RunStatus
-    const plan = (Array.isArray(execution.plan) ? execution.plan : []) as PlannedNode[]
-    const recorded = new Map(execution.steps.map((step) => [step.nodeId, step]))
     const running = status === "RUNNING"
-
     // Every planned node, in order; nodes that never started are shown as "Not run".
-    const steps: TimelineStep[] = [
-        ...plan.map((node) => ({ node, step: recorded.get(node.id) })),
-        ...execution.steps.filter((step) => !plan.some((node) => node.id === step.nodeId)).map((step) => ({ node: undefined, step })),
-    ].map(({ node, step }) => step ? {
-        nodeId: step.nodeId,
-        label: step.label,
-        nodeType: step.nodeType,
-        status: stepStatus(step.status),
-        startedAt: step.startedAt.toISOString(),
-        completedAt: step.completedAt?.toISOString() ?? null,
-        settings: step.settings,
-        input: step.input,
-        output: step.output,
-        error: step.error,
-        email: step.email as StoredEmail | null,
-        note: stepNote(step),
-    } : {
-        nodeId: node!.id,
-        label: node!.label ?? nodeLabel(node!.type),
-        nodeType: node!.type,
-        status: "skipped" as const,
-        note: whyNotRun(node!, recorded, status),
-    })
+    const steps = buildTimeline(execution)
 
     const emails = execution.steps.filter((step) => step.email).map((step) => ({ step, email: step.email as StoredEmail }))
     const posts = execution.steps
@@ -147,26 +82,7 @@ export default async function ExecutionPage({ params }: Props) {
                 )}
             </header>
 
-            {status === "FAILED" && (
-                <div className="flex gap-3 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3.5">
-                    <CircleAlertIcon className="mt-0.5 size-5 shrink-0 text-destructive" />
-                    <div className="min-w-0">
-                        <p className="font-medium text-destructive">{failedNode ? `${failedNode.label} failed` : "This run failed"}</p>
-                        <p className="mt-0.5 text-sm break-words text-destructive/90">{execution.error ?? failedNode?.error ?? "No error message was recorded."}</p>
-                    </div>
-                </div>
-            )}
-            {status === "SUCCESS" && failedSteps.length > 0 && (
-                <div className="flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/8 px-4 py-3.5">
-                    <AlertTriangleIcon className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <div>
-                        <p className="font-medium text-amber-800 dark:text-amber-300">Finished after a failure</p>
-                        <p className="mt-0.5 text-sm text-amber-800/90 dark:text-amber-300/90">
-                            {failedSteps.map((step) => step.label).join(", ")} failed, and the run continued on its error path.
-                        </p>
-                    </div>
-                </div>
-            )}
+            <RunAlerts status={status} error={execution.error} failedNode={failedNode} failedSteps={failedSteps} />
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="space-y-6">
@@ -196,7 +112,7 @@ export default async function ExecutionPage({ params }: Props) {
                         <div className="mb-4 flex items-center justify-between">
                             <h2 className="text-sm font-semibold">Steps</h2>
                             <span className="text-xs text-muted-foreground">
-                                {execution.steps.length} of {Math.max(plan.length, execution.steps.length)} ran · click a step for details
+                                {execution.steps.length} of {steps.length} ran · click a step for details
                             </span>
                         </div>
                         <StepTimeline steps={steps} />

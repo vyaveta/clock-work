@@ -28,7 +28,7 @@ const TAB_LABELS: Record<Tab, string> = { output: "Output", input: "Input", sett
 
 const hasData = (value: unknown) => value !== null && value !== undefined && !(typeof value === "object" && !Array.isArray(value) && !Object.keys(value as object).length)
 
-function StepItem({ step, last }: { step: TimelineStep; last: boolean }) {
+function StepItem({ step, last, runHref = "" }: { step: TimelineStep; last: boolean; runHref?: string }) {
     const tabs = (["error", "output", "input", "settings"] as Tab[]).filter((tab) => tab === "error" ? Boolean(step.error) : hasData(step[tab]))
     const [open, setOpen] = useState(step.status === "failed")
     const [tab, setTab] = useState<Tab | undefined>(tabs[0])
@@ -72,7 +72,7 @@ function StepItem({ step, last }: { step: TimelineStep; last: boolean }) {
                 </button>
 
                 {step.email?.to && (
-                    <a href={`#email-${step.nodeId}`} className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-primary/8 px-2 py-1 text-xs text-primary hover:bg-primary/12">
+                    <a href={`${runHref}#email-${step.nodeId}`} className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-primary/8 px-2 py-1 text-xs text-primary hover:bg-primary/12">
                         <MailIcon className="size-3.5" />
                         {step.email.sent ? "Sent an email to" : "Tried to email"} <span className="font-medium">{step.email.to}</span>
                     </a>
@@ -115,12 +115,15 @@ function StepItem({ step, last }: { step: TimelineStep; last: boolean }) {
     )
 }
 
-/** Vertical list of every node in the run, including ones that did not run. */
-export function StepTimeline({ steps }: { steps: TimelineStep[] }) {
+/**
+ * Vertical list of every node in the run, including ones that did not run. Pass `runHref` when
+ * the run's emails are on another page (the run page), so each step's email links there.
+ */
+export function StepTimeline({ steps, runHref }: { steps: TimelineStep[]; runHref?: string }) {
     if (!steps.length) return <p className="text-sm text-muted-foreground">No steps were recorded for this run.</p>
     return (
         <ol>
-            {steps.map((step, index) => <StepItem key={step.nodeId} step={step} last={index === steps.length - 1} />)}
+            {steps.map((step, index) => <StepItem key={step.nodeId} step={step} last={index === steps.length - 1} runHref={runHref} />)}
         </ol>
     )
 }

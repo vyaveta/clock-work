@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRealtime } from "inngest/react";
 import { NodeStatus } from "@/components/react-flow/node-status-indicator";
+import { useCanvasPreview } from "@/components/react-flow/canvas-preview";
 import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { googleFormTriggerChannel } from "@/inngest/channels/google-form-trigger";
 import { manualTriggerChannel } from "@/inngest/channels/manual-trigger";
@@ -11,6 +12,12 @@ import { jobScraperChannel } from "@/inngest/channels/job-scraper";
 import { geminiChannel } from "@/inngest/channels/gemini";
 
 import { googleSheetsChannel } from "@/inngest/channels/google-sheets";
+
+/**
+ * Fired on `window` whenever a node on the canvas reports a new status, so the editor's run
+ * history and console look again at once instead of waiting for their next check.
+ */
+export const NODE_STATUS_EVENT = "clockwork:node-status";
 
 export type SupportedChannel =
   | ReturnType<typeof googleSheetsChannel>
@@ -33,6 +40,8 @@ export function useNodeStatus({
   channel: channelProp,
 }: UseNodeStatusOptions) {
   const [status, setStatus] = useState<NodeStatus>("initial");
+  // A read-only canvas shows someone else's workflow, which has no runs to follow here.
+  const preview = useCanvasPreview();
 
   const channel = channelProp ?? httpRequestChannel({ name: nodeId });
 
@@ -40,6 +49,7 @@ export function useNodeStatus({
     channel,
     topics: ["status"] as const,
     token: () => refreshToken(),
+    enabled: !preview,
     // Node status subscriptions outlive an individual workflow run.
     autoCloseOnTerminal: false,
     // Keep receiving terminal updates while the user switches tabs.
@@ -55,6 +65,10 @@ export function useNodeStatus({
     }
     return undefined;
   })();
+
+  useEffect(() => {
+    if (latest) window.dispatchEvent(new CustomEvent(NODE_STATUS_EVENT, { detail: { nodeId } }));
+  }, [latest, nodeId]);
 
   useEffect(() => {
     const relevant = latest;

@@ -1,0 +1,133 @@
+import "server-only";
+import type { Edge, Node } from "@xyflow/react";
+import { NodeType } from "@/lib/generated/prisma/enums";
+
+/**
+ * What a public workflow shows of its steps' settings, and what a fork copies. Both get the same
+ * cleaned settings, so a fork never holds anything its page didn't show.
+ *
+ * Settings tied to the author's own accounts are cleared: they are private, and they wouldn't work
+ * for anyone else (every run looks them up under its own owner). Email addresses, secret-looking link
+ * parameters and passwords in links are hidden too, in every text setting.
+ */
+const ACCOUNT_SETTINGS: Record<string, unknown> = {
+    // A saved credential (AI keys, a Meta app).
+    credentialId: "",
+    // The Facebook Page or Instagram account a post step publishes to.
+    pageId: "",
+    pageName: "",
+    accountId: "",
+    accountName: "",
+    // A Google spreadsheet's link or id (Sheets steps, the Sheets trigger, job search storage).
+    spreadsheet: "",
+    // Files the author uploaded (a post's image, email attachments).
+    image: null,
+    attachments: [],
+};
+
+export const HIDDEN_EMAIL = "[email hidden]";
+
+const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi;
+const LINK = /\bhttps?:\/\/[^\s"'<>`]+/gi;
+/** Query parameters that usually carry a secret: key, api_key, x-api-key, access_token, client_secret, sig… */
+const SECRET_PARAMETER = /([?&])((?:[\w.-]*[-_.])?(?:key|apikey|token|secret|password|passwd|pwd|auth|signature|sig))=([^&#\s"'<>`]*)/gi;
+/** "user:password@" (or just "user@") right after the scheme. */
+const LINK_LOGIN = /^(https?:\/\/)[^/?#\s@]+@/i;
+
+function hideInLinks(text: string) {
+    return text.replace(LINK, (link) => link
+        .replace(LINK_LOGIN, "$1")
+        .replace(SECRET_PARAMETER, (match, separator: string, name: string, value: string) => value ? `${separator}${name}=hidden` : match));
+}
+
+const hideInText = (text: string) => hideInLinks(text).replace(EMAIL, HIDDEN_EMAIL);
+
+function scrub(value: unknown): unknown {
+    if (typeof value === "string") return hideInText(value);
+    if (Array.isArray(value)) return value.map(scrub);
+    if (value && typeof value === "object") {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, scrub(item)]));
+    }
+    return value;
+}
+
+/** A step's settings as other people may see and fork them. */
+export function publicNodeData(data: unknown): Record<string, unknown> {
+    const settings = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
+    const cleared = Object.fromEntries(Object.entries(settings).map(([key, value]) =>
+        [key, Object.hasOwn(ACCOUNT_SETTINGS, key) ? ACCOUNT_SETTINGS[key] : value]));
+    return scrub(cleared) as Record<string, unknown>;
+}
+
+type StoredNode = { id: string; type: string; position: unknown; data: unknown };
+type StoredConnection = { fromNodeId: string; toNodeId: string; fromOutput: string; toInput: string };
+
+const point = (position: unknown) => {
+    const value = position as { x?: unknown; y?: unknown } | null;
+    return { x: Number(value?.x) || 0, y: Number(value?.y) || 0 };
+};
+
+/** Steps that do something: everything but the "add your first step" placeholder. */
+export const realSteps = <T extends { type: string }>(nodes: T[]) => nodes.filter((node) => node.type !== NodeType.INITIAL);
+
+/**
+ * The canvas for a public page. Steps get stand-in ids ("step-1"…), because a step's real id is
+ * what its trigger and live run status are addressed by.
+ */
+export function publicGraph(nodes: StoredNode[], connections: StoredConnection[]) {
+    const steps = realSteps(nodes).sort((a, b) => point(a.position).x - point(b.position).x || point(a.position).y - point(b.position).y);
+    const ids = new Map(steps.map((node, index) => [node.id, `step-${index + 1}`]));
+    const shownNodes: Node[] = steps.map((node, index) => ({
+        id: `step-${index + 1}`,
+        type: node.type,
+        position: point(node.position),
+        data: publicNodeData(node.data),
+    }));
+    const shownEdges: Edge[] = connections.flatMap((connection, index) => {
+        const source = ids.get(connection.fromNodeId);
+        const target = ids.get(connection.toNodeId);
+        return source && target
+            ? [{ id: `link-${index + 1}`, source, target, sourceHandle: connection.fromOutput, targetHandle: connection.toInput }]
+            : [];
+    });
+    return { nodes: shownNodes, edges: shownEdges };
+}
+
+type AuthorRow = {
+    id: string;
+    name: string;
+    image: string | null;
+    updatedAt: Date;
+    profile: { isPublic: boolean } | null;
+};
+
+/** The fields `author()` needs; select them on a workflow's `user`. */
+export const AUTHOR_SELECT = {
+    id: true,
+    name: true,
+    image: true,
+    updatedAt: true,
+    profile: { select: { isPublic: true } },
+} as const;
+
+/** A profile is public unless its owner turned that off. Users who never opened the setting are public. */
+export const isProfilePublic = (profile: { isPublic: boolean } | null | undefined) => profile?.isPublic ?? true;
+
+/**
+ * A picture other people can load. Uploaded photos are data URLs of up to 150 KB, too big to send
+ * with every card, so they're served by the avatar route, which checks the profile is public.
+ */
+export function avatarUrl(user: { id: string; image: string | null; updatedAt: Date }) {
+    if (!user.image) return null;
+    if (user.image.startsWith("data:")) return `/api/people/${encodeURIComponent(user.id)}/avatar?v=${user.updatedAt.getTime()}`;
+    return user.image.startsWith("https://") ? user.image : null;
+}
+
+/** Who made a workflow, as the viewer may see them: null for a private profile (shown as "Private user"). */
+export function author(user: AuthorRow, viewerId: string) {
+    const isSelf = user.id === viewerId;
+    if (!isSelf && !isProfilePublic(user.profile)) return null;
+    return { id: user.id, name: user.name, image: avatarUrl(user), isSelf };
+}
+
+export type PublicAuthor = NonNullable<ReturnType<typeof author>>;

@@ -385,12 +385,14 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   User: 'User',
+  Profile: 'Profile',
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
   Verification: 'Verification',
   Credential: 'Credential',
   WorkFlow: 'WorkFlow',
+  Star: 'Star',
   OutreachTask: 'OutreachTask',
   ResumeAsset: 'ResumeAsset',
   SheetTriggerRow: 'SheetTriggerRow',
@@ -417,7 +419,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "appSettings" | "verification" | "credential" | "workFlow" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage"
+    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "verification" | "credential" | "workFlow" | "star" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -492,6 +494,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserCountAggregateOutputType> | number
+        }
+      }
+    }
+    Profile: {
+      payload: Prisma.$ProfilePayload<ExtArgs>
+      fields: Prisma.ProfileFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ProfileFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ProfileFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload>
+        }
+        findFirst: {
+          args: Prisma.ProfileFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ProfileFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload>
+        }
+        findMany: {
+          args: Prisma.ProfileFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload>[]
+        }
+        create: {
+          args: Prisma.ProfileCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload>
+        }
+        createMany: {
+          args: Prisma.ProfileCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ProfileCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload>[]
+        }
+        delete: {
+          args: Prisma.ProfileDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload>
+        }
+        update: {
+          args: Prisma.ProfileUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload>
+        }
+        deleteMany: {
+          args: Prisma.ProfileDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ProfileUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ProfileUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload>[]
+        }
+        upsert: {
+          args: Prisma.ProfileUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProfilePayload>
+        }
+        aggregate: {
+          args: Prisma.ProfileAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProfile>
+        }
+        groupBy: {
+          args: Prisma.ProfileGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProfileGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ProfileCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProfileCountAggregateOutputType> | number
         }
       }
     }
@@ -936,6 +1012,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.WorkFlowCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.WorkFlowCountAggregateOutputType> | number
+        }
+      }
+    }
+    Star: {
+      payload: Prisma.$StarPayload<ExtArgs>
+      fields: Prisma.StarFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StarFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StarFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload>
+        }
+        findFirst: {
+          args: Prisma.StarFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StarFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload>
+        }
+        findMany: {
+          args: Prisma.StarFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload>[]
+        }
+        create: {
+          args: Prisma.StarCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload>
+        }
+        createMany: {
+          args: Prisma.StarCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StarCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload>[]
+        }
+        delete: {
+          args: Prisma.StarDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload>
+        }
+        update: {
+          args: Prisma.StarUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload>
+        }
+        deleteMany: {
+          args: Prisma.StarDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StarUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StarUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload>[]
+        }
+        upsert: {
+          args: Prisma.StarUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StarPayload>
+        }
+        aggregate: {
+          args: Prisma.StarAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStar>
+        }
+        groupBy: {
+          args: Prisma.StarGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StarGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StarCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StarCountAggregateOutputType> | number
         }
       }
     }
@@ -1809,6 +1959,23 @@ export const UserScalarFieldEnum = {
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
 
 
+export const ProfileScalarFieldEnum = {
+  userId: 'userId',
+  isPublic: 'isPublic',
+  bio: 'bio',
+  linkedin: 'linkedin',
+  github: 'github',
+  x: 'x',
+  instagram: 'instagram',
+  youtube: 'youtube',
+  website: 'website',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProfileScalarFieldEnum = (typeof ProfileScalarFieldEnum)[keyof typeof ProfileScalarFieldEnum]
+
+
 export const SessionScalarFieldEnum = {
   id: 'id',
   expiresAt: 'expiresAt',
@@ -1882,10 +2049,28 @@ export const WorkFlowScalarFieldEnum = {
   name: 'name',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
+  isPublic: 'isPublic',
+  publicId: 'publicId',
+  publishedAt: 'publishedAt',
+  description: 'description',
+  tags: 'tags',
+  forkedFromId: 'forkedFromId',
+  starCount: 'starCount',
+  forkCount: 'forkCount',
+  popularity: 'popularity',
   userId: 'userId'
 } as const
 
 export type WorkFlowScalarFieldEnum = (typeof WorkFlowScalarFieldEnum)[keyof typeof WorkFlowScalarFieldEnum]
+
+
+export const StarScalarFieldEnum = {
+  userId: 'userId',
+  workflowId: 'workflowId',
+  createdAt: 'createdAt'
+} as const
+
+export type StarScalarFieldEnum = (typeof StarScalarFieldEnum)[keyof typeof StarScalarFieldEnum]
 
 
 export const OutreachTaskScalarFieldEnum = {
@@ -2373,12 +2558,14 @@ export type PrismaClientOptions = ({
 }
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
+  profile?: Prisma.ProfileOmit
   session?: Prisma.SessionOmit
   account?: Prisma.AccountOmit
   appSettings?: Prisma.AppSettingsOmit
   verification?: Prisma.VerificationOmit
   credential?: Prisma.CredentialOmit
   workFlow?: Prisma.WorkFlowOmit
+  star?: Prisma.StarOmit
   outreachTask?: Prisma.OutreachTaskOmit
   resumeAsset?: Prisma.ResumeAssetOmit
   sheetTriggerRow?: Prisma.SheetTriggerRowOmit

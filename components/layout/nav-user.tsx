@@ -32,6 +32,7 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
 import { UserAvatar } from "@/components/user-avatar"
 import { authClient } from "@/lib/auth-client"
+import { leaveGuarded } from "@/features/editor/lib/leave-guard"
 
 export type SidebarUser = { name: string; email: string; image: string | null }
 
@@ -131,6 +132,8 @@ export function NavUser({ user, isAdmin }: { user: SidebarUser; isAdmin: boolean
                         <DropdownMenuItem
                             disabled={signingOut}
                             onSelect={(event) => {
+                                // A workflow with unsaved changes asks first; the menu closes for its dialog.
+                                if (leaveGuarded(signOut)) return
                                 // Stays open, showing progress, until the sign-in page loads.
                                 event.preventDefault()
                                 signOut()
