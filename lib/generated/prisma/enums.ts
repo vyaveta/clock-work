@@ -13,7 +13,8 @@ export const CredentialType = {
   OPENAI: 'OPENAI',
   GEMINI: 'GEMINI',
   ANTHROPIC: 'ANTHROPIC',
-  GROQ: 'GROQ'
+  GROQ: 'GROQ',
+  META_APP: 'META_APP'
 } as const
 
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType]
@@ -36,7 +37,9 @@ export const NodeType = {
   GOOGLE_SHEETS: 'GOOGLE_SHEETS',
   GOOGLE_SHEETS_TRIGGER: 'GOOGLE_SHEETS_TRIGGER',
   FACEBOOK_POST: 'FACEBOOK_POST',
-  INSTAGRAM_POST: 'INSTAGRAM_POST'
+  INSTAGRAM_POST: 'INSTAGRAM_POST',
+  RSS_READ: 'RSS_READ',
+  RSS_TRIGGER: 'RSS_TRIGGER'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

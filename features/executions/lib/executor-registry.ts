@@ -16,6 +16,8 @@ import { googleSheetsExecutor } from "../components/google-sheets/executor";
 import { googleSheetsTriggerExecutor } from "@/features/triggers/google-sheets-trigger/executor";
 import { facebookPostExecutor } from "../components/facebook-post/executor";
 import { instagramPostExecutor } from "../components/instagram-post/executor";
+import { rssReadExecutor } from "../components/rss-read/executor";
+import { rssTriggerExecutor } from "@/features/triggers/rss-trigger/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
@@ -33,6 +35,8 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.GOOGLE_SHEETS_TRIGGER]: googleSheetsTriggerExecutor,
     [NodeType.FACEBOOK_POST]: facebookPostExecutor as NodeExecutor,
     [NodeType.INSTAGRAM_POST]: instagramPostExecutor as NodeExecutor,
+    [NodeType.RSS_READ]: rssReadExecutor as NodeExecutor,
+    [NodeType.RSS_TRIGGER]: rssTriggerExecutor,
     //@ts-ignore temp ts fix, will add real executors for below later
     [NodeType.ANTHROPIC]: GeminiExecutor,
     [NodeType.OPENAI]: GeminiExecutor,

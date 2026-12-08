@@ -1,29 +1,37 @@
 "use client"
 
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState, type Ref } from "react"
 import Image from "next/image"
-import { AlertTriangleIcon, ArrowUpRightIcon, CheckIcon, CopyIcon, Loader2Icon, LogOutIcon, RefreshCwIcon } from "lucide-react"
+import Link from "next/link"
+import { AlertTriangleIcon, ArrowUpRightIcon, Loader2Icon, LogOutIcon, PlusIcon, RefreshCwIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { describeCredential } from "@/features/credentials/credential-types"
 import { cn } from "@/lib/utils"
+import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials"
 import { disconnectMeta, getMetaConnection, type MetaConnection } from "../actions"
+import { DEVELOPMENT_MODE_NOTE, MetaSetupSteps } from "./meta-setup"
 
 export type MetaAccount = { id: string; name: string }
 type Kind = "facebook" | "instagram"
 
-const COPY: Record<Kind, { title: string; logo: string; empty: string; pick: string }> = {
+const NEW_APP_URL = "/credentials/new?type=META_APP&from=step"
+
+const COPY: Record<Kind, { title: string; logo: string; empty: string; pick: string; needed: string }> = {
     facebook: {
         title: "Facebook Page",
         logo: "/logos/facebook.svg",
         empty: "Connect Facebook and choose the Pages Clock Work may post to. Personal profiles cannot be posted to through Meta's API.",
         pick: "Choose a Page",
+        needed: "Connect Facebook and choose a Page",
     },
     instagram: {
         title: "Instagram account",
         logo: "/logos/instagram.svg",
         empty: "Instagram posts go through the Facebook Page your Instagram professional account is linked to. Connect Facebook and tick that Page.",
         pick: "Choose an Instagram account",
+        needed: "Connect Facebook and choose an Instagram account",
     },
 }
 
@@ -34,36 +42,81 @@ function accountsFor(kind: Kind, connection: MetaConnection | null) {
         : pages.filter((page) => page.instagramId).map((page) => ({ id: page.instagramId!, name: `@${page.instagramUsername ?? page.instagramId}`, detail: `Through the ${page.name} Page` }))
 }
 
-/** Connect Facebook in a popup, then pick the Page or Instagram account a node posts to. */
-export function MetaAccountPanel({ kind, value, onChange, onConnection }: {
+/**
+ * Pick the Meta app (the user's own, saved under Credentials), connect Facebook through it
+ * in a popup, then pick the Page or Instagram account a node posts to.
+ */
+export function MetaAccountPanel({ kind, credentialId, onCredentialChange, value, onChange, onConnection, invalid, ref }: {
     kind: Kind
+    /** The Meta app credential the Pages are connected through. */
+    credentialId: string
+    onCredentialChange: (credentialId: string) => void
     value?: string
     onChange: (account: MetaAccount | null) => void
     /** Lets the dialog react to the connection, e.g. whether uploads can reach Instagram. */
     onConnection?: (connection: MetaConnection) => void
+    /** After a save attempt with no app or account chosen: says what is still needed. */
+    invalid?: boolean
+    /** Focused when the step cannot be saved, which scrolls the panel's header into view. */
+    ref?: Ref<HTMLElement>
 }) {
-    const [connection, setConnection] = useState<MetaConnection | null>(null)
+    const apps = useCredentialsByType("META_APP")
+    const appList = apps.data ?? []
+    const app = appList.find((item) => item.id === credentialId)
+    // Judged on fresh data only: the list is fetched again each time the panel opens.
+    const appGone = Boolean(credentialId) && apps.isSuccess && !apps.isFetching && !app
+
+    // The connection for each app is loaded on its own; a stale one is never shown for another app.
+    const [loadedFor, setLoadedFor] = useState<{ credentialId: string; connection: MetaConnection } | null>(null)
     const [version, setVersion] = useState(0)
     const [connecting, setConnecting] = useState(false)
     const [confirming, setConfirming] = useState(false)
+    const [appDeleted, setAppDeleted] = useState(false)
     const watcher = useRef<number | undefined>(undefined)
     const copy = COPY[kind]
+    const connection = app && loadedFor?.credentialId === credentialId ? loadedFor.connection : null
     const accounts = accountsFor(kind, connection)
     const selected = accounts.find((account) => account.id === value)
+    const connected = (connection?.pages.length ?? 0) > 0
+    const showAppDeleted = appDeleted && !credentialId
 
-    const loaded = useEffectEvent((next: MetaConnection) => {
-        setConnection(next)
+    // One Meta app saved: use it.
+    const chooseOnlyApp = useEffectEvent((list: { id: string }[]) => {
+        if (!credentialId && list.length === 1) onCredentialChange(list[0].id)
+    })
+    useEffect(() => {
+        if (apps.data) chooseOnlyApp(apps.data)
+    }, [apps.data])
+
+    // The app saved in this step was deleted from Credentials: forget it and its Page, so the
+    // step cannot be saved with them. The user chooses another app themselves; the warning
+    // stays until they do, so it is remembered here.
+    if (appGone && !appDeleted) setAppDeleted(true)
+    const forgetDeletedApp = useEffectEvent(() => {
+        onCredentialChange("")
+        onChange(null)
+    })
+    useEffect(() => {
+        if (appGone) forgetDeletedApp()
+    }, [appGone])
+
+    const loaded = useEffectEvent((id: string, next: MetaConnection) => {
+        setLoadedFor({ credentialId: id, connection: next })
         onConnection?.(next)
         const options = accountsFor(kind, next)
         // One account to choose from: choose it.
         if (!value && options.length === 1) onChange({ id: options[0].id, name: options[0].name })
     })
 
+    const appReady = Boolean(app)
     useEffect(() => {
+        if (!credentialId || !appReady) return
         let live = true
-        getMetaConnection().then((next) => live && loaded(next)).catch(() => live && toast.error("Could not check the Facebook connection."))
+        getMetaConnection(credentialId)
+            .then((next) => live && loaded(credentialId, next))
+            .catch(() => live && toast.error("Could not check the Facebook connection."))
         return () => { live = false }
-    }, [version])
+    }, [credentialId, appReady, version])
 
     const finished = useEffectEvent((data: { ok: boolean; pages?: number; instagram?: number; error?: string }) => {
         setConnecting(false)
@@ -91,7 +144,8 @@ export function MetaAccountPanel({ kind, value, onChange, onConnection }: {
     }, [])
 
     const connect = () => {
-        const url = `/api/meta/connect?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`
+        const returnTo = window.location.pathname + window.location.search
+        const url = `/api/meta/connect?credentialId=${encodeURIComponent(credentialId)}&returnTo=${encodeURIComponent(returnTo)}`
         const width = 600
         const height = 760
         const left = Math.round(window.screenX + (window.outerWidth - width) / 2)
@@ -114,9 +168,9 @@ export function MetaAccountPanel({ kind, value, onChange, onConnection }: {
 
     const disconnect = async () => {
         try {
-            await disconnectMeta()
+            await disconnectMeta(credentialId)
             onChange(null)
-            toast.success("Facebook disconnected", { description: "Clock Work no longer has access to your Pages." })
+            toast.success("Facebook disconnected", { description: `Clock Work no longer has access to the Pages connected through ${app?.name ?? "this app"}.` })
         } catch {
             toast.error("Could not disconnect Facebook.")
         }
@@ -124,52 +178,96 @@ export function MetaAccountPanel({ kind, value, onChange, onConnection }: {
         setVersion((current) => current + 1)
     }
 
-    const connected = (connection?.pages.length ?? 0) > 0
+    const chooseApp = (id: string) => {
+        if (!id || id === credentialId) return
+        onCredentialChange(id)
+        // Each app has its own connected Pages.
+        onChange(null)
+        setConfirming(false)
+    }
+
+    const status = apps.isLoading ? "Checking your Meta apps…"
+        : apps.isError ? "Could not load your Meta apps"
+            : !appList.length ? "Add your Meta app to connect"
+                : showAppDeleted ? "The Meta app saved here was deleted"
+                    : !credentialId ? "Choose your Meta app"
+                        : !app ? "Checking your Meta apps…"
+                            : !connection ? "Checking your Facebook connection…"
+                                : connected ? `Connected as ${connection.pages[0].connectedBy}`
+                                    : "Not connected yet"
+    const needed = !appList.length ? "Add your Meta app first"
+        : !app ? "Choose your Meta app"
+            : connected && accounts.length ? copy.pick
+                : copy.needed
 
     return (
-        <section className="overflow-hidden rounded-xl border bg-card">
-            <header className="flex items-center gap-3 px-4 py-3">
+        <section className={cn("shrink-0 overflow-hidden rounded-xl border bg-card", invalid && "border-destructive")}>
+            {/* The focus target: focusing the header brings the message under it into view. */}
+            <header ref={ref} tabIndex={-1} className="flex scroll-mt-4 items-center gap-3 px-4 py-3 outline-none">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
                     <Image src={copy.logo} alt="" width={20} height={20} className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{copy.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                        {!connection ? "Checking your Facebook connection…"
-                            : connected ? `Connected as ${connection.pages[0].connectedBy}`
-                                : !connection.configured ? "Not set up on this server yet"
-                                    : "Not connected"}
-                    </p>
+                    {invalid
+                        ? <p role="alert" className="text-xs font-medium text-destructive">{needed}</p>
+                        : <p className="truncate text-xs text-muted-foreground">{status}</p>}
                 </div>
                 {connected ? (
                     <div className="flex shrink-0 gap-1">
-                        {connection?.configured && (
-                            <Button type="button" variant="ghost" size="sm" onClick={connect} disabled={connecting} title="Connect again to add Pages or fix permissions">
-                                {connecting ? <Loader2Icon className="size-3.5 animate-spin" /> : <RefreshCwIcon className="size-3.5" />}Reconnect
-                            </Button>
-                        )}
+                        <Button type="button" variant="ghost" size="sm" onClick={connect} disabled={connecting} title="Connect again to add Pages or fix permissions">
+                            {connecting ? <Loader2Icon className="size-3.5 animate-spin" /> : <RefreshCwIcon className="size-3.5" />}Reconnect
+                        </Button>
                         <Button type="button" variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={() => setConfirming(true)} title="Disconnect Facebook" aria-label="Disconnect Facebook">
                             <LogOutIcon className="size-3.5" />
                         </Button>
                     </div>
-                ) : connection?.configured && (
+                ) : connection && (
                     <Button type="button" size="sm" onClick={connect} disabled={connecting} className="shrink-0">
                         {connecting ? <><Loader2Icon className="size-3.5 animate-spin" />Waiting for Facebook…</> : "Connect Facebook"}
                     </Button>
                 )}
             </header>
 
+            {appList.length > 0 && (
+                <div className="flex items-center gap-2 border-t px-4 py-2.5">
+                    <span className="w-16 shrink-0 text-xs font-medium text-muted-foreground">Meta app</span>
+                    <Select value={app ? credentialId : ""} onValueChange={chooseApp}>
+                        <SelectTrigger size="sm" className="min-w-0 flex-1" aria-label="Meta app" aria-invalid={showAppDeleted || (invalid && !app) || undefined}>
+                            <SelectValue placeholder="Choose your Meta app" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {appList.map((item) => (
+                                <SelectItem key={item.id} value={item.id}>
+                                    <span className="font-medium">{item.name}</span>
+                                    <span className="text-xs text-muted-foreground">{describeCredential("META_APP", item.details)}</span>
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Button type="button" variant="ghost" size="sm" className="shrink-0 text-muted-foreground" asChild>
+                        <Link href={NEW_APP_URL} target="_blank" title="Add another Meta app in a new tab"><PlusIcon className="size-3.5" />Add</Link>
+                    </Button>
+                </div>
+            )}
+
+            {showAppDeleted && (
+                <p className="flex items-center gap-1.5 border-t bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-400">
+                    <AlertTriangleIcon className="size-3.5 shrink-0" />The Meta app this step used was deleted from Credentials. Choose another, then connect again.
+                </p>
+            )}
+
             {confirming && (
                 <div className="flex flex-wrap items-center gap-2 border-t bg-destructive/5 px-4 py-2.5 text-sm">
-                    <span className="flex-1 text-destructive">Disconnect every Page? Workflows that post to them will fail until you connect again.</span>
+                    <span className="flex-1 text-destructive">Disconnect the Pages connected through {app?.name ?? "this app"}? Steps that post to them will fail until you connect again.</span>
                     <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>Cancel</Button>
                     <Button type="button" variant="destructive" size="sm" onClick={disconnect}>Disconnect</Button>
                 </div>
             )}
 
-            {connection && !connection.configured && !connected && <SetupGuide />}
+            {apps.isSuccess && !appList.length && <SetupGuide />}
 
-            {connection?.configured && !connected && (
+            {connection && !connected && (
                 <p className="border-t px-4 py-3 text-sm text-muted-foreground">{copy.empty}</p>
             )}
 
@@ -195,7 +293,7 @@ export function MetaAccountPanel({ kind, value, onChange, onConnection }: {
                             </Select>
                             {value && !selected && (
                                 <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
-                                    <AlertTriangleIcon className="size-3.5" />The account saved in this node is no longer connected. Choose another or reconnect.
+                                    <AlertTriangleIcon className="size-3.5" />The account saved in this step is no longer connected. Choose another or reconnect.
                                 </p>
                             )}
                         </>
@@ -215,44 +313,24 @@ export function MetaAccountPanel({ kind, value, onChange, onConnection }: {
     )
 }
 
-/** Shown until META_APP_ID and META_APP_SECRET are set. Everything here is free. */
+/** Shown until the user has saved a Meta app under Credentials. Everything here is free. */
 function SetupGuide() {
-    const [copied, setCopied] = useState(false)
-    const redirect = typeof window === "undefined" ? "/api/meta/callback" : `${window.location.origin}/api/meta/callback`
-    const copyRedirect = async () => {
-        await navigator.clipboard.writeText(redirect)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1500)
-    }
-
     return (
         <div className="space-y-3 border-t bg-muted/30 px-4 py-3 text-sm">
-            <p className="text-muted-foreground">Posting through Meta is free, but each Clock Work server needs its own Meta app. One-time setup:</p>
-            <ol className="list-decimal space-y-2 pl-4">
-                <li>
-                    Create an app at{" "}
-                    <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                        developers.facebook.com<ArrowUpRightIcon className="size-3" />
-                    </a>{" "}
-                    with the use cases for managing a Page and Instagram content.
-                </li>
-                <li>
-                    Under Facebook Login, add this as a valid OAuth redirect URI:
-                    <span className="mt-1 flex items-center gap-1 rounded-md border bg-background py-1 pr-1 pl-2">
-                        <code className="min-w-0 flex-1 truncate font-mono text-xs">{redirect}</code>
-                        <Button type="button" variant="ghost" size="icon" className={cn("size-6", copied && "text-primary")} onClick={copyRedirect} aria-label="Copy redirect URI">
-                            {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
-                        </Button>
-                    </span>
-                </li>
-                <li>
-                    Put the app&apos;s ID and secret in <code className="font-mono text-xs">.env</code> as{" "}
-                    <code className="font-mono text-xs">META_APP_ID</code> and <code className="font-mono text-xs">META_APP_SECRET</code>, then restart Clock Work.
-                </li>
-            </ol>
-            <p className="text-xs text-muted-foreground">
-                While the app is in development mode, only people you add as app testers can connect. Meta&apos;s App Review, also free, opens it to everyone.
+            <p className="text-muted-foreground">
+                Posting through Meta is free. Clock Work posts with your own Meta app, so it can only reach the Pages you allow. One-time setup:
             </p>
+            <MetaSetupSteps
+                last={
+                    <>
+                        Save the app&apos;s App ID and App Secret (App settings &gt; Basic) in Clock Work. This step picks it up when you come back.
+                        <Button type="button" size="sm" className="mt-2 flex w-fit" asChild>
+                            <Link href={NEW_APP_URL} target="_blank">Add your Meta app<ArrowUpRightIcon className="size-3.5" /></Link>
+                        </Button>
+                    </>
+                }
+            />
+            <p className="text-xs text-muted-foreground">{DEVELOPMENT_MODE_NOTE}</p>
         </div>
     )
 }

@@ -61,6 +61,7 @@ export const executeWorkflow = inngest.createFunction(
                 NodeType.STRIPE_TRIGGER,
                 NodeType.SCHEDULE_TRIGGER,
                 NodeType.GOOGLE_SHEETS_TRIGGER,
+                NodeType.RSS_TRIGGER,
                 //@ts-ignore
             ].includes(triggerNode.type as NodeType)) {
                 throw new NonRetriableError(`Node "${triggerNodeId}" is not a trigger`)

@@ -2,14 +2,16 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import prisma from "@/lib/db";
 import { decrypt } from "@/lib/encryption";
+import type { MetaPage } from "@/lib/generated/prisma/client";
+import { readDetails } from "@/features/credentials/credential-types";
 
 /**
  * Meta Graph API helpers shared by the Facebook and Instagram nodes.
  *
- * Meta charges nothing for these calls. What it does require is a Meta app (free) whose
- * App ID and secret are in META_APP_ID and META_APP_SECRET. While that app is in
- * development mode only people with a role on it can connect; App Review (also free)
- * opens it to everyone.
+ * Meta charges nothing for these calls. What it does require is a Meta app (free). Each
+ * person brings their own, saved as a "Meta app" credential: its App ID and App Secret.
+ * While an app is in development mode only people with a role on it can connect, which
+ * is enough for their own Pages; App Review (also free) opens it to everyone.
  */
 
 export const GRAPH_VERSION = process.env.META_GRAPH_VERSION || "v26.0";
@@ -25,12 +27,24 @@ export const META_SCOPES = [
     "business_management",
 ];
 
-export function metaAppConfig() {
-    const appId = process.env.META_APP_ID;
-    const appSecret = process.env.META_APP_SECRET;
-    if (!appId || !appSecret) return null;
-    // Apps that use "Facebook Login for Business" pick permissions with a configuration id instead of scopes.
-    return { appId, appSecret, configId: process.env.META_LOGIN_CONFIG_ID || undefined };
+export type MetaApp = {
+    credentialId: string;
+    appId: string;
+    appSecret: string;
+    /** Apps that use "Facebook Login for Business" pick permissions with a configuration id instead of scopes. */
+    configId?: string;
+};
+
+/** The user's own Meta app, from a credential they saved. Null if it is not theirs or not a Meta app. */
+export async function getMetaApp(credentialId: string, userId: string): Promise<MetaApp | null> {
+    const credential = await prisma.credential.findFirst({
+        where: { id: credentialId, userId, type: "META_APP" },
+        select: { id: true, value: true, details: true },
+    });
+    if (!credential) return null;
+    const { appId, configId } = readDetails(credential.details);
+    if (!appId) return null;
+    return { credentialId: credential.id, appId, appSecret: decrypt(credential.value), configId };
 }
 
 type GraphErrorBody = {
@@ -78,14 +92,11 @@ function explain(error: GraphErrorBody) {
     return detail || "Meta returned an error without a message.";
 }
 
-/** Proves the token was sent by this app; required when "Require app secret" is on. */
-const appSecretProof = (token: string) => {
-    const secret = process.env.META_APP_SECRET;
-    return secret ? createHmac("sha256", secret).update(token).digest("hex") : undefined;
-};
-
 type GraphOptions = {
     token?: string;
+    /** The secret of the app that issued the token. It signs the call (appsecret_proof),
+     *  which Meta requires when the app has "Require app secret" switched on. */
+    appSecret?: string;
     method?: "GET" | "POST" | "DELETE";
     params?: Record<string, string | number | boolean | undefined>;
     /** Multipart body, for uploading a file. */
@@ -93,14 +104,13 @@ type GraphOptions = {
     timeoutMs?: number;
 };
 
-export async function graph<T>(path: string, { token, method = "GET", params = {}, form, timeoutMs = 30_000 }: GraphOptions = {}): Promise<T> {
+export async function graph<T>(path: string, { token, appSecret, method = "GET", params = {}, form, timeoutMs = 30_000 }: GraphOptions = {}): Promise<T> {
     const url = new URL(`${GRAPH_URL}/${path.replace(/^\//, "")}`);
     const values: Record<string, string> = {};
     for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== "") values[key] = String(value);
     if (token) {
         values.access_token = token;
-        const proof = appSecretProof(token);
-        if (proof) values.appsecret_proof = proof;
+        if (appSecret) values.appsecret_proof = createHmac("sha256", appSecret).update(token).digest("hex");
     }
 
     let body: BodyInit | undefined;
@@ -144,18 +154,75 @@ export async function graphList<T>(path: string, options: GraphOptions): Promise
     return items;
 }
 
-const NOT_CONNECTED = "This account is no longer connected to Clock Work. Open the node, press Connect, and choose it again.";
+export type MetaAppCheck =
+    | { ok: true; name: string | null }
+    | { ok: false; field: "appId" | "appSecret" | null; message: string };
 
-/** A connected Page with its decrypted token. Only call this inside the step that uses the token. */
-export async function getPageWithToken(userId: string, pageId: string) {
-    const page = await prisma.metaPage.findUnique({ where: { userId_pageId: { userId, pageId } } });
-    if (!page) throw new MetaApiError(NOT_CONNECTED);
-    return { ...page, accessToken: decrypt(page.accessToken) };
+/**
+ * Asks Meta whether an App ID and App Secret belong together, and for the app's name.
+ * Nothing is created or changed, and it costs nothing.
+ */
+export async function checkMetaApp(appId: string, appSecret: string): Promise<MetaAppCheck> {
+    let appToken: string;
+    try {
+        const result = await graph<{ access_token: string }>("oauth/access_token", {
+            params: { client_id: appId, client_secret: appSecret, grant_type: "client_credentials" },
+            timeoutMs: 15_000,
+        });
+        appToken = result.access_token;
+    } catch (error) {
+        if (!(error instanceof MetaApiError) || error.code === undefined) {
+            return { ok: false, field: null, message: "Meta could not be reached to check this app. Try again in a moment." };
+        }
+        const detail = error.message.toLowerCase();
+        if (error.code === 101 || detail.includes("application id") || detail.includes("invalid client_id")) {
+            return { ok: false, field: "appId", message: "Meta has no app with this App ID. Copy it from App settings > Basic in your app's dashboard." };
+        }
+        if (detail.includes("secret")) {
+            return { ok: false, field: "appSecret", message: "This App Secret does not belong to that app. In App settings > Basic, press Show next to App Secret and copy it again." };
+        }
+        return { ok: false, field: null, message: `Meta did not accept this App ID and App Secret: ${error.message}` };
+    }
+    // The name only makes the credential easier to recognise; the pair is already proven.
+    const app = await graph<{ name?: string }>(appId, { token: appToken, params: { fields: "name" }, timeoutMs: 15_000 })
+        .catch(() => ({ name: undefined }));
+    return { ok: true, name: app.name?.trim() || null };
+}
+
+const NOT_CONNECTED = "This account is no longer connected to Clock Work. Open the step, press Connect, and choose it again.";
+const APP_REMOVED = "The Meta app this step used was deleted from Credentials, which disconnected its Pages. Open the step, choose your Meta app and press Connect.";
+
+/** Why a connected account was not found: its Meta app credential was deleted, or it was disconnected. */
+async function notConnected(userId: string, credentialId?: string) {
+    const app = credentialId ? await prisma.credential.findFirst({ where: { id: credentialId, userId }, select: { id: true } }) : true;
+    return new MetaApiError(app ? NOT_CONNECTED : APP_REMOVED);
+}
+
+/** Page fields plus the secrets for calling Meta: the Page token, and the secret of the app that issued it. */
+const withSecrets = ({ credential, ...page }: MetaPage & { credential: { value: string } }) =>
+    ({ ...page, accessToken: decrypt(page.accessToken), appSecret: decrypt(credential.value) });
+
+/**
+ * A connected Page with its decrypted token. Only call this inside the step that uses the token.
+ * Without a credential id (steps saved before Meta apps were credentials) any connection of the Page is used.
+ */
+export async function getPageWithToken(userId: string, pageId: string, credentialId?: string) {
+    const page = await prisma.metaPage.findFirst({
+        where: { userId, pageId, ...(credentialId ? { credentialId } : {}) },
+        include: { credential: { select: { value: true } } },
+        orderBy: { updatedAt: "desc" },
+    });
+    if (!page) throw await notConnected(userId, credentialId);
+    return withSecrets(page);
 }
 
 /** The Page an Instagram account is linked to, with the Page token used to publish. */
-export async function getInstagramWithToken(userId: string, instagramId: string) {
-    const page = await prisma.metaPage.findFirst({ where: { userId, instagramId } });
-    if (!page) throw new MetaApiError(NOT_CONNECTED);
-    return { ...page, accessToken: decrypt(page.accessToken) };
+export async function getInstagramWithToken(userId: string, instagramId: string, credentialId?: string) {
+    const page = await prisma.metaPage.findFirst({
+        where: { userId, instagramId, ...(credentialId ? { credentialId } : {}) },
+        include: { credential: { select: { value: true } } },
+        orderBy: { updatedAt: "desc" },
+    });
+    if (!page) throw await notConnected(userId, credentialId);
+    return withSecrets(page);
 }

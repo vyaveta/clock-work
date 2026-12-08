@@ -42,6 +42,8 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     STRIPE_TRIGGER: "/logos/stripe.svg",
     SCHEDULE_TRIGGER: CalendarClockIcon,
     GOOGLE_SHEETS_TRIGGER: "/logos/googlesheets.webp",
+    RSS_TRIGGER: "/logos/rss.svg",
+    RSS_READ: "/logos/rss.svg",
     GOOGLE_SHEETS: "/logos/googlesheets.webp",
     HTTP_REQUEST: GlobeIcon,
     JOB_SCRAPER: BriefcaseBusinessIcon,
@@ -78,6 +80,10 @@ export function triggerText(type: string | null, data: unknown) {
             return "Run manually"
         case "SCHEDULE_TRIGGER":
             return "On schedule"
+        case "RSS_TRIGGER": {
+            const article = values.find((value) => value && typeof value === "object" && "title" in value && "feed" in value) as { title?: string } | undefined
+            return article?.title ? `New article: ${article.title}` : "Run manually"
+        }
         case "GOOGLE_FORM_TRIGGER":
             return "Form response"
         case "STRIPE_TRIGGER":

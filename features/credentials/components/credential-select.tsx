@@ -1,11 +1,12 @@
 "use client"
 
 import Link from "next/link";
+import { PlusIcon } from "lucide-react";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CredentialType } from "@/lib/generated/prisma/enums";
 import { useCredentialsByType } from "../hooks/use-credentials";
-import { CREDENTIAL_TYPES } from "../credential-types";
+import { CREDENTIAL_TYPES, describeCredential } from "../credential-types";
 
 type Props = {
     type: CredentialType;
@@ -17,29 +18,39 @@ type Props = {
 
 export const CredentialSelect = ({ type, enabled, value, onChange, error }: Props) => {
     const { data: credentials, isLoading } = useCredentialsByType(type, enabled);
-    const { label } = CREDENTIAL_TYPES[type];
+    const { label, kind } = CREDENTIAL_TYPES[type];
+    const missing = !isLoading && !!value && !!credentials && !credentials.some((credential) => credential.id === value);
 
     return (
-        <Field data-invalid={!!error}>
-            <FieldLabel>{label} credential <span className="text-xs font-normal text-muted-foreground">Required</span></FieldLabel>
+        <Field data-invalid={!!error || missing}>
+            <FieldLabel>{label} {kind.toLowerCase()} <span className="text-xs font-normal text-muted-foreground">Required</span></FieldLabel>
             <Select
-                value={value}
+                value={missing ? "" : value}
                 // Radix emits "" while the options are still loading; keep the saved choice.
                 onValueChange={(next) => next && onChange(next)}
                 disabled={isLoading || !credentials?.length}
             >
-                <SelectTrigger className="w-full" aria-invalid={!!error}>
-                    <SelectValue placeholder={isLoading ? "Loading credentials…" : "Choose a credential…"} />
+                <SelectTrigger className="w-full" aria-invalid={!!error || missing}>
+                    <SelectValue placeholder={isLoading ? "Loading credentials…" : credentials?.length ? "Choose a credential…" : `No ${label} ${kind.toLowerCase()} saved yet`} />
                 </SelectTrigger>
                 <SelectContent>
-                    {credentials?.map((credential) => (
-                        <SelectItem key={credential.id} value={credential.id}>{credential.name}</SelectItem>
-                    ))}
+                    {credentials?.map((credential) => {
+                        const detail = describeCredential(type, credential.details);
+                        return (
+                            <SelectItem key={credential.id} value={credential.id}>
+                                <span>{credential.name}</span>
+                                {detail && <span className="font-mono text-xs text-muted-foreground">{detail}</span>}
+                            </SelectItem>
+                        );
+                    })}
                 </SelectContent>
             </Select>
+            {missing && <FieldError>The credential saved in this step was deleted. Choose another.</FieldError>}
             {error && <FieldError errors={[error]} />}
             <FieldDescription>
-                <Link href="/credentials/new" target="_blank" className="underline">Add a {label} credential</Link>
+                <Link href={`/credentials/new?type=${type}&from=step`} target="_blank" className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
+                    <PlusIcon className="size-3" />Add a {label} {kind.toLowerCase()}
+                </Link>
             </FieldDescription>
         </Field>
     );

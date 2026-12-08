@@ -48,6 +48,7 @@ export type CredentialCountAggregateOutputType = {
   id: number
   name: number
   value: number
+  details: number
   type: number
   createdAt: number
   updatedAt: number
@@ -80,6 +81,7 @@ export type CredentialCountAggregateInputType = {
   id?: true
   name?: true
   value?: true
+  details?: true
   type?: true
   createdAt?: true
   updatedAt?: true
@@ -163,6 +165,7 @@ export type CredentialGroupByOutputType = {
   id: string
   name: string
   value: string
+  details: runtime.JsonValue | null
   type: $Enums.CredentialType
   createdAt: Date
   updatedAt: Date
@@ -194,24 +197,28 @@ export type CredentialWhereInput = {
   id?: Prisma.StringFilter<"Credential"> | string
   name?: Prisma.StringFilter<"Credential"> | string
   value?: Prisma.StringFilter<"Credential"> | string
+  details?: Prisma.JsonNullableFilter<"Credential">
   type?: Prisma.EnumCredentialTypeFilter<"Credential"> | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFilter<"Credential"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Credential"> | Date | string
   userId?: Prisma.StringFilter<"Credential"> | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   node?: Prisma.NodeListRelationFilter
+  metaPages?: Prisma.MetaPageListRelationFilter
 }
 
 export type CredentialOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   value?: Prisma.SortOrder
+  details?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   node?: Prisma.NodeOrderByRelationAggregateInput
+  metaPages?: Prisma.MetaPageOrderByRelationAggregateInput
 }
 
 export type CredentialWhereUniqueInput = Prisma.AtLeast<{
@@ -221,18 +228,21 @@ export type CredentialWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.CredentialWhereInput | Prisma.CredentialWhereInput[]
   name?: Prisma.StringFilter<"Credential"> | string
   value?: Prisma.StringFilter<"Credential"> | string
+  details?: Prisma.JsonNullableFilter<"Credential">
   type?: Prisma.EnumCredentialTypeFilter<"Credential"> | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFilter<"Credential"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Credential"> | Date | string
   userId?: Prisma.StringFilter<"Credential"> | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   node?: Prisma.NodeListRelationFilter
+  metaPages?: Prisma.MetaPageListRelationFilter
 }, "id">
 
 export type CredentialOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   value?: Prisma.SortOrder
+  details?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -249,6 +259,7 @@ export type CredentialScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Credential"> | string
   name?: Prisma.StringWithAggregatesFilter<"Credential"> | string
   value?: Prisma.StringWithAggregatesFilter<"Credential"> | string
+  details?: Prisma.JsonNullableWithAggregatesFilter<"Credential">
   type?: Prisma.EnumCredentialTypeWithAggregatesFilter<"Credential"> | $Enums.CredentialType
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Credential"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Credential"> | Date | string
@@ -259,50 +270,59 @@ export type CredentialCreateInput = {
   id?: string
   name: string
   value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type: $Enums.CredentialType
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutCredentialsInput
   node?: Prisma.NodeCreateNestedManyWithoutCredentialInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialUncheckedCreateInput = {
   id?: string
   name: string
   value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type: $Enums.CredentialType
   createdAt?: Date | string
   updatedAt?: Date | string
   userId: string
   node?: Prisma.NodeUncheckedCreateNestedManyWithoutCredentialInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutCredentialsNestedInput
   node?: Prisma.NodeUpdateManyWithoutCredentialNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   node?: Prisma.NodeUncheckedUpdateManyWithoutCredentialNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialCreateManyInput = {
   id?: string
   name: string
   value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type: $Enums.CredentialType
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -313,6 +333,7 @@ export type CredentialUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -322,6 +343,7 @@ export type CredentialUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -342,6 +364,7 @@ export type CredentialCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   value?: Prisma.SortOrder
+  details?: Prisma.SortOrder
   type?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -371,6 +394,11 @@ export type CredentialMinOrderByAggregateInput = {
 export type CredentialNullableScalarRelationFilter = {
   is?: Prisma.CredentialWhereInput | null
   isNot?: Prisma.CredentialWhereInput | null
+}
+
+export type CredentialScalarRelationFilter = {
+  is?: Prisma.CredentialWhereInput
+  isNot?: Prisma.CredentialWhereInput
 }
 
 export type CredentialCreateNestedManyWithoutUserInput = {
@@ -435,24 +463,42 @@ export type CredentialUpdateOneWithoutNodeNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CredentialUpdateToOneWithWhereWithoutNodeInput, Prisma.CredentialUpdateWithoutNodeInput>, Prisma.CredentialUncheckedUpdateWithoutNodeInput>
 }
 
+export type CredentialCreateNestedOneWithoutMetaPagesInput = {
+  create?: Prisma.XOR<Prisma.CredentialCreateWithoutMetaPagesInput, Prisma.CredentialUncheckedCreateWithoutMetaPagesInput>
+  connectOrCreate?: Prisma.CredentialCreateOrConnectWithoutMetaPagesInput
+  connect?: Prisma.CredentialWhereUniqueInput
+}
+
+export type CredentialUpdateOneRequiredWithoutMetaPagesNestedInput = {
+  create?: Prisma.XOR<Prisma.CredentialCreateWithoutMetaPagesInput, Prisma.CredentialUncheckedCreateWithoutMetaPagesInput>
+  connectOrCreate?: Prisma.CredentialCreateOrConnectWithoutMetaPagesInput
+  upsert?: Prisma.CredentialUpsertWithoutMetaPagesInput
+  connect?: Prisma.CredentialWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CredentialUpdateToOneWithWhereWithoutMetaPagesInput, Prisma.CredentialUpdateWithoutMetaPagesInput>, Prisma.CredentialUncheckedUpdateWithoutMetaPagesInput>
+}
+
 export type CredentialCreateWithoutUserInput = {
   id?: string
   name: string
   value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type: $Enums.CredentialType
   createdAt?: Date | string
   updatedAt?: Date | string
   node?: Prisma.NodeCreateNestedManyWithoutCredentialInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialUncheckedCreateWithoutUserInput = {
   id?: string
   name: string
   value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type: $Enums.CredentialType
   createdAt?: Date | string
   updatedAt?: Date | string
   node?: Prisma.NodeUncheckedCreateNestedManyWithoutCredentialInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialCreateOrConnectWithoutUserInput = {
@@ -488,6 +534,7 @@ export type CredentialScalarWhereInput = {
   id?: Prisma.StringFilter<"Credential"> | string
   name?: Prisma.StringFilter<"Credential"> | string
   value?: Prisma.StringFilter<"Credential"> | string
+  details?: Prisma.JsonNullableFilter<"Credential">
   type?: Prisma.EnumCredentialTypeFilter<"Credential"> | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFilter<"Credential"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Credential"> | Date | string
@@ -498,20 +545,24 @@ export type CredentialCreateWithoutNodeInput = {
   id?: string
   name: string
   value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type: $Enums.CredentialType
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutCredentialsInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialUncheckedCreateWithoutNodeInput = {
   id?: string
   name: string
   value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type: $Enums.CredentialType
   createdAt?: Date | string
   updatedAt?: Date | string
   userId: string
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialCreateOrConnectWithoutNodeInput = {
@@ -534,26 +585,95 @@ export type CredentialUpdateWithoutNodeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutCredentialsNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialUncheckedUpdateWithoutNodeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutCredentialNestedInput
+}
+
+export type CredentialCreateWithoutMetaPagesInput = {
+  id?: string
+  name: string
+  value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  type: $Enums.CredentialType
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutCredentialsInput
+  node?: Prisma.NodeCreateNestedManyWithoutCredentialInput
+}
+
+export type CredentialUncheckedCreateWithoutMetaPagesInput = {
+  id?: string
+  name: string
+  value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  type: $Enums.CredentialType
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  userId: string
+  node?: Prisma.NodeUncheckedCreateNestedManyWithoutCredentialInput
+}
+
+export type CredentialCreateOrConnectWithoutMetaPagesInput = {
+  where: Prisma.CredentialWhereUniqueInput
+  create: Prisma.XOR<Prisma.CredentialCreateWithoutMetaPagesInput, Prisma.CredentialUncheckedCreateWithoutMetaPagesInput>
+}
+
+export type CredentialUpsertWithoutMetaPagesInput = {
+  update: Prisma.XOR<Prisma.CredentialUpdateWithoutMetaPagesInput, Prisma.CredentialUncheckedUpdateWithoutMetaPagesInput>
+  create: Prisma.XOR<Prisma.CredentialCreateWithoutMetaPagesInput, Prisma.CredentialUncheckedCreateWithoutMetaPagesInput>
+  where?: Prisma.CredentialWhereInput
+}
+
+export type CredentialUpdateToOneWithWhereWithoutMetaPagesInput = {
+  where?: Prisma.CredentialWhereInput
+  data: Prisma.XOR<Prisma.CredentialUpdateWithoutMetaPagesInput, Prisma.CredentialUncheckedUpdateWithoutMetaPagesInput>
+}
+
+export type CredentialUpdateWithoutMetaPagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutCredentialsNestedInput
+  node?: Prisma.NodeUpdateManyWithoutCredentialNestedInput
+}
+
+export type CredentialUncheckedUpdateWithoutMetaPagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  node?: Prisma.NodeUncheckedUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialCreateManyUserInput = {
   id?: string
   name: string
   value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type: $Enums.CredentialType
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -563,26 +683,31 @@ export type CredentialUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   node?: Prisma.NodeUpdateManyWithoutCredentialNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   node?: Prisma.NodeUncheckedUpdateManyWithoutCredentialNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -595,10 +720,12 @@ export type CredentialUncheckedUpdateManyWithoutUserInput = {
 
 export type CredentialCountOutputType = {
   node: number
+  metaPages: number
 }
 
 export type CredentialCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   node?: boolean | CredentialCountOutputTypeCountNodeArgs
+  metaPages?: boolean | CredentialCountOutputTypeCountMetaPagesArgs
 }
 
 /**
@@ -618,17 +745,26 @@ export type CredentialCountOutputTypeCountNodeArgs<ExtArgs extends runtime.Types
   where?: Prisma.NodeWhereInput
 }
 
+/**
+ * CredentialCountOutputType without action
+ */
+export type CredentialCountOutputTypeCountMetaPagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MetaPageWhereInput
+}
+
 
 export type CredentialSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
   value?: boolean
+  details?: boolean
   type?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   userId?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   node?: boolean | Prisma.Credential$nodeArgs<ExtArgs>
+  metaPages?: boolean | Prisma.Credential$metaPagesArgs<ExtArgs>
   _count?: boolean | Prisma.CredentialCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["credential"]>
 
@@ -636,6 +772,7 @@ export type CredentialSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   id?: boolean
   name?: boolean
   value?: boolean
+  details?: boolean
   type?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -647,6 +784,7 @@ export type CredentialSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   id?: boolean
   name?: boolean
   value?: boolean
+  details?: boolean
   type?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -658,16 +796,18 @@ export type CredentialSelectScalar = {
   id?: boolean
   name?: boolean
   value?: boolean
+  details?: boolean
   type?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   userId?: boolean
 }
 
-export type CredentialOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "value" | "type" | "createdAt" | "updatedAt" | "userId", ExtArgs["result"]["credential"]>
+export type CredentialOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "value" | "details" | "type" | "createdAt" | "updatedAt" | "userId", ExtArgs["result"]["credential"]>
 export type CredentialInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   node?: boolean | Prisma.Credential$nodeArgs<ExtArgs>
+  metaPages?: boolean | Prisma.Credential$metaPagesArgs<ExtArgs>
   _count?: boolean | Prisma.CredentialCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CredentialIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -682,11 +822,19 @@ export type $CredentialPayload<ExtArgs extends runtime.Types.Extensions.Internal
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
     node: Prisma.$NodePayload<ExtArgs>[]
+    metaPages: Prisma.$MetaPagePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
+    /**
+     * The secret, encrypted: an API key, or a Meta app's App Secret.
+     */
     value: string
+    /**
+     * What can be shown without the secret: a masked key ("gsk_…9aZx"), or a Meta app's ID and name.
+     */
+    details: runtime.JsonValue | null
     type: $Enums.CredentialType
     createdAt: Date
     updatedAt: Date
@@ -1087,6 +1235,7 @@ export interface Prisma__CredentialClient<T, Null = never, ExtArgs extends runti
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   node<T extends Prisma.Credential$nodeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Credential$nodeArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  metaPages<T extends Prisma.Credential$metaPagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Credential$metaPagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MetaPagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1119,6 +1268,7 @@ export interface CredentialFieldRefs {
   readonly id: Prisma.FieldRef<"Credential", 'String'>
   readonly name: Prisma.FieldRef<"Credential", 'String'>
   readonly value: Prisma.FieldRef<"Credential", 'String'>
+  readonly details: Prisma.FieldRef<"Credential", 'Json'>
   readonly type: Prisma.FieldRef<"Credential", 'CredentialType'>
   readonly createdAt: Prisma.FieldRef<"Credential", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Credential", 'DateTime'>
@@ -1545,6 +1695,30 @@ export type Credential$nodeArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.NodeScalarFieldEnum | Prisma.NodeScalarFieldEnum[]
+}
+
+/**
+ * Credential.metaPages
+ */
+export type Credential$metaPagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MetaPage
+   */
+  select?: Prisma.MetaPageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MetaPage
+   */
+  omit?: Prisma.MetaPageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MetaPageInclude<ExtArgs> | null
+  where?: Prisma.MetaPageWhereInput
+  orderBy?: Prisma.MetaPageOrderByWithRelationInput | Prisma.MetaPageOrderByWithRelationInput[]
+  cursor?: Prisma.MetaPageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MetaPageScalarFieldEnum | Prisma.MetaPageScalarFieldEnum[]
 }
 
 /**

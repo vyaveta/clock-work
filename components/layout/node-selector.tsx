@@ -63,6 +63,13 @@ const NODES: NodeTypeOptions[] = [
         needs: "A Google account with access to the sheet, plus the Apps Script webhook",
     },
     {
+        type: NodeType.RSS_TRIGGER, category: "trigger", icon: "/logos/rss.svg",
+        label: "RSS Trigger",
+        description: "When a new article appears in a feed",
+        details: "Checks RSS, Atom or JSON feeds on an interval you choose and starts the workflow once for each new article. Articles already there when you save don't start runs.",
+        needs: "The address of a feed, or of a site that has one",
+    },
+    {
         type: NodeType.GOOGLE_FORM_TRIGGER, category: "trigger", icon: "/logos/googleform.svg",
         label: "Google Form",
         description: "When a form response is submitted",
@@ -138,6 +145,13 @@ const NODES: NodeTypeOptions[] = [
         description: "Find recruiter emails for saved jobs",
         details: "Looks for HR contact emails on job posts and company websites. Rows that already have an email are skipped.",
         needs: "Jobs saved by a Job search node or a sheet",
+    },
+    {
+        type: NodeType.RSS_READ, category: "web", icon: "/logos/rss.svg",
+        label: "RSS Read",
+        description: "Read the newest articles from feeds",
+        details: "Reads RSS, Atom or JSON feeds each time the workflow runs and returns the newest articles, for a digest or an AI summary.",
+        needs: "The address of a feed, or of a site that has one",
     },
 ]
 

@@ -394,6 +394,8 @@ export const ModelName = {
   ResumeAsset: 'ResumeAsset',
   SheetTriggerRow: 'SheetTriggerRow',
   SchedulerOccurrence: 'SchedulerOccurrence',
+  RssTriggerState: 'RssTriggerState',
+  RssSeenItem: 'RssSeenItem',
   Node: 'Node',
   Connection: 'Connection',
   Execution: 'Execution',
@@ -414,7 +416,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "credential" | "workFlow" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "node" | "connection" | "execution" | "executionStep" | "metaPage"
+    modelProps: "user" | "session" | "account" | "verification" | "credential" | "workFlow" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1158,6 +1160,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    RssTriggerState: {
+      payload: Prisma.$RssTriggerStatePayload<ExtArgs>
+      fields: Prisma.RssTriggerStateFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RssTriggerStateFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RssTriggerStateFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload>
+        }
+        findFirst: {
+          args: Prisma.RssTriggerStateFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RssTriggerStateFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload>
+        }
+        findMany: {
+          args: Prisma.RssTriggerStateFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload>[]
+        }
+        create: {
+          args: Prisma.RssTriggerStateCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload>
+        }
+        createMany: {
+          args: Prisma.RssTriggerStateCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RssTriggerStateCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload>[]
+        }
+        delete: {
+          args: Prisma.RssTriggerStateDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload>
+        }
+        update: {
+          args: Prisma.RssTriggerStateUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload>
+        }
+        deleteMany: {
+          args: Prisma.RssTriggerStateDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RssTriggerStateUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RssTriggerStateUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload>[]
+        }
+        upsert: {
+          args: Prisma.RssTriggerStateUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssTriggerStatePayload>
+        }
+        aggregate: {
+          args: Prisma.RssTriggerStateAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRssTriggerState>
+        }
+        groupBy: {
+          args: Prisma.RssTriggerStateGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RssTriggerStateGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RssTriggerStateCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RssTriggerStateCountAggregateOutputType> | number
+        }
+      }
+    }
+    RssSeenItem: {
+      payload: Prisma.$RssSeenItemPayload<ExtArgs>
+      fields: Prisma.RssSeenItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RssSeenItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RssSeenItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload>
+        }
+        findFirst: {
+          args: Prisma.RssSeenItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RssSeenItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload>
+        }
+        findMany: {
+          args: Prisma.RssSeenItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload>[]
+        }
+        create: {
+          args: Prisma.RssSeenItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload>
+        }
+        createMany: {
+          args: Prisma.RssSeenItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RssSeenItemCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload>[]
+        }
+        delete: {
+          args: Prisma.RssSeenItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload>
+        }
+        update: {
+          args: Prisma.RssSeenItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.RssSeenItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RssSeenItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RssSeenItemUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload>[]
+        }
+        upsert: {
+          args: Prisma.RssSeenItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RssSeenItemPayload>
+        }
+        aggregate: {
+          args: Prisma.RssSeenItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRssSeenItem>
+        }
+        groupBy: {
+          args: Prisma.RssSeenItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RssSeenItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RssSeenItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RssSeenItemCountAggregateOutputType> | number
+        }
+      }
+    }
     Node: {
       payload: Prisma.$NodePayload<ExtArgs>
       fields: Prisma.NodeFieldRefs
@@ -1629,6 +1779,7 @@ export const CredentialScalarFieldEnum = {
   id: 'id',
   name: 'name',
   value: 'value',
+  details: 'details',
   type: 'type',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
@@ -1698,6 +1849,28 @@ export const SchedulerOccurrenceScalarFieldEnum = {
 } as const
 
 export type SchedulerOccurrenceScalarFieldEnum = (typeof SchedulerOccurrenceScalarFieldEnum)[keyof typeof SchedulerOccurrenceScalarFieldEnum]
+
+
+export const RssTriggerStateScalarFieldEnum = {
+  nodeId: 'nodeId',
+  slot: 'slot',
+  feeds: 'feeds',
+  lastCheckedAt: 'lastCheckedAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RssTriggerStateScalarFieldEnum = (typeof RssTriggerStateScalarFieldEnum)[keyof typeof RssTriggerStateScalarFieldEnum]
+
+
+export const RssSeenItemScalarFieldEnum = {
+  scope: 'scope',
+  key: 'key',
+  createdAt: 'createdAt'
+} as const
+
+export type RssSeenItemScalarFieldEnum = (typeof RssSeenItemScalarFieldEnum)[keyof typeof RssSeenItemScalarFieldEnum]
 
 
 export const NodeScalarFieldEnum = {
@@ -1773,6 +1946,7 @@ export type ExecutionStepScalarFieldEnum = (typeof ExecutionStepScalarFieldEnum)
 export const MetaPageScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
+  credentialId: 'credentialId',
   pageId: 'pageId',
   name: 'name',
   accessToken: 'accessToken',
@@ -1794,19 +1968,19 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
-export const JsonNullValueInput = {
-  JsonNull: JsonNull
-} as const
-
-export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
-
-
 export const NullableJsonNullValueInput = {
   DbNull: DbNull,
   JsonNull: JsonNull
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -1872,6 +2046,20 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -1942,20 +2130,6 @@ export type EnumNodeTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
  * Reference to a field of type 'NodeType[]'
  */
 export type ListEnumNodeTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NodeType[]'>
-    
-
-
-/**
- * Reference to a field of type 'Json'
- */
-export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
-    
-
-
-/**
- * Reference to a field of type 'QueryMode'
- */
-export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -2106,6 +2280,8 @@ export type GlobalOmitConfig = {
   resumeAsset?: Prisma.ResumeAssetOmit
   sheetTriggerRow?: Prisma.SheetTriggerRowOmit
   schedulerOccurrence?: Prisma.SchedulerOccurrenceOmit
+  rssTriggerState?: Prisma.RssTriggerStateOmit
+  rssSeenItem?: Prisma.RssSeenItemOmit
   node?: Prisma.NodeOmit
   connection?: Prisma.ConnectionOmit
   execution?: Prisma.ExecutionOmit

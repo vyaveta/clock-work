@@ -61,6 +61,8 @@ export const ModelName = {
   ResumeAsset: 'ResumeAsset',
   SheetTriggerRow: 'SheetTriggerRow',
   SchedulerOccurrence: 'SchedulerOccurrence',
+  RssTriggerState: 'RssTriggerState',
+  RssSeenItem: 'RssSeenItem',
   Node: 'Node',
   Connection: 'Connection',
   Execution: 'Execution',
@@ -146,6 +148,7 @@ export const CredentialScalarFieldEnum = {
   id: 'id',
   name: 'name',
   value: 'value',
+  details: 'details',
   type: 'type',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
@@ -215,6 +218,28 @@ export const SchedulerOccurrenceScalarFieldEnum = {
 } as const
 
 export type SchedulerOccurrenceScalarFieldEnum = (typeof SchedulerOccurrenceScalarFieldEnum)[keyof typeof SchedulerOccurrenceScalarFieldEnum]
+
+
+export const RssTriggerStateScalarFieldEnum = {
+  nodeId: 'nodeId',
+  slot: 'slot',
+  feeds: 'feeds',
+  lastCheckedAt: 'lastCheckedAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RssTriggerStateScalarFieldEnum = (typeof RssTriggerStateScalarFieldEnum)[keyof typeof RssTriggerStateScalarFieldEnum]
+
+
+export const RssSeenItemScalarFieldEnum = {
+  scope: 'scope',
+  key: 'key',
+  createdAt: 'createdAt'
+} as const
+
+export type RssSeenItemScalarFieldEnum = (typeof RssSeenItemScalarFieldEnum)[keyof typeof RssSeenItemScalarFieldEnum]
 
 
 export const NodeScalarFieldEnum = {
@@ -290,6 +315,7 @@ export type ExecutionStepScalarFieldEnum = (typeof ExecutionStepScalarFieldEnum)
 export const MetaPageScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
+  credentialId: 'credentialId',
   pageId: 'pageId',
   name: 'name',
   accessToken: 'accessToken',
@@ -311,19 +337,19 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
-export const JsonNullValueInput = {
-  JsonNull: JsonNull
-} as const
-
-export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
-
-
 export const NullableJsonNullValueInput = {
   DbNull: DbNull,
   JsonNull: JsonNull
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {

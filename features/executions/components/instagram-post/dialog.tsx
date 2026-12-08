@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -22,6 +22,7 @@ import { INSTAGRAM_LIMITS, countHashtags, countMentions, type InstagramPostData 
 
 const schema = z.object({
     variableName: z.string().min(1, "Name the result so later nodes can use it").regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, "Use letters, numbers and underscores; start with a letter."),
+    credentialId: z.string().min(1, "Choose your Meta app"),
     accountId: z.string().min(1, "Connect Facebook and choose an Instagram account"),
     accountName: z.string(),
     mediaType: z.enum(["image", "reel"]),
@@ -43,6 +44,7 @@ const schema = z.object({
 
 const defaults = (values?: Partial<InstagramPostData>): InstagramPostData => ({
     variableName: values?.variableName ?? "instagramPost",
+    credentialId: values?.credentialId ?? "",
     accountId: values?.accountId ?? "",
     accountName: values?.accountName ?? "",
     mediaType: values?.mediaType ?? "image",
@@ -67,7 +69,9 @@ export function InstagramPostDialog({ open, onOpenChange, onSubmit, defaultValue
     const reel = values.mediaType === "reel"
     const uploading = !reel && values.mediaSource === "upload"
 
-    useEffect(() => {
+    // A layout effect, so the reset lands before the Meta panel's own effects (which may pick
+    // the only Meta app) run: React runs child effects before parent effects.
+    useLayoutEffect(() => {
         if (open) form.reset(defaults(defaultValues))
     }, [open, defaultValues, form])
 
@@ -90,10 +94,15 @@ export function InstagramPostDialog({ open, onOpenChange, onSubmit, defaultValue
 
                     <div className="grid min-h-0 md:grid-cols-[minmax(0,1fr)_19rem]">
                         <FieldGroup className="min-h-0 gap-5 overflow-y-auto px-6 py-5">
-                            <Controller name="accountId" control={form.control} render={({ field, fieldState }) => (
-                                <div className="space-y-1.5">
+                            {/* Both fields point at the panel: a failed save focuses it, and it says what is missing. */}
+                            <Controller name="credentialId" control={form.control} render={({ field: app, fieldState: appState }) => (
+                                <Controller name="accountId" control={form.control} render={({ field, fieldState }) => (
                                     <MetaAccountPanel
                                         kind="instagram"
+                                        ref={(element) => { app.ref(element); field.ref(element) }}
+                                        invalid={appState.invalid || fieldState.invalid}
+                                        credentialId={app.value}
+                                        onCredentialChange={app.onChange}
                                         value={field.value}
                                         onConnection={(connection) => setPublicUploads(connection.publicUploads)}
                                         onChange={(account) => {
@@ -101,8 +110,7 @@ export function InstagramPostDialog({ open, onOpenChange, onSubmit, defaultValue
                                             form.setValue("accountName", account?.name ?? "")
                                         }}
                                     />
-                                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                                </div>
+                                )} />
                             )} />
 
                             <div className="space-y-3">
