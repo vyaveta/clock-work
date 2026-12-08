@@ -7,6 +7,7 @@
  */
 import { NodeType } from "@/lib/generated/prisma/enums";
 import type { Node, Edge } from "@xyflow/react";
+import { ARTICLE_FIELDS } from "@/features/rss/config";
 
 /** Handle id of a node's "on error" output; the run follows it when the node fails. */
 export const ERROR_OUTPUT = "error";
@@ -139,6 +140,25 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>) => Vari
             { path: `${varName}.url`, description: "Link to the published Instagram post", nodeId: "", nodeLabel: "" },
             { path: `${varName}.mediaId`, description: "Instagram media ID", nodeId: "", nodeLabel: "" },
             { path: `${varName}.username`, description: "Account it was posted to", nodeId: "", nodeLabel: "" },
+        ];
+    },
+
+    [NodeType.RSS_TRIGGER]: (data) => {
+        const varName = (data.variableName as string | undefined) || "article";
+        return ARTICLE_FIELDS
+            .map(([path, description]) => ({ path: `${varName}.${path}`, description: `New article: ${description.toLowerCase()}`, nodeId: "", nodeLabel: "" }))
+            .concat({ path: `json ${varName}`, description: "The whole article (good for AI prompts)", nodeId: "", nodeLabel: "" });
+    },
+
+    [NodeType.RSS_READ]: (data) => {
+        const varName = (data.variableName as string | undefined) || "rss";
+        return [
+            { path: `json ${varName}.items`, description: "All the articles read (good for AI prompts)", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.latest.title`, description: "Title of the newest article", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.latest.link`, description: "Link to the newest article", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.latest.summary`, description: "Summary of the newest article", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.count`, description: "How many articles were read", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.feed.title`, description: "Name of the feed", nodeId: "", nodeLabel: "" },
         ];
     },
 

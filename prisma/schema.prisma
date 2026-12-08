@@ -79,7 +79,10 @@ model Verification {
 model Credential {
   id        String   @id @default(cuid())
   name      String
+  /// The secret, encrypted: an API key, or a Meta app's App Secret.
   value     String
+  /// What can be shown without the secret: a masked key ("gsk_…9aZx"), or a Meta app's ID and name.
+  details   Json?
   type CredentialType
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -87,7 +90,8 @@ model Credential {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  node Node[]
+  node      Node[]
+  metaPages MetaPage[]
 }
 
 enum CredentialType {
@@ -95,6 +99,7 @@ enum CredentialType {
   GEMINI
   ANTHROPIC
   GROQ
+  META_APP
 }
 
 model WorkFlow {
@@ -170,6 +175,8 @@ enum NodeType {
   GOOGLE_SHEETS_TRIGGER
   FACEBOOK_POST
   INSTAGRAM_POST
+  RSS_READ
+  RSS_TRIGGER
 }
 
 model SheetTriggerRow {
@@ -188,6 +195,36 @@ model SchedulerOccurrence {
 
   @@unique([nodeId, scheduledAt])
   @@map("scheduler_occurrence")
+}
+
+/// Where an RSS trigger is in its feeds: one row per trigger node. Saving a workflow
+/// recreates its nodes with the same ids, so this has no foreign key to Node.
+model RssTriggerState {
+  nodeId        String    @id
+  /// The check this trigger waits for, in ms since 1970. Only the event for this slot may
+  /// check the feeds, so a trigger never runs two polling chains at once.
+  slot          BigInt
+  /// Per feed (keyed by a hash of its address): ETag and Last-Modified for conditional
+  /// requests, the newest article seen, when the feed may be fetched next, its last error.
+  feeds         Json      @default("{}")
+  lastCheckedAt DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("rss_trigger_state")
+}
+
+/// Articles an RSS trigger has seen, per feed (`scope` is "nodeId:feedHash"). The key is a
+/// hash of the article's GUID, or its link, or its title and date when it has neither.
+model RssSeenItem {
+  scope     String
+  key       String
+  createdAt DateTime @default(now())
+
+  @@id([scope, key])
+  @@index([scope, createdAt])
+  @@map("rss_seen_item")
 }
 
 model Node {
@@ -301,6 +338,10 @@ model MetaPage {
   id                String   @id @default(cuid())
   userId            String
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The user's own Meta app the Page was connected through. Its secret signs every call
+  /// with the Page token, so deleting the app's credential disconnects the Page.
+  credentialId      String
+  credential        Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
   pageId            String
   name              String
   /// Page access token, encrypted. It comes from a long-lived user token, so it does not expire.
@@ -312,7 +353,7 @@ model MetaPage {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  @@unique([userId, pageId])
+  @@unique([credentialId, pageId])
   @@index([userId])
   @@map("meta_page")
 }

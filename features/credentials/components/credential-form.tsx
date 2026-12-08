@@ -1,147 +1,535 @@
 "use client"
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
-import z from "zod";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useUpgradeModal } from "@/hooks/use-upgrade";
-import { CredentialType } from "@/lib/generated/prisma/enums";
-import { useCreateCredential, useSuspenseCredential, useUpdateCredential } from "../hooks/use-credentials";
-import { CREDENTIAL_TYPES } from "../credential-types";
-import { CredentialLogo } from "./credential-logo";
+import { useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { TRPCClientError } from "@trpc/client"
+import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form"
+import z from "zod"
+import {
+    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, Loader2Icon, ShieldCheckIcon, Trash2Icon,
+    TriangleAlertIcon, WorkflowIcon,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { useUpgradeModal } from "@/hooks/use-upgrade"
+import { CredentialType } from "@/lib/generated/prisma/enums"
+import { cn } from "@/lib/utils"
+import { RelativeTime } from "@/features/executions/components/history/client-bits"
+import { CopyRedirectUri, DEVELOPMENT_MODE_NOTE, MetaSetupSteps } from "@/features/meta/components/meta-setup"
+import {
+    CATEGORY_LABELS, CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, META_SECRET_PATTERN, type CredentialCategory,
+} from "../credential-types"
+import { useCreateCredential, useSuspenseCredential, useUpdateCredential } from "../hooks/use-credentials"
+import { CredentialTile } from "./credential-logo"
+import { DeleteCredentialDialog } from "./delete-credential-dialog"
 
-type FormValues = { name: string; type: CredentialType; value: string };
+type FormValues = { name: string; type: CredentialType; value: string; appId: string; appSecret: string; configId: string }
+type SavedCredential = ReturnType<typeof useSuspenseCredential>["data"]
 
-type Props = {
-    initialData?: { id: string; name: string; type: CredentialType };
-};
+const FIELDS = ["name", "value", "appId", "appSecret", "configId"] as const
 
-export const CredentialForm = ({ initialData }: Props) => {
-    const router = useRouter();
-    const createCredential = useCreateCredential();
-    const updateCredential = useUpdateCredential();
-    const { handleError, modal } = useUpgradeModal();
-    const isEdit = !!initialData;
+/** The name used when the name box is left empty. */
+const defaultName = (type: CredentialType) => type === "META_APP" ? "Meta app" : `${CREDENTIAL_TYPES[type].label} key`
+
+/** Field rules for both new and saved credentials. `saved` is the credential being edited. */
+const schemaFor = (saved: { appId?: string } | null) => z.object({
+    name: z.string().trim().max(80, "Use 80 characters or fewer"),
+    type: z.enum(CredentialType),
+    value: z.string().trim(),
+    appId: z.string().trim(),
+    appSecret: z.string().trim(),
+    configId: z.string().trim(),
+}).superRefine((values, ctx) => {
+    const issue = (path: (typeof FIELDS)[number], message: string) => ctx.addIssue({ code: "custom", path: [path], message })
+    if (values.type === "META_APP") {
+        if (!META_APP_ID_PATTERN.test(values.appId)) issue("appId", values.appId ? "An App ID is a long number, like 1234567890123456" : "Paste the App ID")
+        const needsSecret = !saved || values.appId !== saved.appId
+        if (needsSecret && !values.appSecret) issue("appSecret", saved ? "Each app has its own secret: paste this app's App Secret too" : "Paste the App Secret")
+        if (/\s/.test(values.appSecret)) issue("appSecret", "Remove the spaces: paste just the secret")
+        if (values.configId && !META_CONFIG_ID_PATTERN.test(values.configId)) issue("configId", "A configuration ID is a long number")
+    } else {
+        if (!saved && !values.value) issue("value", "Paste the API key")
+        if (/\s/.test(values.value)) issue("value", "Remove the spaces: paste just the key")
+    }
+})
+
+/** Shows a server error under its field, or above the buttons. */
+function showServerError(form: UseFormReturn<FormValues>, error: unknown) {
+    const field = error instanceof TRPCClientError ? (error.data as { field?: string } | undefined)?.field : undefined
+    const message = error instanceof Error ? error.message : "Something went wrong. Try again."
+    const known = FIELDS.find((name) => name === field)
+    if (known) form.setError(known, { message }, { shouldFocus: true })
+    else form.setError("root", { message })
+}
+
+/* ---------- Pieces ---------- */
+
+function BackLink() {
+    return (
+        <Link href="/credentials" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+            <ArrowLeftIcon className="size-4" />Credentials
+        </Link>
+    )
+}
+
+function SecretInput({ invalid, className, ...props }: React.ComponentProps<typeof Input> & { invalid?: boolean }) {
+    const [visible, setVisible] = useState(false)
+    return (
+        <div className="relative">
+            <Input
+                {...props}
+                type={visible ? "text" : "password"}
+                autoComplete="new-password"
+                spellCheck={false}
+                aria-invalid={invalid}
+                className={cn("pr-10 font-mono placeholder:font-sans", className)}
+            />
+            <button
+                type="button"
+                onClick={() => setVisible((current) => !current)}
+                className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1.5 text-muted-foreground hover:text-foreground"
+                aria-label={visible ? "Hide" : "Show"}
+                title={visible ? "Hide" : "Show"}
+            >
+                {visible ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
+            </button>
+        </div>
+    )
+}
+
+/** A gentle note when a value does not look like what was asked for. It never blocks saving. */
+function Hint({ children }: { children: React.ReactNode }) {
+    return <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400"><TriangleAlertIcon className="mt-px size-3.5 shrink-0" />{children}</p>
+}
+
+function TypePicker({ value, onChange }: { value: CredentialType; onChange: (type: CredentialType) => void }) {
+    return (
+        <div className="@container space-y-4">
+            {(Object.keys(CATEGORY_LABELS) as CredentialCategory[]).map((category) => (
+                <div key={category} className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">{CATEGORY_LABELS[category]}</p>
+                    <div className="grid grid-cols-2 gap-2">
+                        {CREDENTIAL_TYPE_ORDER.filter((type) => CREDENTIAL_TYPES[type].category === category).map((type) => {
+                            const info = CREDENTIAL_TYPES[type]
+                            const active = type === value
+                            return (
+                                <button
+                                    key={type}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() => onChange(type)}
+                                    className={cn(
+                                        "flex items-center gap-3 rounded-xl border bg-background p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50",
+                                        active && "border-primary bg-primary/5 ring-3 ring-primary/15 hover:border-primary",
+                                    )}
+                                >
+                                    <CredentialTile type={type} className="size-9" />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-sm font-medium">{info.label}</span>
+                                        {/* Only where there is room for it. */}
+                                        <span className="hidden truncate text-xs text-muted-foreground @md:block">{info.blurb}</span>
+                                    </span>
+                                    {active && <CheckCircle2Icon className="size-4 shrink-0 text-primary" />}
+                                </button>
+                            )
+                        })}
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
+}
+
+/** Where to get the key or app, beside the form. */
+function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
+    const info = CREDENTIAL_TYPES[type]
+    if (type === "META_APP") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Setting up your Meta app</h2>
+                <MetaSetupSteps last={<>Paste the App ID and App Secret from the app&apos;s <span className="font-medium">App settings &gt; Basic</span> page here.</>} />
+                {appId && (
+                    <a href={`https://developers.facebook.com/apps/${appId}/settings/basic/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+                        Open this app in Meta for Developers<ArrowUpRightIcon className="size-3.5" />
+                    </a>
+                )}
+                <p className="text-xs text-muted-foreground">{DEVELOPMENT_MODE_NOTE}</p>
+            </section>
+        )
+    }
+    return (
+        <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+            <h2 className="font-medium">Getting a {info.label} key</h2>
+            <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                <li>
+                    Open{" "}
+                    <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                        {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                    </a>{" "}
+                    and sign in.
+                </li>
+                <li>Create a new API key. Naming it &ldquo;Clock Work&rdquo; makes it easy to find later.</li>
+                <li>Copy it and paste it here. Most sites show a key only once.</li>
+            </ol>
+            <p className="text-xs text-muted-foreground">{info.usedBy}</p>
+        </section>
+    )
+}
+
+function SecurityNote() {
+    return (
+        <p className="flex items-start gap-2 text-xs text-muted-foreground">
+            <ShieldCheckIcon className="mt-px size-3.5 shrink-0" />
+            Secrets are encrypted before they are stored and are never sent back to your browser. To change one, paste a new one.
+        </p>
+    )
+}
+
+/** The fields for one credential type. */
+function TypeFields({ form, type, saved }: {
+    form: UseFormReturn<FormValues>
+    type: CredentialType
+    /** The credential being edited, or null for a new one. */
+    saved: SavedCredential | null
+}) {
+    const info = CREDENTIAL_TYPES[type]
+    const [value, appId, appSecret, configId] = useWatch({ control: form.control, name: ["value", "appId", "appSecret", "configId"] })
+    const [advanced, setAdvanced] = useState(Boolean(configId))
+
+    if (type !== "META_APP") {
+        return (
+            <Controller name="value" control={form.control} render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="credential-value">API key</FieldLabel>
+                    <SecretInput
+                        {...field}
+                        id="credential-value"
+                        invalid={fieldState.invalid}
+                        placeholder={saved ? `Leave empty to keep ${saved.details.hint ?? "the saved key"}` : info.placeholder}
+                    />
+                    {fieldState.invalid
+                        ? <FieldError errors={[fieldState.error]} />
+                        : value.trim() && info.looksRight && !info.looksRight.test(value.trim())
+                            ? <Hint>This does not look like a {info.label} key{info.placeholder ? ` (they start with ${info.placeholder.replace("...", "")})` : ""}. Check that you copied all of it.</Hint>
+                            : <FieldDescription>{saved ? "Paste a new key only to replace the saved one." : info.usedBy}</FieldDescription>}
+                </Field>
+            )} />
+        )
+    }
+
+    const appChanged = Boolean(saved) && appId.trim() !== saved?.details.appId
+    return (
+        <>
+            <Controller name="appId" control={form.control} render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="credential-app-id">App ID</FieldLabel>
+                    <Input {...field} id="credential-app-id" inputMode="numeric" autoComplete="off" spellCheck={false} className="font-mono" placeholder="1234567890123456" aria-invalid={fieldState.invalid} />
+                    {fieldState.invalid
+                        ? <FieldError errors={[fieldState.error]} />
+                        : appChanged && saved?.pages.length
+                            ? <Hint>A different app cannot use the {saved.pages.length} Page{saved.pages.length === 1 ? "" : "s"} connected through the current one, so saving disconnects {saved.pages.length === 1 ? "it" : "them"}.</Hint>
+                            : <FieldDescription>A number from the top of App settings &gt; Basic. It is not secret.</FieldDescription>}
+                </Field>
+            )} />
+            <Controller name="appSecret" control={form.control} render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="credential-app-secret">App Secret</FieldLabel>
+                    <SecretInput
+                        {...field}
+                        id="credential-app-secret"
+                        invalid={fieldState.invalid}
+                        placeholder={saved && !appChanged ? "Leave empty to keep the saved secret" : "From App settings > Basic (press Show)"}
+                    />
+                    {fieldState.invalid
+                        ? <FieldError errors={[fieldState.error]} />
+                        : appSecret.trim() && !META_SECRET_PATTERN.test(appSecret.trim())
+                            ? <Hint>App Secrets are usually 32 letters and numbers. Check that you copied all of it.</Hint>
+                            : <FieldDescription>Clock Work checks it with Meta when you save.</FieldDescription>}
+                </Field>
+            )} />
+            <div className="rounded-lg border">
+                <button
+                    type="button"
+                    onClick={() => setAdvanced((current) => !current)}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm"
+                    aria-expanded={advanced}
+                >
+                    <span>Facebook Login for Business <span className="text-muted-foreground">(optional)</span></span>
+                    <ChevronDownIcon className={cn("size-4 text-muted-foreground transition-transform", advanced && "rotate-180")} />
+                </button>
+                {advanced && (
+                    <div className="border-t px-3 py-3">
+                        <Controller name="configId" control={form.control} render={({ field, fieldState }) => (
+                            <Field data-invalid={fieldState.invalid}>
+                                <FieldLabel htmlFor="credential-config-id">Login configuration ID</FieldLabel>
+                                <Input {...field} id="credential-config-id" inputMode="numeric" autoComplete="off" className="font-mono" placeholder="Leave empty for regular Facebook Login" aria-invalid={fieldState.invalid} />
+                                {fieldState.invalid
+                                    ? <FieldError errors={[fieldState.error]} />
+                                    : <FieldDescription>Only for apps that use Facebook Login for Business: the configuration that asks for Page and Instagram posting permissions.</FieldDescription>}
+                            </Field>
+                        )} />
+                    </div>
+                )}
+            </div>
+        </>
+    )
+}
+
+function NameField({ form, type }: { form: UseFormReturn<FormValues>; type: CredentialType }) {
+    return (
+        <Controller name="name" control={form.control} render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="credential-name">Name <span className="font-normal text-muted-foreground">(optional)</span></FieldLabel>
+                <Input {...field} id="credential-name" maxLength={80} placeholder={defaultName(type)} aria-invalid={fieldState.invalid} />
+                {fieldState.invalid
+                    ? <FieldError errors={[fieldState.error]} />
+                    : <FieldDescription>How it appears when you choose it in a step.</FieldDescription>}
+            </Field>
+        )} />
+    )
+}
+
+function FormFooter({ form, pending, label, cancelHref }: { form: UseFormReturn<FormValues>; pending: boolean; label: string; cancelHref: string }) {
+    const rootError = form.formState.errors.root?.message
+    return (
+        <div className="space-y-3 border-t pt-5">
+            {rootError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{rootError}</p>}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button type="button" variant="outline" asChild><Link href={cancelHref}>Cancel</Link></Button>
+                <Button type="submit" disabled={pending}>
+                    {pending && <Loader2Icon className="size-4 animate-spin" />}
+                    {pending ? "Checking and saving…" : label}
+                </Button>
+            </div>
+        </div>
+    )
+}
+
+/* ---------- New credential ---------- */
+
+export const CredentialForm = ({ initialType, fromStep = false }: {
+    initialType?: CredentialType
+    /** Opened from a step's "Add" link, in a new tab: offer to go back there after saving. */
+    fromStep?: boolean
+}) => {
+    const router = useRouter()
+    const createCredential = useCreateCredential()
+    const { handleError, modal } = useUpgradeModal()
+    const [savedName, setSavedName] = useState<string | null>(null)
 
     const form = useForm<FormValues>({
-        resolver: zodResolver(z.object({
-            name: z.string().trim().min(1, "Name is required"),
-            type: z.enum(CredentialType),
-            // When editing, a blank key keeps the saved one.
-            value: isEdit ? z.string() : z.string().trim().min(1, "API key is required"),
-        })),
-        defaultValues: {
-            name: initialData?.name ?? "",
-            type: initialData?.type ?? CredentialType.GEMINI,
-            value: "",
-        },
-    });
-    const selectedType = form.watch("type");
+        resolver: zodResolver(schemaFor(null)),
+        defaultValues: { name: "", type: initialType ?? CredentialType.GEMINI, value: "", appId: "", appSecret: "", configId: "" },
+    })
+    const type = useWatch({ control: form.control, name: "type" })
 
-    const onSubmit = ({ name, type, value }: FormValues) => {
-        if (initialData) {
-            updateCredential.mutate(
-                { id: initialData.id, name, value: value || undefined },
-                { onSuccess: () => router.push("/credentials") },
-            );
-            return;
-        }
+    const onSubmit = (values: FormValues) => {
+        const name = values.name.trim() || defaultName(values.type)
+        const input = values.type === "META_APP"
+            ? { type: values.type, name, appId: values.appId.trim(), appSecret: values.appSecret.trim(), configId: values.configId.trim() || undefined }
+            : { type: values.type, name, value: values.value.trim() }
+        createCredential.mutate(input, {
+            onSuccess: (created) => fromStep ? setSavedName(created.name) : router.push("/credentials"),
+            onError: (error) => { if (!handleError(error)) showServerError(form, error) },
+        })
+    }
 
-        createCredential.mutate({ name, type, value }, {
-            onSuccess: () => router.push("/credentials"),
-            onError: handleError,
-        });
-    };
-
-    const isPending = createCredential.isPending || updateCredential.isPending;
+    if (savedName) return <SavedForStep name={savedName} />
 
     return (
-        <div className="p-4 md:px-10 md:py-6">
+        <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
             {modal}
-            <Card className="mx-auto max-w-xl shadow-none">
-                <CardHeader>
-                    <CardTitle>{isEdit ? "Edit credential" : "New credential"}</CardTitle>
-                    <CardDescription>API keys are encrypted before they are stored.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={form.handleSubmit(onSubmit)}>
-                        <FieldGroup>
-                            <Controller
-                                name="name"
-                                control={form.control}
-                                render={({ field, fieldState }) => (
-                                    <Field data-invalid={fieldState.invalid}>
-                                        <FieldLabel htmlFor="credential-name">Name</FieldLabel>
-                                        <Input {...field} id="credential-name" placeholder="My API key" aria-invalid={fieldState.invalid} />
-                                        {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                                    </Field>
-                                )}
-                            />
-                            <Controller
-                                name="type"
-                                control={form.control}
-                                render={({ field }) => (
-                                    <Field>
-                                        <FieldLabel htmlFor="credential-type">Type</FieldLabel>
-                                        <Select value={field.value} onValueChange={(next) => next && field.onChange(next)} disabled={isEdit}>
-                                            <SelectTrigger id="credential-type" className="w-full">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {Object.values(CredentialType).map((type) => (
-                                                    <SelectItem key={type} value={type}>
-                                                        <CredentialLogo type={type} />
-                                                        {CREDENTIAL_TYPES[type].label}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </Field>
-                                )}
-                            />
-                            <Controller
-                                name="value"
-                                control={form.control}
-                                render={({ field, fieldState }) => (
-                                    <Field data-invalid={fieldState.invalid}>
-                                        <FieldLabel htmlFor="credential-value">API key</FieldLabel>
-                                        <Input
-                                            {...field}
-                                            id="credential-value"
-                                            type="password"
-                                            autoComplete="new-password"
-                                            placeholder={isEdit ? "Leave blank to keep the current key" : CREDENTIAL_TYPES[selectedType].placeholder}
-                                            aria-invalid={fieldState.invalid}
-                                        />
-                                        {isEdit && <FieldDescription>The saved key is never shown again.</FieldDescription>}
-                                        {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                                    </Field>
-                                )}
-                            />
-                            <div className="flex justify-end gap-2">
-                                <Button type="button" variant="outline" asChild>
-                                    <Link href="/credentials">Cancel</Link>
-                                </Button>
-                                <Button type="submit" disabled={isPending}>
-                                    {isEdit ? "Save changes" : "Create credential"}
-                                </Button>
-                            </div>
-                        </FieldGroup>
-                    </form>
-                </CardContent>
-            </Card>
+            <BackLink />
+            <header>
+                <h1 className="text-2xl font-semibold tracking-tight">New credential</h1>
+                <p className="mt-1 max-w-xl text-sm text-muted-foreground">Choose what it is for, then paste the key. Steps that need it let you pick it by name.</p>
+            </header>
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 rounded-xl border bg-card p-5 sm:p-6" noValidate>
+                    <section className="space-y-3">
+                        <h2 className="text-sm font-medium">What is it for?</h2>
+                        <Controller name="type" control={form.control} render={({ field }) => (
+                            <TypePicker value={field.value} onChange={(next) => { field.onChange(next); form.clearErrors() }} />
+                        )} />
+                    </section>
+                    <section className="space-y-5">
+                        <h2 className="text-sm font-medium">{type === "META_APP" ? "Meta app details" : `${CREDENTIAL_TYPES[type].label} API key`}</h2>
+                        <NameField form={form} type={type} />
+                        <TypeFields key={type} form={form} type={type} saved={null} />
+                        <SecurityNote />
+                    </section>
+                    <FormFooter form={form} pending={createCredential.isPending} label="Save credential" cancelHref="/credentials" />
+                </form>
+                <aside className="lg:sticky lg:top-6">
+                    <HelpCard type={type} />
+                </aside>
+            </div>
         </div>
-    );
-};
+    )
+}
+
+/** After saving from a step's link: the step's tab already lists it when you go back. */
+function SavedForStep({ name }: { name: string }) {
+    const [closeBlocked, setCloseBlocked] = useState(false)
+    return (
+        <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-16 text-center">
+            <CheckCircle2Icon className="size-10 text-primary" />
+            <h1 className="mt-4 text-xl font-semibold tracking-tight">{name} is saved</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+                Go back to the tab with your workflow. The step lists it as soon as you return.
+            </p>
+            {closeBlocked && <p className="mt-3 text-sm font-medium">Your browser kept this tab open: close it yourself, or switch tabs.</p>}
+            <div className="mt-6 flex gap-2">
+                <Button variant="outline" asChild><Link href="/credentials">All credentials</Link></Button>
+                <Button onClick={() => { window.close(); setTimeout(() => setCloseBlocked(true), 300) }}>Close this tab</Button>
+            </div>
+        </div>
+    )
+}
+
+/* ---------- Saved credential ---------- */
 
 export const CredentialEditor = ({ id }: { id: string }) => {
-    const { data } = useSuspenseCredential(id);
+    const { data } = useSuspenseCredential(id)
+    // Remount after each save, so the form starts from what was saved.
+    return <EditCredential key={`${data.id}-${String(data.updatedAt)}`} credential={data} />
+}
 
-    return <CredentialForm key={data.id} initialData={data} />;
-};
+function EditCredential({ credential }: { credential: SavedCredential }) {
+    const router = useRouter()
+    const updateCredential = useUpdateCredential()
+    const [deleting, setDeleting] = useState(false)
+    const info = CREDENTIAL_TYPES[credential.type]
+    const steps = credential.workflows.reduce((total, workflow) => total + workflow.steps, 0)
+
+    const form = useForm<FormValues>({
+        resolver: zodResolver(schemaFor({ appId: credential.details.appId })),
+        defaultValues: {
+            name: credential.name,
+            type: credential.type,
+            value: "",
+            appId: credential.details.appId ?? "",
+            appSecret: "",
+            configId: credential.details.configId ?? "",
+        },
+    })
+
+    const onSubmit = (values: FormValues) => {
+        const name = values.name.trim() || defaultName(values.type)
+        const input = credential.type === "META_APP"
+            ? { id: credential.id, name, appId: values.appId.trim(), appSecret: values.appSecret.trim() || undefined, configId: values.configId.trim() }
+            : { id: credential.id, name, value: values.value.trim() || undefined }
+        updateCredential.mutate(input, { onError: (error) => showServerError(form, error) })
+    }
+
+    // Names in the normal font, ids and key ends in monospace.
+    const details = [
+        credential.details.appName && { text: credential.details.appName, mono: false },
+        credential.details.appId && { text: `App ID ${credential.details.appId}`, mono: true },
+        credential.details.hint && { text: credential.details.hint, mono: true },
+    ].filter((item) => !!item)
+
+    return (
+        <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+            <BackLink />
+            <header className="flex items-center gap-4">
+                <CredentialTile type={credential.type} className="size-12 rounded-2xl" />
+                <div className="min-w-0">
+                    <h1 className="truncate text-2xl font-semibold tracking-tight">{credential.name}</h1>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+                        <span>{info.kind === "API key" ? `${info.label} API key` : info.label}</span>
+                        {details.map((item) => (
+                            <span key={item.text} className="contents"><span aria-hidden>·</span><span className={cn(item.mono && "font-mono text-xs")}>{item.text}</span></span>
+                        ))}
+                        <span aria-hidden>·</span><span>Added <RelativeTime date={credential.createdAt} /></span>
+                    </p>
+                </div>
+            </header>
+
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 rounded-xl border bg-card p-5 sm:p-6" noValidate>
+                    <NameField form={form} type={credential.type} />
+                    <TypeFields form={form} type={credential.type} saved={credential} />
+                    <SecurityNote />
+                    <FormFooter form={form} pending={updateCredential.isPending} label="Save changes" cancelHref="/credentials" />
+                </form>
+
+                <aside className="space-y-4 lg:sticky lg:top-6">
+                    <section className="rounded-xl border bg-card p-4">
+                        <h2 className="text-sm font-medium">Used by</h2>
+                        {credential.workflows.length ? (
+                            <ul className="mt-2 space-y-1">
+                                {credential.workflows.map((workflow) => (
+                                    <li key={workflow.id}>
+                                        <Link href={`/workflows/${workflow.id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
+                                            <WorkflowIcon className="size-4 shrink-0 text-muted-foreground" />
+                                            <span className="min-w-0 flex-1 truncate">{workflow.name}</span>
+                                            <span className="shrink-0 text-xs text-muted-foreground">{workflow.steps} step{workflow.steps === 1 ? "" : "s"}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="mt-1 text-sm text-muted-foreground">No step uses it yet. Choose it in a {credential.type === "META_APP" ? "Facebook or Instagram" : info.label} step.</p>
+                        )}
+                    </section>
+
+                    {credential.type === "META_APP" && (
+                        <section className="space-y-3 rounded-xl border bg-card p-4">
+                            <div>
+                                <h2 className="text-sm font-medium">Connected Pages</h2>
+                                {credential.pages.length ? (
+                                    <ul className="mt-2 space-y-1.5">
+                                        {credential.pages.map((page) => (
+                                            <li key={page.pageId} className="text-sm">
+                                                <span className="font-medium">{page.name}</span>
+                                                {page.instagramUsername && <span className="text-muted-foreground"> · Instagram @{page.instagramUsername}</span>}
+                                            </li>
+                                        ))}
+                                        <li className="pt-1 text-xs text-muted-foreground">Connected by {credential.pages[0].connectedBy}. Add or remove Pages with Reconnect in a Facebook or Instagram step.</li>
+                                    </ul>
+                                ) : (
+                                    <p className="mt-1 text-sm text-muted-foreground">None yet. Press Connect Facebook in a Facebook or Instagram step to choose Pages.</p>
+                                )}
+                            </div>
+                            <div className="space-y-1.5 border-t pt-3">
+                                <p className="text-xs text-muted-foreground">Valid OAuth redirect URI for the app&apos;s Facebook Login settings:</p>
+                                <CopyRedirectUri />
+                            </div>
+                            {credential.details.appId && (
+                                <a href={`https://developers.facebook.com/apps/${credential.details.appId}/settings/basic/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+                                    Open in Meta for Developers<ArrowUpRightIcon className="size-3.5" />
+                                </a>
+                            )}
+                        </section>
+                    )}
+
+                    <section className="rounded-xl border border-destructive/25 p-4">
+                        <h2 className="text-sm font-medium">Delete credential</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {steps ? "Steps that use it stop working until you choose another."
+                                : credential.pages.length ? "No step uses it, but its connected Pages are disconnected too."
+                                    : "Nothing uses it, so nothing breaks."}
+                        </p>
+                        <Button type="button" variant="outline" size="sm" className="mt-3 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setDeleting(true)}>
+                            <Trash2Icon className="size-3.5" />Delete
+                        </Button>
+                    </section>
+                </aside>
+            </div>
+
+            <DeleteCredentialDialog
+                credential={credential}
+                steps={steps}
+                workflows={credential.workflows.length}
+                pages={credential.pages.length}
+                open={deleting}
+                onOpenChange={setDeleting}
+                onDeleted={() => router.push("/credentials")}
+            />
+        </div>
+    )
+}

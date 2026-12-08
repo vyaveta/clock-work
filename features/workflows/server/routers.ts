@@ -8,6 +8,7 @@ import { NodeType } from "@/lib/generated/prisma/enums";
 import { Edge, Node, Position } from "@xyflow/react";
 import { inngest } from "@/inngest/client";
 import { queueNextSchedulerOccurrence } from "@/inngest/scheduling";
+import { armRssTriggers } from "@/features/triggers/rss-trigger/arm";
 import { createId } from "@paralleldrive/cuid2";
 import { summarizeNodes } from "./summary";
 import { WORKFLOW_SORTS } from "../params";
@@ -142,6 +143,10 @@ export const workflowsRouter = createTRPCRouter({
                 await inngest.send({ name: "sheets/changed", data: { workflowId: id } })
                     .catch((error) => console.error("Could not start a sheet trigger check", error))
             }
+
+            // RSS triggers read their feeds now, so articles already there are recorded at
+            // save time and only later ones start runs. Errors are logged, never thrown.
+            await armRssTriggers(nodes)
 
             return savedWorkflow
         }),

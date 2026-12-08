@@ -27,6 +27,7 @@ export type AggregateMetaPage = {
 export type MetaPageMinAggregateOutputType = {
   id: string | null
   userId: string | null
+  credentialId: string | null
   pageId: string | null
   name: string | null
   accessToken: string | null
@@ -40,6 +41,7 @@ export type MetaPageMinAggregateOutputType = {
 export type MetaPageMaxAggregateOutputType = {
   id: string | null
   userId: string | null
+  credentialId: string | null
   pageId: string | null
   name: string | null
   accessToken: string | null
@@ -53,6 +55,7 @@ export type MetaPageMaxAggregateOutputType = {
 export type MetaPageCountAggregateOutputType = {
   id: number
   userId: number
+  credentialId: number
   pageId: number
   name: number
   accessToken: number
@@ -68,6 +71,7 @@ export type MetaPageCountAggregateOutputType = {
 export type MetaPageMinAggregateInputType = {
   id?: true
   userId?: true
+  credentialId?: true
   pageId?: true
   name?: true
   accessToken?: true
@@ -81,6 +85,7 @@ export type MetaPageMinAggregateInputType = {
 export type MetaPageMaxAggregateInputType = {
   id?: true
   userId?: true
+  credentialId?: true
   pageId?: true
   name?: true
   accessToken?: true
@@ -94,6 +99,7 @@ export type MetaPageMaxAggregateInputType = {
 export type MetaPageCountAggregateInputType = {
   id?: true
   userId?: true
+  credentialId?: true
   pageId?: true
   name?: true
   accessToken?: true
@@ -180,6 +186,7 @@ export type MetaPageGroupByArgs<ExtArgs extends runtime.Types.Extensions.Interna
 export type MetaPageGroupByOutputType = {
   id: string
   userId: string
+  credentialId: string
   pageId: string
   name: string
   accessToken: string
@@ -214,6 +221,7 @@ export type MetaPageWhereInput = {
   NOT?: Prisma.MetaPageWhereInput | Prisma.MetaPageWhereInput[]
   id?: Prisma.StringFilter<"MetaPage"> | string
   userId?: Prisma.StringFilter<"MetaPage"> | string
+  credentialId?: Prisma.StringFilter<"MetaPage"> | string
   pageId?: Prisma.StringFilter<"MetaPage"> | string
   name?: Prisma.StringFilter<"MetaPage"> | string
   accessToken?: Prisma.StringFilter<"MetaPage"> | string
@@ -223,11 +231,13 @@ export type MetaPageWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"MetaPage"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"MetaPage"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  credential?: Prisma.XOR<Prisma.CredentialScalarRelationFilter, Prisma.CredentialWhereInput>
 }
 
 export type MetaPageOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  credentialId?: Prisma.SortOrder
   pageId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   accessToken?: Prisma.SortOrder
@@ -237,15 +247,17 @@ export type MetaPageOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  credential?: Prisma.CredentialOrderByWithRelationInput
 }
 
 export type MetaPageWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  userId_pageId?: Prisma.MetaPageUserIdPageIdCompoundUniqueInput
+  credentialId_pageId?: Prisma.MetaPageCredentialIdPageIdCompoundUniqueInput
   AND?: Prisma.MetaPageWhereInput | Prisma.MetaPageWhereInput[]
   OR?: Prisma.MetaPageWhereInput[]
   NOT?: Prisma.MetaPageWhereInput | Prisma.MetaPageWhereInput[]
   userId?: Prisma.StringFilter<"MetaPage"> | string
+  credentialId?: Prisma.StringFilter<"MetaPage"> | string
   pageId?: Prisma.StringFilter<"MetaPage"> | string
   name?: Prisma.StringFilter<"MetaPage"> | string
   accessToken?: Prisma.StringFilter<"MetaPage"> | string
@@ -255,11 +267,13 @@ export type MetaPageWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"MetaPage"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"MetaPage"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-}, "id" | "userId_pageId">
+  credential?: Prisma.XOR<Prisma.CredentialScalarRelationFilter, Prisma.CredentialWhereInput>
+}, "id" | "credentialId_pageId">
 
 export type MetaPageOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  credentialId?: Prisma.SortOrder
   pageId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   accessToken?: Prisma.SortOrder
@@ -279,6 +293,7 @@ export type MetaPageScalarWhereWithAggregatesInput = {
   NOT?: Prisma.MetaPageScalarWhereWithAggregatesInput | Prisma.MetaPageScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"MetaPage"> | string
   userId?: Prisma.StringWithAggregatesFilter<"MetaPage"> | string
+  credentialId?: Prisma.StringWithAggregatesFilter<"MetaPage"> | string
   pageId?: Prisma.StringWithAggregatesFilter<"MetaPage"> | string
   name?: Prisma.StringWithAggregatesFilter<"MetaPage"> | string
   accessToken?: Prisma.StringWithAggregatesFilter<"MetaPage"> | string
@@ -300,11 +315,13 @@ export type MetaPageCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutMetaPagesInput
+  credential: Prisma.CredentialCreateNestedOneWithoutMetaPagesInput
 }
 
 export type MetaPageUncheckedCreateInput = {
   id?: string
   userId: string
+  credentialId: string
   pageId: string
   name: string
   accessToken: string
@@ -326,11 +343,13 @@ export type MetaPageUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutMetaPagesNestedInput
+  credential?: Prisma.CredentialUpdateOneRequiredWithoutMetaPagesNestedInput
 }
 
 export type MetaPageUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  credentialId?: Prisma.StringFieldUpdateOperationsInput | string
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   accessToken?: Prisma.StringFieldUpdateOperationsInput | string
@@ -344,6 +363,7 @@ export type MetaPageUncheckedUpdateInput = {
 export type MetaPageCreateManyInput = {
   id?: string
   userId: string
+  credentialId: string
   pageId: string
   name: string
   accessToken: string
@@ -369,6 +389,7 @@ export type MetaPageUpdateManyMutationInput = {
 export type MetaPageUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  credentialId?: Prisma.StringFieldUpdateOperationsInput | string
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   accessToken?: Prisma.StringFieldUpdateOperationsInput | string
@@ -389,14 +410,15 @@ export type MetaPageOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type MetaPageUserIdPageIdCompoundUniqueInput = {
-  userId: string
+export type MetaPageCredentialIdPageIdCompoundUniqueInput = {
+  credentialId: string
   pageId: string
 }
 
 export type MetaPageCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  credentialId?: Prisma.SortOrder
   pageId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   accessToken?: Prisma.SortOrder
@@ -410,6 +432,7 @@ export type MetaPageCountOrderByAggregateInput = {
 export type MetaPageMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  credentialId?: Prisma.SortOrder
   pageId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   accessToken?: Prisma.SortOrder
@@ -423,6 +446,7 @@ export type MetaPageMaxOrderByAggregateInput = {
 export type MetaPageMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  credentialId?: Prisma.SortOrder
   pageId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   accessToken?: Prisma.SortOrder
@@ -475,6 +499,48 @@ export type MetaPageUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.MetaPageScalarWhereInput | Prisma.MetaPageScalarWhereInput[]
 }
 
+export type MetaPageCreateNestedManyWithoutCredentialInput = {
+  create?: Prisma.XOR<Prisma.MetaPageCreateWithoutCredentialInput, Prisma.MetaPageUncheckedCreateWithoutCredentialInput> | Prisma.MetaPageCreateWithoutCredentialInput[] | Prisma.MetaPageUncheckedCreateWithoutCredentialInput[]
+  connectOrCreate?: Prisma.MetaPageCreateOrConnectWithoutCredentialInput | Prisma.MetaPageCreateOrConnectWithoutCredentialInput[]
+  createMany?: Prisma.MetaPageCreateManyCredentialInputEnvelope
+  connect?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+}
+
+export type MetaPageUncheckedCreateNestedManyWithoutCredentialInput = {
+  create?: Prisma.XOR<Prisma.MetaPageCreateWithoutCredentialInput, Prisma.MetaPageUncheckedCreateWithoutCredentialInput> | Prisma.MetaPageCreateWithoutCredentialInput[] | Prisma.MetaPageUncheckedCreateWithoutCredentialInput[]
+  connectOrCreate?: Prisma.MetaPageCreateOrConnectWithoutCredentialInput | Prisma.MetaPageCreateOrConnectWithoutCredentialInput[]
+  createMany?: Prisma.MetaPageCreateManyCredentialInputEnvelope
+  connect?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+}
+
+export type MetaPageUpdateManyWithoutCredentialNestedInput = {
+  create?: Prisma.XOR<Prisma.MetaPageCreateWithoutCredentialInput, Prisma.MetaPageUncheckedCreateWithoutCredentialInput> | Prisma.MetaPageCreateWithoutCredentialInput[] | Prisma.MetaPageUncheckedCreateWithoutCredentialInput[]
+  connectOrCreate?: Prisma.MetaPageCreateOrConnectWithoutCredentialInput | Prisma.MetaPageCreateOrConnectWithoutCredentialInput[]
+  upsert?: Prisma.MetaPageUpsertWithWhereUniqueWithoutCredentialInput | Prisma.MetaPageUpsertWithWhereUniqueWithoutCredentialInput[]
+  createMany?: Prisma.MetaPageCreateManyCredentialInputEnvelope
+  set?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+  disconnect?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+  delete?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+  connect?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+  update?: Prisma.MetaPageUpdateWithWhereUniqueWithoutCredentialInput | Prisma.MetaPageUpdateWithWhereUniqueWithoutCredentialInput[]
+  updateMany?: Prisma.MetaPageUpdateManyWithWhereWithoutCredentialInput | Prisma.MetaPageUpdateManyWithWhereWithoutCredentialInput[]
+  deleteMany?: Prisma.MetaPageScalarWhereInput | Prisma.MetaPageScalarWhereInput[]
+}
+
+export type MetaPageUncheckedUpdateManyWithoutCredentialNestedInput = {
+  create?: Prisma.XOR<Prisma.MetaPageCreateWithoutCredentialInput, Prisma.MetaPageUncheckedCreateWithoutCredentialInput> | Prisma.MetaPageCreateWithoutCredentialInput[] | Prisma.MetaPageUncheckedCreateWithoutCredentialInput[]
+  connectOrCreate?: Prisma.MetaPageCreateOrConnectWithoutCredentialInput | Prisma.MetaPageCreateOrConnectWithoutCredentialInput[]
+  upsert?: Prisma.MetaPageUpsertWithWhereUniqueWithoutCredentialInput | Prisma.MetaPageUpsertWithWhereUniqueWithoutCredentialInput[]
+  createMany?: Prisma.MetaPageCreateManyCredentialInputEnvelope
+  set?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+  disconnect?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+  delete?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+  connect?: Prisma.MetaPageWhereUniqueInput | Prisma.MetaPageWhereUniqueInput[]
+  update?: Prisma.MetaPageUpdateWithWhereUniqueWithoutCredentialInput | Prisma.MetaPageUpdateWithWhereUniqueWithoutCredentialInput[]
+  updateMany?: Prisma.MetaPageUpdateManyWithWhereWithoutCredentialInput | Prisma.MetaPageUpdateManyWithWhereWithoutCredentialInput[]
+  deleteMany?: Prisma.MetaPageScalarWhereInput | Prisma.MetaPageScalarWhereInput[]
+}
+
 export type MetaPageCreateWithoutUserInput = {
   id?: string
   pageId: string
@@ -485,10 +551,12 @@ export type MetaPageCreateWithoutUserInput = {
   connectedBy: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  credential: Prisma.CredentialCreateNestedOneWithoutMetaPagesInput
 }
 
 export type MetaPageUncheckedCreateWithoutUserInput = {
   id?: string
+  credentialId: string
   pageId: string
   name: string
   accessToken: string
@@ -531,6 +599,7 @@ export type MetaPageScalarWhereInput = {
   NOT?: Prisma.MetaPageScalarWhereInput | Prisma.MetaPageScalarWhereInput[]
   id?: Prisma.StringFilter<"MetaPage"> | string
   userId?: Prisma.StringFilter<"MetaPage"> | string
+  credentialId?: Prisma.StringFilter<"MetaPage"> | string
   pageId?: Prisma.StringFilter<"MetaPage"> | string
   name?: Prisma.StringFilter<"MetaPage"> | string
   accessToken?: Prisma.StringFilter<"MetaPage"> | string
@@ -541,8 +610,61 @@ export type MetaPageScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"MetaPage"> | Date | string
 }
 
+export type MetaPageCreateWithoutCredentialInput = {
+  id?: string
+  pageId: string
+  name: string
+  accessToken: string
+  instagramId?: string | null
+  instagramUsername?: string | null
+  connectedBy: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutMetaPagesInput
+}
+
+export type MetaPageUncheckedCreateWithoutCredentialInput = {
+  id?: string
+  userId: string
+  pageId: string
+  name: string
+  accessToken: string
+  instagramId?: string | null
+  instagramUsername?: string | null
+  connectedBy: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type MetaPageCreateOrConnectWithoutCredentialInput = {
+  where: Prisma.MetaPageWhereUniqueInput
+  create: Prisma.XOR<Prisma.MetaPageCreateWithoutCredentialInput, Prisma.MetaPageUncheckedCreateWithoutCredentialInput>
+}
+
+export type MetaPageCreateManyCredentialInputEnvelope = {
+  data: Prisma.MetaPageCreateManyCredentialInput | Prisma.MetaPageCreateManyCredentialInput[]
+  skipDuplicates?: boolean
+}
+
+export type MetaPageUpsertWithWhereUniqueWithoutCredentialInput = {
+  where: Prisma.MetaPageWhereUniqueInput
+  update: Prisma.XOR<Prisma.MetaPageUpdateWithoutCredentialInput, Prisma.MetaPageUncheckedUpdateWithoutCredentialInput>
+  create: Prisma.XOR<Prisma.MetaPageCreateWithoutCredentialInput, Prisma.MetaPageUncheckedCreateWithoutCredentialInput>
+}
+
+export type MetaPageUpdateWithWhereUniqueWithoutCredentialInput = {
+  where: Prisma.MetaPageWhereUniqueInput
+  data: Prisma.XOR<Prisma.MetaPageUpdateWithoutCredentialInput, Prisma.MetaPageUncheckedUpdateWithoutCredentialInput>
+}
+
+export type MetaPageUpdateManyWithWhereWithoutCredentialInput = {
+  where: Prisma.MetaPageScalarWhereInput
+  data: Prisma.XOR<Prisma.MetaPageUpdateManyMutationInput, Prisma.MetaPageUncheckedUpdateManyWithoutCredentialInput>
+}
+
 export type MetaPageCreateManyUserInput = {
   id?: string
+  credentialId: string
   pageId: string
   name: string
   accessToken: string
@@ -563,10 +685,12 @@ export type MetaPageUpdateWithoutUserInput = {
   connectedBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  credential?: Prisma.CredentialUpdateOneRequiredWithoutMetaPagesNestedInput
 }
 
 export type MetaPageUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  credentialId?: Prisma.StringFieldUpdateOperationsInput | string
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   accessToken?: Prisma.StringFieldUpdateOperationsInput | string
@@ -579,6 +703,59 @@ export type MetaPageUncheckedUpdateWithoutUserInput = {
 
 export type MetaPageUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  credentialId?: Prisma.StringFieldUpdateOperationsInput | string
+  pageId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  accessToken?: Prisma.StringFieldUpdateOperationsInput | string
+  instagramId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  instagramUsername?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectedBy?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type MetaPageCreateManyCredentialInput = {
+  id?: string
+  userId: string
+  pageId: string
+  name: string
+  accessToken: string
+  instagramId?: string | null
+  instagramUsername?: string | null
+  connectedBy: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type MetaPageUpdateWithoutCredentialInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  pageId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  accessToken?: Prisma.StringFieldUpdateOperationsInput | string
+  instagramId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  instagramUsername?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectedBy?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutMetaPagesNestedInput
+}
+
+export type MetaPageUncheckedUpdateWithoutCredentialInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  pageId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  accessToken?: Prisma.StringFieldUpdateOperationsInput | string
+  instagramId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  instagramUsername?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectedBy?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type MetaPageUncheckedUpdateManyWithoutCredentialInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
   pageId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   accessToken?: Prisma.StringFieldUpdateOperationsInput | string
@@ -594,6 +771,7 @@ export type MetaPageUncheckedUpdateManyWithoutUserInput = {
 export type MetaPageSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
+  credentialId?: boolean
   pageId?: boolean
   name?: boolean
   accessToken?: boolean
@@ -603,11 +781,13 @@ export type MetaPageSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  credential?: boolean | Prisma.CredentialDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["metaPage"]>
 
 export type MetaPageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
+  credentialId?: boolean
   pageId?: boolean
   name?: boolean
   accessToken?: boolean
@@ -617,11 +797,13 @@ export type MetaPageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  credential?: boolean | Prisma.CredentialDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["metaPage"]>
 
 export type MetaPageSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
+  credentialId?: boolean
   pageId?: boolean
   name?: boolean
   accessToken?: boolean
@@ -631,11 +813,13 @@ export type MetaPageSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  credential?: boolean | Prisma.CredentialDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["metaPage"]>
 
 export type MetaPageSelectScalar = {
   id?: boolean
   userId?: boolean
+  credentialId?: boolean
   pageId?: boolean
   name?: boolean
   accessToken?: boolean
@@ -646,25 +830,34 @@ export type MetaPageSelectScalar = {
   updatedAt?: boolean
 }
 
-export type MetaPageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "pageId" | "name" | "accessToken" | "instagramId" | "instagramUsername" | "connectedBy" | "createdAt" | "updatedAt", ExtArgs["result"]["metaPage"]>
+export type MetaPageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "credentialId" | "pageId" | "name" | "accessToken" | "instagramId" | "instagramUsername" | "connectedBy" | "createdAt" | "updatedAt", ExtArgs["result"]["metaPage"]>
 export type MetaPageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  credential?: boolean | Prisma.CredentialDefaultArgs<ExtArgs>
 }
 export type MetaPageIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  credential?: boolean | Prisma.CredentialDefaultArgs<ExtArgs>
 }
 export type MetaPageIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  credential?: boolean | Prisma.CredentialDefaultArgs<ExtArgs>
 }
 
 export type $MetaPagePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "MetaPage"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    credential: Prisma.$CredentialPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     userId: string
+    /**
+     * The user's own Meta app the Page was connected through. Its secret signs every call
+     * with the Page token, so deleting the app's credential disconnects the Page.
+     */
+    credentialId: string
     pageId: string
     name: string
     /**
@@ -1074,6 +1267,7 @@ readonly fields: MetaPageFieldRefs;
 export interface Prisma__MetaPageClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  credential<T extends Prisma.CredentialDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CredentialDefaultArgs<ExtArgs>>): Prisma.Prisma__CredentialClient<runtime.Types.Result.GetResult<Prisma.$CredentialPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1105,6 +1299,7 @@ export interface Prisma__MetaPageClient<T, Null = never, ExtArgs extends runtime
 export interface MetaPageFieldRefs {
   readonly id: Prisma.FieldRef<"MetaPage", 'String'>
   readonly userId: Prisma.FieldRef<"MetaPage", 'String'>
+  readonly credentialId: Prisma.FieldRef<"MetaPage", 'String'>
   readonly pageId: Prisma.FieldRef<"MetaPage", 'String'>
   readonly name: Prisma.FieldRef<"MetaPage", 'String'>
   readonly accessToken: Prisma.FieldRef<"MetaPage", 'String'>

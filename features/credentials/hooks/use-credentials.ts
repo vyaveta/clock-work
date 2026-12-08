@@ -2,12 +2,17 @@ import { useTRPC } from "@/trpc/client";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { CredentialType } from "@/lib/generated/prisma/enums";
-import { useCredentialsParams } from "./use-credentials-params";
+import { useShownCredentialsParams } from "./use-credentials-params";
+
+type MutationError = { message: string; data?: { code?: string; field?: string } | null };
+
+/** Errors the form shows itself (a field's message, or the upgrade dialog) get no toast. */
+const shownByForm = (error: MutationError) => Boolean(error.data?.field) || error.data?.code === "FORBIDDEN";
 
 export const useSuspenseCredentials = () => {
     const trpc = useTRPC();
-    const [params] = useCredentialsParams();
-    return useSuspenseQuery(trpc.credentials.getMany.queryOptions(params));
+    const { shown } = useShownCredentialsParams();
+    return useSuspenseQuery(trpc.credentials.getMany.queryOptions(shown));
 };
 
 export const useSuspenseCredential = (id: string) => {
@@ -27,11 +32,11 @@ export const useCreateCredential = () => {
 
     return useMutation(trpc.credentials.create.mutationOptions({
         onSuccess: (data) => {
-            toast.success(`Credential ${data.name} created`);
+            toast.success(`${data.name} saved`);
             queryClient.invalidateQueries(trpc.credentials.pathFilter());
         },
         onError: (error) => {
-            toast.error(`Failed to create credential: ${error.message}`);
+            if (!shownByForm(error)) toast.error("Could not save the credential", { description: error.message });
         },
     }));
 };
@@ -42,11 +47,14 @@ export const useUpdateCredential = () => {
 
     return useMutation(trpc.credentials.update.mutationOptions({
         onSuccess: (data) => {
-            toast.success(`Credential ${data.name} saved`);
+            const pages = data.disconnectedPages;
+            toast.success(`${data.name} saved`, {
+                description: pages ? `${pages} Page${pages === 1 ? " was" : "s were"} connected through the old app, so ${pages === 1 ? "it was" : "they were"} disconnected. Connect again from a Facebook or Instagram step.` : undefined,
+            });
             queryClient.invalidateQueries(trpc.credentials.pathFilter());
         },
         onError: (error) => {
-            toast.error(`Failed to save credential: ${error.message}`);
+            if (!shownByForm(error)) toast.error("Could not save the credential", { description: error.message });
         },
     }));
 };
@@ -56,14 +64,17 @@ export const useRemoveCredential = () => {
     const trpc = useTRPC();
 
     return useMutation(trpc.credentials.remove.mutationOptions({
-        onSuccess: (data) => {
-            toast.success(`Credential ${data.name} removed`);
-            queryClient.invalidateQueries(trpc.credentials.getMany.queryFilter());
-            queryClient.invalidateQueries(trpc.credentials.getByType.queryFilter());
+        // Awaited, so the mutation stays pending until the lists no longer show the credential.
+        onSuccess: async (data) => {
+            await Promise.all([
+                queryClient.invalidateQueries(trpc.credentials.getMany.queryFilter()),
+                queryClient.invalidateQueries(trpc.credentials.getByType.queryFilter()),
+            ]);
             queryClient.removeQueries(trpc.credentials.getOne.queryFilter({ id: data.id }));
+            toast.success(`${data.name} deleted`);
         },
         onError: (error) => {
-            toast.error(`Failed to remove credential: ${error.message}`);
+            toast.error("Could not delete the credential", { description: error.message });
         },
     }));
 };

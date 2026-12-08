@@ -17,6 +17,8 @@ import { GoogleSheetsNode } from "@/features/executions/components/google-sheets
 import { GoogleSheetsTriggerNode } from "@/features/triggers/google-sheets-trigger/node";
 import { FacebookPostNode } from "@/features/executions/components/facebook-post/node";
 import { InstagramPostNode } from "@/features/executions/components/instagram-post/node";
+import { RssReadNode } from "@/features/executions/components/rss-read/node";
+import { RssTriggerNode } from "@/features/triggers/rss-trigger/node";
 
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
@@ -34,6 +36,8 @@ export const nodeComponents = {
     [NodeType.GOOGLE_SHEETS_TRIGGER]: GoogleSheetsTriggerNode,
     [NodeType.FACEBOOK_POST]: FacebookPostNode,
     [NodeType.INSTAGRAM_POST]: InstagramPostNode,
+    [NodeType.RSS_READ]: RssReadNode,
+    [NodeType.RSS_TRIGGER]: RssTriggerNode,
 } as const satisfies NodeTypes
 
 export type RegisterNodeType = keyof typeof nodeComponents

@@ -1,0 +1,69 @@
+"use client"
+
+import type { MouseEvent } from "react"
+import { Loader2Icon } from "lucide-react"
+import {
+    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import type { CredentialType } from "@/lib/generated/prisma/enums"
+import { CREDENTIAL_TYPES } from "../credential-types"
+import { useRemoveCredential } from "../hooks/use-credentials"
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
+
+/** What stops working, in a sentence that reads right for one step or many. */
+function usage(steps: number, workflows: number, type: CredentialType) {
+    const replacement = type === "META_APP" ? "Meta app" : `${CREDENTIAL_TYPES[type].label} key`
+    const where = `${plural(steps, "step")} in ${plural(workflows, "workflow")}`
+    return steps === 1
+        ? `${where} uses it. That step will fail until you choose another ${replacement} in it.`
+        : `${where} use it. They will fail until you choose another ${replacement} in them.`
+}
+
+/** Asks before deleting, says what stops working, and stays open until the credential is gone. */
+export function DeleteCredentialDialog({ credential, steps, workflows, pages, open, onOpenChange, onDeleted }: {
+    credential: { id: string; name: string; type: CredentialType }
+    steps: number
+    workflows: number
+    /** Pages connected through a Meta app. */
+    pages: number
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    onDeleted?: () => void
+}) {
+    const remove = useRemoveCredential()
+
+    const confirm = (event: MouseEvent) => {
+        // Keep the dialog open, showing progress, until the delete has finished.
+        event.preventDefault()
+        remove.mutate({ id: credential.id }, {
+            onSuccess: () => {
+                onOpenChange(false)
+                onDeleted?.()
+            },
+        })
+    }
+
+    return (
+        <AlertDialog open={open} onOpenChange={(next) => { if (!remove.isPending) onOpenChange(next) }}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Delete {credential.name}?</AlertDialogTitle>
+                    <AlertDialogDescription asChild>
+                        <div className="space-y-2">
+                            <p>{steps > 0 ? usage(steps, workflows, credential.type) : "No step uses it."}</p>
+                            {pages > 0 && <p>{pages === 1 ? "The Page connected through this app is" : `The ${pages} Pages connected through this app are`} disconnected too.</p>}
+                            <p>The saved secret is erased. This cannot be undone.</p>
+                        </div>
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel disabled={remove.isPending}>Cancel</AlertDialogCancel>
+                    <AlertDialogAction variant="destructive" onClick={confirm} disabled={remove.isPending}>
+                        {remove.isPending ? <><Loader2Icon className="animate-spin" />Deleting…</> : "Delete credential"}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    )
+}

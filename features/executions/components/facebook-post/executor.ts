@@ -46,7 +46,7 @@ async function postToPage({ data, nodeId, workflowId, context, step, report }: P
 
     const posted = await step.run(`facebook-post-${nodeId}`, async () => {
         try {
-            const page = await getPageWithToken(owner.userId, pageId);
+            const page = await getPageWithToken(owner.userId, pageId, data.credentialId || undefined);
             let postId: string;
             if (kind === "photo") {
                 let form: FormData | undefined;
@@ -59,6 +59,7 @@ async function postToPage({ data, nodeId, workflowId, context, step, report }: P
                 const result = await graph<{ id: string; post_id?: string }>(`${page.pageId}/photos`, {
                     method: "POST",
                     token: page.accessToken,
+                    appSecret: page.appSecret,
                     form,
                     params: { url: upload ? undefined : imageUrl, message: text || undefined },
                     timeoutMs: 120_000,
@@ -68,11 +69,12 @@ async function postToPage({ data, nodeId, workflowId, context, step, report }: P
                 const result = await graph<{ id: string }>(`${page.pageId}/feed`, {
                     method: "POST",
                     token: page.accessToken,
+                    appSecret: page.appSecret,
                     params: { message: text || undefined, link: link || undefined },
                 });
                 postId = result.id;
             }
-            const details = await graph<{ permalink_url?: string }>(postId, { token: page.accessToken, params: { fields: "permalink_url" } })
+            const details = await graph<{ permalink_url?: string }>(postId, { token: page.accessToken, appSecret: page.appSecret, params: { fields: "permalink_url" } })
                 .catch(() => ({ permalink_url: undefined }));
             return { posted: true, postId, url: details.permalink_url ?? `https://www.facebook.com/${postId}`, pageId: page.pageId, pageName: page.name, kind };
         } catch (error) {

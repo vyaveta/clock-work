@@ -23,7 +23,8 @@ import { WorkflowCard } from "./workflow-card"
 
 const SORT_LABELS: Record<WorkflowSort, string> = { updated: "Last edited", created: "Newest first", name: "Name A–Z" }
 
-const GRID = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+// Columns follow the space the page actually has (the sidebar may be open), not the window width.
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4"
 
 /** Creates an empty workflow and opens it in the editor. */
 function useCreateAndOpen() {
@@ -166,7 +167,7 @@ function WorkflowsToolbar() {
 
     return (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative sm:w-80">
+            <div className="relative sm:max-w-80 sm:min-w-0 sm:flex-1">
                 {updating
                     ? <Loader2Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
                     : <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />}
@@ -187,8 +188,8 @@ function WorkflowsToolbar() {
                     <Kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 sm:inline-flex">/</Kbd>
                 )}
             </div>
-            <div className="flex items-center gap-2 sm:ml-auto">
-                <span className="text-xs text-muted-foreground">Sort by</span>
+            <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
+                <span className="text-xs whitespace-nowrap text-muted-foreground">Sort by</span>
                 <Select value={params.sort} onValueChange={(sort) => setParams({ ...params, sort: sort as WorkflowSort, page: 1 })}>
                     <SelectTrigger className="w-36 bg-card" aria-label="Sort workflows">
                         <SelectValue />

@@ -1,5 +1,6 @@
 import { NodeType } from "@/lib/generated/prisma/enums";
 import { describeSchedule } from "@/features/triggers/scheduler-trigger/schedule-utils";
+import { RSS_INTERVALS, describeFeeds, toRssTriggerData } from "@/features/rss/config";
 
 /**
  * A short description of a workflow for the list page: which steps it has, in order,
@@ -12,6 +13,7 @@ export const TRIGGER_TYPES = new Set<string>([
     NodeType.GOOGLE_SHEETS_TRIGGER,
     NodeType.GOOGLE_FORM_TRIGGER,
     NodeType.STRIPE_TRIGGER,
+    NodeType.RSS_TRIGGER,
 ]);
 
 export { describeSchedule };
@@ -31,6 +33,12 @@ function describeTrigger(type: string, data: Record<string, unknown>) {
             return "On a Google Form response";
         case NodeType.STRIPE_TRIGGER:
             return "On a Stripe event";
+        case NodeType.RSS_TRIGGER: {
+            const config = toRssTriggerData(data);
+            const feeds = describeFeeds(config.feedUrls);
+            const every = RSS_INTERVALS.find((interval) => interval.value === config.interval)?.label;
+            return feeds ? `New article in ${feeds} (checked every ${every})` : "When a feed has a new article";
+        }
         default:
             return "Workflow trigger";
     }

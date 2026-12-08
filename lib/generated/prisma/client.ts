@@ -92,6 +92,18 @@ export type SheetTriggerRow = Prisma.SheetTriggerRowModel
  */
 export type SchedulerOccurrence = Prisma.SchedulerOccurrenceModel
 /**
+ * Model RssTriggerState
+ * Where an RSS trigger is in its feeds: one row per trigger node. Saving a workflow
+ * recreates its nodes with the same ids, so this has no foreign key to Node.
+ */
+export type RssTriggerState = Prisma.RssTriggerStateModel
+/**
+ * Model RssSeenItem
+ * Articles an RSS trigger has seen, per feed (`scope` is "nodeId:feedHash"). The key is a
+ * hash of the article's GUID, or its link, or its title and date when it has neither.
+ */
+export type RssSeenItem = Prisma.RssSeenItemModel
+/**
  * Model Node
  * 
  */

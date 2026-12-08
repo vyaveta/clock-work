@@ -5,6 +5,7 @@ import { executeScheduledWorkflow } from "@/inngest/scheduled-workflow";
 import { processOutreach } from "@/inngest/outreach";
 import { closeExecutionHistory } from "@/inngest/execution-history";
 import { pollGoogleSheetTriggers } from "@/features/triggers/google-sheets-trigger/poll";
+import { checkRssTriggers } from "@/features/triggers/rss-trigger/poll";
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
@@ -13,6 +14,7 @@ export const { GET, POST, PUT } = serve({
     executeScheduledWorkflow,
     processOutreach,
     pollGoogleSheetTriggers,
+    checkRssTriggers,
     closeExecutionHistory,
   ],
 });

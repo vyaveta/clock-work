@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
     ArrowUpRightIcon, CalendarClockIcon, ChevronRightIcon, CopyIcon, HistoryIcon, Loader2Icon, MoreHorizontalIcon, PencilIcon, PlusIcon,
-    Trash2Icon, TriangleAlertIcon, ZapIcon,
+    RssIcon, Trash2Icon, TriangleAlertIcon, ZapIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import {
@@ -79,7 +79,7 @@ function TriggerLine({ workflow }: { workflow: WorkflowSummary }) {
             ? <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400"><TriangleAlertIcon className="size-3.5 shrink-0" />No trigger, so it never starts</p>
             : <p className="text-xs text-muted-foreground">Nothing here yet</p>
     }
-    const Icon = first.type === "SCHEDULE_TRIGGER" ? CalendarClockIcon : ZapIcon
+    const Icon = first.type === "SCHEDULE_TRIGGER" ? CalendarClockIcon : first.type === "RSS_TRIGGER" ? RssIcon : ZapIcon
     return (
         <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             <Icon className="size-3.5 shrink-0" />

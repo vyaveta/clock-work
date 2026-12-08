@@ -2,6 +2,8 @@ import "server-only";
 
 export const STATE_COOKIE = "meta_oauth_state";
 export const RETURN_COOKIE = "meta_oauth_return";
+/** The Meta app credential the flow was started with. */
+export const APP_COOKIE = "meta_oauth_app";
 export const MESSAGE_SOURCE = "clock-work-meta";
 
 /** The address the browser used, so the callback lands on the same host (localhost, a tunnel or the real domain). */

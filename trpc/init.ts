@@ -18,11 +18,26 @@ export const createTRPCContext = cache(async () => {
 // since it's not very descriptive.
 // For instance, the use of a t variable
 // is common in i18n libraries.
+/** A problem with one input, so the form can show the message under that field. */
+export class InputFieldError extends Error {
+    constructor(readonly field: string, message: string) {
+        super(message);
+        this.name = "InputFieldError";
+    }
+}
+
+/** A bad input for one form field; the client finds the field in `error.data.field`. */
+export const fieldError = (field: string, message: string) =>
+    new TRPCError({ code: "BAD_REQUEST", message, cause: new InputFieldError(field, message) });
+
 const t = initTRPC.create({
     /**
      * @see https://trpc.io/docs/server/data-transformers
      */
     transformer: superjson,
+    errorFormatter({ shape, error }) {
+        return { ...shape, data: { ...shape.data, field: error.cause instanceof InputFieldError ? error.cause.field : undefined } };
+    },
 });
 
 // Base router and procedure helpers
@@ -47,21 +62,27 @@ export const protectedProcedure = baseProcedure.use(async ({ ctx, next }) => {
 });
 
 
+/** Throws FORBIDDEN (the client then offers an upgrade) unless the user has an active subscription. */
+export async function requireActiveSubscription(userId: string) {
+    // Users who never reached Polar have no customer record yet; treat them as free.
+    const customer = await polarClient.customers.getStateExternal(userId)
+        .catch((error: unknown) => {
+            if (error instanceof Error && /ResourceNotFound/i.test(`${error.name} ${error.constructor.name}`)) return null
+            throw error
+        })
+
+    if(!customer?.active_subscriptions || customer.active_subscriptions.length == 0) {
+        throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Active Subscription required."
+        })
+    }
+    return customer
+}
+
 export const premiumProcedure = protectedProcedure.use(
     async ({ctx, next}) => {
-        // Users who never reached Polar have no customer record yet; treat them as free.
-        const customer = await polarClient.customers.getStateExternal(ctx.auth.user.id)
-            .catch((error: unknown) => {
-                if (error instanceof Error && /ResourceNotFound/i.test(`${error.name} ${error.constructor.name}`)) return null
-                throw error
-            })
-
-        if(!customer?.active_subscriptions || customer.active_subscriptions.length == 0) {
-            throw new TRPCError({
-                code: "FORBIDDEN",
-                message: "Active Subscription required."
-            })
-        }
+        const customer = await requireActiveSubscription(ctx.auth.user.id)
         return next({ ctx: {...ctx, customer}})
     }
 )

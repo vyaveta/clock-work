@@ -3,8 +3,8 @@ import type { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { encrypt } from "@/lib/encryption";
-import { MetaApiError, graph, graphList, metaAppConfig } from "@/features/meta/server/graph";
-import { RETURN_COOKIE, STATE_COOKIE, callbackUrl, requestOrigin, resultPage, safeReturnPath, type ConnectResult } from "@/features/meta/server/oauth";
+import { MetaApiError, getMetaApp, graph, graphList } from "@/features/meta/server/graph";
+import { APP_COOKIE, RETURN_COOKIE, STATE_COOKIE, callbackUrl, requestOrigin, resultPage, safeReturnPath, type ConnectResult } from "@/features/meta/server/oauth";
 
 type PageAccount = {
     id: string;
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     const returnTo = safeReturnPath(request.cookies.get(RETURN_COOKIE)?.value);
     const finish = (result: ConnectResult, status = 200) => {
         const response = resultPage(origin, result, returnTo, status);
-        for (const name of [STATE_COOKIE, RETURN_COOKIE]) {
+        for (const name of [STATE_COOKIE, RETURN_COOKIE, APP_COOKIE]) {
             response.headers.append("Set-Cookie", `${name}=; Path=/api/meta; Max-Age=0; HttpOnly; SameSite=Lax`);
         }
         return response;
@@ -36,8 +36,6 @@ export async function GET(request: NextRequest) {
 
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) return finish({ ok: false, error: "Sign in to Clock Work first, then connect Facebook again." }, 401);
-    const config = metaAppConfig();
-    if (!config) return finish({ ok: false, error: "META_APP_ID and META_APP_SECRET are missing on this server." }, 503);
 
     // The state must match the one set when this browser started the flow, for this same user.
     const expected = request.cookies.get(STATE_COOKIE)?.value ?? "";
@@ -48,18 +46,24 @@ export async function GET(request: NextRequest) {
     const code = params.get("code");
     if (!code) return finish({ ok: false, error: "Facebook did not send an authorization code. Press Connect again." }, 400);
 
+    // The user's own Meta app that started the flow: its secret swaps the code for tokens.
+    const credentialId = request.cookies.get(APP_COOKIE)?.value ?? "";
+    const app = credentialId ? await getMetaApp(credentialId, session.user.id) : null;
+    if (!app) return finish({ ok: false, error: "The Meta app this connection started with is no longer in your Credentials. Choose your Meta app and press Connect again." }, 400);
+    const { appId, appSecret } = app;
+
     try {
         // 1. Code -> short-lived user token -> 60-day user token. Page tokens made from it never expire.
         const short = await graph<{ access_token: string }>("oauth/access_token", {
-            params: { client_id: config.appId, client_secret: config.appSecret, redirect_uri: callbackUrl(origin), code },
+            params: { client_id: appId, client_secret: appSecret, redirect_uri: callbackUrl(origin), code },
         });
         const long = await graph<{ access_token: string }>("oauth/access_token", {
-            params: { grant_type: "fb_exchange_token", client_id: config.appId, client_secret: config.appSecret, fb_exchange_token: short.access_token },
+            params: { grant_type: "fb_exchange_token", client_id: appId, client_secret: appSecret, fb_exchange_token: short.access_token },
         });
         const token = long.access_token;
 
         // 2. Check that the permissions needed to post were granted.
-        const permissions = await graph<{ data: { permission: string; status: string }[] }>("me/permissions", { token });
+        const permissions = await graph<{ data: { permission: string; status: string }[] }>("me/permissions", { token, appSecret });
         const granted = new Set(permissions.data.filter((item) => item.status === "granted").map((item) => item.permission));
         const missing = ["pages_show_list", "pages_manage_posts"].filter((permission) => !granted.has(permission));
         if (missing.length) {
@@ -67,9 +71,10 @@ export async function GET(request: NextRequest) {
         }
 
         // 3. The Pages this person can post to, with any linked Instagram professional account.
-        const me = await graph<{ id: string; name: string }>("me", { token, params: { fields: "id,name" } });
+        const me = await graph<{ id: string; name: string }>("me", { token, appSecret, params: { fields: "id,name" } });
         const pages = (await graphList<PageAccount>("me/accounts", {
             token,
+            appSecret,
             params: { fields: "id,name,access_token,tasks,instagram_business_account{id,username}", limit: 100 },
         })).filter((page) => page.access_token && (!page.tasks || page.tasks.includes("CREATE_CONTENT")));
 
@@ -77,9 +82,9 @@ export async function GET(request: NextRequest) {
             return finish({ ok: false, error: "No Facebook Page was shared, or you cannot post on the ones you chose. Press Connect again and tick at least one Page you manage." });
         }
 
-        // Reconnecting replaces the list: Pages left out lost their access anyway.
+        // Reconnecting through this app replaces its list: Pages left out lost their access anyway.
         await prisma.$transaction([
-            prisma.metaPage.deleteMany({ where: { userId: session.user.id, pageId: { notIn: pages.map((page) => page.id) } } }),
+            prisma.metaPage.deleteMany({ where: { userId: session.user.id, credentialId: app.credentialId, pageId: { notIn: pages.map((page) => page.id) } } }),
             ...pages.map((page) => {
                 const data = {
                     name: page.name,
@@ -89,8 +94,8 @@ export async function GET(request: NextRequest) {
                     connectedBy: me.name,
                 };
                 return prisma.metaPage.upsert({
-                    where: { userId_pageId: { userId: session.user.id, pageId: page.id } },
-                    create: { userId: session.user.id, pageId: page.id, ...data },
+                    where: { credentialId_pageId: { credentialId: app.credentialId, pageId: page.id } },
+                    create: { userId: session.user.id, credentialId: app.credentialId, pageId: page.id, ...data },
                     update: data,
                 });
             }),

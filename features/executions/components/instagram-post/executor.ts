@@ -28,6 +28,7 @@ export const instagramPostExecutor: NodeExecutor<Partial<InstagramPostData>> = (
 async function publish({ data, nodeId, workflowId, context, step, report }: Params) {
     const variableName = data.variableName?.trim();
     const accountId = data.accountId;
+    const credentialId = data.credentialId || undefined;
     if (!variableName) throw new NonRetriableError("Set a result variable name in the Instagram node.");
     if (!accountId) throw new NonRetriableError("Choose the Instagram account to post to.");
 
@@ -56,7 +57,7 @@ async function publish({ data, nodeId, workflowId, context, step, report }: Para
 
     // 1. Meta downloads the media into an upload "container".
     const container = await step.run(`instagram-container-${nodeId}`, () => meta("Instagram did not accept the media.", async () => {
-        const account = await getInstagramWithToken(owner.userId, accountId);
+        const account = await getInstagramWithToken(owner.userId, accountId, credentialId);
         let imageUrl = mediaUrl;
         if (upload) {
             const [file] = await getUploadedFiles(owner.userId, [upload.id]);
@@ -66,6 +67,7 @@ async function publish({ data, nodeId, workflowId, context, step, report }: Para
         const result = await graph<{ id: string }>(`${account.instagramId}/media`, {
             method: "POST",
             token: account.accessToken,
+            appSecret: account.appSecret,
             params: reel
                 ? { media_type: "REELS", video_url: mediaUrl, share_to_feed: data.shareToFeed ?? true, caption: caption || undefined }
                 : { image_url: imageUrl, caption: caption || undefined },
@@ -77,8 +79,8 @@ async function publish({ data, nodeId, workflowId, context, step, report }: Para
     // 2. Wait until Meta has processed it: seconds for an image, up to minutes for a reel.
     for (let check = 0; ; check++) {
         const status = await step.run(`instagram-status-${nodeId}-${check}`, () => meta("Could not check the upload on Instagram.", async () => {
-            const account = await getInstagramWithToken(owner.userId, accountId);
-            return graph<{ status_code?: string; status?: string }>(container.id, { token: account.accessToken, params: { fields: "status_code,status" } });
+            const account = await getInstagramWithToken(owner.userId, accountId, credentialId);
+            return graph<{ status_code?: string; status?: string }>(container.id, { token: account.accessToken, appSecret: account.appSecret, params: { fields: "status_code,status" } });
         }));
         if (status.status_code === "FINISHED" || status.status_code === "PUBLISHED") break;
         if (status.status_code === "ERROR" || status.status_code === "EXPIRED") {
@@ -90,14 +92,15 @@ async function publish({ data, nodeId, workflowId, context, step, report }: Para
 
     // 3. Publish it to the profile.
     const published = await step.run(`instagram-publish-${nodeId}`, () => meta("Instagram did not publish the post.", async () => {
-        const account = await getInstagramWithToken(owner.userId, accountId);
+        const account = await getInstagramWithToken(owner.userId, accountId, credentialId);
         const result = await graph<{ id: string }>(`${account.instagramId}/media_publish`, {
             method: "POST",
             token: account.accessToken,
+            appSecret: account.appSecret,
             params: { creation_id: container.id },
             timeoutMs: 90_000,
         });
-        const details = await graph<{ permalink?: string }>(result.id, { token: account.accessToken, params: { fields: "permalink" } })
+        const details = await graph<{ permalink?: string }>(result.id, { token: account.accessToken, appSecret: account.appSecret, params: { fields: "permalink" } })
             .catch(() => ({ permalink: undefined }));
         return { posted: true, mediaId: result.id, url: details.permalink ?? null, username: container.username, kind };
     }));

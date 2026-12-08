@@ -2,6 +2,8 @@ import type { MediaFile } from "../facebook-post/types"
 
 export type InstagramPostData = {
     variableName: string
+    /** The user's Meta app (a credential) the account's Page was connected through. */
+    credentialId: string
     /** Instagram professional account id, and its @username for the node card. */
     accountId: string
     accountName: string
