@@ -1,7 +1,8 @@
 import { realtime, staticSchema } from "inngest";
 
+/** One channel per node: `name` is the node's id. */
 export const schedulerTriggerChannel = realtime.channel({
-  name: () => "scheduler-trigger-execution",
+  name: ({ name }: { name: string }) => `scheduler-trigger-execution:${name}`,
   topics: {
     status: {
       schema: staticSchema<{

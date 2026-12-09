@@ -10,8 +10,6 @@ import { SchedulerDialog } from "./dialog"
 import { getSchedulerRealtimeToken } from "./actions"
 import { createDefaultSchedulerConfig, describeSchedule, type SchedulerConfig } from "./schedule-utils"
 
-const channel = schedulerTriggerChannel();
-
 export const SchedulerNode = memo((props: NodeProps) => {
     const [open, setOpen] = useState(false)
     const { setNodes } = useReactFlow()
@@ -19,7 +17,7 @@ export const SchedulerNode = memo((props: NodeProps) => {
     const { status } = useNodeStatus({
         nodeId: props.id,
         refreshToken: () => getSchedulerRealtimeToken(props.id),
-        channel,
+        channel: schedulerTriggerChannel({ name: props.id }),
     })
 
     const handleSave = (nextSchedule: SchedulerConfig) => {

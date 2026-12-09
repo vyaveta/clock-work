@@ -42,10 +42,10 @@ export type IfElseOutcome = {
 };
 
 // A field holding one variable and nothing else, e.g. {{sheet.row.Amount}} or {{row.[First name]}}.
-const SINGLE_VARIABLE = /^\s*\{\{\s*([A-Za-z_$][\w$]*(?:\.(?:[\w$]+|\[[^\]]+\]))*)\s*\}\}\s*$/;
+export const SINGLE_VARIABLE = /^\s*\{\{\s*([A-Za-z_$][\w$]*(?:\.(?:[\w$]+|\[[^\]]+\]))*)\s*\}\}\s*$/;
 
-/** Follows a Handlebars-style path (dots, [bracketed names], list indexes) through the data. */
-function lookup(path: string, context: WorkflowContext): unknown {
+/** Follows a Handlebars-style path (dots, [bracketed names], list indexes) through the data. Also used by the For each node. */
+export function lookup(path: string, context: WorkflowContext): unknown {
     const segments = path.match(/\[[^\]]+\]|[^.]+/g) ?? [];
     if (segments[0] === "this") segments.shift();
     let current: unknown = context;
@@ -69,7 +69,8 @@ function resolve(template: string, context: WorkflowContext): unknown {
     }
 }
 
-function toText(value: unknown): string {
+/** A value as text: nothing is empty, lists and objects are their JSON. Also used by the Modify node. */
+export function toText(value: unknown): string {
     if (value === undefined || value === null) return "";
     if (typeof value === "string") return value;
     if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);

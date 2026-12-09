@@ -20,6 +20,9 @@ import { rssReadExecutor } from "../components/rss-read/executor";
 import { rssTriggerExecutor } from "@/features/triggers/rss-trigger/executor";
 import { delayExecutor } from "../components/delay/executor";
 import { ifElseExecutor } from "../components/if-else/executor";
+import { forEachExecutor } from "../components/for-each/executor";
+import { modifyExecutor } from "../components/modify/executor";
+import { webhookTriggerExecutor } from "@/features/triggers/webhook-trigger/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
@@ -41,6 +44,9 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.RSS_TRIGGER]: rssTriggerExecutor,
     [NodeType.DELAY]: delayExecutor as NodeExecutor,
     [NodeType.IF_ELSE]: ifElseExecutor as NodeExecutor,
+    [NodeType.FOR_EACH]: forEachExecutor as NodeExecutor,
+    [NodeType.MODIFY]: modifyExecutor as NodeExecutor,
+    [NodeType.WEBHOOK_TRIGGER]: webhookTriggerExecutor,
     //@ts-ignore temp ts fix, will add real executors for below later
     [NodeType.ANTHROPIC]: GeminiExecutor,
     [NodeType.OPENAI]: GeminiExecutor,

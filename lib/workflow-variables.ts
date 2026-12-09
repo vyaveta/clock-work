@@ -8,6 +8,9 @@
 import { NodeType } from "@/lib/generated/prisma/enums";
 import type { Node, Edge } from "@xyflow/react";
 import { ARTICLE_FIELDS } from "@/features/rss/config";
+import { DEFAULT_ITEM_NAME, DONE_OUTPUT, EACH_OUTPUT } from "@/features/executions/components/for-each/config";
+import { WEBHOOK_FIELDS, WEBHOOK_VARIABLE } from "@/features/triggers/webhook-trigger/config";
+import { nameProblem, toModifyData } from "@/features/executions/components/modify/config";
 
 /** Handle id of a node's "on error" output; the run follows it when the node fails. */
 export const ERROR_OUTPUT = "error";
@@ -29,8 +32,57 @@ const aiOutput = (data: Record<string, unknown>, provider: string): VariableInfo
     return name ? [{ path: name, description: `Text written by the ${provider} node`, nodeId: "", nodeLabel: "" }] : [];
 };
 
+/**
+ * What a For each loop offers: while it repeats ("Each item" side) the current item and its position,
+ * and once it is done ("Once complete" side) how it went. `outputs` are the loop's outputs the path to
+ * the step asking leads through; when unknown, both are offered.
+ */
+const forEachOutput = (data: Record<string, unknown>, outputs?: ReadonlySet<string>): VariableInfo[] => {
+    const item = (data.itemName as string | undefined)?.trim() || DEFAULT_ITEM_NAME;
+    const variable = (path: string, description: string) => ({ path, description, nodeId: "", nodeLabel: "" });
+    const inside = !outputs || outputs.has(EACH_OUTPUT);
+    const after = !outputs || outputs.has(DONE_OUTPUT);
+    return [
+        ...(inside ? [
+            variable(item, "The item the loop is on. For a spreadsheet row, add the column name: item.Email"),
+            variable(`json ${item}`, "The whole item (good for AI prompts)"),
+            variable("loop.number", "Which item this is: 1 for the first"),
+            variable("loop.index", "Which item this is: 0 for the first"),
+        ] : []),
+        ...(inside || after ? [variable("loop.total", inside ? "How many items the loop goes through" : "How many items the loop went through")] : []),
+        ...(after ? [
+            variable("loop.succeeded", "How many items finished"),
+            variable("loop.failed", "How many items failed and were skipped"),
+            variable("loop.errors", "The items that failed, and why"),
+            variable("json loop.results", "What the steps in the loop made for each item that finished (good for a summary email or an AI prompt)"),
+        ] : []),
+    ];
+};
+
+/** What a Modify step leaves behind: the variables its changes add or change. A removed one is gone, so it isn't offered. */
+const modifyOutput = (data: Record<string, unknown>): VariableInfo[] => {
+    const seen = new Set<string>();
+    const variables: VariableInfo[] = [];
+    for (const change of toModifyData(data).changes) {
+        const name = change.name.trim();
+        if (change.action === "remove" || nameProblem(name) || seen.has(name)) continue;
+        seen.add(name);
+        variables.push({ path: name, description: "Added or changed by a Modify step", nodeId: "", nodeLabel: "" });
+    }
+    return variables;
+};
+
 // Static schema: node type → variables it contributes to context
-const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>) => VariableInfo[]> = {
+const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs?: ReadonlySet<string>) => VariableInfo[]> = {
+    [NodeType.FOR_EACH]: forEachOutput,
+
+    [NodeType.MODIFY]: modifyOutput,
+
+    [NodeType.WEBHOOK_TRIGGER]: () => [
+        ...WEBHOOK_FIELDS.map(([path, description]) => ({ path: `${WEBHOOK_VARIABLE}.${path}`, description, nodeId: "", nodeLabel: "" })),
+        { path: `json ${WEBHOOK_VARIABLE}.body`, description: "The whole body as JSON (good for AI prompts)", nodeId: "", nodeLabel: "" },
+    ],
+
     [NodeType.GOOGLE_FORM_TRIGGER]: (_data) => [
         { path: "googleForm.formId",          description: "Google Form ID",          nodeId: "", nodeLabel: "" },
         { path: "googleForm.formTitle",        description: "Form title",              nodeId: "", nodeLabel: "" },
@@ -175,14 +227,18 @@ export function getUpstreamVariables(
     nodes: Node[],
     edges: Edge[],
 ): VariableInfo[] {
-    // Build adjacency: toNodeId → [fromNodeId, ...]
-    const incomingEdges = new Map<string, string[]>();
+    // Build adjacency: toNodeId → [edge, ...]
+    const incomingEdges = new Map<string, Edge[]>();
     const errorEdges = edges.filter((edge) => edge.sourceHandle === ERROR_OUTPUT);
     for (const edge of edges) {
         const arr = incomingEdges.get(edge.target) ?? [];
-        arr.push(edge.source);
+        arr.push(edge);
         incomingEdges.set(edge.target, arr);
     }
+
+    const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+    // For nodes with several outputs (a For each): which outputs the paths to the target leave through.
+    const outputsUsed = new Map<string, Set<string>>();
 
     // BFS upstream
     const visited = new Set<string>();
@@ -191,14 +247,16 @@ export function getUpstreamVariables(
         const current = queue.shift()!;
         if (visited.has(current)) continue;
         visited.add(current);
-        for (const upstream of incomingEdges.get(current) ?? []) {
-            queue.push(upstream);
+        for (const edge of incomingEdges.get(current) ?? []) {
+            queue.push(edge.source);
+            if (nodeMap.get(edge.source)?.type === NodeType.FOR_EACH) {
+                outputsUsed.set(edge.source, (outputsUsed.get(edge.source) ?? new Set()).add(edge.sourceHandle ?? ""));
+            }
         }
     }
     visited.delete(targetNodeId); // exclude the node itself
     const errorSources = errorEdges.filter((edge) => edge.target === targetNodeId || visited.has(edge.target));
 
-    const nodeMap = new Map(nodes.map((n) => [n.id, n]));
     const variables: VariableInfo[] = [];
 
     for (const nodeId of visited) {
@@ -214,7 +272,7 @@ export function getUpstreamVariables(
             (node.data?.variableName as string | undefined) ??
             type;
 
-        const vars = schemaFn(node.data as Record<string, unknown>).map((v) => ({
+        const vars = schemaFn(node.data as Record<string, unknown>, outputsUsed.get(nodeId)).map((v) => ({
             ...v,
             nodeId,
             nodeLabel,
@@ -230,6 +288,8 @@ export function getUpstreamVariables(
             { path: "lastError.nodeType", description: "Type of the node that failed", nodeId: errorSources[0].source, nodeLabel },
         );
     }
-    return variables;
+    // A variable that a Modify step changed is listed once, as the nearest step describes it (the walk above starts at the target).
+    const listed = new Set<string>();
+    return variables.filter((variable) => !listed.has(variable.path) && listed.add(variable.path));
 }
 

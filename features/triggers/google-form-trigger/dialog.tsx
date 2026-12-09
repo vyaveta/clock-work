@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { CopyIcon } from "lucide-react"
+import { CopyIcon, KeyRoundIcon } from "lucide-react"
 import { useParams } from "next/navigation"
-import { useEffect, useState } from "react"
 import { toast } from "sonner"
+import { Note } from "@/features/executions/components/shared/fields"
 import { generateGoogleFormScript } from "./utils"
-import { getSignedWebhookUrl } from "@/lib/webhooks/action"
+import { useSignedWebhookUrl } from "@/lib/webhooks/use-signed-webhook-url"
 
 interface GoogleFormTriggerDialogProps {
     open: boolean,
@@ -24,15 +24,10 @@ export const GoogleFormTriggerDialog = ({
     const params = useParams();
     const workflowId = params.workflow_id as string
 
-    const [webhookUrl, setWebhookUrl] = useState<string>("")
-
-    // Fetch the signed URL from the server so the raw secret never reaches the client.
-    useEffect(() => {
-        if (!open || !workflowId) return;
-        getSignedWebhookUrl({workflowId, feature: "google-forms"}).then(setWebhookUrl).catch(() => {
-            toast.error("Failed to generate webhook URL")
-        })
-    }, [open, workflowId])
+    // The server makes the signed URL, so the raw secret never reaches the client, and only for the
+    // owner of the workflow. undefined: still asking. null: none yet, until the workflow is saved.
+    const url = useSignedWebhookUrl({ workflowId, feature: "google-forms", open })
+    const webhookUrl = url ?? ""
 
     const copyWebHookUrlToClipboard = async () => {
         try {
@@ -50,7 +45,7 @@ export const GoogleFormTriggerDialog = ({
                 <DialogHeader>
                     <DialogTitle>Google Form</DialogTitle>
                     <DialogDescription>
-                        Use this webhook URL in your Google Form's Apps Script to trigger this workflow when an form is submitted.
+                        Use this webhook URL in your Google Form&apos;s Apps Script to trigger this workflow when an form is submitted.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 " >
@@ -60,10 +55,15 @@ export const GoogleFormTriggerDialog = ({
                         </Label>
                         <div className="flex gap-2">
                             <Input id="webhook-url" autoFocus={false} value={webhookUrl} readOnly className="font-mono text-sm" />
-                            <Button type="button" size={"icon"} onClick={copyWebHookUrlToClipboard}>
+                            <Button type="button" size={"icon"} onClick={copyWebHookUrlToClipboard} disabled={!webhookUrl}>
                                 <CopyIcon className="size-4" />
                             </Button>
                         </div>
+                        {url === null && (
+                            <Note tone="warning" icon={KeyRoundIcon}>
+                                This trigger has no URL yet. Save the workflow, and the URL appears here.
+                            </Note>
+                        )}
                     </div>
 
                     <div className="rounded-lg bg-muted p-4 space-y-2">
@@ -82,7 +82,7 @@ export const GoogleFormTriggerDialog = ({
                                 Replace the `WEBHOOK_URL` with your webhook URL above
                             </li>
                             <li>
-                                Save and click "Triggers" → Add Trigger
+                                Save and click &quot;Triggers&quot; → Add Trigger
                             </li>
                             <li>
                                 Choose: From form → On form Submit → save
@@ -94,12 +94,13 @@ export const GoogleFormTriggerDialog = ({
                         <div className="flex items-center justify-between">
                             <h4 className="font-medium text-sm" >Google Apps Script</h4>
                             <Button variant={"outline"} size={"sm"}
+                                disabled={!webhookUrl}
                                 onClick={async () => {
                                     const script = generateGoogleFormScript(webhookUrl)
                                     try {
                                         await navigator.clipboard.writeText(script)
                                         toast.success("script copied to clipboard")
-                                    } catch (error) {
+                                    } catch {
                                         toast.error("failed to copy script")
                                     }
                                 }}
@@ -120,13 +121,13 @@ export const GoogleFormTriggerDialog = ({
                                 <code className="bg-background px-1 py-0.5 rounded mr-1">
                                     {"{{googleForm.respondentEmail}}"}
                                 </code>
-                                - Respondent's email
+                                - Respondent&apos;s email
                             </li>
                             <li>
                                 <code className="bg-background px-1 py-0.5 rounded mr-1">
                                     {"{{googleForm.responses['Question Title']}}"}
                                 </code>
-                                - Question's response
+                                - Question&apos;s response
                             </li>
                         </ul>
                     </div>

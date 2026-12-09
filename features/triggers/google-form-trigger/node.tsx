@@ -9,8 +9,6 @@ import { useNodeStatus } from "@/features/executions/hooks/use-node-status"
 import { getGoogleFormRealtimeToken } from "./actions"
 import { googleFormTriggerChannel } from "@/inngest/channels/google-form-trigger"
 
-const channel = googleFormTriggerChannel({ name: "google-form-trigger-execution" })
-
 export const GoogleFormTriggerNode = memo((props: NodeProps) => {
     const [open, setOpen] = useState(false)
 
@@ -18,6 +16,7 @@ export const GoogleFormTriggerNode = memo((props: NodeProps) => {
         setOpen(true)
     }
 
+    const channel = googleFormTriggerChannel({ name: props.id })
     const { status: nodeStatus, error } = useNodeStatus({
         nodeId: props.id,
         refreshToken: () => getGoogleFormRealtimeToken(props.id),

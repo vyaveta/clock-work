@@ -15,11 +15,14 @@ export type ExecutionFilters = {
 
 const STATUSES = Object.values(ExecutionStatus);
 
-/** What a run row in a list shows: the run, plus each step's status for the dots. */
+/**
+ * What a run row in a list shows: the run, plus each step's status for the dots. Only the steps on
+ * the main path get a dot: a For each loop records its steps once per item, which would flood the row.
+ */
 const LIST_SELECT = {
     id: true, title: true, source: true, status: true, triggerType: true, triggerData: true,
     error: true, emailCount: true, startedAt: true, completedAt: true, workflowId: true,
-    steps: { orderBy: [{ position: "asc" }, { startedAt: "asc" }], select: { nodeId: true, label: true, nodeType: true, status: true } },
+    steps: { where: { scope: "" }, orderBy: [{ position: "asc" }, { startedAt: "asc" }], select: { nodeId: true, label: true, nodeType: true, status: true } },
 } satisfies Prisma.ExecutionSelect;
 
 const DETAIL_INCLUDE = {
@@ -119,13 +122,36 @@ export async function getWorkflowRuns(userId: string, workflowId: string, take: 
     return { items, counts, total: Object.values(counts).reduce((sum, count) => sum + count, 0) };
 }
 
-/** The newest run of one workflow with all its steps, for the editor's live console. */
-export function getLatestWorkflowRun(userId: string, workflowId: string) {
-    return prisma.execution.findFirst({
+/** The newest run of one workflow with its steps, for the editor's live console. */
+export async function getLatestWorkflowRun(userId: string, workflowId: string) {
+    const execution = await prisma.execution.findFirst({
         where: { userId, workflowId },
         orderBy: { startedAt: "desc" },
         // Read every second while a run is going. A step's input is everything earlier steps
         // produced, so it is left out: the console shows outputs, settings and errors only.
-        include: { ...DETAIL_INCLUDE, steps: { ...DETAIL_INCLUDE.steps, omit: { input: true } } },
+        // A For each loop's items are left out too (see below): this reads the main path.
+        include: { ...DETAIL_INCLUDE, steps: { ...DETAIL_INCLUDE.steps, where: { scope: "" }, omit: { input: true } } },
     });
+    if (!execution || !execution.steps.some((step) => step.nodeType === "FOR_EACH")) return execution;
+
+    // A loop's progress needs its list size (noted in its input) and how each item went, not the items' data.
+    const [loopInputs, items] = await Promise.all([
+        prisma.executionStep.findMany({
+            where: { executionId: execution.id, nodeType: "FOR_EACH", scope: "" },
+            select: { nodeId: true, input: true },
+        }),
+        prisma.executionStep.findMany({
+            where: { executionId: execution.id, scope: { not: "" } },
+            orderBy: [{ position: "asc" }, { startedAt: "asc" }],
+            select: { nodeId: true, scope: true, nodeType: true, label: true, status: true, error: true, startedAt: true, completedAt: true },
+        }),
+    ]);
+    const sizes = new Map(loopInputs.map((loop) => [loop.nodeId, loop.input]));
+    return {
+        ...execution,
+        steps: [
+            ...execution.steps.map((step) => ({ ...step, input: sizes.get(step.nodeId) })),
+            ...items.map((item) => ({ ...item, settings: null, output: null, email: null })),
+        ],
+    };
 }

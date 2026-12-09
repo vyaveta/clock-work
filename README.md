@@ -1,33 +1,50 @@
-# Next.js template
+# Clock Work
 
-This is a Next.js template with shadcn/ui.
+Clock Work is a visual workflow automation app. Build workflows in a node editor, connect triggers to actions, and run workflows as background jobs. The authenticated dashboard lets you manage workflows, credentials, and execution history.
 
-## Adding components
+## Features
 
-To add components to your app, run the following command:
+- Create and edit workflows in a visual, node-based editor.
+- Start workflows manually or from scheduled, Google Forms, and Stripe events.
+- Use steps such as HTTP requests, AI model prompts, job scraping, HR email lookup, and Gmail sending.
+- Run connected steps in order with Inngest and review workflow executions.
+- Store users and workflow data in PostgreSQL with Prisma.
 
-```bash
-npx shadcn@latest add button
-```
+## Tech stack
 
-This will place the ui components in the `components` directory.
+Next.js, React, TypeScript, tRPC, Prisma, PostgreSQL, Inngest, Better Auth, and React Flow.
 
-## Using components
+## Run locally
 
-To use the components in your app, import them as follows:
+Requirements: Node.js, npm, and a PostgreSQL database.
 
-```tsx
-import { Button } from "@/components/ui/button";
-```
+1. Install dependencies:
 
-## Authentication
+   ```bash
+   npm install
+   ```
 
-See [AUTH_README.md](./AUTH_README.md) for the authentication flow, route guards, tRPC authorization, database storage, and required environment variables.
+2. Create a local `.env` file with the database and authentication settings. See [AUTH_README.md](./AUTH_README.md) for the required authentication variables. Add provider keys and service credentials for the integrations you want to use.
 
-## Groq workflow node
+3. Generate the Prisma client and apply migrations:
 
-The Groq node sends prompts to Groq-hosted models and requires a server-side `GROQ_API_KEY`. Get a key from [Groq Console](https://console.groq.com/keys), then add it to your local environment. The node loads available models from Groq's [Models API](https://console.groq.com/docs/models). Groq's [free plan](https://console.groq.com/docs/rate-limits) has per-model rate limits; check your account's current limits before relying on it for a workload.
+   ```bash
+   npx prisma generate
+   npx prisma migrate deploy
+   ```
 
-## Delay and If/Else nodes
+4. Start the app and Inngest development server:
 
-The **Delay** node pauses a run for 1 second to 7 days. The **If/Else** node checks values from earlier steps and sends the run down its True or False branch. See [DELAY_AND_IF_ELSE_NODES.md](./DELAY_AND_IF_ELSE_NODES.md) for how both work: the settings and limits, the comparison rules, which steps run or are skipped after a branch, and the history notes.
+   ```bash
+   npm run dev:all
+   ```
+
+   The app is available at [http://localhost:3000](http://localhost:3000). Alternatively, run `npm run dev` and `npm run inngest:dev` in separate terminals.
+
+## Useful scripts
+
+- `npm run build` — build the production app.
+- `npm run start` — run the production build.
+- `npm run lint` — check the code with ESLint.
+- `npm run typecheck` — run the TypeScript type checker.
+- `npm run format` — format TypeScript and TSX files.

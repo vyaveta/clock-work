@@ -11,7 +11,7 @@ export const googleFormTriggerExecutor: NodeExecutor<GoogleFormTriggerData> = as
     step
 }) => {
 
-    const channel = googleFormTriggerChannel({ name: `google-form-trigger-execution` })
+    const channel = googleFormTriggerChannel({ name: nodeId })
 
     try {
         await step.realtime.publish(`status-loading-${nodeId}`, channel.status, {

@@ -5,6 +5,36 @@ export type WorkflowContext = Record<string, unknown>
 
 export type StepTools = GetStepTools<Inngest.Any>
 
+/** An item a For each loop could not finish. */
+export type LoopFailure = {
+    /** 1 for the first item. */
+    number: number,
+    message: string,
+    /** The step that failed. */
+    step: string,
+}
+
+/** How a For each loop went, once every item has been tried. */
+export type LoopOutcome = {
+    /** Items whose steps all finished, an error path the item's steps took included. */
+    succeeded: number,
+    failures: LoopFailure[],
+    /** For each item that finished: the variables its steps added. */
+    results: Record<string, unknown>[],
+}
+
+/**
+ * Runs the steps connected to a For each node's "Each item" output once per item, one after
+ * another. Only the workflow runner can do this, because it knows the whole graph.
+ */
+export type RunLoop = (options: {
+    items: unknown[],
+    /** The variable that holds the current item inside the loop. */
+    itemName: string,
+    /** What happens when an item fails and its steps have no error path of their own. */
+    onItemError: "stop" | "continue",
+}) => Promise<LoopOutcome>
+
 export interface NodeExecutorParams<TData = Record<string, unknown>>{
     data: TData,
     nodeId: string,
@@ -19,6 +49,8 @@ export interface NodeExecutorParams<TData = Record<string, unknown>>{
      * call it continue down every normal output, as before.
      */
     selectOutput?: (output: string) => void,
+    /** For the For each node: runs its "Each item" steps for every item. See inngest/functions.ts. */
+    iterate?: RunLoop,
 }
 
 export type NodeExecutor<TData = Record<string,unknown>> = (params: NodeExecutorParams<TData>) => Promise<WorkflowContext>

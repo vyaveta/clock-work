@@ -347,6 +347,7 @@ export const ExecutionStepScalarFieldEnum = {
   id: 'id',
   executionId: 'executionId',
   nodeId: 'nodeId',
+  scope: 'scope',
   nodeType: 'nodeType',
   label: 'label',
   position: 'position',

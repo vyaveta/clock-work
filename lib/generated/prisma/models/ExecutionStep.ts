@@ -38,6 +38,7 @@ export type ExecutionStepMinAggregateOutputType = {
   id: string | null
   executionId: string | null
   nodeId: string | null
+  scope: string | null
   nodeType: string | null
   label: string | null
   position: number | null
@@ -51,6 +52,7 @@ export type ExecutionStepMaxAggregateOutputType = {
   id: string | null
   executionId: string | null
   nodeId: string | null
+  scope: string | null
   nodeType: string | null
   label: string | null
   position: number | null
@@ -64,6 +66,7 @@ export type ExecutionStepCountAggregateOutputType = {
   id: number
   executionId: number
   nodeId: number
+  scope: number
   nodeType: number
   label: number
   position: number
@@ -91,6 +94,7 @@ export type ExecutionStepMinAggregateInputType = {
   id?: true
   executionId?: true
   nodeId?: true
+  scope?: true
   nodeType?: true
   label?: true
   position?: true
@@ -104,6 +108,7 @@ export type ExecutionStepMaxAggregateInputType = {
   id?: true
   executionId?: true
   nodeId?: true
+  scope?: true
   nodeType?: true
   label?: true
   position?: true
@@ -117,6 +122,7 @@ export type ExecutionStepCountAggregateInputType = {
   id?: true
   executionId?: true
   nodeId?: true
+  scope?: true
   nodeType?: true
   label?: true
   position?: true
@@ -221,6 +227,7 @@ export type ExecutionStepGroupByOutputType = {
   id: string
   executionId: string
   nodeId: string
+  scope: string
   nodeType: string
   label: string
   position: number
@@ -261,6 +268,7 @@ export type ExecutionStepWhereInput = {
   id?: Prisma.StringFilter<"ExecutionStep"> | string
   executionId?: Prisma.StringFilter<"ExecutionStep"> | string
   nodeId?: Prisma.StringFilter<"ExecutionStep"> | string
+  scope?: Prisma.StringFilter<"ExecutionStep"> | string
   nodeType?: Prisma.StringFilter<"ExecutionStep"> | string
   label?: Prisma.StringFilter<"ExecutionStep"> | string
   position?: Prisma.IntFilter<"ExecutionStep"> | number
@@ -279,6 +287,7 @@ export type ExecutionStepOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   executionId?: Prisma.SortOrder
   nodeId?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
   nodeType?: Prisma.SortOrder
   label?: Prisma.SortOrder
   position?: Prisma.SortOrder
@@ -295,12 +304,13 @@ export type ExecutionStepOrderByWithRelationInput = {
 
 export type ExecutionStepWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  executionId_nodeId?: Prisma.ExecutionStepExecutionIdNodeIdCompoundUniqueInput
+  executionId_nodeId_scope?: Prisma.ExecutionStepExecutionIdNodeIdScopeCompoundUniqueInput
   AND?: Prisma.ExecutionStepWhereInput | Prisma.ExecutionStepWhereInput[]
   OR?: Prisma.ExecutionStepWhereInput[]
   NOT?: Prisma.ExecutionStepWhereInput | Prisma.ExecutionStepWhereInput[]
   executionId?: Prisma.StringFilter<"ExecutionStep"> | string
   nodeId?: Prisma.StringFilter<"ExecutionStep"> | string
+  scope?: Prisma.StringFilter<"ExecutionStep"> | string
   nodeType?: Prisma.StringFilter<"ExecutionStep"> | string
   label?: Prisma.StringFilter<"ExecutionStep"> | string
   position?: Prisma.IntFilter<"ExecutionStep"> | number
@@ -313,12 +323,13 @@ export type ExecutionStepWhereUniqueInput = Prisma.AtLeast<{
   startedAt?: Prisma.DateTimeFilter<"ExecutionStep"> | Date | string
   completedAt?: Prisma.DateTimeNullableFilter<"ExecutionStep"> | Date | string | null
   execution?: Prisma.XOR<Prisma.ExecutionScalarRelationFilter, Prisma.ExecutionWhereInput>
-}, "id" | "executionId_nodeId">
+}, "id" | "executionId_nodeId_scope">
 
 export type ExecutionStepOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   executionId?: Prisma.SortOrder
   nodeId?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
   nodeType?: Prisma.SortOrder
   label?: Prisma.SortOrder
   position?: Prisma.SortOrder
@@ -344,6 +355,7 @@ export type ExecutionStepScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"ExecutionStep"> | string
   executionId?: Prisma.StringWithAggregatesFilter<"ExecutionStep"> | string
   nodeId?: Prisma.StringWithAggregatesFilter<"ExecutionStep"> | string
+  scope?: Prisma.StringWithAggregatesFilter<"ExecutionStep"> | string
   nodeType?: Prisma.StringWithAggregatesFilter<"ExecutionStep"> | string
   label?: Prisma.StringWithAggregatesFilter<"ExecutionStep"> | string
   position?: Prisma.IntWithAggregatesFilter<"ExecutionStep"> | number
@@ -360,6 +372,7 @@ export type ExecutionStepScalarWhereWithAggregatesInput = {
 export type ExecutionStepCreateInput = {
   id?: string
   nodeId: string
+  scope?: string
   nodeType: string
   label: string
   position: number
@@ -378,6 +391,7 @@ export type ExecutionStepUncheckedCreateInput = {
   id?: string
   executionId: string
   nodeId: string
+  scope?: string
   nodeType: string
   label: string
   position: number
@@ -394,6 +408,7 @@ export type ExecutionStepUncheckedCreateInput = {
 export type ExecutionStepUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  scope?: Prisma.StringFieldUpdateOperationsInput | string
   nodeType?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
@@ -412,6 +427,7 @@ export type ExecutionStepUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   executionId?: Prisma.StringFieldUpdateOperationsInput | string
   nodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  scope?: Prisma.StringFieldUpdateOperationsInput | string
   nodeType?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
@@ -429,6 +445,7 @@ export type ExecutionStepCreateManyInput = {
   id?: string
   executionId: string
   nodeId: string
+  scope?: string
   nodeType: string
   label: string
   position: number
@@ -445,6 +462,7 @@ export type ExecutionStepCreateManyInput = {
 export type ExecutionStepUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  scope?: Prisma.StringFieldUpdateOperationsInput | string
   nodeType?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
@@ -462,6 +480,7 @@ export type ExecutionStepUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   executionId?: Prisma.StringFieldUpdateOperationsInput | string
   nodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  scope?: Prisma.StringFieldUpdateOperationsInput | string
   nodeType?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
@@ -485,15 +504,17 @@ export type ExecutionStepOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type ExecutionStepExecutionIdNodeIdCompoundUniqueInput = {
+export type ExecutionStepExecutionIdNodeIdScopeCompoundUniqueInput = {
   executionId: string
   nodeId: string
+  scope: string
 }
 
 export type ExecutionStepCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   executionId?: Prisma.SortOrder
   nodeId?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
   nodeType?: Prisma.SortOrder
   label?: Prisma.SortOrder
   position?: Prisma.SortOrder
@@ -515,6 +536,7 @@ export type ExecutionStepMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   executionId?: Prisma.SortOrder
   nodeId?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
   nodeType?: Prisma.SortOrder
   label?: Prisma.SortOrder
   position?: Prisma.SortOrder
@@ -528,6 +550,7 @@ export type ExecutionStepMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   executionId?: Prisma.SortOrder
   nodeId?: Prisma.SortOrder
+  scope?: Prisma.SortOrder
   nodeType?: Prisma.SortOrder
   label?: Prisma.SortOrder
   position?: Prisma.SortOrder
@@ -586,6 +609,7 @@ export type ExecutionStepUncheckedUpdateManyWithoutExecutionNestedInput = {
 export type ExecutionStepCreateWithoutExecutionInput = {
   id?: string
   nodeId: string
+  scope?: string
   nodeType: string
   label: string
   position: number
@@ -602,6 +626,7 @@ export type ExecutionStepCreateWithoutExecutionInput = {
 export type ExecutionStepUncheckedCreateWithoutExecutionInput = {
   id?: string
   nodeId: string
+  scope?: string
   nodeType: string
   label: string
   position: number
@@ -648,6 +673,7 @@ export type ExecutionStepScalarWhereInput = {
   id?: Prisma.StringFilter<"ExecutionStep"> | string
   executionId?: Prisma.StringFilter<"ExecutionStep"> | string
   nodeId?: Prisma.StringFilter<"ExecutionStep"> | string
+  scope?: Prisma.StringFilter<"ExecutionStep"> | string
   nodeType?: Prisma.StringFilter<"ExecutionStep"> | string
   label?: Prisma.StringFilter<"ExecutionStep"> | string
   position?: Prisma.IntFilter<"ExecutionStep"> | number
@@ -664,6 +690,7 @@ export type ExecutionStepScalarWhereInput = {
 export type ExecutionStepCreateManyExecutionInput = {
   id?: string
   nodeId: string
+  scope?: string
   nodeType: string
   label: string
   position: number
@@ -680,6 +707,7 @@ export type ExecutionStepCreateManyExecutionInput = {
 export type ExecutionStepUpdateWithoutExecutionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  scope?: Prisma.StringFieldUpdateOperationsInput | string
   nodeType?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
@@ -696,6 +724,7 @@ export type ExecutionStepUpdateWithoutExecutionInput = {
 export type ExecutionStepUncheckedUpdateWithoutExecutionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  scope?: Prisma.StringFieldUpdateOperationsInput | string
   nodeType?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
@@ -712,6 +741,7 @@ export type ExecutionStepUncheckedUpdateWithoutExecutionInput = {
 export type ExecutionStepUncheckedUpdateManyWithoutExecutionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  scope?: Prisma.StringFieldUpdateOperationsInput | string
   nodeType?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
@@ -731,6 +761,7 @@ export type ExecutionStepSelect<ExtArgs extends runtime.Types.Extensions.Interna
   id?: boolean
   executionId?: boolean
   nodeId?: boolean
+  scope?: boolean
   nodeType?: boolean
   label?: boolean
   position?: boolean
@@ -749,6 +780,7 @@ export type ExecutionStepSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   id?: boolean
   executionId?: boolean
   nodeId?: boolean
+  scope?: boolean
   nodeType?: boolean
   label?: boolean
   position?: boolean
@@ -767,6 +799,7 @@ export type ExecutionStepSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   id?: boolean
   executionId?: boolean
   nodeId?: boolean
+  scope?: boolean
   nodeType?: boolean
   label?: boolean
   position?: boolean
@@ -785,6 +818,7 @@ export type ExecutionStepSelectScalar = {
   id?: boolean
   executionId?: boolean
   nodeId?: boolean
+  scope?: boolean
   nodeType?: boolean
   label?: boolean
   position?: boolean
@@ -798,7 +832,7 @@ export type ExecutionStepSelectScalar = {
   completedAt?: boolean
 }
 
-export type ExecutionStepOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "executionId" | "nodeId" | "nodeType" | "label" | "position" | "status" | "settings" | "input" | "output" | "email" | "error" | "startedAt" | "completedAt", ExtArgs["result"]["executionStep"]>
+export type ExecutionStepOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "executionId" | "nodeId" | "scope" | "nodeType" | "label" | "position" | "status" | "settings" | "input" | "output" | "email" | "error" | "startedAt" | "completedAt", ExtArgs["result"]["executionStep"]>
 export type ExecutionStepInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   execution?: boolean | Prisma.ExecutionDefaultArgs<ExtArgs>
 }
@@ -818,6 +852,12 @@ export type $ExecutionStepPayload<ExtArgs extends runtime.Types.Extensions.Inter
     id: string
     executionId: string
     nodeId: string
+    /**
+     * Where the step ran: empty for a step on the main path. A step inside a For each loop is
+     * recorded once per item, with the loop's node id and the item's number, e.g. "cm3x…:2"
+     * ("cm3x…:2/cm9k…:1" for a loop inside a loop's item).
+     */
+    scope: string
     nodeType: string
     label: string
     position: number
@@ -1271,6 +1311,7 @@ export interface ExecutionStepFieldRefs {
   readonly id: Prisma.FieldRef<"ExecutionStep", 'String'>
   readonly executionId: Prisma.FieldRef<"ExecutionStep", 'String'>
   readonly nodeId: Prisma.FieldRef<"ExecutionStep", 'String'>
+  readonly scope: Prisma.FieldRef<"ExecutionStep", 'String'>
   readonly nodeType: Prisma.FieldRef<"ExecutionStep", 'String'>
   readonly label: Prisma.FieldRef<"ExecutionStep", 'String'>
   readonly position: Prisma.FieldRef<"ExecutionStep", 'Int'>
