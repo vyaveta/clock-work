@@ -15,7 +15,7 @@ export const StripeTriggerNode = memo((props: NodeProps) => {
         setOpen(true)
     }
 
-    const channel = stripeTriggerChannel({ name: "stripe-trigger-execution" })
+    const channel = stripeTriggerChannel({ name: props.id })
 
     const { status: nodeStatus, error } = useNodeStatus({
         nodeId: props.id,

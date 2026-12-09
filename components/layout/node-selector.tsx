@@ -7,7 +7,7 @@ import { useReactFlow } from "@xyflow/react"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import {
     BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CornerDownLeftIcon, GlobeIcon, HourglassIcon, LayoutGridIcon,
-    MailIcon, MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, SearchIcon, SparklesIcon, SplitIcon, ZapIcon, type LucideIcon,
+    MailIcon, MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, SearchIcon, SparklesIcon, SplitIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { NodeType } from "@/lib/generated/prisma/enums"
@@ -38,7 +38,7 @@ const CATEGORIES: { id: Category; label: string; icon: LucideIcon | string; hint
     { id: "google", label: "Google", icon: "/logos/google.svg" },
     { id: "social", label: "Social", icon: MegaphoneIcon },
     { id: "web", label: "Web & data", icon: GlobeIcon },
-    { id: "flow", label: "Flow", icon: SplitIcon, hint: "Wait or branch" },
+    { id: "flow", label: "Flow", icon: SplitIcon, hint: "Wait, branch or repeat" },
 ]
 
 const NODES: NodeTypeOptions[] = [
@@ -54,6 +54,13 @@ const NODES: NodeTypeOptions[] = [
         label: "Schedule",
         description: "Run at specific dates and times",
         details: "Runs the workflow on a schedule you choose, in your time zone.",
+        needs: "Nothing to set up",
+    },
+    {
+        type: NodeType.WEBHOOK_TRIGGER, category: "trigger", icon: WebhookIcon,
+        label: "Webhook",
+        description: "When a URL is called",
+        details: "Gives the workflow its own URL. Every time another app, a form or a script calls it, the workflow runs, with what was sent available as variables, like a list of emails.",
         needs: "Nothing to set up",
     },
     {
@@ -159,6 +166,20 @@ const NODES: NodeTypeOptions[] = [
         label: "If/Else",
         description: "Take one branch if a condition is true, another if not",
         details: "Checks values from earlier steps, like a number, a date or some text, and carries on down the True or the False branch. Steps on the other branch are skipped.",
+        needs: "Nothing to set up",
+    },
+    {
+        type: NodeType.FOR_EACH, category: "flow", icon: RepeatIcon,
+        label: "For each item",
+        description: "Repeat steps for every item in a list",
+        details: "Goes through a list, like the rows of a sheet or a list of emails, and runs the connected steps once for each item. When the last item is done, it carries on down “Once complete”.",
+        needs: "A list from a Google Sheets, RSS or Webhook node, or typed in",
+    },
+    {
+        type: NodeType.MODIFY, category: "flow", icon: VariableIcon,
+        label: "Modify",
+        description: "Set, edit or remove variables: join text, count, build a list",
+        details: "Adds variables to the data, or changes the ones you already have, one change after another: set a value, join or clean up text, do sums, add to a list, or remove a variable. The steps after it can use the new values.",
         needs: "Nothing to set up",
     },
     {

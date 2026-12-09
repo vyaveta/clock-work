@@ -11,7 +11,7 @@ export const stripeTriggerExecutor: NodeExecutor<GoogleFormTriggerData> = async 
     step
 }) => {
 
-    const channel = stripeTriggerChannel({ name: `stripe-trigger-execution` })
+    const channel = stripeTriggerChannel({ name: nodeId })
 
     await step.realtime.publish(`status-loading-${nodeId}`, channel.status, {
         nodeId,

@@ -14,6 +14,7 @@ export const TRIGGER_TYPES = new Set<string>([
     NodeType.GOOGLE_FORM_TRIGGER,
     NodeType.STRIPE_TRIGGER,
     NodeType.RSS_TRIGGER,
+    NodeType.WEBHOOK_TRIGGER,
 ]);
 
 export { describeSchedule };
@@ -33,6 +34,8 @@ function describeTrigger(type: string, data: Record<string, unknown>) {
             return "On a Google Form response";
         case NodeType.STRIPE_TRIGGER:
             return "On a Stripe event";
+        case NodeType.WEBHOOK_TRIGGER:
+            return "When its URL is called";
         case NodeType.RSS_TRIGGER: {
             const config = toRssTriggerData(data);
             const feeds = describeFeeds(config.feedUrls);

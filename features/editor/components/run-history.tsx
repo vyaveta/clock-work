@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { LocalDateTime, RelativeTime } from "@/features/executions/components/history/client-bits"
 import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, type RunStatus } from "@/features/executions/components/history/meta"
-import { RunAlerts } from "@/features/executions/components/history/run-alerts"
+import { RunAlerts, skippedItemsOf } from "@/features/executions/components/history/run-alerts"
 import { StepDots } from "@/features/executions/components/history/step-dots"
 import { StepTimeline } from "@/features/executions/components/history/step-timeline"
 import { useRunDetail, useRunInProgress, useWorkflowRuns, type WorkflowRunItem } from "@/features/executions/hooks/use-workflow-runs"
@@ -213,7 +213,7 @@ function RunView({ id, onBack }: { id: string; onBack: () => void }) {
                     <p className="text-sm text-destructive">{error?.message ?? "Couldn't load this run."}</p>
                 ) : (
                     <>
-                        <RunAlerts status={status} error={run.error} failedNode={failedNode} failedSteps={failedSteps} />
+                        <RunAlerts status={status} error={run.error} failedNode={failedNode} failedSteps={failedSteps} skippedItems={skippedItemsOf(run.steps)} />
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                             <span className="font-medium text-foreground">Steps</span>
                             <span>{ran} of {run.steps.length} ran · click a step for details</span>

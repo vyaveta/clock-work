@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { getSignedWebhookUrl } from "@/lib/webhooks/action"
-import { CopyIcon } from "lucide-react"
+import { Note } from "@/features/executions/components/shared/fields"
+import { useSignedWebhookUrl } from "@/lib/webhooks/use-signed-webhook-url"
+import { CopyIcon, KeyRoundIcon } from "lucide-react"
 import { useParams } from "next/navigation"
-import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 interface StripeTriggerDialogProps {
@@ -23,15 +23,10 @@ export const StripeTriggerDialog = ({
     const params = useParams();
     const workflowId = params.workflow_id as string
 
-    const [webhookUrl, setWebhookUrl] = useState<string>("")
-
-    // Fetch the signed URL from the server so the raw secret never reaches the client.
-    useEffect(() => {
-        if (!open || !workflowId) return;
-        getSignedWebhookUrl({workflowId, feature: "stripe"}).then(setWebhookUrl).catch(() => {
-            toast.error("Failed to generate webhook URL")
-        })
-    }, [open, workflowId])
+    // The server makes the signed URL, so the raw secret never reaches the client, and only for the
+    // owner of the workflow. undefined: still asking. null: none yet, until the workflow is saved.
+    const url = useSignedWebhookUrl({ workflowId, feature: "stripe", open })
+    const webhookUrl = url ?? ""
 
     const copyWebHookUrlToClipboard = async () => {
         try {
@@ -59,10 +54,15 @@ export const StripeTriggerDialog = ({
                         </Label>
                         <div className="flex gap-2">
                             <Input id="webhook-url" autoFocus={false} value={webhookUrl} readOnly className="font-mono text-sm" />
-                            <Button type="button" size={"icon"} onClick={copyWebHookUrlToClipboard}>
+                            <Button type="button" size={"icon"} onClick={copyWebHookUrlToClipboard} disabled={!webhookUrl}>
                                 <CopyIcon className="size-4" />
                             </Button>
                         </div>
+                        {url === null && (
+                            <Note tone="warning" icon={KeyRoundIcon}>
+                                This trigger has no URL yet. Save the workflow, and the URL appears here.
+                            </Note>
+                        )}
                     </div>
 
                     <div className="rounded-lg bg-muted p-4 space-y-2">
@@ -75,7 +75,7 @@ export const StripeTriggerDialog = ({
                                 Go to Developers → Webhooks
                             </li>
                             <li>
-                                Click "Add endpoint"
+                                Click &quot;Add endpoint&quot;
                             </li>
                             <li>
                                 Paste the webhook URL above

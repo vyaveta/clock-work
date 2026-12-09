@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useParams } from "next/navigation";
-import { CheckIcon, ChevronDownIcon, CopyIcon, FilterIcon, ListPlusIcon, PencilLineIcon, PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, CopyIcon, FilterIcon, KeyRoundIcon, ListPlusIcon, PencilLineIcon, PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { getSignedWebhookUrl } from "@/lib/webhooks/action";
+import { useSignedWebhookUrl } from "@/lib/webhooks/use-signed-webhook-url";
 import { GoogleAccountPanel } from "@/features/google/components/google-account-panel";
 import { SheetPicker, spreadsheetId } from "@/features/google/components/sheet-picker";
 import type { GoogleAccess } from "@/features/google/actions";
@@ -74,10 +74,13 @@ export function GoogleSheetsTriggerDialog({ open, onOpenChange, value, onSave }:
     const [access, setAccess] = useState<GoogleAccess | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
     const [loadedColumns, setLoadedColumns] = useState<string[] | null>(null);
-    const [webhookUrl, setWebhookUrl] = useState("");
     const [copied, setCopied] = useState<"script" | "url" | null>(null);
     const [filtering, setFiltering] = useState(false);
     const workflowId = useParams().workflow_id as string;
+    // The server makes the signed address, and only for the owner of the workflow.
+    // undefined: still asking. null: none yet, until the workflow is saved.
+    const url = useSignedWebhookUrl({ workflowId, feature: "google-sheets", open });
+    const webhookUrl = url ?? "";
 
     // Each opening starts from the saved settings (not on every parent render).
     const [wasOpen, setWasOpen] = useState(open);
@@ -91,13 +94,6 @@ export function GoogleSheetsTriggerDialog({ open, onOpenChange, value, onSave }:
             setFiltering(!!value.filterColumn);
         }
     }
-
-    useEffect(() => {
-        if (!open || !workflowId) return;
-        getSignedWebhookUrl({ workflowId, feature: "google-sheets" })
-            .then(setWebhookUrl)
-            .catch(() => toast.error("Could not make the webhook address"));
-    }, [open, workflowId]);
 
     const set = (changes: Partial<SheetTriggerConfig>) => {
         setForm((current) => ({ ...current, ...changes }));
@@ -284,6 +280,11 @@ export function GoogleSheetsTriggerDialog({ open, onOpenChange, value, onSave }:
 
             <Section step={3} title="Let the sheet tell Clock Work about changes" description="A small Apps Script in the sheet sends a signal when it changes. Without it, the workflow never starts.">
                 <div className="space-y-3 rounded-xl border p-3.5">
+                    {url === null && (
+                        <Note icon={KeyRoundIcon} tone="warning">
+                            This trigger has no webhook address yet. Save the workflow, and you can copy the script and the address here.
+                        </Note>
+                    )}
                     <div className="flex flex-wrap gap-2">
                         <Button type="button" size="sm" disabled={!webhookUrl} onClick={() => copy("script")}>
                             {copied === "script" ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}

@@ -8,7 +8,7 @@ export const manualTriggerExecutor: NodeExecutor<ManualTriggerData> = async ({
     context,
     step
 }) => {
-    const channel = manualTriggerChannel({ name: "manual-trigger-execution" });
+    const channel = manualTriggerChannel({ name: nodeId });
 
     try {
         await step.realtime.publish(`status-loading-${nodeId}`, channel.status, {

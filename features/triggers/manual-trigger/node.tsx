@@ -15,7 +15,7 @@ export const ManualTriggerNode = memo((props: NodeProps) => {
         setOpen(true)
     }
 
-    const channel = manualTriggerChannel({ name: "manual-trigger-execution" })
+    const channel = manualTriggerChannel({ name: props.id })
     const { status: nodeStatus } = useNodeStatus({
         nodeId: props.id,
         refreshToken: () => getManualTriggerRealtimeToken(props.id),

@@ -2,6 +2,7 @@ import { useDeferredValue } from "react";
 import { useTRPC } from "@/trpc/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { WORKFLOW_SAVED_EVENT } from "@/features/editor/lib/workflow-saved";
 import { useWorkflowsParams } from "./use-workflows-params";
 
 /**
@@ -97,6 +98,8 @@ export const useUpdateWorkflow = () => {
     return useMutation(trpc.workflows.update.mutationOptions({
         onSuccess: (data) => {
             toast.success(`Workflow ${data.name} saved`)
+            // Steps added since the last save can follow their live status now (see useNodeStatus).
+            window.dispatchEvent(new CustomEvent(WORKFLOW_SAVED_EVENT, { detail: { workflowId: data.id } }))
             queryClient.invalidateQueries(trpc.workflows.getMany.queryOptions({}))
             queryClient.invalidateQueries(trpc.workflows.getOne.queryOptions({
                 id: data.id

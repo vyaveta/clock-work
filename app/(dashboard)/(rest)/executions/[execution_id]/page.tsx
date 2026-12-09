@@ -11,11 +11,34 @@ import { DataView } from "@/features/executions/components/history/data-view"
 import { EmailCard, type StoredEmail } from "@/features/executions/components/history/email-card"
 import { PostCard } from "@/features/executions/components/history/post-card"
 import { SOCIAL_NODE_TYPES, asStoredPost } from "@/features/executions/components/history/post-data"
-import { RunAlerts } from "@/features/executions/components/history/run-alerts"
+import { RunAlerts, skippedItemsOf } from "@/features/executions/components/history/run-alerts"
 import { StepTimeline } from "@/features/executions/components/history/step-timeline"
-import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
+import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, scopeLabel, stepAnchor, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
 
 type Props = { params: Promise<{ execution_id: string }> }
+
+/** Cards shown at first. A loop can send hundreds of emails, so the rest wait behind a toggle. */
+const CARDS_SHOWN = 10
+
+/** A step's name, with the loop item it ran for when it ran in a loop. */
+const cardLabel = (step: { label: string; scope: string }) => (step.scope ? `${step.label} · ${scopeLabel(step.scope)}` : step.label)
+
+/** A list of cards where only the first few are open and the others are behind "Show the other N". */
+function CardList<T>({ items, render, what }: { items: T[]; render: (item: T) => React.ReactNode; what: string }) {
+    return (
+        <>
+            {items.slice(0, CARDS_SHOWN).map(render)}
+            {items.length > CARDS_SHOWN && (
+                <details className="group">
+                    <summary className="cursor-pointer text-sm font-medium text-primary marker:text-primary hover:underline">
+                        Show the other {items.length - CARDS_SHOWN} {what}
+                    </summary>
+                    <div className="mt-3 space-y-3">{items.slice(CARDS_SHOWN).map(render)}</div>
+                </details>
+            )}
+        </>
+    )
+}
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -42,8 +65,10 @@ export default async function ExecutionPage({ params }: Props) {
         .filter((step) => SOCIAL_NODE_TYPES.has(step.nodeType))
         .flatMap((step) => { const post = asStoredPost(step.input); return post ? [{ step, post }] : [] })
     const published = posts.filter(({ post }) => post.posted).length
-    const failedSteps = execution.steps.filter((step) => step.status === "failed")
-    const failedNode = execution.steps.find((step) => step.nodeId === execution.errorNodeId) ?? failedSteps.at(-1)
+    // Steps of the main path. A loop's steps are recorded once per item (they have a scope) and shown under the loop.
+    const mainSteps = execution.steps.filter((step) => step.scope === "")
+    const failedSteps = mainSteps.filter((step) => step.status === "failed")
+    const failedNode = mainSteps.find((step) => step.nodeId === execution.errorNodeId) ?? failedSteps.at(-1)
     const duration = formatDuration(execution.startedAt, execution.completedAt)
     const triggerData = execution.triggerData
 
@@ -82,7 +107,7 @@ export default async function ExecutionPage({ params }: Props) {
                 )}
             </header>
 
-            <RunAlerts status={status} error={execution.error} failedNode={failedNode} failedSteps={failedSteps} />
+            <RunAlerts status={status} error={execution.error} failedNode={failedNode} failedSteps={failedSteps} skippedItems={skippedItemsOf(steps)} />
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="space-y-6">
@@ -91,9 +116,13 @@ export default async function ExecutionPage({ params }: Props) {
                             <h2 className="flex items-center gap-2 text-sm font-semibold">
                                 Emails <span className="rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground">{emails.length}</span>
                             </h2>
-                            {emails.map(({ step, email }) => (
-                                <EmailCard key={step.id} id={`email-${step.nodeId}`} email={email} stepLabel={step.label} failedReason={step.error} />
-                            ))}
+                            <CardList
+                                items={emails}
+                                what="emails"
+                                render={({ step, email }) => (
+                                    <EmailCard key={step.id} id={stepAnchor("email", step)} email={email} stepLabel={cardLabel(step)} failedReason={step.error} />
+                                )}
+                            />
                         </section>
                     )}
 
@@ -102,9 +131,13 @@ export default async function ExecutionPage({ params }: Props) {
                             <h2 className="flex items-center gap-2 text-sm font-semibold">
                                 Posts <span className="rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground">{posts.length}</span>
                             </h2>
-                            {posts.map(({ step, post }) => (
-                                <PostCard key={step.id} id={`post-${step.nodeId}`} post={post} stepLabel={step.label} failedReason={step.error} />
-                            ))}
+                            <CardList
+                                items={posts}
+                                what="posts"
+                                render={({ step, post }) => (
+                                    <PostCard key={step.id} id={stepAnchor("post", step)} post={post} stepLabel={cardLabel(step)} failedReason={step.error} />
+                                )}
+                            />
                         </section>
                     )}
 
@@ -112,7 +145,7 @@ export default async function ExecutionPage({ params }: Props) {
                         <div className="mb-4 flex items-center justify-between">
                             <h2 className="text-sm font-semibold">Steps</h2>
                             <span className="text-xs text-muted-foreground">
-                                {execution.steps.length} of {steps.length} ran · click a step for details
+                                {mainSteps.length} of {steps.length} ran · click a step for details
                             </span>
                         </div>
                         <StepTimeline steps={steps} />

@@ -3,16 +3,13 @@
 import { getClientSubscriptionToken } from "inngest/react";
 import { inngest } from "@/inngest/client";
 import { googleFormTriggerChannel } from "@/inngest/channels/google-form-trigger";
+import { ownsNode } from "@/features/executions/server/node-access";
 
+/** A token to follow this node's live status, or null unless it's a saved node in one of the signed-in user's workflows. */
 export async function getGoogleFormRealtimeToken(nodeId: string) {
-  if (!nodeId) {
-    throw new Error("nodeId is required");
-  }
+  if (!(await ownsNode(nodeId))) return null;
 
-  // TODO: add your auth check
-  // e.g. ensure the current user owns this workflow
-
-  const channel = googleFormTriggerChannel({ name: "google-form-trigger-execution" });
+  const channel = googleFormTriggerChannel({ name: nodeId });
 
   const token = await getClientSubscriptionToken(inngest, {
     channel,

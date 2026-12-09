@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRealtime } from "inngest/react";
+import { useRealtime, type ClientSubscriptionToken, type UseRealtimeRunStatus } from "inngest/react";
 import { NodeStatus } from "@/components/react-flow/node-status-indicator";
 import { useCanvasPreview } from "@/components/react-flow/canvas-preview";
+import { WORKFLOW_SAVED_EVENT } from "@/features/editor/lib/workflow-saved";
 import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { googleFormTriggerChannel } from "@/inngest/channels/google-form-trigger";
 import { manualTriggerChannel } from "@/inngest/channels/manual-trigger";
@@ -30,8 +31,32 @@ export type SupportedChannel =
 
 interface UseNodeStatusOptions {
   nodeId: string;
-  refreshToken: () => Promise<any>; // subscription token from your server
+  /** Asks the server for a token to follow this node; null when it turns the request down (see ownsNode). */
+  refreshToken: () => Promise<ClientSubscriptionToken | null>;
   channel?: SupportedChannel;
+}
+
+/** A status message as the node's executor publishes it. */
+type StatusMessage = {
+  topic?: string;
+  data?: { nodeId?: string; status?: "loading" | "success" | "error"; error?: string };
+};
+
+/** What the node shows for the last status it reported, given how its run is going. */
+function toNodeStatus(reported: StatusMessage | undefined, runStatus: UseRealtimeRunStatus): NodeStatus {
+  switch (reported?.data?.status) {
+    // Still loading when the run ended: the node didn't get to report, so the run's outcome stands in.
+    case "loading":
+      if (runStatus === "completed") return "success";
+      if (runStatus === "failed" || runStatus === "cancelled") return "error";
+      return "loading";
+    case "success":
+      return "success";
+    case "error":
+      return "error";
+    default:
+      return "initial";
+  }
 }
 
 export function useNodeStatus({
@@ -39,28 +64,43 @@ export function useNodeStatus({
   refreshToken,
   channel: channelProp,
 }: UseNodeStatusOptions) {
-  const [status, setStatus] = useState<NodeStatus>("initial");
   // A read-only canvas shows someone else's workflow, which has no runs to follow here.
   const preview = useCanvasPreview();
+
+  // The server gives tokens only for saved nodes, so a node added since the last save is turned
+  // down. It then waits for the next save instead of asking again every few seconds.
+  const [saves, setSaves] = useState(0);
+  const [refusedAt, setRefusedAt] = useState<number | null>(null);
+  useEffect(() => {
+    const onSaved = () => setSaves((count) => count + 1);
+    window.addEventListener(WORKFLOW_SAVED_EVENT, onSaved);
+    return () => window.removeEventListener(WORKFLOW_SAVED_EVENT, onSaved);
+  }, []);
 
   const channel = channelProp ?? httpRequestChannel({ name: nodeId });
 
   const { messages, connectionStatus, runStatus } = useRealtime({
     channel,
     topics: ["status"] as const,
-    token: () => refreshToken(),
-    enabled: !preview,
+    token: async () => {
+      const token = await refreshToken();
+      if (token) return token;
+      // `saves` is from before the request: if a save landed meanwhile, this answer may be out of
+      // date, and as the counts then differ useRealtime simply asks again.
+      setRefusedAt(saves);
+      throw new Error("This step's live status starts once the workflow is saved");
+    },
+    enabled: !preview && refusedAt !== saves,
     // Node status subscriptions outlive an individual workflow run.
     autoCloseOnTerminal: false,
     // Keep receiving terminal updates while the user switches tabs.
     pauseOnHidden: false,
   });
 
-  // Some trigger channels are shared by every node of that type (in every workflow),
-  // so only the latest status addressed to this node counts.
+  // Every channel is the node's own; matching the node id as well keeps any stray message out.
   const latest = (() => {
     for (let index = messages.all.length - 1; index >= 0; index--) {
-      const message = messages.all[index] as { topic?: string; data?: { nodeId?: string } };
+      const message = messages.all[index] as StatusMessage;
       if (message.topic === "status" && message.data?.nodeId === nodeId) return message;
     }
     return undefined;
@@ -70,28 +110,12 @@ export function useNodeStatus({
     if (latest) window.dispatchEvent(new CustomEvent(NODE_STATUS_EVENT, { detail: { nodeId } }));
   }, [latest, nodeId]);
 
-  useEffect(() => {
-    const relevant = latest;
-
-    if (!relevant) return;
-
-    //@ts-ignore
-    const next = relevant?.data?.status! as "loading" | "success" | "error";
-
-    // Map channel status → your NodeStatus type
-    if (next === "loading" && runStatus === "completed") setStatus("success");
-    else if (next === "loading" && (runStatus === "failed" || runStatus === "cancelled")) setStatus("error");
-    else if (next === "loading") setStatus("loading");
-    else if (next === "success") setStatus("success");
-    else if (next === "error") setStatus("error");
-  }, [messages.all, nodeId, runStatus]);
-
   return {
-    status,
+    status: toNodeStatus(latest, runStatus),
     connectionStatus,
     // optional: expose last error for this node
     error: (() => {
-      const data = latest?.data as { status?: string; error?: string } | undefined;
+      const data = latest?.data;
       if (data?.status === "error") return data.error ?? "Workflow node failed";
       if (data?.status === "loading" && runStatus === "failed") {
         return "The workflow run failed before this node reported completion";

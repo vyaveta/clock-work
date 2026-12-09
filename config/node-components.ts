@@ -21,6 +21,9 @@ import { RssReadNode } from "@/features/executions/components/rss-read/node";
 import { RssTriggerNode } from "@/features/triggers/rss-trigger/node";
 import { DelayNode } from "@/features/executions/components/delay/node";
 import { IfElseNode } from "@/features/executions/components/if-else/node";
+import { ForEachNode } from "@/features/executions/components/for-each/node";
+import { ModifyNode } from "@/features/executions/components/modify/node";
+import { WebhookTriggerNode } from "@/features/triggers/webhook-trigger/node";
 
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
@@ -42,6 +45,9 @@ export const nodeComponents = {
     [NodeType.RSS_TRIGGER]: RssTriggerNode,
     [NodeType.DELAY]: DelayNode,
     [NodeType.IF_ELSE]: IfElseNode,
+    [NodeType.FOR_EACH]: ForEachNode,
+    [NodeType.MODIFY]: ModifyNode,
+    [NodeType.WEBHOOK_TRIGGER]: WebhookTriggerNode,
 } as const satisfies NodeTypes
 
 export type RegisterNodeType = keyof typeof nodeComponents

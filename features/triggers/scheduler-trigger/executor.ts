@@ -2,9 +2,8 @@ import type { NodeExecutor } from "@/features/executions/types";
 import { schedulerTriggerChannel } from "@/inngest/channels/scheduler-trigger";
 import { inngest } from "@/inngest/client";
 
-const channel = schedulerTriggerChannel();
-
 export const schedulerTriggerExecutor: NodeExecutor = async ({ nodeId, context, step }) => {
+    const channel = schedulerTriggerChannel({ name: nodeId });
     try {
         await step.realtime.publish(`status-loading-${nodeId}`, channel.status, {
             nodeId,

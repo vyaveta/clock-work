@@ -49,7 +49,10 @@ export const NodeType = {
   RSS_READ: 'RSS_READ',
   RSS_TRIGGER: 'RSS_TRIGGER',
   DELAY: 'DELAY',
-  IF_ELSE: 'IF_ELSE'
+  IF_ELSE: 'IF_ELSE',
+  FOR_EACH: 'FOR_EACH',
+  WEBHOOK_TRIGGER: 'WEBHOOK_TRIGGER',
+  MODIFY: 'MODIFY'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

@@ -261,6 +261,9 @@ enum NodeType {
   RSS_TRIGGER
   DELAY
   IF_ELSE
+  FOR_EACH
+  WEBHOOK_TRIGGER
+  MODIFY
 }
 
 model SheetTriggerRow {
@@ -396,6 +399,10 @@ model ExecutionStep {
   executionId String
   execution   Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
   nodeId      String
+  /// Where the step ran: empty for a step on the main path. A step inside a For each loop is
+  /// recorded once per item, with the loop's node id and the item's number, e.g. "cm3x…:2"
+  /// ("cm3x…:2/cm9k…:1" for a loop inside a loop's item).
+  scope       String    @default("")
   nodeType    String
   label       String
   position    Int
@@ -413,7 +420,7 @@ model ExecutionStep {
   startedAt   DateTime  @default(now())
   completedAt DateTime?
 
-  @@unique([executionId, nodeId])
+  @@unique([executionId, nodeId, scope])
   @@map("execution_step")
 }
 

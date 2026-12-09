@@ -1,7 +1,7 @@
 import Image from "next/image"
 import {
     BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, GlobeIcon, HourglassIcon, LoaderIcon, MailIcon,
-    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, SendIcon, SplitIcon, XIcon, ZapIcon, type LucideIcon,
+    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, RepeatIcon, SendIcon, SplitIcon, VariableIcon, WebhookIcon, XIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -24,6 +24,16 @@ export const STEP_STATUS: Record<StepStatus, { label: string; dot: string; text:
 }
 
 export const stepStatus = (status: string): StepStatus => (status in STEP_STATUS ? status : "failed") as StepStatus
+
+/**
+ * The page anchor of a step's email or post card. A For each loop runs a step once per item, so the
+ * item (the step's scope, see ExecutionStep.scope) is part of the anchor.
+ */
+export const stepAnchor = (kind: "email" | "post", step: { nodeId: string; scope?: string | null }) =>
+    `${kind}-${step.nodeId}${step.scope ? `-${step.scope.replace(/[^A-Za-z0-9_-]+/g, "_")}` : ""}`
+
+/** Which loop item a step ran in, from its scope: "item 3", or "item 2, item 1" for a loop inside a loop. */
+export const scopeLabel = (scope: string) => scope.split("/").map((part) => `item ${part.split(":")[1] ?? "?"}`).join(", ")
 
 export function StatusBadge({ status, className }: { status: RunStatus; className?: string }) {
     const meta = RUN_STATUS[status]
@@ -57,6 +67,9 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     INSTAGRAM_POST: "/logos/instagram.svg",
     DELAY: HourglassIcon,
     IF_ELSE: SplitIcon,
+    FOR_EACH: RepeatIcon,
+    MODIFY: VariableIcon,
+    WEBHOOK_TRIGGER: WebhookIcon,
     CAMPAIGN: BriefcaseBusinessIcon,
     CAMPAIGN_WRITE: PenLineIcon,
     CAMPAIGN_SEND: SendIcon,
@@ -90,6 +103,10 @@ export function triggerText(type: string | null, data: unknown) {
             return "Form response"
         case "STRIPE_TRIGGER":
             return "Stripe event"
+        case "WEBHOOK_TRIGGER": {
+            const method = (data as { webhook?: { method?: string } } | null)?.webhook?.method
+            return method ? `Webhook call (${method})` : "Webhook call"
+        }
         case "CAMPAIGN": {
             const task = (data as { task?: string } | null)?.task
             return task ? `Campaign · ${task.toLowerCase()}` : "Job campaign"

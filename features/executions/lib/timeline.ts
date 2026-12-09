@@ -1,21 +1,34 @@
 import { nodeLabel } from "@/features/executions/node-labels"
 import { describeDelay, toDelayData } from "@/features/executions/components/delay/config"
-import { stepStatus, type RunStatus } from "@/features/executions/components/history/meta"
+import { summarizeChanges } from "@/features/executions/components/modify/config"
+import { stepStatus, type RunStatus, type StepStatus } from "@/features/executions/components/history/meta"
 import type { StoredEmail } from "@/features/executions/components/history/email-card"
-import type { TimelineStep } from "@/features/executions/components/history/step-timeline"
+import type { TimelineItem, TimelineStep } from "@/features/executions/components/history/step-timeline"
 
 /**
  * Turns a recorded run into the list of steps the history shows: every node the run could
  * reach, in order, with the ones that never ran explained. Shared by the run page, the
  * workflow editor's run history and its live console, so they always tell the same story.
+ *
+ * A For each loop runs its steps once per item. Those rows are told apart by their scope (see
+ * ExecutionStep.scope) and shown under the loop's own step, one entry per item.
  */
 
-type PlannedNode = { id: string; type: string; label?: string; from?: { node: string; output: string }[] }
+type PlannedNode = {
+    id: string
+    type: string
+    label?: string
+    from?: { node: string; output: string }[]
+    /** The For each loop this node is inside, when it is. */
+    loop?: string
+}
 
 type RecordedStep = {
     nodeId: string
     label: string
     nodeType: string
+    /** "" on the main path; in a loop, which item the step ran for. */
+    scope: string
     status: string
     startedAt: Date
     completedAt: Date | null
@@ -53,11 +66,14 @@ function whyNotRun(node: PlannedNode, recorded: Map<string, RecordedStep>, statu
     return "Not reached in this run"
 }
 
-/** A short line under steps that branch or wait: which branch an If/Else took, how long a Delay waits. */
-function stepNote(step: Pick<RecordedStep, "nodeType" | "status" | "output" | "settings">) {
+/** A short line under steps that branch, wait or change variables: which branch an If/Else took, how long a Delay waits, what a Modify changed. */
+function stepNote(step: Pick<RecordedStep, "nodeType" | "status" | "input" | "output" | "settings">) {
     const branch = branchTaken(step.output)
     if (branch) return `Took the ${BRANCH_LABELS[branch] ?? branch} branch`
-    if (step.nodeType === "DELAY") {
+    // A Modify step records each change it made as its input (so removals show too, which its output can't).
+    if (step.nodeType === "MODIFY" && step.status === "success") return summarizeChanges(step.input)
+    // A loop's items don't keep the step's settings (they are the same for every item), so there is no wait to name.
+    if (step.nodeType === "DELAY" && step.settings) {
         const wait = describeDelay(toDelayData(step.settings))
         if (step.status === "running") return `Waiting ${wait}`
         if (step.status === "success") return `Waited ${wait}`
@@ -65,35 +81,116 @@ function stepNote(step: Pick<RecordedStep, "nodeType" | "status" | "output" | "s
     return undefined
 }
 
+const count = (amount: number, word: string) => `${amount.toLocaleString()} ${word}${amount === 1 ? "" : "s"}`
+
+/** How many items a loop is going through, from what it noted about itself. */
+function listSize(input: unknown) {
+    const items = input && typeof input === "object" && "items" in input ? input.items : undefined
+    return typeof items === "number" && Number.isFinite(items) ? items : null
+}
+
+/** The line under a For each step: how far it has got, or how it went. */
+function loopNote(status: StepStatus, total: number | null, items: TimelineItem[]) {
+    const done = items.length
+    const failed = items.filter((item) => item.status === "failed").length
+    const of = total ?? done
+    if (status === "running") {
+        if (total === null) return done ? `${count(done, "item")} done so far` : undefined
+        return done < total ? `Item ${done + 1} of ${total.toLocaleString()}${failed ? `, ${failed} failed so far` : ""}` : undefined
+    }
+    if (total === 0) return "The list was empty, so no item ran"
+    if (status === "success") {
+        return failed
+            ? `${done - failed} of ${of.toLocaleString()} items finished, ${failed} failed and ${failed === 1 ? "was" : "were"} skipped`
+            : `${done} of ${of.toLocaleString()} items finished`
+    }
+    if (status === "failed" && done) return `Stopped ${items[done - 1].status === "failed" ? "at" : "after"} item ${done} of ${of.toLocaleString()}`
+    return undefined
+}
+
 /** Every planned node in order, then any recorded step the plan doesn't list; nodes that never started show as "Not run". */
 export function buildTimeline(run: { status: string; plan: unknown; steps: RecordedStep[] }): TimelineStep[] {
     const status = run.status as RunStatus
     const plan = (Array.isArray(run.plan) ? run.plan : []) as PlannedNode[]
-    const recorded = new Map(run.steps.map((step) => [step.nodeId, step]))
 
-    return [
-        ...plan.map((node) => ({ node, step: recorded.get(node.id) })),
-        ...run.steps.filter((step) => !plan.some((node) => node.id === step.nodeId)).map((step) => ({ node: undefined, step })),
-    ].map(({ node, step }): TimelineStep => step ? {
-        nodeId: step.nodeId,
-        label: step.label,
-        nodeType: step.nodeType,
-        status: stepStatus(step.status),
-        startedAt: step.startedAt.toISOString(),
-        completedAt: step.completedAt?.toISOString() ?? null,
-        settings: step.settings,
-        input: step.input,
-        output: step.output,
-        error: step.error,
-        email: step.email as StoredEmail | null,
-        note: stepNote(step),
-    } : {
-        nodeId: node!.id,
-        label: node!.label ?? nodeLabel(node!.type),
-        nodeType: node!.type,
-        status: "skipped",
-        note: whyNotRun(node!, recorded, status),
-    })
+    // What was recorded, by where it ran: "" is the main path, anything else is one item of a loop.
+    const byScope = new Map<string, Map<string, RecordedStep>>()
+    for (const step of run.steps) {
+        const scope = step.scope ?? ""
+        const rows = byScope.get(scope) ?? new Map<string, RecordedStep>()
+        rows.set(step.nodeId, step)
+        byScope.set(scope, rows)
+    }
+
+    // The items each loop went through. A scope is "<scope of the loop>/<loop id>:<number>", the first part left out on the main path.
+    const itemScopes = new Map<string, { number: number; scope: string }[]>()
+    for (const scope of byScope.keys()) {
+        if (!scope) continue
+        const cut = scope.lastIndexOf("/")
+        const [loopId, number] = scope.slice(cut + 1).split(":")
+        if (!loopId || !Number.isInteger(Number(number))) continue
+        const key = `${cut === -1 ? "" : scope.slice(0, cut)}\u0000${loopId}`
+        itemScopes.set(key, [...(itemScopes.get(key) ?? []), { number: Number(number), scope }])
+    }
+
+    // A step with an "on error" path recovers from its own failure, so a failure there doesn't fail an item.
+    const recovers = new Set(plan.flatMap((node) => (node.from ?? []).filter((link) => link.output === "error").map((link) => link.node)))
+
+    /** The steps that ran in one place: the main path, or one item of `loop`. */
+    const build = (scope: string, loop?: string): TimelineStep[] => {
+        const recorded = byScope.get(scope) ?? new Map<string, RecordedStep>()
+        const planned = plan.filter((node) => node.loop === loop)
+        return [
+            ...planned.map((node) => ({ node, step: recorded.get(node.id) })),
+            // Steps the plan doesn't list: runs from before it was recorded.
+            ...(scope ? [] : [...recorded.values()].filter((step) => !plan.some((node) => node.id === step.nodeId)).map((step) => ({ node: undefined, step }))),
+        ].map(({ node, step }): TimelineStep => {
+            if (!step) {
+                return {
+                    nodeId: node!.id,
+                    label: node!.label ?? nodeLabel(node!.type),
+                    nodeType: node!.type,
+                    scope: scope || undefined,
+                    status: "skipped",
+                    note: whyNotRun(node!, recorded, status),
+                }
+            }
+            const shown: TimelineStep = {
+                nodeId: step.nodeId,
+                label: step.label,
+                nodeType: step.nodeType,
+                scope: scope || undefined,
+                status: stepStatus(step.status),
+                startedAt: step.startedAt.toISOString(),
+                completedAt: step.completedAt?.toISOString() ?? null,
+                settings: step.settings,
+                input: step.input,
+                output: step.output,
+                error: step.error,
+                email: step.email as StoredEmail | null,
+                note: stepNote(step),
+            }
+            if (step.nodeType !== "FOR_EACH") return shown
+
+            const items = (itemScopes.get(`${scope}\u0000${step.nodeId}`) ?? [])
+                .sort((a, b) => a.number - b.number)
+                .map(({ number, scope: itemScope }): TimelineItem => {
+                    const rows = [...(byScope.get(itemScope)?.values() ?? [])]
+                    return {
+                        number,
+                        status: rows.some((row) => row.status === "failed" && !recovers.has(row.nodeId)) ? "failed" : "success",
+                        // Everything an item did is recorded together, so its steps share their times.
+                        startedAt: rows[0]?.startedAt.toISOString(),
+                        completedAt: rows[0]?.completedAt?.toISOString() ?? null,
+                        steps: build(itemScope, step.nodeId),
+                    }
+                })
+            const total = listSize(step.input)
+            return { ...shown, loop: { total, items }, note: loopNote(shown.status, total, items) ?? shown.note }
+        })
+    }
+
+    return build("")
 }
 
 /**
