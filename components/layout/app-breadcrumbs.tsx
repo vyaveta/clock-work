@@ -22,9 +22,11 @@ const SECTIONS: Record<string, Crumb> = {
     workflows: { label: "Workflows", href: "/workflows" },
     credentials: { label: "Credentials", href: "/credentials" },
     executions: { label: "Executions", href: "/executions" },
+    emails: { label: "Sent emails", href: "/emails" },
     // A folder in the sidebar, not a page of its own.
     campaigns: { label: "Campaigns" },
     admin: { label: "Admin", href: "/admin" },
+    feedback: { label: "Feedback", href: "/feedback" },
     settings: { label: "Settings", href: "/settings" },
     profile: { label: "Profile", href: "/profile" },
     explore: { label: "Explore", href: "/explore" },
@@ -49,6 +51,8 @@ function trailFor([section, second, third]: string[], names: Names): Crumb[] {
             return [root, { label: names.person || "Profile" }]
         case "executions":
             return second ? [root, { label: "Run details" }] : [root]
+        case "admin":
+            return second === "feedback" ? [root, { label: "Feedback" }] : [root]
         case "campaigns": {
             const campaign = CAMPAIGNS.find((item) => item.url === `/campaigns/${second}`)
             if (!campaign) return [root]

@@ -23,6 +23,9 @@ import { ifElseExecutor } from "../components/if-else/executor";
 import { forEachExecutor } from "../components/for-each/executor";
 import { modifyExecutor } from "../components/modify/executor";
 import { webhookTriggerExecutor } from "@/features/triggers/webhook-trigger/executor";
+import { anthropicExecutor, cloudflareExecutor, nvidiaExecutor, openAiExecutor, openRouterExecutor } from "../components/ai-prompt/executor";
+import { googleDriveExecutor } from "../components/google-drive/executor";
+import { gmailTriggerExecutor } from "@/features/triggers/gmail-trigger/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
@@ -35,21 +38,25 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.SCHEDULE_TRIGGER]: schedulerTriggerExecutor,
     [NodeType.GEMINI]: GeminiExecutor,
     [NodeType.GROQ]: GroqExecutor,
+    [NodeType.OPENROUTER]: openRouterExecutor as NodeExecutor,
+    [NodeType.CLOUDFLARE_AI]: cloudflareExecutor as NodeExecutor,
+    [NodeType.NVIDIA]: nvidiaExecutor as NodeExecutor,
     [NodeType.GMAIL_SEND]: gmailSendExecutor,
     [NodeType.GOOGLE_SHEETS]: googleSheetsExecutor,
+    [NodeType.GOOGLE_DRIVE]: googleDriveExecutor,
     [NodeType.GOOGLE_SHEETS_TRIGGER]: googleSheetsTriggerExecutor,
     [NodeType.FACEBOOK_POST]: facebookPostExecutor as NodeExecutor,
     [NodeType.INSTAGRAM_POST]: instagramPostExecutor as NodeExecutor,
     [NodeType.RSS_READ]: rssReadExecutor as NodeExecutor,
     [NodeType.RSS_TRIGGER]: rssTriggerExecutor,
+    [NodeType.GMAIL_TRIGGER]: gmailTriggerExecutor,
     [NodeType.DELAY]: delayExecutor as NodeExecutor,
     [NodeType.IF_ELSE]: ifElseExecutor as NodeExecutor,
     [NodeType.FOR_EACH]: forEachExecutor as NodeExecutor,
     [NodeType.MODIFY]: modifyExecutor as NodeExecutor,
     [NodeType.WEBHOOK_TRIGGER]: webhookTriggerExecutor,
-    //@ts-ignore temp ts fix, will add real executors for below later
-    [NodeType.ANTHROPIC]: GeminiExecutor,
-    [NodeType.OPENAI]: GeminiExecutor,
+    [NodeType.OPENAI]: openAiExecutor as NodeExecutor,
+    [NodeType.ANTHROPIC]: anthropicExecutor as NodeExecutor,
 }
 
 export const getExecutor = (type: NodeType): NodeExecutor => {

@@ -24,6 +24,9 @@ import { IfElseNode } from "@/features/executions/components/if-else/node";
 import { ForEachNode } from "@/features/executions/components/for-each/node";
 import { ModifyNode } from "@/features/executions/components/modify/node";
 import { WebhookTriggerNode } from "@/features/triggers/webhook-trigger/node";
+import { AnthropicNode, CloudflareNode, NvidiaNode, OpenAiNode, OpenRouterNode } from "@/features/executions/components/ai-prompt/node";
+import { GoogleDriveNode } from "@/features/executions/components/google-drive/node";
+import { GmailTriggerNode } from "@/features/triggers/gmail-trigger/node";
 
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
@@ -36,13 +39,20 @@ export const nodeComponents = {
     [NodeType.SCHEDULE_TRIGGER]: SchedulerNode,
     [NodeType.GEMINI]: GeminiNode,
     [NodeType.GROQ]: GroqNode,
+    [NodeType.OPENROUTER]: OpenRouterNode,
+    [NodeType.CLOUDFLARE_AI]: CloudflareNode,
+    [NodeType.NVIDIA]: NvidiaNode,
+    [NodeType.OPENAI]: OpenAiNode,
+    [NodeType.ANTHROPIC]: AnthropicNode,
     [NodeType.GMAIL_SEND]: GmailSendNode,
     [NodeType.GOOGLE_SHEETS]: GoogleSheetsNode,
     [NodeType.GOOGLE_SHEETS_TRIGGER]: GoogleSheetsTriggerNode,
+    [NodeType.GOOGLE_DRIVE]: GoogleDriveNode,
     [NodeType.FACEBOOK_POST]: FacebookPostNode,
     [NodeType.INSTAGRAM_POST]: InstagramPostNode,
     [NodeType.RSS_READ]: RssReadNode,
     [NodeType.RSS_TRIGGER]: RssTriggerNode,
+    [NodeType.GMAIL_TRIGGER]: GmailTriggerNode,
     [NodeType.DELAY]: DelayNode,
     [NodeType.IF_ELSE]: IfElseNode,
     [NodeType.FOR_EACH]: ForEachNode,

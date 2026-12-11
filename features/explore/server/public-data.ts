@@ -20,6 +20,13 @@ const ACCOUNT_SETTINGS: Record<string, unknown> = {
     accountName: "",
     // A Google spreadsheet's link or id (Sheets steps, the Sheets trigger, job search storage).
     spreadsheet: "",
+    // Files and folders in the author's Drive.
+    driveFile: "",
+    driveFolder: "",
+    // Who the author gets mail from (Gmail trigger).
+    mailFrom: "",
+    mailTo: "",
+    mailSearch: "",
     // Files the author uploaded (a post's image, email attachments).
     image: null,
     attachments: [],
@@ -51,12 +58,26 @@ function scrub(value: unknown): unknown {
     return value;
 }
 
+/** "{{drive.files.[0].id}}" points at an earlier step, not at anything of the author's. */
+const isVariableOnly = (value: unknown) => typeof value === "string" && /^\s*\{\{[^{}"']+\}\}\s*$/.test(value);
+
 /** A step's settings as other people may see and fork them. */
 export function publicNodeData(data: unknown): Record<string, unknown> {
     const settings = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
     const cleared = Object.fromEntries(Object.entries(settings).map(([key, value]) =>
-        [key, Object.hasOwn(ACCOUNT_SETTINGS, key) ? ACCOUNT_SETTINGS[key] : value]));
+        [key, Object.hasOwn(ACCOUNT_SETTINGS, key) && !(key.startsWith("drive") && isVariableOnly(value)) ? ACCOUNT_SETTINGS[key] : value]));
     return scrub(cleared) as Record<string, unknown>;
+}
+
+/**
+ * A step's settings for a fork. The same as what the page shows, except that a Gmail trigger starts
+ * out not set up: with its interval kept and the author's sender cleared, it would begin reading its
+ * new owner's mailbox, with weaker filters, the moment they saved the workflow.
+ */
+export function forkNodeData(type: string, data: unknown) {
+    const settings = publicNodeData(data);
+    if (type === NodeType.GMAIL_TRIGGER) delete settings.interval;
+    return settings;
 }
 
 type StoredNode = { id: string; type: string; position: unknown; data: unknown };

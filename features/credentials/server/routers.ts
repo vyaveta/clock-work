@@ -7,7 +7,7 @@ import { CredentialType } from "@/lib/generated/prisma/enums";
 import { checkMetaApp } from "@/features/meta/server/graph";
 import { createTRPCRouter, fieldError, protectedProcedure, requireActiveSubscription } from "@/trpc/init";
 import {
-    META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, maskKey, readDetails, type CredentialDetails,
+    CLOUDFLARE_ACCOUNT_ID_PATTERN, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, maskKey, readDetails, type CredentialDetails,
 } from "../credential-types";
 
 // The stored secret is write-only: it is never included in a response. `details` holds
@@ -21,15 +21,17 @@ const publicFields = {
     updatedAt: true,
 } as const;
 
-const API_KEY_TYPES = ["OPENAI", "GEMINI", "ANTHROPIC", "GROQ"] as const;
+const API_KEY_TYPES = ["OPENAI", "GEMINI", "ANTHROPIC", "GROQ", "OPENROUTER", "NVIDIA"] as const;
 
 const nameSchema = z.string().trim().min(1, "Give it a name").max(80, "Use 80 characters or fewer");
 const secretSchema = (missing: string) => z.string().trim().min(1, missing).regex(/^\S+$/, "Remove the spaces: paste just the key");
 const appIdSchema = z.string().trim().regex(META_APP_ID_PATTERN, "An App ID is a long number, like 1234567890123456");
 const configIdSchema = z.string().trim().regex(META_CONFIG_ID_PATTERN, "A configuration ID is a long number").or(z.literal(""));
+const accountIdSchema = z.string().trim().regex(CLOUDFLARE_ACCOUNT_ID_PATTERN, "An account ID is 32 letters and numbers");
 
 const createInput = z.discriminatedUnion("type", [
     z.object({ type: z.enum(API_KEY_TYPES), name: nameSchema, value: secretSchema("Paste the API key") }),
+    z.object({ type: z.literal(CredentialType.CLOUDFLARE), name: nameSchema, accountId: accountIdSchema, value: secretSchema("Paste the API token") }),
     z.object({
         type: z.literal(CredentialType.META_APP),
         name: nameSchema,
@@ -70,7 +72,8 @@ async function addMissingHints<T extends { id: string; type: CredentialType; det
             return; // Stored under an older encryption secret: nothing to show.
         }
         hints.set(id, hint);
-        await prisma.credential.update({ where: { id }, data: { details: { hint }, updatedAt } });
+        const kept = readDetails(missing.find((row) => row.id === id)?.details);
+        await prisma.credential.update({ where: { id }, data: { details: { ...kept, hint }, updatedAt } });
     }));
     return rows.map((row) => hints.has(row.id) ? { ...row, details: { ...readDetails(row.details), hint: hints.get(row.id) } } : row);
 }
@@ -98,7 +101,13 @@ export const credentialsRouter = createTRPCRouter({
 
             await requireActiveSubscription(userId);
             return prisma.credential.create({
-                data: { name: input.name, type: input.type, value: encrypt(input.value), details: { hint: maskKey(input.value) }, userId },
+                data: {
+                    name: input.name,
+                    type: input.type,
+                    value: encrypt(input.value),
+                    details: compact({ hint: maskKey(input.value), accountId: input.type === CredentialType.CLOUDFLARE ? input.accountId : undefined }),
+                    userId,
+                },
                 select: publicFields,
             });
         }),
@@ -124,6 +133,8 @@ export const credentialsRouter = createTRPCRouter({
             appId: appIdSchema.optional(),
             appSecret: z.string().trim().optional(),
             configId: configIdSchema.optional(),
+            // Cloudflare.
+            accountId: accountIdSchema.optional(),
         }))
         .mutation(async ({ ctx, input }) => {
             const userId = ctx.auth.user.id;
@@ -147,10 +158,14 @@ export const credentialsRouter = createTRPCRouter({
                     value = encrypt(appSecret);
                 }
                 details = compact({ appId, appName, configId: input.configId ?? saved.configId });
-            } else if (input.value) {
-                if (/\s/.test(input.value)) throw fieldError("value", "Remove the spaces: paste just the key");
-                value = encrypt(input.value);
-                details = { hint: maskKey(input.value) };
+            } else {
+                if (input.value) {
+                    if (/\s/.test(input.value)) throw fieldError("value", "Remove the spaces: paste just the key");
+                    value = encrypt(input.value);
+                }
+                const hint = input.value ? maskKey(input.value) : saved.hint;
+                const accountId = existing.type === CredentialType.CLOUDFLARE ? input.accountId ?? saved.accountId : undefined;
+                if (input.value || accountId !== saved.accountId) details = compact({ hint, accountId });
             }
 
             return prisma.$transaction(async (tx) => {

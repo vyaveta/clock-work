@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import z from "zod";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
-import { GMAIL_SEND_SCOPE, SHEETS_SCOPE } from "@/features/executions/components/google-sheets/scope";
+import { DRIVE_SCOPE, GMAIL_READ_SCOPE, GMAIL_SEND_SCOPE, SHEETS_SCOPE } from "@/features/executions/components/google-sheets/scope";
 import { emailFromIdToken } from "@/features/google/id-token";
 import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
 import { isProfilePublic } from "@/features/explore/server/public-data";
@@ -71,6 +71,8 @@ export const profileRouter = createTRPCRouter({
                     connectedAt: account.createdAt,
                     gmail: !!account.refreshToken && scopes(account.scope).includes(GMAIL_SEND_SCOPE),
                     sheets: !!account.refreshToken && scopes(account.scope).includes(SHEETS_SCOPE),
+                    drive: !!account.refreshToken && scopes(account.scope).includes(DRIVE_SCOPE),
+                    gmailRead: !!account.refreshToken && scopes(account.scope).includes(GMAIL_READ_SCOPE),
                 })),
             // This device first, then the most recently active.
             sessions: sessions

@@ -6,8 +6,8 @@ import { createId } from "@paralleldrive/cuid2"
 import { useReactFlow } from "@xyflow/react"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import {
-    BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CornerDownLeftIcon, GlobeIcon, HourglassIcon, LayoutGridIcon,
-    MailIcon, MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, SearchIcon, SparklesIcon, SplitIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
+    BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CloudIcon, CornerDownLeftIcon, CpuIcon, GlobeIcon, HourglassIcon, LayoutGridIcon,
+    InboxIcon, MailIcon, MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, SearchIcon, SparklesIcon, SplitIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { NodeType } from "@/lib/generated/prisma/enums"
@@ -78,6 +78,13 @@ const NODES: NodeTypeOptions[] = [
         needs: "The address of a feed, or of a site that has one",
     },
     {
+        type: NodeType.GMAIL_TRIGGER, category: "trigger", icon: InboxIcon,
+        label: "Gmail Trigger",
+        description: "When an email arrives from someone or about something",
+        details: "Checks your Gmail on an interval you choose and starts the workflow for each new email that matches your filters: sender, subject, words, attachments. The email's text is available to the steps after it.",
+        needs: "A Google account, allowed to read your email",
+    },
+    {
         type: NodeType.GOOGLE_FORM_TRIGGER, category: "trigger", icon: "/logos/googleform.svg",
         label: "Google Form",
         description: "When a form response is submitted",
@@ -99,11 +106,46 @@ const NODES: NodeTypeOptions[] = [
         needs: "A Gemini API key credential",
     },
     {
+        type: NodeType.OPENAI, category: "ai", icon: "/logos/openai.svg",
+        label: "OpenAI",
+        description: "Write, summarise or extract with GPT models",
+        details: "Sends a prompt to an OpenAI model and saves the reply. Each run is billed to your OpenAI account.",
+        needs: "An OpenAI API key credential (paid)",
+    },
+    {
+        type: NodeType.ANTHROPIC, category: "ai", icon: "/logos/anthropic.svg",
+        label: "Anthropic",
+        description: "Write, summarise or extract with Claude",
+        details: "Sends a prompt to a Claude model and saves the reply. Each run is billed to your Anthropic account.",
+        needs: "An Anthropic API key credential (paid)",
+    },
+    {
         type: NodeType.GROQ, category: "ai", icon: ZapIcon,
         label: "Groq",
         description: "Run prompts on fast Groq-hosted models",
         details: "Sends a prompt to an open model hosted by Groq. A good fallback on a Gemini node's error path.",
         needs: "A Groq API key credential",
+    },
+    {
+        type: NodeType.OPENROUTER, category: "ai", icon: RouteIcon,
+        label: "OpenRouter",
+        description: "Run prompts on free models from many makers",
+        details: "Sends a prompt to a free model on OpenRouter and saves the reply. \"Free Models Router\" picks one for you.",
+        needs: "An OpenRouter API key credential (free)",
+    },
+    {
+        type: NodeType.CLOUDFLARE_AI, category: "ai", icon: CloudIcon,
+        label: "Cloudflare AI",
+        description: "Run prompts on Cloudflare Workers AI",
+        details: "Sends a prompt to an open model on Cloudflare Workers AI, within its free daily allowance, and saves the reply.",
+        needs: "A Cloudflare API token and account ID (free)",
+    },
+    {
+        type: NodeType.NVIDIA, category: "ai", icon: CpuIcon,
+        label: "NVIDIA",
+        description: "Run prompts on models hosted by NVIDIA",
+        details: "Sends a prompt to an open model on NVIDIA's API and saves the reply. NVIDIA allows free use for building and testing, not for serving real users.",
+        needs: "An NVIDIA API key credential (free)",
     },
     {
         type: NodeType.GMAIL_SEND, category: "google", icon: MailIcon,
@@ -118,6 +160,13 @@ const NODES: NodeTypeOptions[] = [
         description: "Read, append, update or clear rows",
         details: "Works with rows in a Google Sheet: read them, add new ones, update or clear existing ones.",
         needs: "A Google account with access to the sheet",
+    },
+    {
+        type: NodeType.GOOGLE_DRIVE, category: "google", icon: "/logos/googledrive.svg",
+        label: "Google Drive",
+        description: "Find, read, save and share files",
+        details: "Works with your Drive: search files, read the text of a Doc, Sheet or PDF, save text as a Google Doc or file, make folders, share, move or trash.",
+        needs: "A connected Google account with Drive access",
     },
     {
         type: NodeType.FACEBOOK_POST, category: "social", icon: "/logos/facebook.svg",

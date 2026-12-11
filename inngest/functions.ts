@@ -101,6 +101,7 @@ export const executeWorkflow = inngest.createFunction(
                 NodeType.SCHEDULE_TRIGGER,
                 NodeType.GOOGLE_SHEETS_TRIGGER,
                 NodeType.RSS_TRIGGER,
+                NodeType.GMAIL_TRIGGER,
                 NodeType.WEBHOOK_TRIGGER,
                 //@ts-ignore
             ].includes(triggerNode.type as NodeType)) {

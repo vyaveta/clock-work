@@ -22,7 +22,10 @@ export const CredentialType = {
   GEMINI: 'GEMINI',
   ANTHROPIC: 'ANTHROPIC',
   GROQ: 'GROQ',
-  META_APP: 'META_APP'
+  META_APP: 'META_APP',
+  OPENROUTER: 'OPENROUTER',
+  CLOUDFLARE: 'CLOUDFLARE',
+  NVIDIA: 'NVIDIA'
 } as const
 
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType]
@@ -52,7 +55,12 @@ export const NodeType = {
   IF_ELSE: 'IF_ELSE',
   FOR_EACH: 'FOR_EACH',
   WEBHOOK_TRIGGER: 'WEBHOOK_TRIGGER',
-  MODIFY: 'MODIFY'
+  MODIFY: 'MODIFY',
+  OPENROUTER: 'OPENROUTER',
+  CLOUDFLARE_AI: 'CLOUDFLARE_AI',
+  NVIDIA: 'NVIDIA',
+  GOOGLE_DRIVE: 'GOOGLE_DRIVE',
+  GMAIL_TRIGGER: 'GMAIL_TRIGGER'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]
@@ -66,3 +74,21 @@ export const ExecutionStatus = {
 } as const
 
 export type ExecutionStatus = (typeof ExecutionStatus)[keyof typeof ExecutionStatus]
+
+
+export const FeedbackKind = {
+  BUG: 'BUG',
+  SUGGESTION: 'SUGGESTION'
+} as const
+
+export type FeedbackKind = (typeof FeedbackKind)[keyof typeof FeedbackKind]
+
+
+export const FeedbackStatus = {
+  OPEN: 'OPEN',
+  IN_PROGRESS: 'IN_PROGRESS',
+  RESOLVED: 'RESOLVED',
+  CLOSED: 'CLOSED'
+} as const
+
+export type FeedbackStatus = (typeof FeedbackStatus)[keyof typeof FeedbackStatus]

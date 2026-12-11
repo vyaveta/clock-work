@@ -13,8 +13,8 @@ const SourceIcon = ({ kind, className }: { kind?: RunSource["kind"]; className?:
         : kind === "workflow" ? <WorkflowIcon className={className} />
             : <LayersIcon className={className} />
 
-/** Searchable workflow filter: each workflow with its run count, plus campaign emails. */
-export function SourcePicker({ sources, value, onChange }: { sources: RunSource[]; value: string | null; onChange: (id: string | null) => void }) {
+/** Searchable workflow filter: each workflow with its run count (or its email count, with unit "email"), plus campaign emails. */
+export function SourcePicker({ sources, value, onChange, unit = "run" }: { sources: RunSource[]; value: string | null; onChange: (id: string | null) => void; unit?: "run" | "email" }) {
     const [open, setOpen] = useState(false)
     const selected = sources.find((source) => source.id === value)
     const workflows = sources.filter((source) => source.kind === "workflow")
@@ -42,7 +42,7 @@ export function SourcePicker({ sources, value, onChange }: { sources: RunSource[
             </span>
             <span className="min-w-0 flex-1 truncate">{source.name}</span>
             <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
-                {source.runs ? `${source.runs} run${source.runs === 1 ? "" : "s"}` : "no runs"}
+                {source.runs ? `${source.runs} ${unit}${source.runs === 1 ? "" : "s"}` : `no ${unit}s`}
             </span>
         </CommandItem>
     )
@@ -85,7 +85,7 @@ export function SourcePicker({ sources, value, onChange }: { sources: RunSource[
                                         <LayersIcon className="size-3.5" />
                                     </span>
                                     <span className="flex-1">All workflows</span>
-                                    <span className="ml-auto text-xs tabular-nums text-muted-foreground">{totalRuns} run{totalRuns === 1 ? "" : "s"}</span>
+                                    <span className="ml-auto text-xs tabular-nums text-muted-foreground">{totalRuns} {unit}{totalRuns === 1 ? "" : "s"}</span>
                                 </CommandItem>
                             </CommandGroup>
                             {workflows.length > 0 && (

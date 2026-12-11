@@ -46,13 +46,48 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
         getLabel: "Groq console",
         looksRight: /^gsk_\w{20,}$/,
     },
+    OPENROUTER: {
+        label: "OpenRouter",
+        kind: "API key",
+        logo: null,
+        category: "ai",
+        blurb: "Free models from many makers",
+        usedBy: "Used by OpenRouter steps.",
+        placeholder: "sk-or-...",
+        getUrl: "https://openrouter.ai/settings/keys",
+        getLabel: "OpenRouter keys",
+        looksRight: /^sk-or-[\w-]{20,}$/,
+    },
+    CLOUDFLARE: {
+        label: "Cloudflare",
+        kind: "API token",
+        logo: null,
+        category: "ai",
+        blurb: "Workers AI, open models",
+        usedBy: "Used by Cloudflare AI steps.",
+        placeholder: "Paste the Workers AI token",
+        getUrl: "https://dash.cloudflare.com/?to=/:account/ai/workers-ai",
+        getLabel: "Cloudflare's Workers AI page",
+    },
+    NVIDIA: {
+        label: "NVIDIA",
+        kind: "API key",
+        logo: null,
+        category: "ai",
+        blurb: "Open models, free for testing",
+        usedBy: "Used by NVIDIA steps. Free for testing only, under NVIDIA's terms.",
+        placeholder: "nvapi-...",
+        getUrl: "https://build.nvidia.com/settings/api-keys",
+        getLabel: "NVIDIA's API keys page",
+        looksRight: /^nvapi-[\w-]{20,}$/,
+    },
     OPENAI: {
         label: "OpenAI",
         kind: "API key",
         logo: "/logos/openai.svg",
         category: "ai",
         blurb: "GPT models",
-        usedBy: "No step uses OpenAI keys yet.",
+        usedBy: "Used by OpenAI steps.",
         placeholder: "sk-...",
         getUrl: "https://platform.openai.com/api-keys",
         getLabel: "OpenAI platform",
@@ -64,7 +99,7 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
         logo: "/logos/anthropic.svg",
         category: "ai",
         blurb: "Claude models",
-        usedBy: "No step uses Anthropic keys yet.",
+        usedBy: "Used by Anthropic steps.",
         placeholder: "sk-ant-...",
         getUrl: "https://console.anthropic.com/settings/keys",
         getLabel: "Anthropic Console",
@@ -84,7 +119,10 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
 };
 
 /** Picker order: the keys most steps use first. */
-export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENAI", "ANTHROPIC", "META_APP"];
+export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP"];
+
+/** "a Groq", "an OpenRouter". NVIDIA is said "en-vidia". */
+export const withArticle = (label: string) => `${/^([AEIOU]|NVIDIA)/.test(label) ? "an" : "a"} ${label}`;
 
 export const CATEGORY_LABELS: Record<CredentialCategory, string> = { ai: "AI models", social: "Social" };
 
@@ -100,12 +138,14 @@ export type CredentialDetails = {
     appName?: string;
     /** Meta apps that use Facebook Login for Business pick permissions with a configuration. */
     configId?: string;
+    /** Cloudflare: which account the token belongs to. Not secret; it is part of every API address. */
+    accountId?: string;
 };
 
 export const readDetails = (value: unknown): CredentialDetails => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return {};
     const details: CredentialDetails = {};
-    for (const key of ["hint", "appId", "appName", "configId"] as const) {
+    for (const key of ["hint", "appId", "appName", "configId", "accountId"] as const) {
         const field = (value as Record<string, unknown>)[key];
         if (typeof field === "string" && field) details[key] = field;
     }
@@ -114,7 +154,7 @@ export const readDetails = (value: unknown): CredentialDetails => {
 
 /** Enough of a key to recognise it, never enough to use it. */
 export const maskKey = (key: string) => {
-    const prefix = key.match(/^(sk-ant-|sk-proj-|sk-|gsk_|AIza)/)?.[0] ?? key.slice(0, 3);
+    const prefix = key.match(/^(sk-ant-|sk-or-v1-|sk-proj-|sk-|gsk_|nvapi-|AIza)/)?.[0] ?? key.slice(0, 3);
     return key.length >= prefix.length + 12 ? `${prefix}…${key.slice(-4)}` : "…";
 };
 
@@ -123,6 +163,8 @@ export const describeCredential = (type: CredentialType, details: CredentialDeta
     type === "META_APP"
         ? [details.appName, details.appId && `App ${details.appId}`].filter(Boolean).join(" · ")
         : details.hint ?? "";
+
+export const CLOUDFLARE_ACCOUNT_ID_PATTERN = /^[0-9a-f]{32}$/i;
 
 /* Meta app fields. App IDs are numbers; App Secrets have been 32 hex characters for years. */
 export const META_APP_ID_PATTERN = /^\d{5,25}$/;

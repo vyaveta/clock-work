@@ -21,6 +21,7 @@ import type { AppRouter } from "@/trpc/routers/_app"
 import { MAX_ACCOUNT_LIMIT } from "../limits"
 import { useCreateAccount, useNewInvite, useSetAccountLimit, useSuspenseAdminOverview, useUnbanUser } from "../hooks/use-admin"
 import { BanDialog, InviteLinkDialog, inviteUrl, type InviteLink } from "./account-dialogs"
+import { AdminTabs } from "./admin-tabs"
 
 type Overview = inferRouterOutputs<AppRouter>["admin"]["overview"]
 type Account = Overview["users"][number]
@@ -41,6 +42,7 @@ export const AdminPanel = () => (
                 Decide who can use Clock Work. You see each account and how many workflows it has, never what&apos;s inside them.
             </p>
         </header>
+        <AdminTabs />
         <ErrorBoundary fallback={<AdminError />}>
             <Suspense fallback={<AdminLoading />}>
                 <AdminDashboard />

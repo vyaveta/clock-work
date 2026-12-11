@@ -2,15 +2,9 @@ import { NodeType } from "@/lib/generated/prisma/enums";
 import type { NodeExecutor } from "@/features/executions/types";
 import { NonRetriableError } from "inngest";
 import ky, { type Options as KyOptions } from "ky";
-import Handlebars from "handlebars"
 import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { inngest } from "@/inngest/client";
-
-Handlebars.registerHelper("json", (context: unknown) => {
-    const stringified = JSON.stringify(context, null, 2)
-    const safeStringified = new Handlebars.SafeString(stringified)
-    return safeStringified
-})
+import { renderJsonBody, renderUrl } from "./render";
 
 type HttpRequestData = {
     variableName?: string,
@@ -43,18 +37,18 @@ export const httpRequestExecutor: NodeExecutor<HttpRequestData> = async ({
         if (!data.method) throw new NonRetriableError("Http Request Node: No method configured")
         const { endpoint: endpointTemplate, variableName, method } = data
         const sendsBody = ["POST", "PUT", "PATCH"].includes(method)
-        report?.({ input: { method, url: Handlebars.compile(endpointTemplate)(context), ...(sendsBody ? { body: Handlebars.compile(data.body ?? "")(context) } : {}) } })
+        // Filled in before the step, so the history shows exactly what is sent.
+        const endpoint = renderUrl(endpointTemplate, context)
+        report?.({ input: { method, url: endpoint } })
+        const body = sendsBody ? renderJsonBody(data.body ?? "", context) : undefined
+        if (body !== undefined) report?.({ input: { method, url: endpoint, body } })
 
         const result = await step.run(`http-request-${nodeId}`, async () => {
-            const endpoint = Handlebars.compile(endpointTemplate)(context)
-
             const options: KyOptions = { method }
 
-            if (["POST", "PUT", "PATCH"].includes(method)) {
-
-                const resolved = Handlebars.compile(data.body)(context)
-                JSON.parse(resolved)
-                options.body = resolved
+            if (body !== undefined) {
+                JSON.parse(body)
+                options.body = body
                 options.headers = {
                     "Content-Type": "application/json"
                 }

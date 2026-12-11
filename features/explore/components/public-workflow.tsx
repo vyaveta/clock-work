@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary"
 import {
-    AlertTriangleIcon, ArrowLeftIcon, ArrowUpRightIcon, CalendarClockIcon, GitForkIcon, InfoIcon, Loader2Icon, LockIcon, RssIcon, Share2Icon, ZapIcon,
+    AlertTriangleIcon, ArrowLeftIcon, ArrowUpRightIcon, CalendarClockIcon, GitForkIcon, InboxIcon, InfoIcon, Loader2Icon, LockIcon, RssIcon, Share2Icon, ZapIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -37,7 +37,7 @@ export function PublicWorkflowView({ publicId }: { publicId: string }) {
     )
 }
 
-const triggerIcon = (type: string) => type === "SCHEDULE_TRIGGER" ? CalendarClockIcon : type === "RSS_TRIGGER" ? RssIcon : ZapIcon
+const triggerIcon = (type: string) => type === "SCHEDULE_TRIGGER" ? CalendarClockIcon : type === "RSS_TRIGGER" ? RssIcon : type === "GMAIL_TRIGGER" ? InboxIcon : ZapIcon
 
 function PublicWorkflow({ publicId }: { publicId: string }) {
     const { data: workflow } = useSuspensePublicWorkflow(publicId)

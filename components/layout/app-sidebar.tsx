@@ -9,7 +9,9 @@ import {
     CompassIcon,
     HistoryIcon,
     KeyRoundIcon,
+    MailIcon,
     MegaphoneIcon,
+    MessageSquarePlusIcon,
     Settings2Icon,
     ShieldCheckIcon,
     WorkflowIcon,
@@ -49,11 +51,13 @@ const workspace: NavItem[] = [
     { title: "Workflows", url: "/workflows", icon: WorkflowIcon },
     { title: "Credentials", url: "/credentials", icon: KeyRoundIcon },
     { title: "Executions", url: "/executions", icon: HistoryIcon },
+    { title: "Sent emails", url: "/emails", icon: MailIcon },
 ]
 
 // People's profiles are opened from their workflows in Explore.
 const explore: NavItem = { title: "Explore", url: "/explore", icon: CompassIcon, also: ["/people"] }
 const admin: NavItem = { title: "Admin panel", url: "/admin", icon: ShieldCheckIcon }
+const feedback: NavItem = { title: "Feedback", url: "/feedback", icon: MessageSquarePlusIcon }
 const settings: NavItem = { title: "Settings", url: "/settings", icon: Settings2Icon }
 
 const isActive = (pathname: string, item: string | NavItem) =>
@@ -194,6 +198,7 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
 
                 <SidebarGroup className="mt-auto">
                     <SidebarMenu>
+                        <NavLink item={feedback} pathname={pathname} />
                         <NavLink item={settings} pathname={pathname} />
                     </SidebarMenu>
                 </SidebarGroup>

@@ -178,8 +178,10 @@ export const HttpRequestDialog = ({
                     aria-invalid={fieldState.invalid}
                   />
                   <FieldDescription>
-                    Enter a static URL, or use <code className="bg-muted px-1 rounded text-xs">{"{{variable}}"}</code> to
-                    insert values from previous nodes.
+                    Enter a static URL, or use <code className="bg-muted px-1 rounded text-xs">{"{{variable}}"}</code>{" "}
+                    to insert values from previous nodes. A query value (after{" "}
+                    <code className="bg-muted px-1 rounded text-xs">name=</code>) is URL-encoded for you; if it is
+                    encoded already, use <code className="bg-muted px-1 rounded text-xs">{"{{{variable}}}"}</code>.{" "}
                     {availableVariables.length > 0 && (
                       <> Example: <code className="bg-muted px-1 rounded text-xs">{`https://api.example.com/users/{{${availableVariables[0].path}}}`}</code></>
                     )}
@@ -207,8 +209,9 @@ export const HttpRequestDialog = ({
                       aria-invalid={fieldState.invalid}
                     />
                     <FieldDescription>
-                      JSON body. Use <code className="bg-muted px-1 rounded text-xs">{"{{variable}}"}</code> for string
-                      values or <code className="bg-muted px-1 rounded text-xs">{"{{json variable}}"}</code> to embed objects.
+                      JSON body. For text, put quotes around <code className="bg-muted px-1 rounded text-xs">{"{{variable}}"}</code>.{" "}
+                      For a list or object, use <code className="bg-muted px-1 rounded text-xs">{"{{json variable}}"}</code>{" "}
+                      without quotes.
                     </FieldDescription>
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />

@@ -11,6 +11,8 @@ import { ARTICLE_FIELDS } from "@/features/rss/config";
 import { DEFAULT_ITEM_NAME, DONE_OUTPUT, EACH_OUTPUT } from "@/features/executions/components/for-each/config";
 import { WEBHOOK_FIELDS, WEBHOOK_VARIABLE } from "@/features/triggers/webhook-trigger/config";
 import { nameProblem, toModifyData } from "@/features/executions/components/modify/config";
+import { DRIVE_OUTPUTS, toGoogleDriveData } from "@/features/executions/components/google-drive/config";
+import { GMAIL_FIELDS } from "@/features/triggers/gmail-trigger/config";
 
 /** Handle id of a node's "on error" output; the run follows it when the node fails. */
 export const ERROR_OUTPUT = "error";
@@ -106,6 +108,11 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
     // AI nodes store the reply as plain text under the variable name itself.
     [NodeType.GEMINI]: (data) => aiOutput(data, "Gemini"),
     [NodeType.GROQ]:   (data) => aiOutput(data, "Groq"),
+    [NodeType.OPENROUTER]: (data) => aiOutput(data, "OpenRouter"),
+    [NodeType.CLOUDFLARE_AI]: (data) => aiOutput(data, "Cloudflare AI"),
+    [NodeType.NVIDIA]: (data) => aiOutput(data, "NVIDIA"),
+    [NodeType.OPENAI]: (data) => aiOutput(data, "OpenAI"),
+    [NodeType.ANTHROPIC]: (data) => aiOutput(data, "Anthropic"),
 
     [NodeType.STRIPE_TRIGGER]: (_data) => [
         { path: "stripe.eventType", description: "Stripe event type",    nodeId: "", nodeLabel: "" },
@@ -149,6 +156,14 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
         return (outputs[data.operation as string] ?? outputs.read).map(([key, description]) => (
             { path: `${varName}.${key}`, description, nodeId: "", nodeLabel: "" }
         ));
+    },
+
+    [NodeType.GOOGLE_DRIVE]: (data) => {
+        const config = toGoogleDriveData(data);
+        const varName = config.variableName || "drive";
+        return DRIVE_OUTPUTS[config.operation]
+            .map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }))
+            .concat(config.operation === "list" ? [{ path: `json ${varName}.files`, description: "Every file found (good for AI prompts)", nodeId: "", nodeLabel: "" }] : []);
     },
 
     [NodeType.JOB_SCRAPER]: (data) => {
@@ -200,6 +215,13 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
         return ARTICLE_FIELDS
             .map(([path, description]) => ({ path: `${varName}.${path}`, description: `New article: ${description.toLowerCase()}`, nodeId: "", nodeLabel: "" }))
             .concat({ path: `json ${varName}`, description: "The whole article (good for AI prompts)", nodeId: "", nodeLabel: "" });
+    },
+
+    [NodeType.GMAIL_TRIGGER]: (data) => {
+        const varName = (data.variableName as string | undefined) || "email";
+        return GMAIL_FIELDS
+            .map(([path, description]) => ({ path: `${varName}.${path}`, description: `New email: ${description.charAt(0).toLowerCase()}${description.slice(1)}`, nodeId: "", nodeLabel: "" }))
+            .concat({ path: `json ${varName}`, description: "The whole email (good for AI prompts)", nodeId: "", nodeLabel: "" });
     },
 
     [NodeType.RSS_READ]: (data) => {

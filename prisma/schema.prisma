@@ -37,6 +37,7 @@ model User {
   metaPages     MetaPage[]
   profile       Profile?
   stars         Star[]
+  feedback      Feedback[]
 
   @@unique([email])
   @@map("user")
@@ -145,6 +146,9 @@ enum CredentialType {
   ANTHROPIC
   GROQ
   META_APP
+  OPENROUTER
+  CLOUDFLARE
+  NVIDIA
 }
 
 model WorkFlow {
@@ -264,6 +268,11 @@ enum NodeType {
   FOR_EACH
   WEBHOOK_TRIGGER
   MODIFY
+  OPENROUTER
+  CLOUDFLARE_AI
+  NVIDIA
+  GOOGLE_DRIVE
+  GMAIL_TRIGGER
 }
 
 model SheetTriggerRow {
@@ -300,6 +309,32 @@ model RssTriggerState {
   updatedAt     DateTime  @updatedAt
 
   @@map("rss_trigger_state")
+}
+
+/// Where a Gmail trigger is in the mailbox: one row per trigger node. Saving a workflow
+/// recreates its nodes with the same ids, so this has no foreign key to Node.
+model GmailTriggerState {
+  nodeId        String    @id
+  /// The check this trigger waits for, in ms since 1970 (0 when stopped). Only the event for
+  /// this slot may read the mailbox, so a trigger never runs two polling chains at once.
+  slot          BigInt
+  /// A hash of what is watched. Changing the filters starts watching afresh.
+  query         String    @default("")
+  /// Only mail Gmail received from this moment on (ms) starts runs.
+  since         BigInt    @default(0)
+  /// Everything received before this (ms) has been dealt with.
+  checkpoint    BigInt    @default(0)
+  /// Messages already dealt with that a later search can still return: [{ id, at }].
+  seen          Json      @default("[]")
+  failures      Int       @default(0)
+  /// The last email that started a run: { subject, from, at }.
+  lastEmail     Json?
+  lastCheckedAt DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("gmail_trigger_state")
 }
 
 /// Articles an RSS trigger has seen, per feed (`scope` is "nodeId:feedHash"). The key is a
@@ -447,4 +482,49 @@ model MetaPage {
   @@unique([credentialId, pageId])
   @@index([userId])
   @@map("meta_page")
+}
+
+enum FeedbackKind {
+  BUG
+  SUGGESTION
+}
+
+enum FeedbackStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+/// A bug report or suggestion a user sent to the admins.
+model Feedback {
+  id          String               @id @default(cuid())
+  userId      String
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        FeedbackKind
+  title       String
+  details     String
+  /// Where in the app it happened, in the user's own words.
+  page        String?
+  status      FeedbackStatus       @default(OPEN)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  screenshots FeedbackScreenshot[]
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("feedback")
+}
+
+/// A picture sent with a report. Only its sender and admins can open it.
+model FeedbackScreenshot {
+  id         String   @id @default(cuid())
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  mimeType   String
+  sizeBytes  Int
+  content    Bytes
+
+  @@index([feedbackId])
+  @@map("feedback_screenshot")
 }
