@@ -75,7 +75,7 @@ function useCloseOnPhone() {
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
     const close = useCloseOnPhone()
     return (
-        <SidebarMenuItem>
+        <SidebarMenuItem className="">
             <SidebarMenuButton asChild tooltip={item.title} isActive={isActive(pathname, item)}>
                 <Link href={item.url} onClick={close}>
                     <item.icon />
@@ -103,10 +103,10 @@ function CampaignsFolder({ pathname }: { pathname: string }) {
                             <span>Campaigns</span>
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent side="right" align="start" sideOffset={8} className="min-w-48">
+                    <DropdownMenuContent side="right" align="start" sideOffset={8} className="min-w-48 space-y-2">
                         <DropdownMenuLabel>Campaigns</DropdownMenuLabel>
                         {CAMPAIGNS.map((campaign) => (
-                            <DropdownMenuItem key={campaign.url} asChild>
+                            <DropdownMenuItem key={campaign.url} asChild className="">
                                 <Link href={campaign.url}><campaign.icon />{campaign.title}</Link>
                             </DropdownMenuItem>
                         ))}
@@ -173,7 +173,7 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
             <SidebarContent>
                 <SidebarGroup>
                     <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-                    <SidebarMenu>
+                    <SidebarMenu className="space-y-2">
                         {workspace.map((item) => <NavLink key={item.url} item={item} pathname={pathname} />)}
                         <CampaignsFolder pathname={pathname} />
                     </SidebarMenu>
@@ -197,7 +197,7 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
                 )}
 
                 <SidebarGroup className="mt-auto">
-                    <SidebarMenu>
+                    <SidebarMenu className="space-y-1">
                         <NavLink item={feedback} pathname={pathname} />
                         <NavLink item={settings} pathname={pathname} />
                     </SidebarMenu>
