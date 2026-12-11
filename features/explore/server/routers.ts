@@ -8,7 +8,7 @@ import { summarizeNodes } from "@/features/workflows/server/summary";
 import { normalizeTag } from "../lib/sharing";
 import { EXPLORE_FILTERS, EXPLORE_PAGE_SIZE, EXPLORE_SORTS, type ExploreSort } from "../params";
 import { recountPopularity } from "./popularity";
-import { AUTHOR_SELECT, author, isProfilePublic, publicGraph, publicNodeData, realSteps } from "./public-data";
+import { AUTHOR_SELECT, author, forkNodeData, isProfilePublic, publicGraph, publicNodeData, realSteps } from "./public-data";
 
 /**
  * Explore: public workflows, for any signed-in user. Nothing here reveals a workflow's or a step's
@@ -228,7 +228,7 @@ export const exploreRouter = createTRPCRouter({
                                 name: node.name,
                                 type: node.type,
                                 position: node.position ?? { x: 0, y: 0 },
-                                data: publicNodeData(node.data) as Prisma.InputJsonObject,
+                                data: forkNodeData(node.type, node.data) as Prisma.InputJsonObject,
                             })),
                         },
                     },

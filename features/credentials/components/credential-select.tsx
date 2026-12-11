@@ -6,7 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CredentialType } from "@/lib/generated/prisma/enums";
 import { useCredentialsByType } from "../hooks/use-credentials";
-import { CREDENTIAL_TYPES, describeCredential } from "../credential-types";
+import { CREDENTIAL_TYPES, describeCredential, withArticle } from "../credential-types";
 
 type Props = {
     type: CredentialType;
@@ -19,11 +19,13 @@ type Props = {
 export const CredentialSelect = ({ type, enabled, value, onChange, error }: Props) => {
     const { data: credentials, isLoading } = useCredentialsByType(type, enabled);
     const { label, kind } = CREDENTIAL_TYPES[type];
+    // "API key" keeps its capitals mid-sentence.
+    const noun = kind.startsWith("API ") ? kind : kind.toLowerCase();
     const missing = !isLoading && !!value && !!credentials && !credentials.some((credential) => credential.id === value);
 
     return (
         <Field data-invalid={!!error || missing}>
-            <FieldLabel>{label} {kind.toLowerCase()} <span className="text-xs font-normal text-muted-foreground">Required</span></FieldLabel>
+            <FieldLabel>{label} {noun}<span className="text-xs font-normal text-muted-foreground">Required</span></FieldLabel>
             <Select
                 value={missing ? "" : value}
                 // Radix emits "" while the options are still loading; keep the saved choice.
@@ -31,7 +33,7 @@ export const CredentialSelect = ({ type, enabled, value, onChange, error }: Prop
                 disabled={isLoading || !credentials?.length}
             >
                 <SelectTrigger className="w-full" aria-invalid={!!error || missing}>
-                    <SelectValue placeholder={isLoading ? "Loading credentials…" : credentials?.length ? "Choose a credential…" : `No ${label} ${kind.toLowerCase()} saved yet`} />
+                    <SelectValue placeholder={isLoading ? "Loading credentials…" : credentials?.length ? "Choose a credential…" : `No ${label} ${noun} saved yet`} />
                 </SelectTrigger>
                 <SelectContent>
                     {credentials?.map((credential) => {
@@ -49,7 +51,7 @@ export const CredentialSelect = ({ type, enabled, value, onChange, error }: Prop
             {error && <FieldError errors={[error]} />}
             <FieldDescription>
                 <Link href={`/credentials/new?type=${type}&from=step`} target="_blank" className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
-                    <PlusIcon className="size-3" />Add a {label} {kind.toLowerCase()}
+                    <PlusIcon className="size-3" />Add {withArticle(label)} {noun}
                 </Link>
             </FieldDescription>
         </Field>

@@ -115,6 +115,12 @@ export type SchedulerOccurrence = Prisma.SchedulerOccurrenceModel
  */
 export type RssTriggerState = Prisma.RssTriggerStateModel
 /**
+ * Model GmailTriggerState
+ * Where a Gmail trigger is in the mailbox: one row per trigger node. Saving a workflow
+ * recreates its nodes with the same ids, so this has no foreign key to Node.
+ */
+export type GmailTriggerState = Prisma.GmailTriggerStateModel
+/**
  * Model RssSeenItem
  * Articles an RSS trigger has seen, per feed (`scope` is "nodeId:feedHash"). The key is a
  * hash of the article's GUID, or its link, or its title and date when it has neither.
@@ -145,3 +151,13 @@ export type ExecutionStep = Prisma.ExecutionStepModel
  * A Facebook Page, and the Instagram professional account linked to it, connected through Facebook Login.
  */
 export type MetaPage = Prisma.MetaPageModel
+/**
+ * Model Feedback
+ * A bug report or suggestion a user sent to the admins.
+ */
+export type Feedback = Prisma.FeedbackModel
+/**
+ * Model FeedbackScreenshot
+ * A picture sent with a report. Only its sender and admins can open it.
+ */
+export type FeedbackScreenshot = Prisma.FeedbackScreenshotModel

@@ -20,16 +20,17 @@ import { cn } from "@/lib/utils"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
 import { CopyRedirectUri, DEVELOPMENT_MODE_NOTE, MetaSetupSteps } from "@/features/meta/components/meta-setup"
 import {
-    CATEGORY_LABELS, CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, META_SECRET_PATTERN, type CredentialCategory,
+    CATEGORY_LABELS, CLOUDFLARE_ACCOUNT_ID_PATTERN, CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, META_SECRET_PATTERN,
+    withArticle, type CredentialCategory,
 } from "../credential-types"
 import { useCreateCredential, useSuspenseCredential, useUpdateCredential } from "../hooks/use-credentials"
 import { CredentialTile } from "./credential-logo"
 import { DeleteCredentialDialog } from "./delete-credential-dialog"
 
-type FormValues = { name: string; type: CredentialType; value: string; appId: string; appSecret: string; configId: string }
+type FormValues = { name: string; type: CredentialType; value: string; appId: string; appSecret: string; configId: string; accountId: string }
 type SavedCredential = ReturnType<typeof useSuspenseCredential>["data"]
 
-const FIELDS = ["name", "value", "appId", "appSecret", "configId"] as const
+const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId"] as const
 
 /** The name used when the name box is left empty. */
 const defaultName = (type: CredentialType) => type === "META_APP" ? "Meta app" : `${CREDENTIAL_TYPES[type].label} key`
@@ -42,6 +43,7 @@ const schemaFor = (saved: { appId?: string } | null) => z.object({
     appId: z.string().trim(),
     appSecret: z.string().trim(),
     configId: z.string().trim(),
+    accountId: z.string().trim(),
 }).superRefine((values, ctx) => {
     const issue = (path: (typeof FIELDS)[number], message: string) => ctx.addIssue({ code: "custom", path: [path], message })
     if (values.type === "META_APP") {
@@ -51,8 +53,11 @@ const schemaFor = (saved: { appId?: string } | null) => z.object({
         if (/\s/.test(values.appSecret)) issue("appSecret", "Remove the spaces: paste just the secret")
         if (values.configId && !META_CONFIG_ID_PATTERN.test(values.configId)) issue("configId", "A configuration ID is a long number")
     } else {
-        if (!saved && !values.value) issue("value", "Paste the API key")
+        if (!saved && !values.value) issue("value", `Paste the ${CREDENTIAL_TYPES[values.type].kind}`)
         if (/\s/.test(values.value)) issue("value", "Remove the spaces: paste just the key")
+        if (values.type === "CLOUDFLARE" && !CLOUDFLARE_ACCOUNT_ID_PATTERN.test(values.accountId)) {
+            issue("accountId", values.accountId ? "An account ID is 32 letters and numbers" : "Paste the account ID")
+        }
     }
 })
 
@@ -160,9 +165,28 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
             </section>
         )
     }
+    if (type === "CLOUDFLARE") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting a Cloudflare token</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>{" "}
+                        and sign in. A free account is enough.
+                    </li>
+                    <li>Press &ldquo;Use REST API&rdquo;, then &ldquo;Create a Workers AI API Token&rdquo;.</li>
+                    <li>Copy the token and the Account ID from the same page and paste both here.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
+            </section>
+        )
+    }
     return (
         <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
-            <h2 className="font-medium">Getting a {info.label} key</h2>
+            <h2 className="font-medium">Getting {withArticle(info.label)} key</h2>
             <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                 <li>
                     Open{" "}
@@ -201,22 +225,35 @@ function TypeFields({ form, type, saved }: {
 
     if (type !== "META_APP") {
         return (
-            <Controller name="value" control={form.control} render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="credential-value">API key</FieldLabel>
-                    <SecretInput
-                        {...field}
-                        id="credential-value"
-                        invalid={fieldState.invalid}
-                        placeholder={saved ? `Leave empty to keep ${saved.details.hint ?? "the saved key"}` : info.placeholder}
-                    />
-                    {fieldState.invalid
-                        ? <FieldError errors={[fieldState.error]} />
-                        : value.trim() && info.looksRight && !info.looksRight.test(value.trim())
-                            ? <Hint>This does not look like a {info.label} key{info.placeholder ? ` (they start with ${info.placeholder.replace("...", "")})` : ""}. Check that you copied all of it.</Hint>
-                            : <FieldDescription>{saved ? "Paste a new key only to replace the saved one." : info.usedBy}</FieldDescription>}
-                </Field>
-            )} />
+            <>
+                {type === "CLOUDFLARE" && (
+                    <Controller name="accountId" control={form.control} render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <FieldLabel htmlFor="credential-account-id">Account ID</FieldLabel>
+                            <Input {...field} id="credential-account-id" autoComplete="off" spellCheck={false} className="font-mono" placeholder="0123456789abcdef0123456789abcdef" aria-invalid={fieldState.invalid} />
+                            {fieldState.invalid
+                                ? <FieldError errors={[fieldState.error]} />
+                                : <FieldDescription>Shown beside the token on the Workers AI page. It is not secret.</FieldDescription>}
+                        </Field>
+                    )} />
+                )}
+                <Controller name="value" control={form.control} render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor="credential-value">{info.kind}</FieldLabel>
+                        <SecretInput
+                            {...field}
+                            id="credential-value"
+                            invalid={fieldState.invalid}
+                            placeholder={saved ? `Leave empty to keep ${saved.details.hint ?? "the saved key"}` : info.placeholder}
+                        />
+                        {fieldState.invalid
+                            ? <FieldError errors={[fieldState.error]} />
+                            : value.trim() && info.looksRight && !info.looksRight.test(value.trim())
+                                ? <Hint>This does not look like {withArticle(info.label)} key{info.placeholder ? ` (they start with ${info.placeholder.replace("...", "")})` : ""}. Check that you copied all of it.</Hint>
+                                : <FieldDescription>{saved ? "Paste a new one only to replace the saved one." : info.usedBy}</FieldDescription>}
+                    </Field>
+                )} />
+            </>
         )
     }
 
@@ -322,7 +359,7 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
 
     const form = useForm<FormValues>({
         resolver: zodResolver(schemaFor(null)),
-        defaultValues: { name: "", type: initialType ?? CredentialType.GEMINI, value: "", appId: "", appSecret: "", configId: "" },
+        defaultValues: { name: "", type: initialType ?? CredentialType.GEMINI, value: "", appId: "", appSecret: "", configId: "", accountId: "" },
     })
     const type = useWatch({ control: form.control, name: "type" })
 
@@ -330,7 +367,9 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
         const name = values.name.trim() || defaultName(values.type)
         const input = values.type === "META_APP"
             ? { type: values.type, name, appId: values.appId.trim(), appSecret: values.appSecret.trim(), configId: values.configId.trim() || undefined }
-            : { type: values.type, name, value: values.value.trim() }
+            : values.type === "CLOUDFLARE"
+                ? { type: values.type, name, value: values.value.trim(), accountId: values.accountId.trim() }
+                : { type: values.type, name, value: values.value.trim() }
         createCredential.mutate(input, {
             onSuccess: (created) => fromStep ? setSavedName(created.name) : router.push("/credentials"),
             onError: (error) => { if (!handleError(error)) showServerError(form, error) },
@@ -356,7 +395,7 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
                         )} />
                     </section>
                     <section className="space-y-5">
-                        <h2 className="text-sm font-medium">{type === "META_APP" ? "Meta app details" : `${CREDENTIAL_TYPES[type].label} API key`}</h2>
+                        <h2 className="text-sm font-medium">{type === "META_APP" ? "Meta app details" : `${CREDENTIAL_TYPES[type].label} ${CREDENTIAL_TYPES[type].kind}`}</h2>
                         <NameField form={form} type={type} />
                         <TypeFields key={type} form={form} type={type} saved={null} />
                         <SecurityNote />
@@ -414,6 +453,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
             appId: credential.details.appId ?? "",
             appSecret: "",
             configId: credential.details.configId ?? "",
+            accountId: credential.details.accountId ?? "",
         },
     })
 
@@ -421,7 +461,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
         const name = values.name.trim() || defaultName(values.type)
         const input = credential.type === "META_APP"
             ? { id: credential.id, name, appId: values.appId.trim(), appSecret: values.appSecret.trim() || undefined, configId: values.configId.trim() }
-            : { id: credential.id, name, value: values.value.trim() || undefined }
+            : { id: credential.id, name, value: values.value.trim() || undefined, accountId: credential.type === "CLOUDFLARE" ? values.accountId.trim() : undefined }
         updateCredential.mutate(input, { onError: (error) => showServerError(form, error) })
     }
 
@@ -429,6 +469,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
     const details = [
         credential.details.appName && { text: credential.details.appName, mono: false },
         credential.details.appId && { text: `App ID ${credential.details.appId}`, mono: true },
+        credential.details.accountId && { text: `Account ${credential.details.accountId}`, mono: true },
         credential.details.hint && { text: credential.details.hint, mono: true },
     ].filter((item) => !!item)
 
@@ -440,7 +481,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                 <div className="min-w-0">
                     <h1 className="truncate text-2xl font-semibold tracking-tight">{credential.name}</h1>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-                        <span>{info.kind === "API key" ? `${info.label} API key` : info.label}</span>
+                        <span>{credential.type === "META_APP" ? info.label : `${info.label} ${info.kind}`}</span>
                         {details.map((item) => (
                             <span key={item.text} className="contents"><span aria-hidden>·</span><span className={cn(item.mono && "font-mono text-xs")}>{item.text}</span></span>
                         ))}
@@ -473,7 +514,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                                 ))}
                             </ul>
                         ) : (
-                            <p className="mt-1 text-sm text-muted-foreground">No step uses it yet. Choose it in a {credential.type === "META_APP" ? "Facebook or Instagram" : info.label} step.</p>
+                            <p className="mt-1 text-sm text-muted-foreground">No step uses it yet. Choose it in {credential.type === "META_APP" ? "a Facebook or Instagram" : withArticle(info.label)} step.</p>
                         )}
                     </section>
 

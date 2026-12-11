@@ -65,12 +65,15 @@ export const ModelName = {
   SheetTriggerRow: 'SheetTriggerRow',
   SchedulerOccurrence: 'SchedulerOccurrence',
   RssTriggerState: 'RssTriggerState',
+  GmailTriggerState: 'GmailTriggerState',
   RssSeenItem: 'RssSeenItem',
   Node: 'Node',
   Connection: 'Connection',
   Execution: 'Execution',
   ExecutionStep: 'ExecutionStep',
-  MetaPage: 'MetaPage'
+  MetaPage: 'MetaPage',
+  Feedback: 'Feedback',
+  FeedbackScreenshot: 'FeedbackScreenshot'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -284,6 +287,24 @@ export const RssTriggerStateScalarFieldEnum = {
 export type RssTriggerStateScalarFieldEnum = (typeof RssTriggerStateScalarFieldEnum)[keyof typeof RssTriggerStateScalarFieldEnum]
 
 
+export const GmailTriggerStateScalarFieldEnum = {
+  nodeId: 'nodeId',
+  slot: 'slot',
+  query: 'query',
+  since: 'since',
+  checkpoint: 'checkpoint',
+  seen: 'seen',
+  failures: 'failures',
+  lastEmail: 'lastEmail',
+  lastCheckedAt: 'lastCheckedAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GmailTriggerStateScalarFieldEnum = (typeof GmailTriggerStateScalarFieldEnum)[keyof typeof GmailTriggerStateScalarFieldEnum]
+
+
 export const RssSeenItemScalarFieldEnum = {
   scope: 'scope',
   key: 'key',
@@ -379,6 +400,32 @@ export const MetaPageScalarFieldEnum = {
 } as const
 
 export type MetaPageScalarFieldEnum = (typeof MetaPageScalarFieldEnum)[keyof typeof MetaPageScalarFieldEnum]
+
+
+export const FeedbackScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  kind: 'kind',
+  title: 'title',
+  details: 'details',
+  page: 'page',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FeedbackScalarFieldEnum = (typeof FeedbackScalarFieldEnum)[keyof typeof FeedbackScalarFieldEnum]
+
+
+export const FeedbackScreenshotScalarFieldEnum = {
+  id: 'id',
+  feedbackId: 'feedbackId',
+  mimeType: 'mimeType',
+  sizeBytes: 'sizeBytes',
+  content: 'content'
+} as const
+
+export type FeedbackScreenshotScalarFieldEnum = (typeof FeedbackScreenshotScalarFieldEnum)[keyof typeof FeedbackScreenshotScalarFieldEnum]
 
 
 export const SortOrder = {

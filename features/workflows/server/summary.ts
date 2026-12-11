@@ -1,6 +1,7 @@
 import { NodeType } from "@/lib/generated/prisma/enums";
 import { describeSchedule } from "@/features/triggers/scheduler-trigger/schedule-utils";
 import { RSS_INTERVALS, describeFeeds, toRssTriggerData } from "@/features/rss/config";
+import { GMAIL_INTERVALS, describeGmailTrigger, toGmailTriggerData } from "@/features/triggers/gmail-trigger/config";
 
 /**
  * A short description of a workflow for the list page: which steps it has, in order,
@@ -14,6 +15,7 @@ export const TRIGGER_TYPES = new Set<string>([
     NodeType.GOOGLE_FORM_TRIGGER,
     NodeType.STRIPE_TRIGGER,
     NodeType.RSS_TRIGGER,
+    NodeType.GMAIL_TRIGGER,
     NodeType.WEBHOOK_TRIGGER,
 ]);
 
@@ -41,6 +43,11 @@ function describeTrigger(type: string, data: Record<string, unknown>) {
             const feeds = describeFeeds(config.feedUrls);
             const every = RSS_INTERVALS.find((interval) => interval.value === config.interval)?.label;
             return feeds ? `New article in ${feeds} (checked every ${every})` : "When a feed has a new article";
+        }
+        case NodeType.GMAIL_TRIGGER: {
+            const config = toGmailTriggerData(data);
+            const every = GMAIL_INTERVALS.find((interval) => interval.value === config.interval)?.label;
+            return `${describeGmailTrigger(config)} (checked every ${every})`;
         }
         default:
             return "Workflow trigger";

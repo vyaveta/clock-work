@@ -8,10 +8,14 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { getGoogleAccess, type GoogleAccess } from "../actions"
 import { connectGoogleInPopup } from "../popup"
+import { DRIVE_SCOPE, GMAIL_READ_SCOPE } from "@/features/executions/components/google-sheets/scope"
 
+/** What each feature can do once allowed, and the permissions to ask for on top of the usual ones. */
 const NEEDS = {
-    sheets: { can: "Can read and write your spreadsheets", missing: "use your spreadsheets" },
-    gmail: { can: "Can send email from your Gmail", missing: "send email from your Gmail" },
+    sheets: { can: "Can read and write your spreadsheets", missing: "use your spreadsheets", scopes: [] as string[] },
+    gmail: { can: "Can send email from your Gmail", missing: "send email from your Gmail", scopes: [] as string[] },
+    gmailRead: { can: "Can read incoming mail to start this workflow", missing: "read your incoming mail", scopes: [GMAIL_READ_SCOPE] },
+    drive: { can: "Can find, read and save files in your Drive", missing: "use your Drive", scopes: [DRIVE_SCOPE] },
 } as const
 
 /**
@@ -36,13 +40,13 @@ export function GoogleAccountPanel({ need, onAccess, className }: {
                 setAccess(value)
                 reported(value)
             })
-            .catch(() => live && setAccess({ signedIn: true, linked: false, email: null, sheets: false, gmail: false, offline: false }))
+            .catch(() => live && setAccess({ signedIn: true, linked: false, email: null, sheets: false, gmail: false, gmailRead: false, drive: false, offline: false }))
         return () => { live = false }
     }, [version])
 
     const connect = async () => {
         setConnecting(true)
-        const result = await connectGoogleInPopup().catch(() => ({ ok: false, error: "Could not open Google." }))
+        const result = await connectGoogleInPopup(NEEDS[need].scopes).catch(() => ({ ok: false, error: "Could not open Google." }))
         setConnecting(false)
         if (result.error) toast.error("Google was not connected", { description: result.error.replaceAll("_", " ") })
         setVersion((current) => current + 1)

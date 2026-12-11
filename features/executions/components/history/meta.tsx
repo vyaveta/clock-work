@@ -1,7 +1,7 @@
 import Image from "next/image"
 import {
-    BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, GlobeIcon, HourglassIcon, LoaderIcon, MailIcon,
-    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, RepeatIcon, SendIcon, SplitIcon, VariableIcon, WebhookIcon, XIcon, ZapIcon, type LucideIcon,
+    BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, CloudIcon, CpuIcon, GlobeIcon, HourglassIcon, InboxIcon, LoaderIcon, MailIcon,
+    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, RepeatIcon, RouteIcon, SendIcon, SplitIcon, VariableIcon, WebhookIcon, XIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -53,8 +53,10 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     SCHEDULE_TRIGGER: CalendarClockIcon,
     GOOGLE_SHEETS_TRIGGER: "/logos/googlesheets.webp",
     RSS_TRIGGER: "/logos/rss.svg",
+    GMAIL_TRIGGER: InboxIcon,
     RSS_READ: "/logos/rss.svg",
     GOOGLE_SHEETS: "/logos/googlesheets.webp",
+    GOOGLE_DRIVE: "/logos/googledrive.svg",
     HTTP_REQUEST: GlobeIcon,
     JOB_SCRAPER: BriefcaseBusinessIcon,
     HR_EMAIL_FINDER: MailSearchIcon,
@@ -62,6 +64,9 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     OPENAI: "/logos/openai.svg",
     ANTHROPIC: "/logos/anthropic.svg",
     GROQ: ZapIcon,
+    OPENROUTER: RouteIcon,
+    CLOUDFLARE_AI: CloudIcon,
+    NVIDIA: CpuIcon,
     GMAIL_SEND: MailIcon,
     FACEBOOK_POST: "/logos/facebook.svg",
     INSTAGRAM_POST: "/logos/instagram.svg",
@@ -98,6 +103,10 @@ export function triggerText(type: string | null, data: unknown) {
         case "RSS_TRIGGER": {
             const article = values.find((value) => value && typeof value === "object" && "title" in value && "feed" in value) as { title?: string } | undefined
             return article?.title ? `New article: ${article.title}` : "Run manually"
+        }
+        case "GMAIL_TRIGGER": {
+            const email = values.find((value) => value && typeof value === "object" && "subject" in value && "fromEmail" in value) as { subject?: string } | undefined
+            return email?.subject ? `New email: ${email.subject}` : "New email"
         }
         case "GOOGLE_FORM_TRIGGER":
             return "Form response"

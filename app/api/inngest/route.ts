@@ -6,6 +6,7 @@ import { processOutreach } from "@/inngest/outreach";
 import { closeExecutionHistory } from "@/inngest/execution-history";
 import { pollGoogleSheetTriggers } from "@/features/triggers/google-sheets-trigger/poll";
 import { checkRssTriggers } from "@/features/triggers/rss-trigger/poll";
+import { checkGmailTriggers } from "@/features/triggers/gmail-trigger/poll";
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
@@ -15,6 +16,7 @@ export const { GET, POST, PUT } = serve({
     processOutreach,
     pollGoogleSheetTriggers,
     checkRssTriggers,
+    checkGmailTriggers,
     closeExecutionHistory,
   ],
 });

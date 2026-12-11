@@ -1,13 +1,15 @@
 import Image from "next/image";
-import { KeyIcon, ZapIcon } from "lucide-react";
+import { CloudIcon, CpuIcon, KeyIcon, RouteIcon, ZapIcon, type LucideIcon } from "lucide-react";
 import type { CredentialType } from "@/lib/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 import { CREDENTIAL_TYPES } from "../credential-types";
 
+// Services with no logo file use the same icon as their step.
+const ICONS: Partial<Record<CredentialType, LucideIcon>> = { GROQ: ZapIcon, OPENROUTER: RouteIcon, CLOUDFLARE: CloudIcon, NVIDIA: CpuIcon };
+
 export const CredentialLogo = ({ type, className }: { type: CredentialType; className?: string }) => {
     const { logo, label } = CREDENTIAL_TYPES[type];
-    // Groq has no logo file; the node picker shows it with a lightning bolt too.
-    const Icon = type === "GROQ" ? ZapIcon : KeyIcon;
+    const Icon = ICONS[type] ?? KeyIcon;
 
     return logo
         ? <Image src={logo} alt={label} width={20} height={20} className={cn("size-5", className)} />

@@ -398,12 +398,15 @@ export const ModelName = {
   SheetTriggerRow: 'SheetTriggerRow',
   SchedulerOccurrence: 'SchedulerOccurrence',
   RssTriggerState: 'RssTriggerState',
+  GmailTriggerState: 'GmailTriggerState',
   RssSeenItem: 'RssSeenItem',
   Node: 'Node',
   Connection: 'Connection',
   Execution: 'Execution',
   ExecutionStep: 'ExecutionStep',
-  MetaPage: 'MetaPage'
+  MetaPage: 'MetaPage',
+  Feedback: 'Feedback',
+  FeedbackScreenshot: 'FeedbackScreenshot'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -419,7 +422,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "verification" | "credential" | "workFlow" | "star" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage"
+    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "verification" | "credential" | "workFlow" | "star" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "feedback" | "feedbackScreenshot"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1459,6 +1462,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    GmailTriggerState: {
+      payload: Prisma.$GmailTriggerStatePayload<ExtArgs>
+      fields: Prisma.GmailTriggerStateFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.GmailTriggerStateFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.GmailTriggerStateFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload>
+        }
+        findFirst: {
+          args: Prisma.GmailTriggerStateFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.GmailTriggerStateFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload>
+        }
+        findMany: {
+          args: Prisma.GmailTriggerStateFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload>[]
+        }
+        create: {
+          args: Prisma.GmailTriggerStateCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload>
+        }
+        createMany: {
+          args: Prisma.GmailTriggerStateCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.GmailTriggerStateCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload>[]
+        }
+        delete: {
+          args: Prisma.GmailTriggerStateDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload>
+        }
+        update: {
+          args: Prisma.GmailTriggerStateUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload>
+        }
+        deleteMany: {
+          args: Prisma.GmailTriggerStateDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.GmailTriggerStateUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.GmailTriggerStateUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload>[]
+        }
+        upsert: {
+          args: Prisma.GmailTriggerStateUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GmailTriggerStatePayload>
+        }
+        aggregate: {
+          args: Prisma.GmailTriggerStateAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGmailTriggerState>
+        }
+        groupBy: {
+          args: Prisma.GmailTriggerStateGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GmailTriggerStateGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.GmailTriggerStateCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GmailTriggerStateCountAggregateOutputType> | number
+        }
+      }
+    }
     RssSeenItem: {
       payload: Prisma.$RssSeenItemPayload<ExtArgs>
       fields: Prisma.RssSeenItemFieldRefs
@@ -1903,6 +1980,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Feedback: {
+      payload: Prisma.$FeedbackPayload<ExtArgs>
+      fields: Prisma.FeedbackFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FeedbackFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FeedbackFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload>
+        }
+        findFirst: {
+          args: Prisma.FeedbackFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FeedbackFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload>
+        }
+        findMany: {
+          args: Prisma.FeedbackFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload>[]
+        }
+        create: {
+          args: Prisma.FeedbackCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload>
+        }
+        createMany: {
+          args: Prisma.FeedbackCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FeedbackCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload>[]
+        }
+        delete: {
+          args: Prisma.FeedbackDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload>
+        }
+        update: {
+          args: Prisma.FeedbackUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload>
+        }
+        deleteMany: {
+          args: Prisma.FeedbackDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FeedbackUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FeedbackUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload>[]
+        }
+        upsert: {
+          args: Prisma.FeedbackUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackPayload>
+        }
+        aggregate: {
+          args: Prisma.FeedbackAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFeedback>
+        }
+        groupBy: {
+          args: Prisma.FeedbackGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FeedbackGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FeedbackCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FeedbackCountAggregateOutputType> | number
+        }
+      }
+    }
+    FeedbackScreenshot: {
+      payload: Prisma.$FeedbackScreenshotPayload<ExtArgs>
+      fields: Prisma.FeedbackScreenshotFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FeedbackScreenshotFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FeedbackScreenshotFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload>
+        }
+        findFirst: {
+          args: Prisma.FeedbackScreenshotFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FeedbackScreenshotFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload>
+        }
+        findMany: {
+          args: Prisma.FeedbackScreenshotFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload>[]
+        }
+        create: {
+          args: Prisma.FeedbackScreenshotCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload>
+        }
+        createMany: {
+          args: Prisma.FeedbackScreenshotCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FeedbackScreenshotCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload>[]
+        }
+        delete: {
+          args: Prisma.FeedbackScreenshotDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload>
+        }
+        update: {
+          args: Prisma.FeedbackScreenshotUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload>
+        }
+        deleteMany: {
+          args: Prisma.FeedbackScreenshotDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FeedbackScreenshotUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FeedbackScreenshotUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload>[]
+        }
+        upsert: {
+          args: Prisma.FeedbackScreenshotUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeedbackScreenshotPayload>
+        }
+        aggregate: {
+          args: Prisma.FeedbackScreenshotAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFeedbackScreenshot>
+        }
+        groupBy: {
+          args: Prisma.FeedbackScreenshotGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FeedbackScreenshotGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FeedbackScreenshotCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FeedbackScreenshotCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2137,6 +2362,24 @@ export const RssTriggerStateScalarFieldEnum = {
 export type RssTriggerStateScalarFieldEnum = (typeof RssTriggerStateScalarFieldEnum)[keyof typeof RssTriggerStateScalarFieldEnum]
 
 
+export const GmailTriggerStateScalarFieldEnum = {
+  nodeId: 'nodeId',
+  slot: 'slot',
+  query: 'query',
+  since: 'since',
+  checkpoint: 'checkpoint',
+  seen: 'seen',
+  failures: 'failures',
+  lastEmail: 'lastEmail',
+  lastCheckedAt: 'lastCheckedAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GmailTriggerStateScalarFieldEnum = (typeof GmailTriggerStateScalarFieldEnum)[keyof typeof GmailTriggerStateScalarFieldEnum]
+
+
 export const RssSeenItemScalarFieldEnum = {
   scope: 'scope',
   key: 'key',
@@ -2232,6 +2475,32 @@ export const MetaPageScalarFieldEnum = {
 } as const
 
 export type MetaPageScalarFieldEnum = (typeof MetaPageScalarFieldEnum)[keyof typeof MetaPageScalarFieldEnum]
+
+
+export const FeedbackScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  kind: 'kind',
+  title: 'title',
+  details: 'details',
+  page: 'page',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FeedbackScalarFieldEnum = (typeof FeedbackScalarFieldEnum)[keyof typeof FeedbackScalarFieldEnum]
+
+
+export const FeedbackScreenshotScalarFieldEnum = {
+  id: 'id',
+  feedbackId: 'feedbackId',
+  mimeType: 'mimeType',
+  sizeBytes: 'sizeBytes',
+  content: 'content'
+} as const
+
+export type FeedbackScreenshotScalarFieldEnum = (typeof FeedbackScreenshotScalarFieldEnum)[keyof typeof FeedbackScreenshotScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2436,6 +2705,34 @@ export type ListEnumExecutionStatusFieldRefInput<$PrismaModel> = FieldRefInputTy
 
 
 /**
+ * Reference to a field of type 'FeedbackKind'
+ */
+export type EnumFeedbackKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FeedbackKind'>
+    
+
+
+/**
+ * Reference to a field of type 'FeedbackKind[]'
+ */
+export type ListEnumFeedbackKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FeedbackKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FeedbackStatus'
+ */
+export type EnumFeedbackStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FeedbackStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'FeedbackStatus[]'
+ */
+export type ListEnumFeedbackStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FeedbackStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -2572,12 +2869,15 @@ export type GlobalOmitConfig = {
   sheetTriggerRow?: Prisma.SheetTriggerRowOmit
   schedulerOccurrence?: Prisma.SchedulerOccurrenceOmit
   rssTriggerState?: Prisma.RssTriggerStateOmit
+  gmailTriggerState?: Prisma.GmailTriggerStateOmit
   rssSeenItem?: Prisma.RssSeenItemOmit
   node?: Prisma.NodeOmit
   connection?: Prisma.ConnectionOmit
   execution?: Prisma.ExecutionOmit
   executionStep?: Prisma.ExecutionStepOmit
   metaPage?: Prisma.MetaPageOmit
+  feedback?: Prisma.FeedbackOmit
+  feedbackScreenshot?: Prisma.FeedbackScreenshotOmit
 }
 
 /* Types for Logging */
