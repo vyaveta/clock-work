@@ -27,7 +27,7 @@ import { useDuplicateWorkflow, useRemoveWorkflow, useSuspenseWorkflows, useUpdat
 
 export type WorkflowSummary = ReturnType<typeof useSuspenseWorkflows>["data"]["items"][number]
 
-const MAX_STEPS = 5
+const MAX_STEPS = 4
 
 const RUN_DOT: Record<string, { dot: string; label: string; text: string }> = {
     SUCCESS: { dot: "bg-primary", label: "Succeeded", text: "text-foreground" },
