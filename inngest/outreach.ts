@@ -3,7 +3,7 @@ import { createGroq } from "@ai-sdk/groq";
 import { generateText, Output, type LanguageModel } from "ai";
 import z from "zod";
 import { NonRetriableError } from "inngest";
-import { ObjectId } from "mongodb";
+import { ObjectId, type Filter } from "mongodb";
 import prisma from "@/lib/db";
 import { isBanned } from "@/lib/account-policy";
 import { getMongoDatabase } from "@/lib/mongodb";
@@ -12,6 +12,8 @@ import { getCredentialValue } from "@/features/credentials/server/get-credential
 import { extractResumeText } from "@/features/campaigns/server/resume-text";
 import { sendGmailMessage } from "@/features/executions/components/gmail-send/executor";
 import { getCampaignProfile } from "@/features/campaigns/server/profile";
+import { getDoNotContact, getSendHistory, hasMailServer } from "@/features/campaigns/server/send-guard";
+import { checkSend, SEND_LIMITS } from "@/features/campaigns/send-limits";
 import { buildSignature, cleanEmailBody, defaultInstructions } from "@/features/campaigns/profile";
 import { getUploadedFiles, type Attachment } from "@/features/files/server/store";
 import { inngest } from "./client";
@@ -19,7 +21,13 @@ import { finishExecution, finishStep, startExecution, startStep } from "@/featur
 import { nodeLabel } from "@/features/executions/node-labels";
 import { ExecutionStatus } from "@/lib/generated/prisma/enums";
 
-type EventData = { id: string; userId: string; mode: "prepare" | "send"; reuseDraft?: boolean };
+type EventData = { id: string; userId: string; mode: "prepare" | "send"; reuseDraft?: boolean; queueId?: string };
+
+type Sent = { messageId: string; threadId?: string; attachments: string[] };
+/** One try at sending: it went, it has to wait for a gap, or it may not go. */
+type SendOutcome = { sent: Sent } | { waitUntil: number } | { held: string } | { stopped: true };
+// Each try that finds another email just sent waits for the next gap, so there are never more than a day's worth.
+const MAX_TURNS = SEND_LIMITS.perDay * 2;
 
 // Fixed rules; the user's own instructions decide tone and structure.
 const SYSTEM_PROMPT = [
@@ -45,16 +53,20 @@ export const processOutreach = inngest.createFunction(
   async ({ event, step, runId }) => {
     const data = event.data as EventData;
     const drafts = await getOutreachCollection();
-    const setDraft = (changes: Partial<OutreachDraft>) =>
-      drafts.updateOne({ _id: data.id, userId: data.userId }, { $set: { ...changes, updatedAt: new Date() } });
+    const self = { _id: data.id, userId: data.userId };
+    // Only while the draft is still queued for this run: it may have been stopped, or queued again since.
+    const mine = { ...self, status: { $in: ["queued" as const, "sending" as const] }, ...(data.queueId ? { queueId: data.queueId } : {}) };
+    const setDraft = (changes: Partial<OutreachDraft>, filter: Filter<OutreachDraft> = mine) =>
+      drafts.updateOne(filter, { $set: { ...changes, updatedAt: new Date() } });
 
     try {
       // A banned account's queued emails are neither written nor sent.
       if (await step.run("check-account", () => isBanned(data.userId))) {
         throw new NonRetriableError("This account is banned, so its campaign emails are not sent.");
       }
-      const draft = await step.run("load-draft", () => drafts.findOne({ _id: data.id, userId: data.userId }));
-      if (!draft) throw new NonRetriableError("This outreach task no longer exists.");
+      const draft = await step.run("load-draft", () => drafts.findOne(self));
+      // Stopping the queue removes drafts that were not written yet.
+      if (!draft) return { id: data.id, status: "stopped" };
       if (draft.status === "sent") return { id: data.id, status: "sent" };
 
       // Each task is one entry in the execution history.
@@ -140,23 +152,56 @@ ${buildSignature(profile)}` };
         }));
       }
 
-      // Status writes are steps, so replays never move a finished task back.
-      await step.run("save-draft", () => setDraft({ ...email, status: data.mode === "send" ? "sending" : "drafted", error: "" }));
+      const stop = async (reason: string) => {
+        await step.run("history-finish", () => finishExecution(runId, { status: ExecutionStatus.CANCELLED, error: reason }));
+        return { id: data.id, status: "not sent", reason };
+      };
+
+      // Status writes are steps, so replays never move a finished task back. A written email that
+      // is to be sent stays "queued" until its turn.
+      const saved = await step.run("save-draft", async () => (await setDraft(
+        { ...email, status: data.mode === "send" ? "queued" : "drafted", error: "" },
+        data.mode === "send" ? mine : self,
+      )).matchedCount > 0);
+      if (!saved) return stop("Stopped before it was sent.");
       if (data.mode === "prepare") {
         await step.run("history-finish", () => finishExecution(runId, { status: ExecutionStatus.SUCCESS }));
         return { id: data.id, status: "drafted" };
       }
 
       const attachmentLabel = draft.attachment?.type === "file" ? [draft.attachment.fileName] : draft.attachment?.type === "none" ? [] : ["Resume"];
-      await step.run("history-send-start", () => startStep(executionId, {
-        nodeId: "send-email",
-        nodeType: "CAMPAIGN_SEND",
-        label: nodeLabel("CAMPAIGN_SEND"),
-        position: 1,
-        email: { to: draft.contactEmail, subject: email.subject, body: email.body, attachments: attachmentLabel },
-      }));
 
-      const sent = await step.run("send-email", async () => {
+      /** Checks the rules and sends in one step: only one step runs per user at a time, so nothing gets in between. */
+      const attemptSend = async (): Promise<SendOutcome> => {
+        const current = await drafts.findOne(self);
+        // An earlier try of this step reached Gmail: never send it a second time.
+        if (current?.sentAt) return { sent: { messageId: current.gmailMessageId!, attachments: attachmentLabel } };
+        if (!(await setDraft({ status: "sending" })).matchedCount) return { stopped: true };
+
+        const now = Date.now();
+        const history = await getSendHistory(data.userId, now, { except: data.id, waiting: false });
+        const block = checkSend({ email: draft.contactEmail, company: draft.company }, history, await getDoNotContact(data.userId), now, { onceOnly: true });
+        if (block) {
+          // Over a limit it goes back to the drafts, to send later.
+          await setDraft({ status: block.code === "address" ? "failed" : "drafted", error: block.reason });
+          return { held: block.reason };
+        }
+        const domain = draft.contactEmail.slice(draft.contactEmail.lastIndexOf("@") + 1);
+        if (!await hasMailServer(domain)) {
+          const reason = `${domain} cannot receive email.`;
+          await setDraft({ status: "failed", error: reason });
+          return { held: reason };
+        }
+
+        const lastSentAt = Math.max(0, ...history.map((send) => send.at));
+        if (now - lastSentAt < SEND_LIMITS.gapMs) {
+          // Those scheduled before this one go first, so they don't all wake for the same gap. "sendAt"
+          // stays as scheduled, which is what keeps everyone's place in line.
+          const ahead = await drafts.countDocuments({ userId: data.userId, status: "queued", sendAt: { $lt: new Date(current!.sendAt ?? now) } });
+          await setDraft({ status: "queued" });
+          return { waitUntil: lastSentAt + SEND_LIMITS.gapMs * (ahead + 1) };
+        }
+
         // The campaign resume unless the user picked another file, or none, for this draft.
         const choice = draft.attachment ?? { type: "resume" };
         let attachments: Attachment[] = [];
@@ -168,10 +213,43 @@ ${buildSignature(profile)}` };
           attachments = [{ fileName: resume.fileName, mimeType: resume.mimeType, content: new Uint8Array(resume.content) }];
         }
         const result = await sendGmailMessage(data.userId, draft.contactEmail, email.subject, email.body, attachments);
-        return { ...result, attachments: attachments.map((file) => file.fileName) };
-      });
+        // Noted at once, so the next email sees it. A failure here must not send the message again.
+        await setDraft({ sentAt: new Date(), gmailMessageId: result.messageId }, self)
+          .catch((error) => console.error("Could not note the send time", error));
+        return { sent: { messageId: result.messageId, threadId: result.threadId, attachments: attachments.map((file) => file.fileName) } };
+      };
+
+      let turn = draft.sendAt ? new Date(draft.sendAt).getTime() : undefined;
+      let outcome: SendOutcome | undefined;
+      for (let attempt = 1; attempt <= MAX_TURNS; attempt++) {
+        const suffix = attempt === 1 ? "" : `-${attempt}`;
+        if (turn) await step.sleepUntil(`wait-turn${suffix}`, new Date(turn));
+        if (attempt === 1) {
+          await step.run("history-send-start", () => startStep(executionId, {
+            nodeId: "send-email",
+            nodeType: "CAMPAIGN_SEND",
+            label: nodeLabel("CAMPAIGN_SEND"),
+            position: 1,
+            email: { to: draft.contactEmail, subject: email.subject, body: email.body, attachments: attachmentLabel },
+          }));
+        }
+        const result = await step.run(`send-email${suffix}`, attemptSend) as SendOutcome;
+        if ("waitUntil" in result) {
+          turn = result.waitUntil;
+          continue;
+        }
+        outcome = result;
+        break;
+      }
+      if (!outcome) {
+        await step.run("give-up", () => setDraft({ status: "drafted", error: "Could not find a free moment to send. Send it again." }));
+        return stop("Could not find a free moment to send.");
+      }
+      if (!("sent" in outcome)) return stop("held" in outcome ? outcome.held : "Stopped before it was sent.");
+      const { sent } = outcome;
+
       await step.run("mark-sent", async () => {
-        await setDraft({ status: "sent", gmailMessageId: sent.messageId });
+        await setDraft({ status: "sent", gmailMessageId: sent.messageId }, self);
         await markJobMailSent(data.userId, draft.jobId, new Date());
       });
       await step.run("history-send-end", () => finishStep(executionId, "send-email", {
@@ -183,7 +261,8 @@ ${buildSignature(profile)}` };
       return { id: data.id, status: "sent" };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Outreach failed";
-      await setDraft({ status: "failed", error: message });
+      // A task that only wrote a draft may have failed after marking it drafted.
+      await setDraft({ status: "failed", error: message }, data.mode === "send" ? mine : self);
       await step.run("history-failed", () => finishExecution(runId, { status: ExecutionStatus.FAILED, error: message }));
       throw error;
     }

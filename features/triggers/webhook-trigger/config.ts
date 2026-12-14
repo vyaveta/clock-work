@@ -1,6 +1,6 @@
 /**
  * Webhook trigger, shared by the editor (dialog, variable lists) and the server.
- * How it works is written up in LOOP_AND_WEBHOOK_NODES.md.
+ * How it works is written up in documentation/LOOP_AND_WEBHOOK_NODES.md.
  */
 
 /** Where the run's data holds what the call sent: {{webhook.body}}, {{webhook.query.email}}, … */

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { buildSignature, defaultInstructions, type CampaignProfile } from "@/features/campaigns/profile"
+import { parseDoNotContact } from "@/features/campaigns/send-limits"
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -108,6 +109,18 @@ export function EmailSettingsDialog({ profile, open, onOpenChange, focus = "deta
           </Button>
         </div>
 
+        <Row
+          label="Never email (optional)"
+          hint="Companies that asked you to stop, or that you don't want to contact. One per line: an address, a domain such as acme.com, or a company name."
+        >
+          <Textarea
+            value={form.doNotContact}
+            onChange={(event) => set("doNotContact", event.target.value)}
+            className="min-h-20 font-normal leading-6"
+            placeholder={"hr@acme.com\nacme.com\nAcme Technologies"}
+          />
+        </Row>
+
         {error && <p className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -122,6 +135,7 @@ export function EmailSettingsDialog({ profile, open, onOpenChange, focus = "deta
 export function ProfileCard({ profile }: { profile: CampaignProfile }) {
   const [open, setOpen] = useState(false)
   const links = [profile.linkedin && "LinkedIn", profile.github && "GitHub", profile.website && "Website"].filter(Boolean)
+  const blocked = parseDoNotContact(profile.doNotContact).length
   return (
     <div className="rounded-xl border bg-card p-4">
       <p className="text-sm font-medium">Your details</p>
@@ -137,6 +151,7 @@ export function ProfileCard({ profile }: { profile: CampaignProfile }) {
               <p className="truncate text-xs text-muted-foreground">
                 {[profile.phone, ...links].filter(Boolean).join(" · ") || "No contact details yet"}
                 {profile.instructions ? " · custom instructions" : ""}
+                {blocked ? ` · ${blocked} on Never email` : ""}
               </p>
             </>
           ) : (

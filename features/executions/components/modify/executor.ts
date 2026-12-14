@@ -13,7 +13,7 @@ const hidden = (outcomes: ChangeOutcome[]) => outcomes.map((outcome) =>
 
 /**
  * Modify: adds variables to the run's data, or changes the ones already there, one change after
- * another (see apply.ts and MODIFY_NODE.md). The other steps get the new data.
+ * another (see apply.ts and documentation/MODIFY_NODE.md). The other steps get the new data.
  *
  * There is no Inngest step in here, on purpose. The result is a pure function of the data the node
  * receives, which Inngest saves, so a replay comes out the same. If/Else needs a step to save its

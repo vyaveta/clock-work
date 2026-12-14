@@ -1,6 +1,6 @@
 /**
  * If/Else node settings, shared by the editor (dialog, canvas label, branch handles) and the executor.
- * How the node decides, and what happens to each branch, is written up in DELAY_AND_IF_ELSE_NODES.md.
+ * How the node decides, and what happens to each branch, is written up in documentation/DELAY_AND_IF_ELSE_NODES.md.
  */
 
 /** Output handle ids. They are saved as each connection's `fromOutput`, so don't rename them. */

@@ -6,7 +6,7 @@ import { operatorInfo, parseNumber, parseTime, type IfElseCondition, type IfElse
 
 /**
  * How the If/Else node decides. The rules are also written up for users in
- * DELAY_AND_IF_ELSE_NODES.md; keep the two in step.
+ * documentation/DELAY_AND_IF_ELSE_NODES.md; keep the two in step.
  *
  * 1. Each side of a condition is filled in from the run's data. A field that is exactly one
  *    variable, like {{jobSearch.total}}, keeps the variable's own value (a number stays a

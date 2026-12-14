@@ -5,6 +5,7 @@ import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { inngest } from "@/inngest/client";
 import prisma from "@/lib/db";
 import { getUploadedFiles, MAX_ATTACHMENTS_BYTES, type Attachment } from "@/features/files/server/store";
+import { checkWorkflowSend, recordWorkflowSend } from "@/features/campaigns/server/send-guard";
 
 type GmailSendData = {
   variableName?: string; to?: string; subject?: string; body?: string;
@@ -120,6 +121,9 @@ const sendFromNode = async ({ data, nodeId, workflowId, context, step, report }:
   const plannedAttachments = [...(data.attachResume ? ["Resume"] : []), ...(data.attachments ?? []).map((file) => file.name)];
   report?.({ email: { to, subject, body, attachments: plannedAttachments } });
   const sent = await step.run(`gmail-send-${nodeId}`, async () => {
+    // The campaign's sending rules, checked in the step that sends. See "Sending safely" in README.md.
+    const rules = await checkWorkflowSend(workflow.userId, to);
+    if (rules.block) throw new NonRetriableError(`Not sent to ${to}. ${rules.block}`);
     // Files are loaded inside the step so their bytes never end up in step output.
     const attachments: Attachment[] = [];
     if (data.attachResume) {
@@ -130,6 +134,9 @@ const sendFromNode = async ({ data, nodeId, workflowId, context, step, report }:
     const fileIds = (data.attachments ?? []).map((file) => file.id);
     attachments.push(...await getUploadedFiles(workflow.userId, fileIds).catch((error) => { throw new NonRetriableError(error.message); }));
     const result = await sendGmailMessage(workflow.userId, to, subject, body, attachments);
+    // The message has gone, so a failure to note it must not fail the step and send it again.
+    if (rules.contact) await recordWorkflowSend(workflow.userId, { email: to, company: rules.contact.company })
+      .catch((error) => console.error("Could not note the job email", error));
     return { ...result, attachments: attachments.map((file) => file.fileName) };
   });
   report?.({ email: { to, subject, body, attachments: sent.attachments, messageId: sent.messageId, threadId: sent.threadId } });

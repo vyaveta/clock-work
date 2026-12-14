@@ -1,6 +1,6 @@
 /**
  * Delay node settings, shared by the editor (dialog, canvas label) and the executor.
- * How the node works is written up in DELAY_AND_IF_ELSE_NODES.md at the project root.
+ * How the node works is written up in documentation/DELAY_AND_IF_ELSE_NODES.md.
  */
 
 export const DELAY_UNITS = [
