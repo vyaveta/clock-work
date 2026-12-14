@@ -508,9 +508,10 @@ function SignInSection({ profile }: { profile: Profile }) {
                             {account.sheets && <Badge variant="secondary">Sheets</Badge>}
                             {account.drive && <Badge variant="secondary">Drive</Badge>}
                             {account.gmailRead && <Badge variant="secondary">Reads mail</Badge>}
+                            {account.calendar && <Badge variant="secondary">Calendar</Badge>}
                         </>
                     )}
-                    description={`Connected ${shortDate(account.connectedAt)}. ${account.gmail || account.sheets || account.drive || account.gmailRead
+                    description={`Connected ${shortDate(account.connectedAt)}. ${account.gmail || account.sheets || account.drive || account.gmailRead || account.calendar
                         ? "Your workflows can use the services shown."
                         : "Reconnect to let your workflows use Gmail and Sheets."}`}
                     action={connectButton("Reconnect", "ghost")}

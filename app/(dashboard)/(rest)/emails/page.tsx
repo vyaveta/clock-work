@@ -67,7 +67,7 @@ export default async function SentEmailsPage({ searchParams }: Props) {
                         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
                             {filtered
                                 ? "Try another workflow, or clear the search."
-                                : "Add a Send Gmail step to a workflow. Each email it sends shows up here, with what it said."}
+                                : "Add a Gmail step to a workflow. Each email it sends shows up here, with what it said."}
                         </p>
                         <Button variant="outline" className="mt-5" asChild>
                             <Link href={filtered ? "/emails" : "/workflows"}>{filtered ? "Clear filters" : <><WorkflowIcon className="size-4" />Open workflows</>}</Link>

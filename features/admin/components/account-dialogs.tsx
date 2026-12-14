@@ -1,19 +1,35 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { BanIcon, Loader2Icon } from "lucide-react"
+import { BanIcon, Loader2Icon, SendIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { CopyButton } from "@/features/executions/components/history/client-bits"
+import { GoogleAccountPanel } from "@/features/google/components/google-account-panel"
+import { useEmailInvite } from "@/features/waitlist/hooks/use-waitlist"
 import { useBanUser } from "../hooks/use-admin"
 
-export type InviteLink = { name: string; email: string; url: string; expiresAt: Date; created: boolean }
+export type InviteLink = { name: string; email: string; url: string; token: string; expiresAt: Date; created: boolean }
 
 /** The page that opens the link: `/invite?token=…` on this same site. */
 export const inviteUrl = (token: string) => new URL(`/invite?token=${encodeURIComponent(token)}`, window.location.origin).toString()
+
+/** Emails the invite from the admin's own Gmail. */
+function EmailInvite({ token }: { token: string }) {
+    const send = useEmailInvite()
+    return (
+        <div className="space-y-2 border-t pt-3">
+            <GoogleAccountPanel need="gmail" />
+            <Button type="button" variant="outline" className="w-full" disabled={send.isPending || send.isSuccess} onClick={() => send.mutate({ token })}>
+                {send.isPending ? <Loader2Icon className="size-4 animate-spin" /> : <SendIcon className="size-4" />}
+                {send.isSuccess ? "Emailed" : "Email it from my Gmail"}
+            </Button>
+        </div>
+    )
+}
 
 /** Shows an invite link once, right after it is made: it is not stored where it could be read again. */
 export function InviteLinkDialog({ invite, open, onOpenChange }: {
@@ -47,8 +63,10 @@ export function InviteLinkDialog({ invite, open, onOpenChange }: {
                                 It works once, until {invite.expiresAt.toLocaleDateString(undefined, { day: "numeric", month: "long" })}.
                                 {invite.created ? " If it runs out, make a new one from the account's menu." : " Older links for this account no longer work."}
                             </li>
-                            <li>Clock Work doesn&apos;t email it. Anyone with the link can set the password, so send it only to them.</li>
+                            <li>Anyone with the link can set the password, so send it only to them.</li>
                         </ul>
+                        {/* Keyed by the link, so a new one can be sent even after the last was. */}
+                        <EmailInvite key={invite.token} token={invite.token} />
                         <DialogFooter>
                             <Button onClick={() => onOpenChange(false)}>Done</Button>
                         </DialogFooter>

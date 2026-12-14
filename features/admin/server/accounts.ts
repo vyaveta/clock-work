@@ -44,5 +44,5 @@ export async function findInvite(token: string) {
     });
     // An account that can already sign in has used its invite; a banned one can't use it.
     if (!user || user.banned || user._count.accounts > 0) return null;
-    return { name: user.name, email: user.email };
+    return { name: user.name, email: user.email, expiresAt: verification.expiresAt };
 }

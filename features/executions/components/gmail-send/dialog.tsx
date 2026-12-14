@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
-import { FileTextIcon, InfoIcon, MailIcon, PaperclipIcon, XIcon } from "lucide-react";
+import { FileTextIcon, InfoIcon, PaperclipIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -109,8 +109,8 @@ export function GmailSendDialog({ open, onOpenChange, onSubmit, defaultValues, a
     <NodeDialog
       open={open}
       onOpenChange={onOpenChange}
-      icon={MailIcon}
-      title="Send Gmail"
+      icon="/logos/gmail.svg"
+      title="Gmail"
       description="Sends an email from your Gmail each time the workflow reaches this step."
       onSubmit={form.handleSubmit((submitted) => {
         onSubmit({ ...submitted, to: submitted.to.trim(), subject: submitted.subject.trim() });

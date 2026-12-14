@@ -1,6 +1,6 @@
 import Image from "next/image"
 import {
-    BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, CloudIcon, CpuIcon, GlobeIcon, HourglassIcon, InboxIcon, LoaderIcon, MailIcon,
+    BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, CloudIcon, CpuIcon, GlobeIcon, HourglassIcon, LoaderIcon,
     MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, RepeatIcon, RouteIcon, SendIcon, SplitIcon, VariableIcon, WebhookIcon, XIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -53,10 +53,12 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     SCHEDULE_TRIGGER: CalendarClockIcon,
     GOOGLE_SHEETS_TRIGGER: "/logos/googlesheets.webp",
     RSS_TRIGGER: "/logos/rss.svg",
-    GMAIL_TRIGGER: InboxIcon,
+    GMAIL_TRIGGER: "/logos/gmail.svg",
     RSS_READ: "/logos/rss.svg",
     GOOGLE_SHEETS: "/logos/googlesheets.webp",
     GOOGLE_DRIVE: "/logos/googledrive.svg",
+    GOOGLE_CALENDAR: "/logos/googlecalendar.svg",
+    GOOGLE_MEET: "/logos/googlemeet.svg",
     HTTP_REQUEST: GlobeIcon,
     JOB_SCRAPER: BriefcaseBusinessIcon,
     HR_EMAIL_FINDER: MailSearchIcon,
@@ -67,7 +69,7 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     OPENROUTER: RouteIcon,
     CLOUDFLARE_AI: CloudIcon,
     NVIDIA: CpuIcon,
-    GMAIL_SEND: MailIcon,
+    GMAIL_SEND: "/logos/gmail.svg",
     FACEBOOK_POST: "/logos/facebook.svg",
     INSTAGRAM_POST: "/logos/instagram.svg",
     DELAY: HourglassIcon,

@@ -60,7 +60,9 @@ export const NodeType = {
   CLOUDFLARE_AI: 'CLOUDFLARE_AI',
   NVIDIA: 'NVIDIA',
   GOOGLE_DRIVE: 'GOOGLE_DRIVE',
-  GMAIL_TRIGGER: 'GMAIL_TRIGGER'
+  GMAIL_TRIGGER: 'GMAIL_TRIGGER',
+  GOOGLE_CALENDAR: 'GOOGLE_CALENDAR',
+  GOOGLE_MEET: 'GOOGLE_MEET'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

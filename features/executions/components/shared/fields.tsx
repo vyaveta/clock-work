@@ -5,6 +5,7 @@ import { CheckIcon, CopyIcon, type LucideIcon } from "lucide-react"
 import Image from "next/image"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import type { VariableInfo } from "@/lib/workflow-variables"
 
@@ -335,6 +336,20 @@ export function ResultVariable({ id, value, onChange, error, outputs, fallback, 
                     </div>
                 )}
         </div>
+    )
+}
+
+/** An on/off setting with a line saying what it does. */
+export function ToggleRow({ checked, onChange, title, children }: { checked: boolean; onChange: (checked: boolean) => void; title: string; children: ReactNode }) {
+    return (
+        // "relative" keeps the switch's hidden input inside the row, so it does not stretch the dialog.
+        <label className="relative flex items-start gap-3 rounded-xl border bg-background p-3 text-sm">
+            <Switch checked={checked} onCheckedChange={onChange} className="mt-0.5" />
+            <span className="min-w-0">
+                <span className="block font-medium">{title}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{children}</span>
+            </span>
+        </label>
     )
 }
 

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
-import { Note, ResultVariable, Section, Segmented, VARIABLE_NAME_HINT, isVariableName } from "@/features/executions/components/shared/fields"
+import { Note, ResultVariable, Section, Segmented, ToggleRow, VARIABLE_NAME_HINT, isVariableName } from "@/features/executions/components/shared/fields"
 import { AsideTitle, NodeDialog } from "@/features/executions/components/shared/node-dialog"
 import { GoogleAccountPanel } from "@/features/google/components/google-account-panel"
 import { cn } from "@/lib/utils"
@@ -50,18 +50,6 @@ function TriggerStatus({ status }: { status: GmailTriggerStatus | null | undefin
                 </p>
             )}
         </div>
-    )
-}
-
-function ToggleRow({ checked, onChange, title, children }: { checked: boolean; onChange: (checked: boolean) => void; title: string; children: string }) {
-    return (
-        <label className="relative flex items-start gap-3 rounded-xl border bg-background p-3 text-sm">
-            <Switch checked={checked} onCheckedChange={onChange} className="mt-0.5" />
-            <span className="min-w-0">
-                <span className="block font-medium">{title}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">{children}</span>
-            </span>
-        </label>
     )
 }
 
@@ -156,7 +144,7 @@ export function GmailTriggerDialog({ open, onOpenChange, nodeId, value, onSave }
         <NodeDialog
             open={open}
             onOpenChange={onOpenChange}
-            icon={MailSearchIcon}
+            icon="/logos/gmail.svg"
             title="Gmail Trigger"
             description="Starts this workflow when an email arrives that matches your filters."
             onSubmit={save}

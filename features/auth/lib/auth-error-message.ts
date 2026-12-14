@@ -22,7 +22,7 @@ const messagesByCode: Record<string, string> = {
   FAILED_TO_GET_USER_INFO: "We couldn’t get your account details from the provider. Please try again.",
   TOO_MANY_REQUESTS: "Too many attempts. Please wait a moment and try again.",
   // Set by the account rules in lib/account-policy.ts.
-  SIGNUPS_CLOSED: "Sign-ups are closed: Clock Work has reached its account limit. Ask the admin to create an account for you.",
+  SIGNUPS_CLOSED: "Sign-ups are closed: Clock Work has reached its account limit.",
   ACCOUNT_BANNED: "This account is banned. Contact the admin if you think this is a mistake.",
   INVALID_TOKEN: "This invite link no longer works: it expired, was replaced or was already used. Ask the admin for a new one.",
 }

@@ -68,6 +68,11 @@ export type Account = Prisma.AccountModel
  */
 export type AppSettings = Prisma.AppSettingsModel
 /**
+ * Model WaitlistEntry
+ * Someone who wanted an account while sign-ups were closed. Admins invite them from the admin panel.
+ */
+export type WaitlistEntry = Prisma.WaitlistEntryModel
+/**
  * Model Verification
  * 
  */

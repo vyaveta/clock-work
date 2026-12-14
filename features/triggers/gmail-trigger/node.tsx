@@ -2,7 +2,6 @@
 
 import { memo, useState } from "react"
 import { useReactFlow, type NodeProps } from "@xyflow/react"
-import { InboxIcon } from "lucide-react"
 import { BaseTriggerNode } from "@/features/triggers/base-trigger-node"
 import { useNodeStatus } from "@/features/executions/hooks/use-node-status"
 import { getNodeRealtimeToken } from "@/features/executions/components/http-request/actions"
@@ -28,7 +27,7 @@ export const GmailTriggerNode = memo((props: NodeProps) => {
             />
             <BaseTriggerNode
                 {...props}
-                Icon={InboxIcon}
+                Icon="/logos/gmail.svg"
                 name="Gmail Trigger"
                 description={typeof props.data?.interval === "number" ? `${describeGmailTrigger(config)} · every ${every}` : "Double-click to set up"}
                 status={status}
