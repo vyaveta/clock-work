@@ -238,6 +238,8 @@ export type UserWhereInput = {
   credentials?: Prisma.CredentialListRelationFilter
   executions?: Prisma.ExecutionListRelationFilter
   metaPages?: Prisma.MetaPageListRelationFilter
+  linkedInAccounts?: Prisma.LinkedInAccountListRelationFilter
+  approvals?: Prisma.ApprovalListRelationFilter
   profile?: Prisma.XOR<Prisma.ProfileNullableScalarRelationFilter, Prisma.ProfileWhereInput> | null
   stars?: Prisma.StarListRelationFilter
   feedback?: Prisma.FeedbackListRelationFilter
@@ -263,6 +265,8 @@ export type UserOrderByWithRelationInput = {
   credentials?: Prisma.CredentialOrderByRelationAggregateInput
   executions?: Prisma.ExecutionOrderByRelationAggregateInput
   metaPages?: Prisma.MetaPageOrderByRelationAggregateInput
+  linkedInAccounts?: Prisma.LinkedInAccountOrderByRelationAggregateInput
+  approvals?: Prisma.ApprovalOrderByRelationAggregateInput
   profile?: Prisma.ProfileOrderByWithRelationInput
   stars?: Prisma.StarOrderByRelationAggregateInput
   feedback?: Prisma.FeedbackOrderByRelationAggregateInput
@@ -291,6 +295,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   credentials?: Prisma.CredentialListRelationFilter
   executions?: Prisma.ExecutionListRelationFilter
   metaPages?: Prisma.MetaPageListRelationFilter
+  linkedInAccounts?: Prisma.LinkedInAccountListRelationFilter
+  approvals?: Prisma.ApprovalListRelationFilter
   profile?: Prisma.XOR<Prisma.ProfileNullableScalarRelationFilter, Prisma.ProfileWhereInput> | null
   stars?: Prisma.StarListRelationFilter
   feedback?: Prisma.FeedbackListRelationFilter
@@ -350,6 +356,8 @@ export type UserCreateInput = {
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
@@ -375,6 +383,8 @@ export type UserUncheckedCreateInput = {
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
@@ -400,6 +410,8 @@ export type UserUpdateInput = {
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
@@ -425,6 +437,8 @@ export type UserUncheckedUpdateInput = {
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
@@ -683,6 +697,34 @@ export type UserUpdateOneRequiredWithoutMetaPagesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutMetaPagesInput, Prisma.UserUpdateWithoutMetaPagesInput>, Prisma.UserUncheckedUpdateWithoutMetaPagesInput>
 }
 
+export type UserCreateNestedOneWithoutLinkedInAccountsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLinkedInAccountsInput, Prisma.UserUncheckedCreateWithoutLinkedInAccountsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLinkedInAccountsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutLinkedInAccountsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLinkedInAccountsInput, Prisma.UserUncheckedCreateWithoutLinkedInAccountsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLinkedInAccountsInput
+  upsert?: Prisma.UserUpsertWithoutLinkedInAccountsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutLinkedInAccountsInput, Prisma.UserUpdateWithoutLinkedInAccountsInput>, Prisma.UserUncheckedUpdateWithoutLinkedInAccountsInput>
+}
+
+export type UserCreateNestedOneWithoutApprovalsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutApprovalsInput, Prisma.UserUncheckedCreateWithoutApprovalsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutApprovalsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutApprovalsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutApprovalsInput, Prisma.UserUncheckedCreateWithoutApprovalsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutApprovalsInput
+  upsert?: Prisma.UserUpsertWithoutApprovalsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutApprovalsInput, Prisma.UserUpdateWithoutApprovalsInput>, Prisma.UserUncheckedUpdateWithoutApprovalsInput>
+}
+
 export type UserCreateNestedOneWithoutFeedbackInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutFeedbackInput, Prisma.UserUncheckedCreateWithoutFeedbackInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutFeedbackInput
@@ -717,6 +759,8 @@ export type UserCreateWithoutProfileInput = {
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
 }
@@ -741,6 +785,8 @@ export type UserUncheckedCreateWithoutProfileInput = {
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
 }
@@ -781,6 +827,8 @@ export type UserUpdateWithoutProfileInput = {
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
 }
@@ -805,6 +853,8 @@ export type UserUncheckedUpdateWithoutProfileInput = {
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -828,6 +878,8 @@ export type UserCreateWithoutSessionsInput = {
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
@@ -852,6 +904,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
@@ -892,6 +946,8 @@ export type UserUpdateWithoutSessionsInput = {
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
@@ -916,6 +972,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
@@ -940,6 +998,8 @@ export type UserCreateWithoutAccountsInput = {
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
@@ -964,6 +1024,8 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
@@ -1004,6 +1066,8 @@ export type UserUpdateWithoutAccountsInput = {
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
@@ -1028,6 +1092,8 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
@@ -1052,6 +1118,8 @@ export type UserCreateWithoutCredentialsInput = {
   resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
@@ -1076,6 +1144,8 @@ export type UserUncheckedCreateWithoutCredentialsInput = {
   resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
@@ -1116,6 +1186,8 @@ export type UserUpdateWithoutCredentialsInput = {
   resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
@@ -1140,6 +1212,8 @@ export type UserUncheckedUpdateWithoutCredentialsInput = {
   resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
@@ -1164,6 +1238,8 @@ export type UserCreateWithoutWorkflowsInput = {
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
@@ -1188,6 +1264,8 @@ export type UserUncheckedCreateWithoutWorkflowsInput = {
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
@@ -1228,6 +1306,8 @@ export type UserUpdateWithoutWorkflowsInput = {
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
@@ -1252,6 +1332,8 @@ export type UserUncheckedUpdateWithoutWorkflowsInput = {
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
@@ -1277,6 +1359,8 @@ export type UserCreateWithoutStarsInput = {
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
 }
@@ -1301,6 +1385,8 @@ export type UserUncheckedCreateWithoutStarsInput = {
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1341,6 +1427,8 @@ export type UserUpdateWithoutStarsInput = {
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
 }
@@ -1365,6 +1453,8 @@ export type UserUncheckedUpdateWithoutStarsInput = {
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1388,6 +1478,8 @@ export type UserCreateWithoutOutreachTasksInput = {
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
@@ -1412,6 +1504,8 @@ export type UserUncheckedCreateWithoutOutreachTasksInput = {
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
@@ -1452,6 +1546,8 @@ export type UserUpdateWithoutOutreachTasksInput = {
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
@@ -1476,6 +1572,8 @@ export type UserUncheckedUpdateWithoutOutreachTasksInput = {
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
@@ -1500,6 +1598,8 @@ export type UserCreateWithoutResumeInput = {
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
@@ -1524,6 +1624,8 @@ export type UserUncheckedCreateWithoutResumeInput = {
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
@@ -1564,6 +1666,8 @@ export type UserUpdateWithoutResumeInput = {
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
@@ -1588,6 +1692,8 @@ export type UserUncheckedUpdateWithoutResumeInput = {
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
@@ -1612,6 +1718,8 @@ export type UserCreateWithoutExecutionsInput = {
   resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
@@ -1636,6 +1744,8 @@ export type UserUncheckedCreateWithoutExecutionsInput = {
   resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
@@ -1676,6 +1786,8 @@ export type UserUpdateWithoutExecutionsInput = {
   resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
@@ -1700,6 +1812,8 @@ export type UserUncheckedUpdateWithoutExecutionsInput = {
   resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
@@ -1724,6 +1838,8 @@ export type UserCreateWithoutMetaPagesInput = {
   resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
@@ -1748,6 +1864,8 @@ export type UserUncheckedCreateWithoutMetaPagesInput = {
   resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
@@ -1788,6 +1906,8 @@ export type UserUpdateWithoutMetaPagesInput = {
   resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
@@ -1812,6 +1932,248 @@ export type UserUncheckedUpdateWithoutMetaPagesInput = {
   resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutLinkedInAccountsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutLinkedInAccountsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutLinkedInAccountsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutLinkedInAccountsInput, Prisma.UserUncheckedCreateWithoutLinkedInAccountsInput>
+}
+
+export type UserUpsertWithoutLinkedInAccountsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutLinkedInAccountsInput, Prisma.UserUncheckedUpdateWithoutLinkedInAccountsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutLinkedInAccountsInput, Prisma.UserUncheckedCreateWithoutLinkedInAccountsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutLinkedInAccountsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutLinkedInAccountsInput, Prisma.UserUncheckedUpdateWithoutLinkedInAccountsInput>
+}
+
+export type UserUpdateWithoutLinkedInAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutLinkedInAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutApprovalsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutApprovalsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutApprovalsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutApprovalsInput, Prisma.UserUncheckedCreateWithoutApprovalsInput>
+}
+
+export type UserUpsertWithoutApprovalsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutApprovalsInput, Prisma.UserUncheckedUpdateWithoutApprovalsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutApprovalsInput, Prisma.UserUncheckedCreateWithoutApprovalsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutApprovalsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutApprovalsInput, Prisma.UserUncheckedUpdateWithoutApprovalsInput>
+}
+
+export type UserUpdateWithoutApprovalsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutApprovalsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
@@ -1837,6 +2199,8 @@ export type UserCreateWithoutFeedbackInput = {
   credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
 }
@@ -1861,6 +2225,8 @@ export type UserUncheckedCreateWithoutFeedbackInput = {
   credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1901,6 +2267,8 @@ export type UserUpdateWithoutFeedbackInput = {
   credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
 }
@@ -1925,6 +2293,8 @@ export type UserUncheckedUpdateWithoutFeedbackInput = {
   credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1942,6 +2312,8 @@ export type UserCountOutputType = {
   credentials: number
   executions: number
   metaPages: number
+  linkedInAccounts: number
+  approvals: number
   stars: number
   feedback: number
 }
@@ -1954,6 +2326,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   credentials?: boolean | UserCountOutputTypeCountCredentialsArgs
   executions?: boolean | UserCountOutputTypeCountExecutionsArgs
   metaPages?: boolean | UserCountOutputTypeCountMetaPagesArgs
+  linkedInAccounts?: boolean | UserCountOutputTypeCountLinkedInAccountsArgs
+  approvals?: boolean | UserCountOutputTypeCountApprovalsArgs
   stars?: boolean | UserCountOutputTypeCountStarsArgs
   feedback?: boolean | UserCountOutputTypeCountFeedbackArgs
 }
@@ -2020,6 +2394,20 @@ export type UserCountOutputTypeCountMetaPagesArgs<ExtArgs extends runtime.Types.
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountLinkedInAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LinkedInAccountWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountApprovalsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ApprovalWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountStarsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.StarWhereInput
 }
@@ -2052,6 +2440,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   credentials?: boolean | Prisma.User$credentialsArgs<ExtArgs>
   executions?: boolean | Prisma.User$executionsArgs<ExtArgs>
   metaPages?: boolean | Prisma.User$metaPagesArgs<ExtArgs>
+  linkedInAccounts?: boolean | Prisma.User$linkedInAccountsArgs<ExtArgs>
+  approvals?: boolean | Prisma.User$approvalsArgs<ExtArgs>
   profile?: boolean | Prisma.User$profileArgs<ExtArgs>
   stars?: boolean | Prisma.User$starsArgs<ExtArgs>
   feedback?: boolean | Prisma.User$feedbackArgs<ExtArgs>
@@ -2110,6 +2500,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   credentials?: boolean | Prisma.User$credentialsArgs<ExtArgs>
   executions?: boolean | Prisma.User$executionsArgs<ExtArgs>
   metaPages?: boolean | Prisma.User$metaPagesArgs<ExtArgs>
+  linkedInAccounts?: boolean | Prisma.User$linkedInAccountsArgs<ExtArgs>
+  approvals?: boolean | Prisma.User$approvalsArgs<ExtArgs>
   profile?: boolean | Prisma.User$profileArgs<ExtArgs>
   stars?: boolean | Prisma.User$starsArgs<ExtArgs>
   feedback?: boolean | Prisma.User$feedbackArgs<ExtArgs>
@@ -2129,6 +2521,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     credentials: Prisma.$CredentialPayload<ExtArgs>[]
     executions: Prisma.$ExecutionPayload<ExtArgs>[]
     metaPages: Prisma.$MetaPagePayload<ExtArgs>[]
+    linkedInAccounts: Prisma.$LinkedInAccountPayload<ExtArgs>[]
+    approvals: Prisma.$ApprovalPayload<ExtArgs>[]
     profile: Prisma.$ProfilePayload<ExtArgs> | null
     stars: Prisma.$StarPayload<ExtArgs>[]
     feedback: Prisma.$FeedbackPayload<ExtArgs>[]
@@ -2553,6 +2947,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   credentials<T extends Prisma.User$credentialsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$credentialsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CredentialPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   executions<T extends Prisma.User$executionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$executionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExecutionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   metaPages<T extends Prisma.User$metaPagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$metaPagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MetaPagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  linkedInAccounts<T extends Prisma.User$linkedInAccountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$linkedInAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LinkedInAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  approvals<T extends Prisma.User$approvalsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$approvalsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApprovalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   profile<T extends Prisma.User$profileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$profileArgs<ExtArgs>>): Prisma.Prisma__ProfileClient<runtime.Types.Result.GetResult<Prisma.$ProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   stars<T extends Prisma.User$starsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$starsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StarPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   feedback<T extends Prisma.User$feedbackArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$feedbackArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeedbackPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -3173,6 +3569,54 @@ export type User$metaPagesArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.MetaPageScalarFieldEnum | Prisma.MetaPageScalarFieldEnum[]
+}
+
+/**
+ * User.linkedInAccounts
+ */
+export type User$linkedInAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LinkedInAccount
+   */
+  select?: Prisma.LinkedInAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LinkedInAccount
+   */
+  omit?: Prisma.LinkedInAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LinkedInAccountInclude<ExtArgs> | null
+  where?: Prisma.LinkedInAccountWhereInput
+  orderBy?: Prisma.LinkedInAccountOrderByWithRelationInput | Prisma.LinkedInAccountOrderByWithRelationInput[]
+  cursor?: Prisma.LinkedInAccountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LinkedInAccountScalarFieldEnum | Prisma.LinkedInAccountScalarFieldEnum[]
+}
+
+/**
+ * User.approvals
+ */
+export type User$approvalsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Approval
+   */
+  select?: Prisma.ApprovalSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Approval
+   */
+  omit?: Prisma.ApprovalOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ApprovalInclude<ExtArgs> | null
+  where?: Prisma.ApprovalWhereInput
+  orderBy?: Prisma.ApprovalOrderByWithRelationInput | Prisma.ApprovalOrderByWithRelationInput[]
+  cursor?: Prisma.ApprovalWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ApprovalScalarFieldEnum | Prisma.ApprovalScalarFieldEnum[]
 }
 
 /**

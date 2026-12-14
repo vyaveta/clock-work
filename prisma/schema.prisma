@@ -14,30 +14,32 @@ enum UserRole {
 }
 
 model User {
-  id            String         @id
-  name          String
-  email         String
-  emailVerified Boolean        @default(false)
-  image         String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  role          UserRole       @default(USER)
+  id               String            @id
+  name             String
+  email            String
+  emailVerified    Boolean           @default(false)
+  image            String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  role             UserRole          @default(USER)
   /// A banned user can't sign in, and their workflows and campaign emails don't run.
-  banned        Boolean        @default(false)
-  bannedAt      DateTime?
+  banned           Boolean           @default(false)
+  bannedAt         DateTime?
   /// Why the user was banned; only admins see it.
-  banReason     String?
-  sessions      Session[]
-  accounts      Account[]
-  workflows     WorkFlow[]
-  outreachTasks OutreachTask[]
-  resume        ResumeAsset?
-  credentials   Credential[]
-  executions    Execution[]
-  metaPages     MetaPage[]
-  profile       Profile?
-  stars         Star[]
-  feedback      Feedback[]
+  banReason        String?
+  sessions         Session[]
+  accounts         Account[]
+  workflows        WorkFlow[]
+  outreachTasks    OutreachTask[]
+  resume           ResumeAsset?
+  credentials      Credential[]
+  executions       Execution[]
+  metaPages        MetaPage[]
+  linkedInAccounts LinkedInAccount[]
+  approvals        Approval[]
+  profile          Profile?
+  stars            Star[]
+  feedback         Feedback[]
 
   @@unique([email])
   @@map("user")
@@ -138,21 +140,22 @@ model Verification {
 }
 
 model Credential {
-  id        String   @id @default(cuid())
+  id        String         @id @default(cuid())
   name      String
   /// The secret, encrypted: an API key, or a Meta app's App Secret.
   value     String
   /// What can be shown without the secret: a masked key ("gsk_…9aZx"), or a Meta app's ID and name.
   details   Json?
-  type CredentialType
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  type      CredentialType
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  node      Node[]
-  metaPages MetaPage[]
+  node             Node[]
+  metaPages        MetaPage[]
+  linkedInAccounts LinkedInAccount[]
 }
 
 enum CredentialType {
@@ -164,6 +167,7 @@ enum CredentialType {
   OPENROUTER
   CLOUDFLARE
   NVIDIA
+  LINKEDIN_APP
 }
 
 model WorkFlow {
@@ -200,6 +204,7 @@ model WorkFlow {
   outreachTasks OutreachTask[]
   executions    Execution[]
   stars         Star[]
+  approvals     Approval[]
 
   @@index([userId])
   @@index([isPublic, popularity])
@@ -290,6 +295,8 @@ enum NodeType {
   GMAIL_TRIGGER
   GOOGLE_CALENDAR
   GOOGLE_MEET
+  LINKEDIN_POST
+  APPROVAL
 }
 
 model SheetTriggerRow {
@@ -478,9 +485,9 @@ model ExecutionStep {
 
 /// A Facebook Page, and the Instagram professional account linked to it, connected through Facebook Login.
 model MetaPage {
-  id                String   @id @default(cuid())
+  id                String     @id @default(cuid())
   userId            String
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// The user's own Meta app the Page was connected through. Its secret signs every call
   /// with the Page token, so deleting the app's credential disconnects the Page.
   credentialId      String
@@ -493,12 +500,81 @@ model MetaPage {
   instagramUsername String?
   /// Facebook name of the person who connected the Page.
   connectedBy       String
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
   @@unique([credentialId, pageId])
   @@index([userId])
   @@map("meta_page")
+}
+
+/// A LinkedIn profile a user connected through one of their own LinkedIn apps.
+model LinkedInAccount {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The app it was connected through. Deleting that credential disconnects the profile.
+  credentialId String
+  credential   Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  /// LinkedIn's id for the person in that app. Posts are authored as urn:li:person:<memberId>.
+  memberId     String
+  name         String
+  /// Access token, encrypted. It lasts 60 days, and LinkedIn gives ordinary apps no way to renew it.
+  accessToken  String
+  expiresAt    DateTime
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([credentialId, memberId])
+  @@index([userId])
+  @@map("linkedin_account")
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  /// Nobody answered in time.
+  EXPIRED
+  /// The request could not be sent, so it was withdrawn.
+  CANCELLED
+}
+
+/// A workflow run paused until someone approves or rejects it (the Approval node).
+model Approval {
+  /// Worked out by the run before it starts waiting, so the answer reaches that wait.
+  id           String         @id
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Deleting the workflow withdraws its requests with it.
+  workflowId   String
+  workflow     WorkFlow       @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  /// The run it belongs to, for the link to its history.
+  executionId  String?
+  nodeId       String
+  /// The For each item it belongs to; empty on the main path (see ExecutionStep.scope).
+  scope        String         @default("")
+  title        String
+  details      String?
+  /// The text to review, as the workflow prepared it.
+  content      String?
+  editable     Boolean        @default(false)
+  status       ApprovalStatus @default(PENDING)
+  /// The text as approved, after any edits.
+  finalContent String?
+  comment      String?
+  /// "app" or "email"
+  decidedVia   String?
+  decidedAt    DateTime?
+  /// SHA-256 of the token in the emailed link. Null when no email was asked for.
+  tokenHash    String?        @unique
+  emailedTo    String?
+  expiresAt    DateTime
+  createdAt    DateTime       @default(now())
+
+  @@index([userId, status, createdAt])
+  @@index([workflowId])
+  @@map("approval")
 }
 
 enum FeedbackKind {

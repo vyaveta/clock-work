@@ -4,6 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useQuery } from "@tanstack/react-query"
 import {
     ChevronRightIcon,
     CompassIcon,
@@ -14,6 +15,7 @@ import {
     MessageSquarePlusIcon,
     Settings2Icon,
     ShieldCheckIcon,
+    UserCheckIcon,
     WorkflowIcon,
     type LucideIcon,
 } from "lucide-react"
@@ -33,6 +35,7 @@ import {
     SidebarGroupLabel,
     SidebarHeader,
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarMenuSub,
@@ -41,6 +44,7 @@ import {
     SidebarRail,
     useSidebar,
 } from "@/components/ui/sidebar"
+import { useTRPC } from "@/trpc/client"
 import { CAMPAIGNS } from "./campaigns"
 import { NavUser, type SidebarUser } from "./nav-user"
 
@@ -53,6 +57,8 @@ const workspace: NavItem[] = [
     { title: "Executions", url: "/executions", icon: HistoryIcon },
     { title: "Sent emails", url: "/emails", icon: MailIcon },
 ]
+
+const approvals: NavItem = { title: "Approvals", url: "/approvals", icon: UserCheckIcon }
 
 // People's profiles are opened from their workflows in Explore.
 const explore: NavItem = { title: "Explore", url: "/explore", icon: CompassIcon, also: ["/people"] }
@@ -82,6 +88,34 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
                     <span>{item.title}</span>
                 </Link>
             </SidebarMenuButton>
+        </SidebarMenuItem>
+    )
+}
+
+/** The Approvals link, with how many requests are waiting for an answer. */
+function ApprovalsLink({ pathname, signedIn }: { pathname: string; signedIn: boolean }) {
+    const trpc = useTRPC()
+    const close = useCloseOnPhone()
+    const { data: waiting = 0 } = useQuery(trpc.approvals.pendingCount.queryOptions(undefined, { enabled: signedIn, refetchInterval: 30_000 }))
+
+    return (
+        <SidebarMenuItem>
+            <SidebarMenuButton
+                asChild
+                tooltip={waiting ? `${approvals.title} (${waiting} waiting)` : approvals.title}
+                isActive={isActive(pathname, approvals)}
+            >
+                <Link href={approvals.url} onClick={close}>
+                    <approvals.icon />
+                    <span>{approvals.title}</span>
+                </Link>
+            </SidebarMenuButton>
+            {waiting > 0 && (
+                <SidebarMenuBadge className="bg-primary/12 text-primary">
+                    {waiting > 99 ? "99+" : waiting}
+                    <span className="sr-only"> waiting</span>
+                </SidebarMenuBadge>
+            )}
         </SidebarMenuItem>
     )
 }
@@ -175,6 +209,7 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
                     <SidebarGroupLabel>Workspace</SidebarGroupLabel>
                     <SidebarMenu className="space-y-2">
                         {workspace.map((item) => <NavLink key={item.url} item={item} pathname={pathname} />)}
+                        <ApprovalsLink pathname={pathname} signedIn={user !== null} />
                         <CampaignsFolder pathname={pathname} />
                     </SidebarMenu>
                 </SidebarGroup>

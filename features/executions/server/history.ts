@@ -232,6 +232,8 @@ export function finishExecution(runId: string, result: { status: ExecutionStatus
                 where: { executionId: execution.id, status: "running" },
                 data: { status: result.status === ExecutionStatus.CANCELLED ? "cancelled" : "failed", error: result.error, completedAt: new Date() },
             }),
+            // Nobody can answer an Approval request once its run has ended.
+            prisma.approval.updateMany({ where: { executionId: execution.id, status: "PENDING" }, data: { status: "CANCELLED", decidedAt: new Date() } }),
         ]);
         return execution.id;
     });

@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { topologicalSort } from "./utils";
 import { NodeType } from "@/lib/generated/prisma/enums";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
+import { RunStoppedError } from "@/features/executions/lib/run-stopped";
 import { ERROR_OUTPUT } from "@/lib/workflow-variables";
 import { contextChanges, finishExecution, finishStep, noteLoopStart, recordItem, startExecution, startStep, type ItemStepResult, type NodeReport } from "@/features/executions/server/history";
 import { nodeLabel } from "@/features/executions/node-labels";
@@ -208,6 +209,8 @@ export const executeWorkflow = inngest.createFunction(
                     context: nodeContext,
                     step: frame.step,
                     workflowId,
+                    executionId,
+                    scope: frame.scope,
                     report: (details) => { report = { ...report, ...details } },
                     selectOutput: (output) => { choice.output = output },
                     iterate: node.type === NodeType.FOR_EACH ? runLoop(frame, node, nodeContext) : undefined,
@@ -253,7 +256,7 @@ export const executeWorkflow = inngest.createFunction(
                 const result = await runNode(frame, node, walked)
                 if (!result.ok) {
                     // Without a fallback the run fails as before (in a loop: the item fails).
-                    if (onError.length === 0) return { ok: false, node, error: result.error, message: result.message }
+                    if (onError.length === 0 || result.error instanceof RunStoppedError) return { ok: false, node, error: result.error, message: result.message }
                     console.warn("Workflow node failed; following its error path", { workflowId, nodeId: node.id })
                     walked = {
                         ...walked,
@@ -305,7 +308,7 @@ export const executeWorkflow = inngest.createFunction(
             const inBody = new Set(body.map((node) => node.id))
             const certain = new Set(entry.filter((id) => inBody.has(id)))
             for (const node of body) {
-                if (!certain.has(node.id) || node.type === NodeType.IF_ELSE || node.type === NodeType.FOR_EACH) continue
+                if (!certain.has(node.id) || node.type === NodeType.IF_ELSE || node.type === NodeType.FOR_EACH || node.type === NodeType.APPROVAL) continue
                 for (const connection of connections) {
                     if (connection.fromNodeId === node.id && connection.fromOutput !== ERROR_OUTPUT && inBody.has(connection.toNodeId)) certain.add(connection.toNodeId)
                 }
@@ -351,10 +354,12 @@ export const executeWorkflow = inngest.createFunction(
                 } else {
                     const failedStep = nodeLabel(result.node.type)
                     outcome.failures.push({ number, message: result.message, step: failedStep })
-                    if (onItemError === "stop") {
-                        // Some nodes (Modify, Delay, If/Else) begin their message with their own name, which "failed at …" already says.
+                    const stopped = result.error instanceof RunStoppedError
+                    if (onItemError === "stop" || stopped) {
+                        // Some nodes (Modify, Delay, If/Else, Approval) begin their message with their own name, which "failed at …" already says.
                         const reason = result.message.startsWith(`${failedStep}: `) ? result.message.slice(failedStep.length + 2) : result.message
-                        throw new NonRetriableError(`Item ${number} of ${total} failed at ${failedStep}: ${reason}`)
+                        const Failure = stopped ? RunStoppedError : NonRetriableError
+                        throw new Failure(`Item ${number} of ${total} failed at ${failedStep}: ${reason}`)
                     }
                 }
 

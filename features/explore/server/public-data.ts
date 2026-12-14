@@ -28,6 +28,8 @@ const ACCOUNT_SETTINGS: Record<string, unknown> = {
     calendarName: "",
     calendarEvent: "",
     timeZone: "",
+    // Who the author asks to approve things (Approval step).
+    approverEmail: "",
     // Who the author gets mail from (Gmail trigger).
     mailFrom: "",
     mailTo: "",

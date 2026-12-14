@@ -205,6 +205,7 @@ export type CredentialWhereInput = {
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   node?: Prisma.NodeListRelationFilter
   metaPages?: Prisma.MetaPageListRelationFilter
+  linkedInAccounts?: Prisma.LinkedInAccountListRelationFilter
 }
 
 export type CredentialOrderByWithRelationInput = {
@@ -219,6 +220,7 @@ export type CredentialOrderByWithRelationInput = {
   user?: Prisma.UserOrderByWithRelationInput
   node?: Prisma.NodeOrderByRelationAggregateInput
   metaPages?: Prisma.MetaPageOrderByRelationAggregateInput
+  linkedInAccounts?: Prisma.LinkedInAccountOrderByRelationAggregateInput
 }
 
 export type CredentialWhereUniqueInput = Prisma.AtLeast<{
@@ -236,6 +238,7 @@ export type CredentialWhereUniqueInput = Prisma.AtLeast<{
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   node?: Prisma.NodeListRelationFilter
   metaPages?: Prisma.MetaPageListRelationFilter
+  linkedInAccounts?: Prisma.LinkedInAccountListRelationFilter
 }, "id">
 
 export type CredentialOrderByWithAggregationInput = {
@@ -277,6 +280,7 @@ export type CredentialCreateInput = {
   user: Prisma.UserCreateNestedOneWithoutCredentialsInput
   node?: Prisma.NodeCreateNestedManyWithoutCredentialInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutCredentialInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialUncheckedCreateInput = {
@@ -290,6 +294,7 @@ export type CredentialUncheckedCreateInput = {
   userId: string
   node?: Prisma.NodeUncheckedCreateNestedManyWithoutCredentialInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutCredentialInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialUpdateInput = {
@@ -303,6 +308,7 @@ export type CredentialUpdateInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutCredentialsNestedInput
   node?: Prisma.NodeUpdateManyWithoutCredentialNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutCredentialNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialUncheckedUpdateInput = {
@@ -316,6 +322,7 @@ export type CredentialUncheckedUpdateInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   node?: Prisma.NodeUncheckedUpdateManyWithoutCredentialNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutCredentialNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialCreateManyInput = {
@@ -477,6 +484,20 @@ export type CredentialUpdateOneRequiredWithoutMetaPagesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CredentialUpdateToOneWithWhereWithoutMetaPagesInput, Prisma.CredentialUpdateWithoutMetaPagesInput>, Prisma.CredentialUncheckedUpdateWithoutMetaPagesInput>
 }
 
+export type CredentialCreateNestedOneWithoutLinkedInAccountsInput = {
+  create?: Prisma.XOR<Prisma.CredentialCreateWithoutLinkedInAccountsInput, Prisma.CredentialUncheckedCreateWithoutLinkedInAccountsInput>
+  connectOrCreate?: Prisma.CredentialCreateOrConnectWithoutLinkedInAccountsInput
+  connect?: Prisma.CredentialWhereUniqueInput
+}
+
+export type CredentialUpdateOneRequiredWithoutLinkedInAccountsNestedInput = {
+  create?: Prisma.XOR<Prisma.CredentialCreateWithoutLinkedInAccountsInput, Prisma.CredentialUncheckedCreateWithoutLinkedInAccountsInput>
+  connectOrCreate?: Prisma.CredentialCreateOrConnectWithoutLinkedInAccountsInput
+  upsert?: Prisma.CredentialUpsertWithoutLinkedInAccountsInput
+  connect?: Prisma.CredentialWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CredentialUpdateToOneWithWhereWithoutLinkedInAccountsInput, Prisma.CredentialUpdateWithoutLinkedInAccountsInput>, Prisma.CredentialUncheckedUpdateWithoutLinkedInAccountsInput>
+}
+
 export type CredentialCreateWithoutUserInput = {
   id?: string
   name: string
@@ -487,6 +508,7 @@ export type CredentialCreateWithoutUserInput = {
   updatedAt?: Date | string
   node?: Prisma.NodeCreateNestedManyWithoutCredentialInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutCredentialInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialUncheckedCreateWithoutUserInput = {
@@ -499,6 +521,7 @@ export type CredentialUncheckedCreateWithoutUserInput = {
   updatedAt?: Date | string
   node?: Prisma.NodeUncheckedCreateNestedManyWithoutCredentialInput
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutCredentialInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialCreateOrConnectWithoutUserInput = {
@@ -551,6 +574,7 @@ export type CredentialCreateWithoutNodeInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutCredentialsInput
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutCredentialInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialUncheckedCreateWithoutNodeInput = {
@@ -563,6 +587,7 @@ export type CredentialUncheckedCreateWithoutNodeInput = {
   updatedAt?: Date | string
   userId: string
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutCredentialInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialCreateOrConnectWithoutNodeInput = {
@@ -591,6 +616,7 @@ export type CredentialUpdateWithoutNodeInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutCredentialsNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutCredentialNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialUncheckedUpdateWithoutNodeInput = {
@@ -603,6 +629,7 @@ export type CredentialUncheckedUpdateWithoutNodeInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutCredentialNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialCreateWithoutMetaPagesInput = {
@@ -615,6 +642,7 @@ export type CredentialCreateWithoutMetaPagesInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutCredentialsInput
   node?: Prisma.NodeCreateNestedManyWithoutCredentialInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialUncheckedCreateWithoutMetaPagesInput = {
@@ -627,6 +655,7 @@ export type CredentialUncheckedCreateWithoutMetaPagesInput = {
   updatedAt?: Date | string
   userId: string
   node?: Prisma.NodeUncheckedCreateNestedManyWithoutCredentialInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutCredentialInput
 }
 
 export type CredentialCreateOrConnectWithoutMetaPagesInput = {
@@ -655,6 +684,7 @@ export type CredentialUpdateWithoutMetaPagesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutCredentialsNestedInput
   node?: Prisma.NodeUpdateManyWithoutCredentialNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialUncheckedUpdateWithoutMetaPagesInput = {
@@ -667,6 +697,75 @@ export type CredentialUncheckedUpdateWithoutMetaPagesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   node?: Prisma.NodeUncheckedUpdateManyWithoutCredentialNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutCredentialNestedInput
+}
+
+export type CredentialCreateWithoutLinkedInAccountsInput = {
+  id?: string
+  name: string
+  value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  type: $Enums.CredentialType
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutCredentialsInput
+  node?: Prisma.NodeCreateNestedManyWithoutCredentialInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutCredentialInput
+}
+
+export type CredentialUncheckedCreateWithoutLinkedInAccountsInput = {
+  id?: string
+  name: string
+  value: string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  type: $Enums.CredentialType
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  userId: string
+  node?: Prisma.NodeUncheckedCreateNestedManyWithoutCredentialInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutCredentialInput
+}
+
+export type CredentialCreateOrConnectWithoutLinkedInAccountsInput = {
+  where: Prisma.CredentialWhereUniqueInput
+  create: Prisma.XOR<Prisma.CredentialCreateWithoutLinkedInAccountsInput, Prisma.CredentialUncheckedCreateWithoutLinkedInAccountsInput>
+}
+
+export type CredentialUpsertWithoutLinkedInAccountsInput = {
+  update: Prisma.XOR<Prisma.CredentialUpdateWithoutLinkedInAccountsInput, Prisma.CredentialUncheckedUpdateWithoutLinkedInAccountsInput>
+  create: Prisma.XOR<Prisma.CredentialCreateWithoutLinkedInAccountsInput, Prisma.CredentialUncheckedCreateWithoutLinkedInAccountsInput>
+  where?: Prisma.CredentialWhereInput
+}
+
+export type CredentialUpdateToOneWithWhereWithoutLinkedInAccountsInput = {
+  where?: Prisma.CredentialWhereInput
+  data: Prisma.XOR<Prisma.CredentialUpdateWithoutLinkedInAccountsInput, Prisma.CredentialUncheckedUpdateWithoutLinkedInAccountsInput>
+}
+
+export type CredentialUpdateWithoutLinkedInAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutCredentialsNestedInput
+  node?: Prisma.NodeUpdateManyWithoutCredentialNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutCredentialNestedInput
+}
+
+export type CredentialUncheckedUpdateWithoutLinkedInAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  value?: Prisma.StringFieldUpdateOperationsInput | string
+  details?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  type?: Prisma.EnumCredentialTypeFieldUpdateOperationsInput | $Enums.CredentialType
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  node?: Prisma.NodeUncheckedUpdateManyWithoutCredentialNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialCreateManyUserInput = {
@@ -689,6 +788,7 @@ export type CredentialUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   node?: Prisma.NodeUpdateManyWithoutCredentialNestedInput
   metaPages?: Prisma.MetaPageUpdateManyWithoutCredentialNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialUncheckedUpdateWithoutUserInput = {
@@ -701,6 +801,7 @@ export type CredentialUncheckedUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   node?: Prisma.NodeUncheckedUpdateManyWithoutCredentialNestedInput
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutCredentialNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutCredentialNestedInput
 }
 
 export type CredentialUncheckedUpdateManyWithoutUserInput = {
@@ -721,11 +822,13 @@ export type CredentialUncheckedUpdateManyWithoutUserInput = {
 export type CredentialCountOutputType = {
   node: number
   metaPages: number
+  linkedInAccounts: number
 }
 
 export type CredentialCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   node?: boolean | CredentialCountOutputTypeCountNodeArgs
   metaPages?: boolean | CredentialCountOutputTypeCountMetaPagesArgs
+  linkedInAccounts?: boolean | CredentialCountOutputTypeCountLinkedInAccountsArgs
 }
 
 /**
@@ -752,6 +855,13 @@ export type CredentialCountOutputTypeCountMetaPagesArgs<ExtArgs extends runtime.
   where?: Prisma.MetaPageWhereInput
 }
 
+/**
+ * CredentialCountOutputType without action
+ */
+export type CredentialCountOutputTypeCountLinkedInAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LinkedInAccountWhereInput
+}
+
 
 export type CredentialSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -765,6 +875,7 @@ export type CredentialSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   node?: boolean | Prisma.Credential$nodeArgs<ExtArgs>
   metaPages?: boolean | Prisma.Credential$metaPagesArgs<ExtArgs>
+  linkedInAccounts?: boolean | Prisma.Credential$linkedInAccountsArgs<ExtArgs>
   _count?: boolean | Prisma.CredentialCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["credential"]>
 
@@ -808,6 +919,7 @@ export type CredentialInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   node?: boolean | Prisma.Credential$nodeArgs<ExtArgs>
   metaPages?: boolean | Prisma.Credential$metaPagesArgs<ExtArgs>
+  linkedInAccounts?: boolean | Prisma.Credential$linkedInAccountsArgs<ExtArgs>
   _count?: boolean | Prisma.CredentialCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CredentialIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -823,6 +935,7 @@ export type $CredentialPayload<ExtArgs extends runtime.Types.Extensions.Internal
     user: Prisma.$UserPayload<ExtArgs>
     node: Prisma.$NodePayload<ExtArgs>[]
     metaPages: Prisma.$MetaPagePayload<ExtArgs>[]
+    linkedInAccounts: Prisma.$LinkedInAccountPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1236,6 +1349,7 @@ export interface Prisma__CredentialClient<T, Null = never, ExtArgs extends runti
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   node<T extends Prisma.Credential$nodeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Credential$nodeArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   metaPages<T extends Prisma.Credential$metaPagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Credential$metaPagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MetaPagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  linkedInAccounts<T extends Prisma.Credential$linkedInAccountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Credential$linkedInAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LinkedInAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1719,6 +1833,30 @@ export type Credential$metaPagesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.MetaPageScalarFieldEnum | Prisma.MetaPageScalarFieldEnum[]
+}
+
+/**
+ * Credential.linkedInAccounts
+ */
+export type Credential$linkedInAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LinkedInAccount
+   */
+  select?: Prisma.LinkedInAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LinkedInAccount
+   */
+  omit?: Prisma.LinkedInAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LinkedInAccountInclude<ExtArgs> | null
+  where?: Prisma.LinkedInAccountWhereInput
+  orderBy?: Prisma.LinkedInAccountOrderByWithRelationInput | Prisma.LinkedInAccountOrderByWithRelationInput[]
+  cursor?: Prisma.LinkedInAccountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LinkedInAccountScalarFieldEnum | Prisma.LinkedInAccountScalarFieldEnum[]
 }
 
 /**

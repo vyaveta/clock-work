@@ -116,10 +116,24 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
         getUrl: "https://developers.facebook.com/apps",
         getLabel: "Meta for Developers",
     },
+    LINKEDIN_APP: {
+        label: "LinkedIn app",
+        kind: "Client ID and secret",
+        logo: "/logos/linkedin.svg",
+        category: "social",
+        blurb: "Post to your LinkedIn profile",
+        usedBy: "Used by LinkedIn steps.",
+        placeholder: "",
+        getUrl: "https://www.linkedin.com/developers/apps",
+        getLabel: "LinkedIn Developers",
+    },
 };
 
 /** Picker order: the keys most steps use first. */
-export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP"];
+export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP", "LINKEDIN_APP"];
+
+/** A developer app (an id and a secret) that accounts are connected through, not an API key. */
+export const isAppCredential = (type: CredentialType) => type === "META_APP" || type === "LINKEDIN_APP";
 
 /** "a Groq", "an OpenRouter". NVIDIA is said "en-vidia". */
 export const withArticle = (label: string) => `${/^([AEIOU]|NVIDIA)/.test(label) ? "an" : "a"} ${label}`;
@@ -133,7 +147,8 @@ export const isCredentialType = (value: unknown): value is CredentialType =>
 export type CredentialDetails = {
     /** API keys: the start and end of the key, like "gsk_…9aZx". */
     hint?: string;
-    /** Meta apps: the App ID (public: it is in every Facebook Login link) and the app's name. */
+    /** Meta apps: the App ID (public: it is in every Facebook Login link) and the app's name.
+     *  LinkedIn apps: the Client ID, public for the same reason. */
     appId?: string;
     appName?: string;
     /** Meta apps that use Facebook Login for Business pick permissions with a configuration. */
@@ -162,7 +177,12 @@ export const maskKey = (key: string) => {
 export const describeCredential = (type: CredentialType, details: CredentialDetails) =>
     type === "META_APP"
         ? [details.appName, details.appId && `App ${details.appId}`].filter(Boolean).join(" · ")
-        : details.hint ?? "";
+        : type === "LINKEDIN_APP"
+            ? details.appId ? `Client ID ${details.appId}` : ""
+            : details.hint ?? "";
+
+/** LinkedIn Client IDs are short runs of letters and numbers. */
+export const LINKEDIN_CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,40}$/;
 
 export const CLOUDFLARE_ACCOUNT_ID_PATTERN = /^[0-9a-f]{32}$/i;
 

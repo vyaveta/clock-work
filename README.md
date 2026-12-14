@@ -8,6 +8,7 @@ Clock Work is a visual workflow automation app. Build workflows in a node editor
 - Start workflows manually or from scheduled, Google Forms, and Stripe events.
 - Use steps such as HTTP requests, AI model prompts, job scraping, HR email lookup, and Gmail sending.
 - Run connected steps in order with Inngest and review workflow executions.
+- Pause a run until you, or someone you email a link to, [approves or rejects](./documentation/APPROVAL_NODE.md) the next step.
 - Run a job search campaign: AI-written application emails, sent from your Gmail with [limits that protect your address](#job-emails-protection-against-spam-reports).
 - Store users and workflow data in PostgreSQL with Prisma.
 
@@ -89,6 +90,8 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 | [Delay and If/Else nodes](./documentation/DELAY_AND_IF_ELSE_NODES.md) | Waiting and branching. |
 | [For each and Webhook trigger](./documentation/LOOP_AND_WEBHOOK_NODES.md) | Repeating steps per item, and starting a workflow over HTTP. |
 | [Modify node](./documentation/MODIFY_NODE.md) | Adding and changing variables. |
+| [LinkedIn node](./documentation/LINKEDIN_NODE.md) | Posting to your own LinkedIn profile. |
+| [Approval node](./documentation/APPROVAL_NODE.md) | Pausing a run until someone approves or rejects it. |
 | [Waiting list](./documentation/WAITING_LIST.md) | Sign-up limits, the waiting list and invitations. |
 
 ## Useful scripts

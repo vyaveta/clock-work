@@ -6,14 +6,14 @@ import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import type { CredentialType } from "@/lib/generated/prisma/enums"
-import { CREDENTIAL_TYPES } from "../credential-types"
+import { CREDENTIAL_TYPES, isAppCredential } from "../credential-types"
 import { useRemoveCredential } from "../hooks/use-credentials"
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
 /** What stops working, in a sentence that reads right for one step or many. */
 function usage(steps: number, workflows: number, type: CredentialType) {
-    const replacement = type === "META_APP" ? "Meta app" : `${CREDENTIAL_TYPES[type].label} key`
+    const replacement = isAppCredential(type) ? CREDENTIAL_TYPES[type].label : `${CREDENTIAL_TYPES[type].label} key`
     const where = `${plural(steps, "step")} in ${plural(workflows, "workflow")}`
     return steps === 1
         ? `${where} uses it. That step will fail until you choose another ${replacement} in it.`
@@ -21,12 +21,14 @@ function usage(steps: number, workflows: number, type: CredentialType) {
 }
 
 /** Asks before deleting, says what stops working, and stays open until the credential is gone. */
-export function DeleteCredentialDialog({ credential, steps, workflows, pages, open, onOpenChange, onDeleted }: {
+export function DeleteCredentialDialog({ credential, steps, workflows, pages, profiles, open, onOpenChange, onDeleted }: {
     credential: { id: string; name: string; type: CredentialType }
     steps: number
     workflows: number
     /** Pages connected through a Meta app. */
     pages: number
+    /** Profiles connected through a LinkedIn app. */
+    profiles: number
     open: boolean
     onOpenChange: (open: boolean) => void
     onDeleted?: () => void
@@ -53,6 +55,7 @@ export function DeleteCredentialDialog({ credential, steps, workflows, pages, op
                         <div className="space-y-2">
                             <p>{steps > 0 ? usage(steps, workflows, credential.type) : "No step uses it."}</p>
                             {pages > 0 && <p>{pages === 1 ? "The Page connected through this app is" : `The ${pages} Pages connected through this app are`} disconnected too.</p>}
+                            {profiles > 0 && <p>{profiles === 1 ? "The profile connected through this app is" : `The ${profiles} profiles connected through this app are`} disconnected too.</p>}
                             <p>The saved secret is erased. This cannot be undone.</p>
                         </div>
                     </AlertDialogDescription>

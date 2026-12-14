@@ -2,13 +2,14 @@ import type { Edge } from "@xyflow/react"
 import { ERROR_OUTPUT } from "@/lib/workflow-variables"
 import { BRANCH_OUTPUTS } from "@/features/executions/components/if-else/config"
 import { LOOP_OUTPUTS } from "@/features/executions/components/for-each/config"
+import { APPROVAL_OUTPUTS } from "@/features/executions/components/approval/config"
 import { ErrorEdge } from "../components/error-edge"
 import { BranchEdge } from "../components/branch-edge"
 
 export const edgeTypes = { error: ErrorEdge, branch: BranchEdge }
 
-/** The named outputs of If/Else (True, False) and For each (Each item, Once complete). */
-const NAMED_OUTPUTS: readonly string[] = [...BRANCH_OUTPUTS, ...LOOP_OUTPUTS]
+/** The named outputs of If/Else (True, False), For each (Each item, Once complete) and Approval (Approved, Rejected). */
+const NAMED_OUTPUTS: readonly string[] = [...BRANCH_OUTPUTS, ...LOOP_OUTPUTS, ...APPROVAL_OUTPUTS]
 
 const isNamedOutput = (handle: string | null | undefined) => !!handle && NAMED_OUTPUTS.includes(handle)
 

@@ -7,7 +7,7 @@ import { useReactFlow } from "@xyflow/react"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import {
     BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CloudIcon, CornerDownLeftIcon, CpuIcon, GlobeIcon, HourglassIcon, LayoutGridIcon,
-    MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, SearchIcon, SparklesIcon, SplitIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
+    MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, SearchIcon, SparklesIcon, SplitIcon, UserCheckIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { NodeType } from "@/lib/generated/prisma/enums"
@@ -197,6 +197,13 @@ const NODES: NodeTypeOptions[] = [
         needs: "An Instagram Business or Creator account linked to a Facebook Page",
     },
     {
+        type: NodeType.LINKEDIN_POST, category: "social", icon: "/logos/linkedin.svg",
+        label: "Post to LinkedIn",
+        description: "Publish a post on your LinkedIn profile",
+        details: "Posts text, a link or an image to your own LinkedIn profile, with text that can come from an AI node.",
+        needs: "Your own free LinkedIn app, saved under Credentials",
+    },
+    {
         type: NodeType.HTTP_REQUEST, category: "web", icon: GlobeIcon,
         label: "HTTP request",
         description: "Call any API and save the response",
@@ -251,6 +258,13 @@ const NODES: NodeTypeOptions[] = [
         description: "Wait a set time before the next step",
         details: "Pauses the run for seconds, minutes, hours or days (up to 7 days), then carries on. Nothing runs while it waits, and the data passes through unchanged.",
         needs: "Nothing to set up",
+    },
+    {
+        type: NodeType.APPROVAL, category: "flow", icon: UserCheckIcon,
+        label: "Approval",
+        description: "Wait for someone to review and approve or reject",
+        details: "Stops the run and asks you, or someone you name, for a yes or no, on the Approvals page or from an emailed link. It can show a draft to check and edit first. Then it goes down the Approved or the Rejected path.",
+        needs: "Nothing to set up. Emailing the link needs Gmail.",
     },
 ]
 

@@ -406,6 +406,8 @@ export const ModelName = {
   Execution: 'Execution',
   ExecutionStep: 'ExecutionStep',
   MetaPage: 'MetaPage',
+  LinkedInAccount: 'LinkedInAccount',
+  Approval: 'Approval',
   Feedback: 'Feedback',
   FeedbackScreenshot: 'FeedbackScreenshot'
 } as const
@@ -423,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "feedback" | "feedbackScreenshot"
+    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2055,6 +2057,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    LinkedInAccount: {
+      payload: Prisma.$LinkedInAccountPayload<ExtArgs>
+      fields: Prisma.LinkedInAccountFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LinkedInAccountFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LinkedInAccountFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload>
+        }
+        findFirst: {
+          args: Prisma.LinkedInAccountFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LinkedInAccountFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload>
+        }
+        findMany: {
+          args: Prisma.LinkedInAccountFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload>[]
+        }
+        create: {
+          args: Prisma.LinkedInAccountCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload>
+        }
+        createMany: {
+          args: Prisma.LinkedInAccountCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LinkedInAccountCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload>[]
+        }
+        delete: {
+          args: Prisma.LinkedInAccountDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload>
+        }
+        update: {
+          args: Prisma.LinkedInAccountUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload>
+        }
+        deleteMany: {
+          args: Prisma.LinkedInAccountDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LinkedInAccountUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LinkedInAccountUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload>[]
+        }
+        upsert: {
+          args: Prisma.LinkedInAccountUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LinkedInAccountPayload>
+        }
+        aggregate: {
+          args: Prisma.LinkedInAccountAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLinkedInAccount>
+        }
+        groupBy: {
+          args: Prisma.LinkedInAccountGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LinkedInAccountGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LinkedInAccountCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LinkedInAccountCountAggregateOutputType> | number
+        }
+      }
+    }
+    Approval: {
+      payload: Prisma.$ApprovalPayload<ExtArgs>
+      fields: Prisma.ApprovalFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ApprovalFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ApprovalFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload>
+        }
+        findFirst: {
+          args: Prisma.ApprovalFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ApprovalFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload>
+        }
+        findMany: {
+          args: Prisma.ApprovalFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload>[]
+        }
+        create: {
+          args: Prisma.ApprovalCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload>
+        }
+        createMany: {
+          args: Prisma.ApprovalCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ApprovalCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload>[]
+        }
+        delete: {
+          args: Prisma.ApprovalDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload>
+        }
+        update: {
+          args: Prisma.ApprovalUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload>
+        }
+        deleteMany: {
+          args: Prisma.ApprovalDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ApprovalUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ApprovalUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload>[]
+        }
+        upsert: {
+          args: Prisma.ApprovalUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalPayload>
+        }
+        aggregate: {
+          args: Prisma.ApprovalAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateApproval>
+        }
+        groupBy: {
+          args: Prisma.ApprovalGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ApprovalGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ApprovalCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ApprovalCountAggregateOutputType> | number
+        }
+      }
+    }
     Feedback: {
       payload: Prisma.$FeedbackPayload<ExtArgs>
       fields: Prisma.FeedbackFieldRefs
@@ -2564,6 +2714,46 @@ export const MetaPageScalarFieldEnum = {
 export type MetaPageScalarFieldEnum = (typeof MetaPageScalarFieldEnum)[keyof typeof MetaPageScalarFieldEnum]
 
 
+export const LinkedInAccountScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  credentialId: 'credentialId',
+  memberId: 'memberId',
+  name: 'name',
+  accessToken: 'accessToken',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LinkedInAccountScalarFieldEnum = (typeof LinkedInAccountScalarFieldEnum)[keyof typeof LinkedInAccountScalarFieldEnum]
+
+
+export const ApprovalScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  workflowId: 'workflowId',
+  executionId: 'executionId',
+  nodeId: 'nodeId',
+  scope: 'scope',
+  title: 'title',
+  details: 'details',
+  content: 'content',
+  editable: 'editable',
+  status: 'status',
+  finalContent: 'finalContent',
+  comment: 'comment',
+  decidedVia: 'decidedVia',
+  decidedAt: 'decidedAt',
+  tokenHash: 'tokenHash',
+  emailedTo: 'emailedTo',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ApprovalScalarFieldEnum = (typeof ApprovalScalarFieldEnum)[keyof typeof ApprovalScalarFieldEnum]
+
+
 export const FeedbackScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -2792,6 +2982,20 @@ export type ListEnumExecutionStatusFieldRefInput<$PrismaModel> = FieldRefInputTy
 
 
 /**
+ * Reference to a field of type 'ApprovalStatus'
+ */
+export type EnumApprovalStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ApprovalStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ApprovalStatus[]'
+ */
+export type ListEnumApprovalStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ApprovalStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'FeedbackKind'
  */
 export type EnumFeedbackKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FeedbackKind'>
@@ -2964,6 +3168,8 @@ export type GlobalOmitConfig = {
   execution?: Prisma.ExecutionOmit
   executionStep?: Prisma.ExecutionStepOmit
   metaPage?: Prisma.MetaPageOmit
+  linkedInAccount?: Prisma.LinkedInAccountOmit
+  approval?: Prisma.ApprovalOmit
   feedback?: Prisma.FeedbackOmit
   feedbackScreenshot?: Prisma.FeedbackScreenshotOmit
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronDownIcon, CornerDownRightIcon, MailIcon } from "lucide-react"
+import { ChevronDownIcon, CornerDownRightIcon, MailIcon, UserCheckIcon } from "lucide-react"
 import { Segmented } from "@/features/executions/components/shared/fields"
 import { cn } from "@/lib/utils"
 import { DataView } from "./data-view"
@@ -57,8 +57,8 @@ function itemSummary(item: TimelineItem) {
     }
     const emailed = item.steps.find((step) => step.email?.to)
     if (emailed?.email?.to) return `${emailed.email.sent ? "Sent an email to" : "Tried to email"} ${emailed.email.to}`
-    // Which way a branch went says more than a count of steps.
-    const branched = item.steps.find((step) => step.status !== "skipped" && step.note?.startsWith("Took the"))
+    // Which way a branch went, or how an approval ended, says more than a count of steps.
+    const branched = item.steps.find((step) => step.status !== "skipped" && step.note && (step.note.startsWith("Took the") || step.nodeType === "APPROVAL"))
     if (branched) return `${branched.label}: ${branched.note!.charAt(0).toLowerCase()}${branched.note!.slice(1)}`
     const ran = item.steps.filter((step) => step.status !== "skipped").length
     return `${ran} ${ran === 1 ? "step" : "steps"} ran`
@@ -196,6 +196,13 @@ function StepItem({ step, last, runHref = "" }: { step: TimelineStep; last: bool
                     <a href={`${runHref}#${stepAnchor("email", step)}`} className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-primary/8 px-2 py-1 text-xs text-primary hover:bg-primary/12">
                         <MailIcon className="size-3.5" />
                         {step.email.sent ? "Sent an email to" : "Tried to email"} <span className="font-medium">{step.email.to}</span>
+                    </a>
+                )}
+
+                {step.nodeType === "APPROVAL" && step.status === "running" && (
+                    <a href="/approvals" className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-primary/8 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/12">
+                        <UserCheckIcon className="size-3.5" />
+                        Answer it on the Approvals page
                     </a>
                 )}
 

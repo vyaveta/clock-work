@@ -73,6 +73,8 @@ export const ModelName = {
   Execution: 'Execution',
   ExecutionStep: 'ExecutionStep',
   MetaPage: 'MetaPage',
+  LinkedInAccount: 'LinkedInAccount',
+  Approval: 'Approval',
   Feedback: 'Feedback',
   FeedbackScreenshot: 'FeedbackScreenshot'
 } as const
@@ -413,6 +415,46 @@ export const MetaPageScalarFieldEnum = {
 } as const
 
 export type MetaPageScalarFieldEnum = (typeof MetaPageScalarFieldEnum)[keyof typeof MetaPageScalarFieldEnum]
+
+
+export const LinkedInAccountScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  credentialId: 'credentialId',
+  memberId: 'memberId',
+  name: 'name',
+  accessToken: 'accessToken',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LinkedInAccountScalarFieldEnum = (typeof LinkedInAccountScalarFieldEnum)[keyof typeof LinkedInAccountScalarFieldEnum]
+
+
+export const ApprovalScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  workflowId: 'workflowId',
+  executionId: 'executionId',
+  nodeId: 'nodeId',
+  scope: 'scope',
+  title: 'title',
+  details: 'details',
+  content: 'content',
+  editable: 'editable',
+  status: 'status',
+  finalContent: 'finalContent',
+  comment: 'comment',
+  decidedVia: 'decidedVia',
+  decidedAt: 'decidedAt',
+  tokenHash: 'tokenHash',
+  emailedTo: 'emailedTo',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ApprovalScalarFieldEnum = (typeof ApprovalScalarFieldEnum)[keyof typeof ApprovalScalarFieldEnum]
 
 
 export const FeedbackScalarFieldEnum = {

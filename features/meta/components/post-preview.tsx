@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import { TemplateText, previewableUrl } from "./post-fields"
 
 /** Shows an image link, or a calm placeholder when it has variables, is an upload, or fails to load. */
-function Media({ url, note, video, className }: { url: string; note: string; video?: boolean; className?: string }) {
+export function Media({ url, note, video, className }: { url: string; note: string; video?: boolean; className?: string }) {
     const src = video ? null : previewableUrl(url)
     const [failed, setFailed] = useState<string | null>(null)
     if (src && failed !== src) {
