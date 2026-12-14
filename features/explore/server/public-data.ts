@@ -23,6 +23,11 @@ const ACCOUNT_SETTINGS: Record<string, unknown> = {
     // Files and folders in the author's Drive.
     driveFile: "",
     driveFolder: "",
+    // The author's calendar, one of its events, and where the author is.
+    calendarId: "",
+    calendarName: "",
+    calendarEvent: "",
+    timeZone: "",
     // Who the author gets mail from (Gmail trigger).
     mailFrom: "",
     mailTo: "",
@@ -58,14 +63,14 @@ function scrub(value: unknown): unknown {
     return value;
 }
 
-/** "{{drive.files.[0].id}}" points at an earlier step, not at anything of the author's. */
+/** "{{drive.files.[0].id}}" or "{{calendar.id}}" points at an earlier step, not at anything of the author's. */
 const isVariableOnly = (value: unknown) => typeof value === "string" && /^\s*\{\{[^{}"']+\}\}\s*$/.test(value);
 
 /** A step's settings as other people may see and fork them. */
 export function publicNodeData(data: unknown): Record<string, unknown> {
     const settings = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
     const cleared = Object.fromEntries(Object.entries(settings).map(([key, value]) =>
-        [key, Object.hasOwn(ACCOUNT_SETTINGS, key) && !(key.startsWith("drive") && isVariableOnly(value)) ? ACCOUNT_SETTINGS[key] : value]));
+        [key, Object.hasOwn(ACCOUNT_SETTINGS, key) && !(/^(drive|calendarEvent)/.test(key) && isVariableOnly(value)) ? ACCOUNT_SETTINGS[key] : value]));
     return scrub(cleared) as Record<string, unknown>;
 }
 

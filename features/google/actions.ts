@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { getSheetsAccessToken } from "@/features/executions/components/google-sheets/access-token";
 import { parseSpreadsheetId } from "@/features/executions/components/google-sheets/sheets-api";
-import { DRIVE_SCOPE, GMAIL_READ_SCOPE, GMAIL_SEND_SCOPE, SHEETS_SCOPE } from "@/features/executions/components/google-sheets/scope";
+import { CALENDAR_SCOPE, DRIVE_SCOPE, GMAIL_READ_SCOPE, GMAIL_SEND_SCOPE, SHEETS_SCOPE } from "@/features/executions/components/google-sheets/scope";
 import { emailFromIdToken } from "./id-token";
 
 export type GoogleAccess = {
@@ -19,6 +19,7 @@ export type GoogleAccess = {
     /** Reading incoming mail, for the Gmail trigger. */
     gmailRead: boolean;
     drive: boolean;
+    calendar: boolean;
     /** Google gave ongoing access, so runs work while the user is away. */
     offline: boolean;
 };
@@ -26,7 +27,7 @@ export type GoogleAccess = {
 /** What the signed in user's Google connection allows. Only ever describes their own account. */
 export async function getGoogleAccess(): Promise<GoogleAccess> {
     const session = await auth.api.getSession({ headers: await headers() });
-    if (!session) return { signedIn: false, linked: false, email: null, sheets: false, gmail: false, gmailRead: false, drive: false, offline: false };
+    if (!session) return { signedIn: false, linked: false, email: null, sheets: false, gmail: false, gmailRead: false, drive: false, calendar: false, offline: false };
     const accounts = await prisma.account.findMany({
         where: { userId: session.user.id, providerId: "google" },
         select: { scope: true, refreshToken: true, idToken: true },
@@ -42,6 +43,7 @@ export async function getGoogleAccess(): Promise<GoogleAccess> {
         gmail: usable.some((account) => scopes(account).includes(GMAIL_SEND_SCOPE)),
         gmailRead: usable.some((account) => scopes(account).includes(GMAIL_READ_SCOPE)),
         drive: usable.some((account) => scopes(account).includes(DRIVE_SCOPE)),
+        calendar: usable.some((account) => scopes(account).includes(CALENDAR_SCOPE)),
         offline: usable.length > 0,
     };
 }

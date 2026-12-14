@@ -9,7 +9,7 @@ This guide explains what it does, every setting and action, the rules it follows
 ## Example: tidy a row and write the subject once
 
 ```
-Manual trigger → Google Sheets (read) → For each item ─ Each item ──→ Modify → Gmail Send
+Manual trigger → Google Sheets (read) → For each item ─ Each item ──→ Modify → Gmail
 ```
 
 The loop calls each row `person`. Put a **Modify** node after **Each item** with three changes:
@@ -20,7 +20,7 @@ The loop calls each row `person`. Put a **Modify** node after **Each item** with
 | 2 | `person.Email` | Make lower case | |
 | 3 | `subject` | Set to | `Hello {{person.Name}}` |
 
-Changes 1 and 2 change a variable that already exists (the row's `Email` column); change 3 adds a new one. In **Gmail Send**, use `{{person.Email}}` as the recipient and `{{subject}}` as the subject. Every item starts fresh, so the changes last for that item only.
+Changes 1 and 2 change a variable that already exists (the row's `Email` column); change 3 adds a new one. In the **Gmail** node, use `{{person.Email}}` as the recipient and `{{subject}}` as the subject. Every item starts fresh, so the changes last for that item only.
 
 ## What it does
 

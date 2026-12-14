@@ -110,6 +110,21 @@ model AppSettings {
   @@map("app_settings")
 }
 
+/// Someone who wanted an account while sign-ups were closed. Admins invite them from the admin panel.
+model WaitlistEntry {
+  id        String    @id @default(cuid())
+  /// Lower case.
+  email     String    @unique
+  name      String
+  /// What they want to use Clock Work for, if they said.
+  note      String?
+  createdAt DateTime  @default(now())
+  /// When an admin last emailed them an invite link.
+  invitedAt DateTime?
+
+  @@map("waitlist_entry")
+}
+
 model Verification {
   id         String   @id
   identifier String
@@ -273,6 +288,8 @@ enum NodeType {
   NVIDIA
   GOOGLE_DRIVE
   GMAIL_TRIGGER
+  GOOGLE_CALENDAR
+  GOOGLE_MEET
 }
 
 model SheetTriggerRow {

@@ -56,6 +56,7 @@ export const ModelName = {
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
+  WaitlistEntry: 'WaitlistEntry',
   Verification: 'Verification',
   Credential: 'Credential',
   WorkFlow: 'WorkFlow',
@@ -166,6 +167,18 @@ export const AppSettingsScalarFieldEnum = {
 } as const
 
 export type AppSettingsScalarFieldEnum = (typeof AppSettingsScalarFieldEnum)[keyof typeof AppSettingsScalarFieldEnum]
+
+
+export const WaitlistEntryScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  name: 'name',
+  note: 'note',
+  createdAt: 'createdAt',
+  invitedAt: 'invitedAt'
+} as const
+
+export type WaitlistEntryScalarFieldEnum = (typeof WaitlistEntryScalarFieldEnum)[keyof typeof WaitlistEntryScalarFieldEnum]
 
 
 export const VerificationScalarFieldEnum = {

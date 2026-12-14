@@ -38,7 +38,7 @@ const loginSchema = z.object({
 
 type LoginSchema = z.infer<typeof loginSchema>
 
-const LoginForm = ({ initialError = null }: { initialError?: string | null }) => {
+const LoginForm = ({ initialError = null, offerWaitlist = false }: { initialError?: string | null; offerWaitlist?: boolean }) => {
     const router = useRouter()
     // A failed Google sign-in returns here with its reason.
     const [error, setError] = useState<string | null>(initialError)
@@ -188,6 +188,11 @@ const LoginForm = ({ initialError = null }: { initialError?: string | null }) =>
                                         className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
                                     >
                                         {error}
+                                        {offerWaitlist && error === initialError && (
+                                            <Link href="/signup" className="mt-1 block font-medium underline underline-offset-4">
+                                                Join the waiting list
+                                            </Link>
+                                        )}
                                     </div>
                                 )}
 

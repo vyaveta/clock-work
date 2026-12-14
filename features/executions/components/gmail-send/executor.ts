@@ -81,7 +81,7 @@ export async function sendGmailMessage(userId: string, to: string, subject: stri
   });
   const result = await response.json() as { id?: string; threadId?: string; error?: { message?: string } };
   if (response.status === 403 && /insufficient.*scope/i.test(result.error?.message ?? "")) {
-    throw new NonRetriableError("Google has not given permission to send email. Open this Send Gmail node, press Reconnect Google, and tick every permission box.");
+    throw new NonRetriableError("Google has not given permission to send email. Open this Gmail node, press Reconnect Google, and tick every permission box.");
   }
   if (!response.ok || !result.id) throw new NonRetriableError(result.error?.message || `Gmail send failed (${response.status}).`);
   return { messageId: result.id, threadId: result.threadId, to, sent: true };

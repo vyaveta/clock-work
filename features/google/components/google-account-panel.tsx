@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { getGoogleAccess, type GoogleAccess } from "../actions"
 import { connectGoogleInPopup } from "../popup"
-import { DRIVE_SCOPE, GMAIL_READ_SCOPE } from "@/features/executions/components/google-sheets/scope"
+import { CALENDAR_LIST_SCOPE, CALENDAR_SCOPE, DRIVE_SCOPE, GMAIL_READ_SCOPE } from "@/features/executions/components/google-sheets/scope"
 
 /** What each feature can do once allowed, and the permissions to ask for on top of the usual ones. */
 const NEEDS = {
@@ -16,6 +16,7 @@ const NEEDS = {
     gmail: { can: "Can send email from your Gmail", missing: "send email from your Gmail", scopes: [] as string[] },
     gmailRead: { can: "Can read incoming mail to start this workflow", missing: "read your incoming mail", scopes: [GMAIL_READ_SCOPE] },
     drive: { can: "Can find, read and save files in your Drive", missing: "use your Drive", scopes: [DRIVE_SCOPE] },
+    calendar: { can: "Can see and change events on your calendars", missing: "use your calendar", scopes: [CALENDAR_SCOPE, CALENDAR_LIST_SCOPE] },
 } as const
 
 /**
@@ -40,7 +41,7 @@ export function GoogleAccountPanel({ need, onAccess, className }: {
                 setAccess(value)
                 reported(value)
             })
-            .catch(() => live && setAccess({ signedIn: true, linked: false, email: null, sheets: false, gmail: false, gmailRead: false, drive: false, offline: false }))
+            .catch(() => live && setAccess({ signedIn: true, linked: false, email: null, sheets: false, gmail: false, gmailRead: false, drive: false, calendar: false, offline: false }))
         return () => { live = false }
     }, [version])
 

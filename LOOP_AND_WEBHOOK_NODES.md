@@ -9,14 +9,14 @@ This guide explains what each node does, every setting, the exact rules they fol
 ## Example: email everyone in a sheet
 
 ```
-Manual trigger → Google Sheets (read) → For each item ─ Each item ──→ Gmail Send
-                                                      └ Once complete → Gmail Send (to yourself)
+Manual trigger → Google Sheets (read) → For each item ─ Each item ──→ Gmail
+                                                      └ Once complete → Gmail (to yourself)
 ```
 
 1. **Google Sheets**: read the rows and name the variable `sheet`. The rows come out as `{{sheet.rows}}`, each one an object keyed by your column names.
 2. **For each item**: set **List to go through** to `{{sheet.rows}}` and **Call each item** to `person`.
-3. Connect **Each item** to a **Gmail Send** node. In it, `{{person.Email}}` is the address in the sheet's `Email` column, and `{{person.Name}}` is the `Name` column (use your own column names).
-4. Connect **Once complete** to what should happen after the last email, for example a Gmail Send to yourself saying `{{loop.succeeded}} of {{loop.total}} emails were sent`.
+3. Connect **Each item** to a **Gmail** node. In it, `{{person.Email}}` is the address in the sheet's `Email` column, and `{{person.Name}}` is the `Name` column (use your own column names).
+4. Connect **Once complete** to what should happen after the last email, for example a Gmail step to yourself saying `{{loop.succeeded}} of {{loop.total}} emails were sent`.
 5. Before the real run, set **Only go through the first** to 3 and look at the run history.
 
 ## For each item
@@ -92,12 +92,12 @@ If the loop stops, its **On error** output runs (when connected), and `{{lastErr
 ### Limits
 
 - **Items run one at a time**, not in parallel, so the order is kept and a slow step slows every later item. A Delay inside the loop waits for every item.
-- **A run can use about 1,000 steps** (Inngest's limit), and the loop's steps count towards it. Most nodes use one step, the loop records each item in one more, a few nodes use more (Gmail Send two, Delay two), and Modify uses none. Roughly, **900 ÷ (steps per item)** items fit:
+- **A run can use about 1,000 steps** (Inngest's limit), and the loop's steps count towards it. Most nodes use one step, the loop records each item in one more, a few nodes use more (Gmail two, Delay two, creating a calendar event two), and Modify uses none. Roughly, **900 ÷ (steps per item)** items fit:
 
   | Steps the nodes inside the loop use for one item | Items that fit |
   | --- | --- |
   | 1, for example one HTTP Request | about 450 |
-  | 2, for example one Gmail Send, or two HTTP Requests | about 300 |
+  | 2, for example one Gmail step, or two HTTP Requests | about 300 |
   | 3 | about 225 |
   | 4 | about 180 |
 

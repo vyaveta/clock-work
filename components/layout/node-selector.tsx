@@ -7,7 +7,7 @@ import { useReactFlow } from "@xyflow/react"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import {
     BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CloudIcon, CornerDownLeftIcon, CpuIcon, GlobeIcon, HourglassIcon, LayoutGridIcon,
-    InboxIcon, MailIcon, MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, SearchIcon, SparklesIcon, SplitIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
+    MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, SearchIcon, SparklesIcon, SplitIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { NodeType } from "@/lib/generated/prisma/enums"
@@ -78,7 +78,7 @@ const NODES: NodeTypeOptions[] = [
         needs: "The address of a feed, or of a site that has one",
     },
     {
-        type: NodeType.GMAIL_TRIGGER, category: "trigger", icon: InboxIcon,
+        type: NodeType.GMAIL_TRIGGER, category: "trigger", icon: "/logos/gmail.svg",
         label: "Gmail Trigger",
         description: "When an email arrives from someone or about something",
         details: "Checks your Gmail on an interval you choose and starts the workflow for each new email that matches your filters: sender, subject, words, attachments. The email's text is available to the steps after it.",
@@ -148,8 +148,8 @@ const NODES: NodeTypeOptions[] = [
         needs: "An NVIDIA API key credential (free)",
     },
     {
-        type: NodeType.GMAIL_SEND, category: "google", icon: MailIcon,
-        label: "Send Gmail",
+        type: NodeType.GMAIL_SEND, category: "google", icon: "/logos/gmail.svg",
+        label: "Gmail",
         description: "Send an email from your Google account",
         details: "Sends an email from your Gmail. Recipient, subject and body can use variables, and you can attach files or your resume.",
         needs: "A connected Google account with Gmail send access",
@@ -167,6 +167,20 @@ const NODES: NodeTypeOptions[] = [
         description: "Find, read, save and share files",
         details: "Works with your Drive: search files, read the text of a Doc, Sheet or PDF, save text as a Google Doc or file, make folders, share, move or trash.",
         needs: "A connected Google account with Drive access",
+    },
+    {
+        type: NodeType.GOOGLE_CALENDAR, category: "google", icon: "/logos/googlecalendar.svg",
+        label: "Google Calendar",
+        description: "Add, find and change events and meetings",
+        details: "Works with your calendar: add events with guests and a Google Meet link, list what is on today or this week, move or cancel events.",
+        needs: "A connected Google account with Calendar access",
+    },
+    {
+        type: NodeType.GOOGLE_MEET, category: "google", icon: "/logos/googlemeet.svg",
+        label: "Google Meet",
+        description: "Schedule a meeting and get its link",
+        details: "Books a meeting on your calendar with a Google Meet link. A later step, such as Gmail, can send the link.",
+        needs: "A connected Google account with Calendar access",
     },
     {
         type: NodeType.FACEBOOK_POST, category: "social", icon: "/logos/facebook.svg",

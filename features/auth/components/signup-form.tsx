@@ -30,6 +30,7 @@ import {
 import { authClient } from "@/lib/auth-client"
 import Image from "next/image"
 import { getAuthErrorMessage } from "@/features/auth/lib/auth-error-message"
+import { JoinWaitlistForm } from "@/features/waitlist/components/join-waitlist-form"
 
 const signupSchema = z
     .object({
@@ -47,13 +48,16 @@ const signupSchema = z
 
 type SignupSchema = z.infer<typeof signupSchema>
 
-/** `closed`: the account limit is reached, so the page explains that instead of showing the form. */
+/** `closed`: the account limit is reached, so the page offers the waiting list instead of the form. */
 const SignupForm = ({ closed = false, initialError = null }: { closed?: boolean; initialError?: string | null }) => {
     const router = useRouter()
     const [showPassword, setShowPassword] = useState(false)
     const [showConfirmPassword, setShowConfirmPassword] = useState(false)
     // A failed Google sign-up returns here with its reason.
     const [error, setError] = useState<string | null>(initialError)
+    // The limit was reached while the form was being filled in: what was typed moves to the waiting list.
+    const [refused, setRefused] = useState<{ name: string; email: string } | null>(null)
+    const full = closed || !!refused
 
     const form = useForm<SignupSchema>({
         resolver: zodResolver(signupSchema),
@@ -76,6 +80,10 @@ const SignupForm = ({ closed = false, initialError = null }: { closed?: boolean;
                 password: values.password,
             })
 
+            if (authError?.code === "SIGNUPS_CLOSED") {
+                setRefused({ name: values.name, email: values.email })
+                return
+            }
             if (authError) {
                 setError(getAuthErrorMessage(authError, "We couldn’t create your account. Please try again."))
                 return
@@ -106,20 +114,23 @@ const SignupForm = ({ closed = false, initialError = null }: { closed?: boolean;
                 <CardHeader className="text-center">
                     <CardTitle className="text-xl">Create an account</CardTitle>
                     <CardDescription>
-                        {closed ? "Sign-ups are closed right now" : "Get started by creating your account"}
+                        {full ? "Sign-ups are closed right now" : "Get started by creating your account"}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {closed ? (
-                        <div role="status" className="flex gap-3 rounded-lg border bg-muted/40 p-4 text-sm">
-                            <UserRoundXIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                            <div className="space-y-1.5">
-                                <p className="font-medium">Clock Work has reached its account limit</p>
-                                <p className="text-muted-foreground">
-                                    New accounts can&apos;t be created here for now. Ask the admin to create one for you:
-                                    they&apos;ll send you a link where you choose your own password.
-                                </p>
+                    {full ? (
+                        <div className="grid gap-5">
+                            <div role="status" className="flex gap-3 rounded-lg border bg-muted/40 p-4 text-sm">
+                                <UserRoundXIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                                <div className="space-y-1.5">
+                                    <p className="font-medium">Clock Work has reached its account limit</p>
+                                    <p className="text-muted-foreground">
+                                        Join the waiting list. When a spot opens you&apos;ll get an invite link by email,
+                                        where you choose your own password.
+                                    </p>
+                                </div>
                             </div>
+                            <JoinWaitlistForm name={refused?.name} email={refused?.email} />
                         </div>
                     ) : (
                     <div className="grid gap-6">

@@ -59,7 +59,7 @@ export async function assertSignupAllowed() {
     if (open || !anyone) return;
     throw new APIError("FORBIDDEN", {
         code: SIGNUPS_CLOSED,
-        message: "Sign-ups are closed: Clock Work has reached its account limit. Ask the admin to create an account for you.",
+        message: "Sign-ups are closed: Clock Work has reached its account limit. Join the waiting list on the sign-up page.",
     });
 }
 

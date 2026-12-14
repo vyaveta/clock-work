@@ -25,6 +25,8 @@ import { modifyExecutor } from "../components/modify/executor";
 import { webhookTriggerExecutor } from "@/features/triggers/webhook-trigger/executor";
 import { anthropicExecutor, cloudflareExecutor, nvidiaExecutor, openAiExecutor, openRouterExecutor } from "../components/ai-prompt/executor";
 import { googleDriveExecutor } from "../components/google-drive/executor";
+import { googleCalendarExecutor } from "../components/google-calendar/executor";
+import { googleMeetExecutor } from "../components/google-meet/executor";
 import { gmailTriggerExecutor } from "@/features/triggers/gmail-trigger/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
@@ -44,6 +46,8 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.GMAIL_SEND]: gmailSendExecutor,
     [NodeType.GOOGLE_SHEETS]: googleSheetsExecutor,
     [NodeType.GOOGLE_DRIVE]: googleDriveExecutor,
+    [NodeType.GOOGLE_CALENDAR]: googleCalendarExecutor,
+    [NodeType.GOOGLE_MEET]: googleMeetExecutor,
     [NodeType.GOOGLE_SHEETS_TRIGGER]: googleSheetsTriggerExecutor,
     [NodeType.FACEBOOK_POST]: facebookPostExecutor as NodeExecutor,
     [NodeType.INSTAGRAM_POST]: instagramPostExecutor as NodeExecutor,

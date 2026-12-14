@@ -12,7 +12,11 @@ const Login = async ({ searchParams }: Props) => {
   const { error } = await searchParams
 
   return (
-    <LoginForm initialError={getRedirectErrorMessage(error, "We couldn’t sign you in with Google. Please try again.")} />
+    <LoginForm
+      initialError={getRedirectErrorMessage(error, "We couldn’t sign you in with Google. Please try again.")}
+      // Someone without an account tried Google here while sign-ups are closed.
+      offerWaitlist={error === "SIGNUPS_CLOSED"}
+    />
   )
 }
 

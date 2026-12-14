@@ -205,7 +205,7 @@ function CreateAccountCard({ full, onCreated }: { full: boolean; onCreated: (inv
             onSuccess: (result) => {
                 setName("")
                 setEmail("")
-                onCreated({ name: result.user.name, email: result.user.email, url: inviteUrl(result.token), expiresAt: result.expiresAt, created: true })
+                onCreated({ name: result.user.name, email: result.user.email, url: inviteUrl(result.token), token: result.token, expiresAt: result.expiresAt, created: true })
             },
             onError: (error) => {
                 const field = error.data?.field
@@ -219,7 +219,7 @@ function CreateAccountCard({ full, onCreated }: { full: boolean; onCreated: (inv
             <h2 className="font-medium">Create an account</h2>
             <p className="mt-1 text-sm text-muted-foreground">
                 {full ? "Sign-ups are closed, but you can still let someone in. " : "Let someone in yourself. "}
-                You get a link to send them, where they choose their own password, so you never know it.
+                You get a link to email or send them, where they choose their own password, so you never know it.
             </p>
             <form onSubmit={submit} noValidate className="mt-4 grid gap-3 sm:grid-cols-2">
                 <Field data-invalid={!!errors.name || undefined}>
@@ -387,7 +387,7 @@ function AccountActions({ account, onInvite, onBan }: {
     const busy = unban.isPending || newInvite.isPending
 
     const makeInvite = () => newInvite.mutate({ userId: account.id }, {
-        onSuccess: (result) => onInvite({ name: result.user.name, email: result.user.email, url: inviteUrl(result.token), expiresAt: result.expiresAt, created: false }),
+        onSuccess: (result) => onInvite({ name: result.user.name, email: result.user.email, url: inviteUrl(result.token), token: result.token, expiresAt: result.expiresAt, created: false }),
     })
 
     return (

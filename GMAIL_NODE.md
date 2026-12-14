@@ -1,10 +1,10 @@
-# Gmail send node: setup and code walkthrough
+# Gmail node: setup and code walkthrough
 
 This guide takes the integration from an unconfigured checkout to a sent test email. It explains what Google configuration is needed, where each value goes, how to connect an account, and what the node does during execution.
 
 ## What this node does
 
-**Send Gmail** is an action node in the workflow editor. It sends one plain text email from a Google account linked to the Clock Work user who owns the workflow. The node stores only its settings in the workflow: result variable name, recipient, subject, and body. It does not store Google credentials.
+**Gmail** is an action node in the workflow editor, in the **Google** group of the node picker. It sends one plain text email from a Google account linked to the Clock Work user who owns the workflow. The node stores only its settings in the workflow: result variable name, recipient, subject, and body. It does not store Google credentials.
 
 Subject, recipient, and body are rendered against the workflow context using Handlebars. For example, if an upstream Google Form trigger provides `googleForm.respondentEmail`, you can enter `{{googleForm.respondentEmail}}` as the recipient. The result is added under the chosen variable name and contains:
 
@@ -30,7 +30,7 @@ You need:
 
 4. A user account signed in to Clock Work.
 5. A successful Google connection from the Gmail node's **Connect Gmail** button.
-6. A saved workflow with the Send Gmail node configured and connected downstream from a trigger.
+6. A saved workflow with the Gmail node configured and connected downstream from a trigger.
 
 No Google API key or service account key is used. Gmail sends are performed using the user's OAuth authorization. The client ID identifies this application to Google; the client secret allows the server to complete confidential OAuth token exchanges. The user's refresh token authorizes later sends on that user's behalf.
 
@@ -76,7 +76,7 @@ The app also needs its normal database environment because both Better Auth acco
 ## Step 4: Connect the Google account in Clock Work
 
 1. Sign in to Clock Work as the user who owns the workflow.
-2. Open or create a workflow, add **Send Gmail** from the Actions list, then open its settings.
+2. Open or create a workflow, add **Gmail** from the Google group, then open its settings.
 3. Select **Connect Gmail**. The browser starts Better Auth's Google account-link flow.
 4. Choose the Google account that should send mail and approve the requested Gmail send permission.
 5. After returning to Clock Work, open the node settings again if needed. The status should say the Google account is connected.

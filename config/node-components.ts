@@ -26,6 +26,8 @@ import { ModifyNode } from "@/features/executions/components/modify/node";
 import { WebhookTriggerNode } from "@/features/triggers/webhook-trigger/node";
 import { AnthropicNode, CloudflareNode, NvidiaNode, OpenAiNode, OpenRouterNode } from "@/features/executions/components/ai-prompt/node";
 import { GoogleDriveNode } from "@/features/executions/components/google-drive/node";
+import { GoogleCalendarNode } from "@/features/executions/components/google-calendar/node";
+import { GoogleMeetNode } from "@/features/executions/components/google-meet/node";
 import { GmailTriggerNode } from "@/features/triggers/gmail-trigger/node";
 
 export const nodeComponents = {
@@ -48,6 +50,8 @@ export const nodeComponents = {
     [NodeType.GOOGLE_SHEETS]: GoogleSheetsNode,
     [NodeType.GOOGLE_SHEETS_TRIGGER]: GoogleSheetsTriggerNode,
     [NodeType.GOOGLE_DRIVE]: GoogleDriveNode,
+    [NodeType.GOOGLE_CALENDAR]: GoogleCalendarNode,
+    [NodeType.GOOGLE_MEET]: GoogleMeetNode,
     [NodeType.FACEBOOK_POST]: FacebookPostNode,
     [NodeType.INSTAGRAM_POST]: InstagramPostNode,
     [NodeType.RSS_READ]: RssReadNode,

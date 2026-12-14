@@ -6,11 +6,11 @@ Three additions that share one Google connection:
 - **Gmail Trigger** (trigger): starts a workflow when an email arrives that matches filters (sender, subject, words, attachments).
 - **Sent emails** (page, `/emails`): every email the user's workflows sent from their Gmail, and the ones that could not be sent.
 
-Sending mail is still the **Gmail Send** node (`GMAIL_NODE.md`). Nothing here costs money or needs an API key of your own: both Google APIs are free at their default limits, and the user signs in with Google. Don't switch on any paid "scaled" quota tier for the Google project.
+Sending mail is still the **Gmail** node (`GMAIL_NODE.md`). Nothing here costs money or needs an API key of your own: both Google APIs are free at their default limits, and the user signs in with Google. Don't switch on any paid "scaled" quota tier for the Google project.
 
 ## Set up Google once (you, the app owner)
 
-The new features need two more permissions than Gmail Send and Sheets did, and both are **restricted** by Google:
+The new features need two more permissions than sending with Gmail and using Sheets did, and both are **restricted** by Google:
 
 | Feature | Permission asked | Google calls it |
 | --- | --- | --- |
@@ -117,7 +117,7 @@ Gmail quota use is small: a check costs one list call plus one read per new emai
 
 ## Sent emails page
 
-`/emails` in the sidebar. It lists what the workflows sent through **Gmail Send** and the job campaigns, newest first: recipient, subject, workflow, time, files. Open one to read the text as it went out, copy it, open it in Gmail, or jump to the run (and the step) that sent it. Failed ones show why. Filter by sent / not sent, search recipient or subject, or pick a workflow.
+`/emails` in the sidebar. It lists what the workflows sent through the **Gmail** node and the job campaigns, newest first: recipient, subject, workflow, time, files. Open one to read the text as it went out, copy it, open it in Gmail, or jump to the run (and the step) that sent it. Failed ones show why. Filter by sent / not sent, search recipient or subject, or pick a workflow.
 
 Nothing new is stored for it: every run's history already keeps each email a step sent or tried to send (`ExecutionStep.email`). The page reads those rows, only for the signed-in user. Emails the user sends by hand in Gmail are not shown, and neither are emails from runs deleted from the history.
 

@@ -12,6 +12,8 @@ import { DEFAULT_ITEM_NAME, DONE_OUTPUT, EACH_OUTPUT } from "@/features/executio
 import { WEBHOOK_FIELDS, WEBHOOK_VARIABLE } from "@/features/triggers/webhook-trigger/config";
 import { nameProblem, toModifyData } from "@/features/executions/components/modify/config";
 import { DRIVE_OUTPUTS, toGoogleDriveData } from "@/features/executions/components/google-drive/config";
+import { CALENDAR_OUTPUTS, toGoogleCalendarData } from "@/features/executions/components/google-calendar/config";
+import { MEET_OUTPUTS, toGoogleMeetData } from "@/features/executions/components/google-meet/config";
 import { GMAIL_FIELDS } from "@/features/triggers/gmail-trigger/config";
 
 /** Handle id of a node's "on error" output; the run follows it when the node fails. */
@@ -164,6 +166,19 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
         return DRIVE_OUTPUTS[config.operation]
             .map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }))
             .concat(config.operation === "list" ? [{ path: `json ${varName}.files`, description: "Every file found (good for AI prompts)", nodeId: "", nodeLabel: "" }] : []);
+    },
+
+    [NodeType.GOOGLE_CALENDAR]: (data) => {
+        const config = toGoogleCalendarData(data);
+        const varName = config.variableName || "calendar";
+        return CALENDAR_OUTPUTS[config.operation]
+            .map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }))
+            .concat(config.operation === "find" ? [{ path: `json ${varName}.events`, description: "Every event found (good for AI prompts)", nodeId: "", nodeLabel: "" }] : []);
+    },
+
+    [NodeType.GOOGLE_MEET]: (data) => {
+        const varName = toGoogleMeetData(data).variableName || "meet";
+        return MEET_OUTPUTS.map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
     },
 
     [NodeType.JOB_SCRAPER]: (data) => {
