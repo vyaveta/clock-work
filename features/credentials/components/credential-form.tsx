@@ -19,9 +19,10 @@ import { CredentialType } from "@/lib/generated/prisma/enums"
 import { cn } from "@/lib/utils"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
 import { CopyRedirectUri, DEVELOPMENT_MODE_NOTE, MetaSetupSteps } from "@/features/meta/components/meta-setup"
+import { LINKEDIN_CALLBACK_PATH, LinkedInSetupSteps, SIGN_IN_LIMIT_NOTE } from "@/features/linkedin/components/linkedin-setup"
 import {
-    CATEGORY_LABELS, CLOUDFLARE_ACCOUNT_ID_PATTERN, CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, META_SECRET_PATTERN,
-    withArticle, type CredentialCategory,
+    CATEGORY_LABELS, CLOUDFLARE_ACCOUNT_ID_PATTERN, CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN,
+    META_CONFIG_ID_PATTERN, META_SECRET_PATTERN, isAppCredential, withArticle, type CredentialCategory,
 } from "../credential-types"
 import { useCreateCredential, useSuspenseCredential, useUpdateCredential } from "../hooks/use-credentials"
 import { CredentialTile } from "./credential-logo"
@@ -33,7 +34,7 @@ type SavedCredential = ReturnType<typeof useSuspenseCredential>["data"]
 const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId"] as const
 
 /** The name used when the name box is left empty. */
-const defaultName = (type: CredentialType) => type === "META_APP" ? "Meta app" : `${CREDENTIAL_TYPES[type].label} key`
+const defaultName = (type: CredentialType) => isAppCredential(type) ? CREDENTIAL_TYPES[type].label : `${CREDENTIAL_TYPES[type].label} key`
 
 /** Field rules for both new and saved credentials. `saved` is the credential being edited. */
 const schemaFor = (saved: { appId?: string } | null) => z.object({
@@ -52,6 +53,11 @@ const schemaFor = (saved: { appId?: string } | null) => z.object({
         if (needsSecret && !values.appSecret) issue("appSecret", saved ? "Each app has its own secret: paste this app's App Secret too" : "Paste the App Secret")
         if (/\s/.test(values.appSecret)) issue("appSecret", "Remove the spaces: paste just the secret")
         if (values.configId && !META_CONFIG_ID_PATTERN.test(values.configId)) issue("configId", "A configuration ID is a long number")
+    } else if (values.type === "LINKEDIN_APP") {
+        if (!LINKEDIN_CLIENT_ID_PATTERN.test(values.appId)) issue("appId", values.appId ? "A Client ID is a short code of letters and numbers, from your app's Auth tab" : "Paste the Client ID")
+        const needsSecret = !saved || values.appId !== saved.appId
+        if (needsSecret && !values.appSecret) issue("appSecret", saved ? "Each app has its own secret: paste this app's Client Secret too" : "Paste the Client Secret")
+        if (/\s/.test(values.appSecret)) issue("appSecret", "Remove the spaces: paste just the secret")
     } else {
         if (!saved && !values.value) issue("value", `Paste the ${CREDENTIAL_TYPES[values.type].kind}`)
         if (/\s/.test(values.value)) issue("value", "Remove the spaces: paste just the key")
@@ -165,6 +171,15 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
             </section>
         )
     }
+    if (type === "LINKEDIN_APP") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Setting up your LinkedIn app</h2>
+                <LinkedInSetupSteps last={<>Paste the <span className="font-medium">Client ID</span> and <span className="font-medium">Primary Client Secret</span> from the same Auth tab here.</>} />
+                <p className="text-xs text-muted-foreground">{SIGN_IN_LIMIT_NOTE}</p>
+            </section>
+        )
+    }
     if (type === "CLOUDFLARE") {
         return (
             <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
@@ -222,6 +237,39 @@ function TypeFields({ form, type, saved }: {
     const info = CREDENTIAL_TYPES[type]
     const [value, appId, appSecret, configId] = useWatch({ control: form.control, name: ["value", "appId", "appSecret", "configId"] })
     const [advanced, setAdvanced] = useState(Boolean(configId))
+
+    if (type === "LINKEDIN_APP") {
+        const changed = Boolean(saved) && appId.trim() !== saved?.details.appId
+        return (
+            <>
+                <Controller name="appId" control={form.control} render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor="credential-client-id">Client ID</FieldLabel>
+                        <Input {...field} id="credential-client-id" autoComplete="off" spellCheck={false} className="font-mono" placeholder="86abc12defgh34" aria-invalid={fieldState.invalid} />
+                        {fieldState.invalid
+                            ? <FieldError errors={[fieldState.error]} />
+                            : changed && saved?.profiles.length
+                                ? <Hint>A different app cannot use the profile connected through the current one, so saving disconnects it.</Hint>
+                                : <FieldDescription>From your app&apos;s Auth tab. It is not secret.</FieldDescription>}
+                    </Field>
+                )} />
+                <Controller name="appSecret" control={form.control} render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor="credential-client-secret">Client Secret</FieldLabel>
+                        <SecretInput
+                            {...field}
+                            id="credential-client-secret"
+                            invalid={fieldState.invalid}
+                            placeholder={saved && !changed ? "Leave empty to keep the saved secret" : "Primary Client Secret, from the Auth tab"}
+                        />
+                        {fieldState.invalid
+                            ? <FieldError errors={[fieldState.error]} />
+                            : <FieldDescription>LinkedIn checks it the first time you press Connect in a LinkedIn step.</FieldDescription>}
+                    </Field>
+                )} />
+            </>
+        )
+    }
 
     if (type !== "META_APP") {
         return (
@@ -367,9 +415,11 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
         const name = values.name.trim() || defaultName(values.type)
         const input = values.type === "META_APP"
             ? { type: values.type, name, appId: values.appId.trim(), appSecret: values.appSecret.trim(), configId: values.configId.trim() || undefined }
-            : values.type === "CLOUDFLARE"
-                ? { type: values.type, name, value: values.value.trim(), accountId: values.accountId.trim() }
-                : { type: values.type, name, value: values.value.trim() }
+            : values.type === "LINKEDIN_APP"
+                ? { type: values.type, name, appId: values.appId.trim(), appSecret: values.appSecret.trim() }
+                : values.type === "CLOUDFLARE"
+                    ? { type: values.type, name, value: values.value.trim(), accountId: values.accountId.trim() }
+                    : { type: values.type, name, value: values.value.trim() }
         createCredential.mutate(input, {
             onSuccess: (created) => fromStep ? setSavedName(created.name) : router.push("/credentials"),
             onError: (error) => { if (!handleError(error)) showServerError(form, error) },
@@ -395,7 +445,7 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
                         )} />
                     </section>
                     <section className="space-y-5">
-                        <h2 className="text-sm font-medium">{type === "META_APP" ? "Meta app details" : `${CREDENTIAL_TYPES[type].label} ${CREDENTIAL_TYPES[type].kind}`}</h2>
+                        <h2 className="text-sm font-medium">{isAppCredential(type) ? `${CREDENTIAL_TYPES[type].label} details` : `${CREDENTIAL_TYPES[type].label} ${CREDENTIAL_TYPES[type].kind}`}</h2>
                         <NameField form={form} type={type} />
                         <TypeFields key={type} form={form} type={type} saved={null} />
                         <SecurityNote />
@@ -459,8 +509,8 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
 
     const onSubmit = (values: FormValues) => {
         const name = values.name.trim() || defaultName(values.type)
-        const input = credential.type === "META_APP"
-            ? { id: credential.id, name, appId: values.appId.trim(), appSecret: values.appSecret.trim() || undefined, configId: values.configId.trim() }
+        const input = isAppCredential(credential.type)
+            ? { id: credential.id, name, appId: values.appId.trim(), appSecret: values.appSecret.trim() || undefined, configId: credential.type === "META_APP" ? values.configId.trim() : undefined }
             : { id: credential.id, name, value: values.value.trim() || undefined, accountId: credential.type === "CLOUDFLARE" ? values.accountId.trim() : undefined }
         updateCredential.mutate(input, { onError: (error) => showServerError(form, error) })
     }
@@ -468,7 +518,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
     // Names in the normal font, ids and key ends in monospace.
     const details = [
         credential.details.appName && { text: credential.details.appName, mono: false },
-        credential.details.appId && { text: `App ID ${credential.details.appId}`, mono: true },
+        credential.details.appId && { text: `${credential.type === "LINKEDIN_APP" ? "Client ID" : "App ID"} ${credential.details.appId}`, mono: true },
         credential.details.accountId && { text: `Account ${credential.details.accountId}`, mono: true },
         credential.details.hint && { text: credential.details.hint, mono: true },
     ].filter((item) => !!item)
@@ -481,7 +531,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                 <div className="min-w-0">
                     <h1 className="truncate text-2xl font-semibold tracking-tight">{credential.name}</h1>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-                        <span>{credential.type === "META_APP" ? info.label : `${info.label} ${info.kind}`}</span>
+                        <span>{isAppCredential(credential.type) ? info.label : `${info.label} ${info.kind}`}</span>
                         {details.map((item) => (
                             <span key={item.text} className="contents"><span aria-hidden>·</span><span className={cn(item.mono && "font-mono text-xs")}>{item.text}</span></span>
                         ))}
@@ -514,7 +564,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                                 ))}
                             </ul>
                         ) : (
-                            <p className="mt-1 text-sm text-muted-foreground">No step uses it yet. Choose it in {credential.type === "META_APP" ? "a Facebook or Instagram" : withArticle(info.label)} step.</p>
+                            <p className="mt-1 text-sm text-muted-foreground">No step uses it yet. Choose it in {credential.type === "META_APP" ? "a Facebook or Instagram" : credential.type === "LINKEDIN_APP" ? "a LinkedIn" : withArticle(info.label)} step.</p>
                         )}
                     </section>
 
@@ -548,12 +598,38 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                         </section>
                     )}
 
+                    {credential.type === "LINKEDIN_APP" && (
+                        <section className="space-y-3 rounded-xl border bg-card p-4">
+                            <div>
+                                <h2 className="text-sm font-medium">Connected profile</h2>
+                                {credential.profiles.length ? (
+                                    <ul className="mt-2 space-y-1.5">
+                                        {credential.profiles.map((profile) => (
+                                            <li key={profile.memberId} className="text-sm">
+                                                <span className="font-medium">{profile.name}</span>
+                                                <span className={cn("block text-xs", profile.ended ? "text-destructive" : "text-muted-foreground")}>Sign-in {profile.ended ? "ended" : "ends"} <RelativeTime date={profile.expiresAt} /></span>
+                                            </li>
+                                        ))}
+                                        <li className="pt-1 text-xs text-muted-foreground">Press Reconnect in a LinkedIn step to renew it.</li>
+                                    </ul>
+                                ) : (
+                                    <p className="mt-1 text-sm text-muted-foreground">None yet. Press Connect LinkedIn in a LinkedIn step.</p>
+                                )}
+                            </div>
+                            <div className="space-y-1.5 border-t pt-3">
+                                <p className="text-xs text-muted-foreground">Authorized redirect URL for the app&apos;s Auth tab:</p>
+                                <CopyRedirectUri path={LINKEDIN_CALLBACK_PATH} />
+                            </div>
+                        </section>
+                    )}
+
                     <section className="rounded-xl border border-destructive/25 p-4">
                         <h2 className="text-sm font-medium">Delete credential</h2>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {steps ? "Steps that use it stop working until you choose another."
                                 : credential.pages.length ? "No step uses it, but its connected Pages are disconnected too."
-                                    : "Nothing uses it, so nothing breaks."}
+                                    : credential.profiles.length ? "No step uses it, but its connected profile is disconnected too."
+                                        : "Nothing uses it, so nothing breaks."}
                         </p>
                         <Button type="button" variant="outline" size="sm" className="mt-3 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setDeleting(true)}>
                             <Trash2Icon className="size-3.5" />Delete
@@ -567,6 +643,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                 steps={steps}
                 workflows={credential.workflows.length}
                 pages={credential.pages.length}
+                profiles={credential.profiles.length}
                 open={deleting}
                 onOpenChange={setDeleting}
                 onDeleted={() => router.push("/credentials")}

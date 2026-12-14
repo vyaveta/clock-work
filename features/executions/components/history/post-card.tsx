@@ -10,10 +10,17 @@ import type { StoredPost } from "./post-data"
 
 const KIND_LABEL: Record<string, string> = { text: "Post", link: "Link post", photo: "Photo", reel: "Reel" }
 
+const PLATFORMS = {
+    facebook: { name: "Facebook", logo: "/logos/facebook.svg" },
+    instagram: { name: "Instagram", logo: "/logos/instagram.svg" },
+    linkedin: { name: "LinkedIn", logo: "/logos/linkedin.svg" },
+}
+
 /** A social post from a run, laid out like the post itself. */
 export function PostCard({ post, stepLabel, failedReason, id }: { post: StoredPost; stepLabel: string; failedReason?: string | null; id?: string }) {
     const [open, setOpen] = useState(false)
     const instagram = post.platform === "instagram"
+    const platform = PLATFORMS[post.platform ?? "facebook"] ?? PLATFORMS.facebook
     const text = post.text ?? ""
     const long = text.length > 600 || text.split("\n").length > 12
     const mediaIsLink = post.media?.startsWith("http")
@@ -21,10 +28,10 @@ export function PostCard({ post, stepLabel, failedReason, id }: { post: StoredPo
     return (
         <article id={id} className="scroll-mt-20 overflow-hidden rounded-xl border bg-card">
             <header className="flex flex-wrap items-start gap-3 border-b bg-muted/30 px-4 py-3 sm:px-5">
-                <Image src={instagram ? "/logos/instagram.svg" : "/logos/facebook.svg"} alt="" width={36} height={36} className="mt-0.5 size-9 shrink-0" />
+                <Image src={platform.logo} alt="" width={36} height={36} className="mt-0.5 size-9 shrink-0" />
                 <div className="min-w-0 flex-1">
                     <h3 className="font-medium leading-snug break-words">
-                        {KIND_LABEL[post.kind ?? "text"] ?? "Post"} on {instagram ? "Instagram" : "Facebook"}
+                        {KIND_LABEL[post.kind ?? "text"] ?? "Post"} on {platform.name}
                     </h3>
                     <p className="mt-0.5 text-sm text-muted-foreground">
                         <span className="font-medium text-foreground">{post.account || "Unknown account"}</span>

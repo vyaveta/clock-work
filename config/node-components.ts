@@ -17,6 +17,7 @@ import { GoogleSheetsNode } from "@/features/executions/components/google-sheets
 import { GoogleSheetsTriggerNode } from "@/features/triggers/google-sheets-trigger/node";
 import { FacebookPostNode } from "@/features/executions/components/facebook-post/node";
 import { InstagramPostNode } from "@/features/executions/components/instagram-post/node";
+import { LinkedInPostNode } from "@/features/executions/components/linkedin-post/node";
 import { RssReadNode } from "@/features/executions/components/rss-read/node";
 import { RssTriggerNode } from "@/features/triggers/rss-trigger/node";
 import { DelayNode } from "@/features/executions/components/delay/node";
@@ -29,6 +30,7 @@ import { GoogleDriveNode } from "@/features/executions/components/google-drive/n
 import { GoogleCalendarNode } from "@/features/executions/components/google-calendar/node";
 import { GoogleMeetNode } from "@/features/executions/components/google-meet/node";
 import { GmailTriggerNode } from "@/features/triggers/gmail-trigger/node";
+import { ApprovalNode } from "@/features/executions/components/approval/node";
 
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
@@ -54,6 +56,7 @@ export const nodeComponents = {
     [NodeType.GOOGLE_MEET]: GoogleMeetNode,
     [NodeType.FACEBOOK_POST]: FacebookPostNode,
     [NodeType.INSTAGRAM_POST]: InstagramPostNode,
+    [NodeType.LINKEDIN_POST]: LinkedInPostNode,
     [NodeType.RSS_READ]: RssReadNode,
     [NodeType.RSS_TRIGGER]: RssTriggerNode,
     [NodeType.GMAIL_TRIGGER]: GmailTriggerNode,
@@ -61,6 +64,7 @@ export const nodeComponents = {
     [NodeType.IF_ELSE]: IfElseNode,
     [NodeType.FOR_EACH]: ForEachNode,
     [NodeType.MODIFY]: ModifyNode,
+    [NodeType.APPROVAL]: ApprovalNode,
     [NodeType.WEBHOOK_TRIGGER]: WebhookTriggerNode,
 } as const satisfies NodeTypes
 

@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useEntitySearch } from "@/hooks/use-entity-search"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
-import { CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER } from "../credential-types"
+import { CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, isAppCredential } from "../credential-types"
 import { useSuspenseCredentials } from "../hooks/use-credentials"
 import { useCredentialsParams, useShownCredentialsParams } from "../hooks/use-credentials-params"
 import { CredentialLogo, CredentialTile } from "./credential-logo"
@@ -154,9 +154,12 @@ export const CredentialsList = () => {
 
 function UsageLine({ credential }: { credential: CredentialSummary }) {
     const { steps, workflows } = credential.usage
-    const { pages, instagram } = credential.connected
+    const { pages, instagram, profiles } = credential.connected
+    const used = steps ? ` · used by ${plural(steps, "step")}` : ""
     const [active, text] = credential.type === "META_APP"
-        ? [pages > 0, `${pages ? `${plural(pages, "Page")}${instagram ? ` · ${instagram} Instagram` : ""} connected` : "No Pages connected yet"}${steps ? ` · used by ${plural(steps, "step")}` : ""}`]
+        ? [pages > 0, `${pages ? `${plural(pages, "Page")}${instagram ? ` · ${instagram} Instagram` : ""} connected` : "No Pages connected yet"}${used}`]
+        : credential.type === "LINKEDIN_APP"
+        ? [profiles > 0, `${profiles ? `${plural(profiles, "profile")} connected` : "No profile connected yet"}${used}`]
         : [steps > 0, steps ? `Used by ${plural(steps, "step")}${workflows > 1 ? ` in ${workflows} workflows` : ""}` : "Not used by any step"]
     return (
         <span className={cn("inline-flex min-w-0 items-center gap-1.5", active ? "text-foreground" : "text-muted-foreground")}>
@@ -213,8 +216,10 @@ function CredentialCard({ credential }: { credential: CredentialSummary }) {
                 </DropdownMenu>
             </div>
 
-            <p className="mt-3 truncate font-mono text-xs text-muted-foreground" title={credential.type === "META_APP" ? "The app's ID. It is public, unlike its secret." : "The start and end of the key"}>
-                {credential.type === "META_APP" ? (appId ? `App ID ${appId}` : "App ID missing") : hint ?? "Saved key"}
+            <p className="mt-3 truncate font-mono text-xs text-muted-foreground" title={isAppCredential(credential.type) ? "The app's ID. It is public, unlike its secret." : "The start and end of the key"}>
+                {credential.type === "META_APP" ? (appId ? `App ID ${appId}` : "App ID missing")
+                    : credential.type === "LINKEDIN_APP" ? (appId ? `Client ID ${appId}` : "Client ID missing")
+                        : hint ?? "Saved key"}
             </p>
 
             <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3 text-xs">
@@ -227,6 +232,7 @@ function CredentialCard({ credential }: { credential: CredentialSummary }) {
                 steps={credential.usage.steps}
                 workflows={credential.usage.workflows}
                 pages={credential.connected.pages}
+                profiles={credential.connected.profiles}
                 open={deleting}
                 onOpenChange={setDeleting}
             />

@@ -300,6 +300,7 @@ export type WorkFlowWhereInput = {
   outreachTasks?: Prisma.OutreachTaskListRelationFilter
   executions?: Prisma.ExecutionListRelationFilter
   stars?: Prisma.StarListRelationFilter
+  approvals?: Prisma.ApprovalListRelationFilter
 }
 
 export type WorkFlowOrderByWithRelationInput = {
@@ -325,6 +326,7 @@ export type WorkFlowOrderByWithRelationInput = {
   outreachTasks?: Prisma.OutreachTaskOrderByRelationAggregateInput
   executions?: Prisma.ExecutionOrderByRelationAggregateInput
   stars?: Prisma.StarOrderByRelationAggregateInput
+  approvals?: Prisma.ApprovalOrderByRelationAggregateInput
 }
 
 export type WorkFlowWhereUniqueInput = Prisma.AtLeast<{
@@ -353,6 +355,7 @@ export type WorkFlowWhereUniqueInput = Prisma.AtLeast<{
   outreachTasks?: Prisma.OutreachTaskListRelationFilter
   executions?: Prisma.ExecutionListRelationFilter
   stars?: Prisma.StarListRelationFilter
+  approvals?: Prisma.ApprovalListRelationFilter
 }, "id" | "publicId">
 
 export type WorkFlowOrderByWithAggregationInput = {
@@ -418,6 +421,7 @@ export type WorkFlowCreateInput = {
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateInput = {
@@ -441,6 +445,7 @@ export type WorkFlowUncheckedCreateInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUpdateInput = {
@@ -464,6 +469,7 @@ export type WorkFlowUpdateInput = {
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateInput = {
@@ -487,6 +493,7 @@ export type WorkFlowUncheckedUpdateInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateManyInput = {
@@ -808,6 +815,20 @@ export type WorkFlowUpdateOneWithoutExecutionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.WorkFlowUpdateToOneWithWhereWithoutExecutionsInput, Prisma.WorkFlowUpdateWithoutExecutionsInput>, Prisma.WorkFlowUncheckedUpdateWithoutExecutionsInput>
 }
 
+export type WorkFlowCreateNestedOneWithoutApprovalsInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutApprovalsInput, Prisma.WorkFlowUncheckedCreateWithoutApprovalsInput>
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutApprovalsInput
+  connect?: Prisma.WorkFlowWhereUniqueInput
+}
+
+export type WorkFlowUpdateOneRequiredWithoutApprovalsNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkFlowCreateWithoutApprovalsInput, Prisma.WorkFlowUncheckedCreateWithoutApprovalsInput>
+  connectOrCreate?: Prisma.WorkFlowCreateOrConnectWithoutApprovalsInput
+  upsert?: Prisma.WorkFlowUpsertWithoutApprovalsInput
+  connect?: Prisma.WorkFlowWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkFlowUpdateToOneWithWhereWithoutApprovalsInput, Prisma.WorkFlowUpdateWithoutApprovalsInput>, Prisma.WorkFlowUncheckedUpdateWithoutApprovalsInput>
+}
+
 export type WorkFlowCreateWithoutUserInput = {
   id?: string
   name: string
@@ -828,6 +849,7 @@ export type WorkFlowCreateWithoutUserInput = {
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutUserInput = {
@@ -850,6 +872,7 @@ export type WorkFlowUncheckedCreateWithoutUserInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutUserInput = {
@@ -918,6 +941,7 @@ export type WorkFlowCreateWithoutForksInput = {
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutForksInput = {
@@ -940,6 +964,7 @@ export type WorkFlowUncheckedCreateWithoutForksInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutForksInput = {
@@ -967,6 +992,7 @@ export type WorkFlowCreateWithoutForkedFromInput = {
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutForkedFromInput = {
@@ -989,6 +1015,7 @@ export type WorkFlowUncheckedCreateWithoutForkedFromInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutForkedFromInput = {
@@ -1032,6 +1059,7 @@ export type WorkFlowUpdateWithoutForksInput = {
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutForksInput = {
@@ -1054,6 +1082,7 @@ export type WorkFlowUncheckedUpdateWithoutForksInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUpsertWithWhereUniqueWithoutForkedFromInput = {
@@ -1092,6 +1121,7 @@ export type WorkFlowCreateWithoutStarsInput = {
   connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutStarsInput = {
@@ -1114,6 +1144,7 @@ export type WorkFlowUncheckedCreateWithoutStarsInput = {
   connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutStarsInput = {
@@ -1152,6 +1183,7 @@ export type WorkFlowUpdateWithoutStarsInput = {
   connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutStarsInput = {
@@ -1174,6 +1206,7 @@ export type WorkFlowUncheckedUpdateWithoutStarsInput = {
   connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateWithoutOutreachTasksInput = {
@@ -1196,6 +1229,7 @@ export type WorkFlowCreateWithoutOutreachTasksInput = {
   connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutOutreachTasksInput = {
@@ -1218,6 +1252,7 @@ export type WorkFlowUncheckedCreateWithoutOutreachTasksInput = {
   connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutOutreachTasksInput = {
@@ -1256,6 +1291,7 @@ export type WorkFlowUpdateWithoutOutreachTasksInput = {
   connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutOutreachTasksInput = {
@@ -1278,6 +1314,7 @@ export type WorkFlowUncheckedUpdateWithoutOutreachTasksInput = {
   connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateWithoutNodesInput = {
@@ -1300,6 +1337,7 @@ export type WorkFlowCreateWithoutNodesInput = {
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutNodesInput = {
@@ -1322,6 +1360,7 @@ export type WorkFlowUncheckedCreateWithoutNodesInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutNodesInput = {
@@ -1360,6 +1399,7 @@ export type WorkFlowUpdateWithoutNodesInput = {
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutNodesInput = {
@@ -1382,6 +1422,7 @@ export type WorkFlowUncheckedUpdateWithoutNodesInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateWithoutConnectionsInput = {
@@ -1404,6 +1445,7 @@ export type WorkFlowCreateWithoutConnectionsInput = {
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutConnectionsInput = {
@@ -1426,6 +1468,7 @@ export type WorkFlowUncheckedCreateWithoutConnectionsInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutConnectionsInput = {
@@ -1464,6 +1507,7 @@ export type WorkFlowUpdateWithoutConnectionsInput = {
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutConnectionsInput = {
@@ -1486,6 +1530,7 @@ export type WorkFlowUncheckedUpdateWithoutConnectionsInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowCreateWithoutExecutionsInput = {
@@ -1508,6 +1553,7 @@ export type WorkFlowCreateWithoutExecutionsInput = {
   connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowUncheckedCreateWithoutExecutionsInput = {
@@ -1530,6 +1576,7 @@ export type WorkFlowUncheckedCreateWithoutExecutionsInput = {
   connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutWorkflowInput
 }
 
 export type WorkFlowCreateOrConnectWithoutExecutionsInput = {
@@ -1568,6 +1615,7 @@ export type WorkFlowUpdateWithoutExecutionsInput = {
   connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutExecutionsInput = {
@@ -1589,6 +1637,115 @@ export type WorkFlowUncheckedUpdateWithoutExecutionsInput = {
   nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
   connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutWorkflowNestedInput
+}
+
+export type WorkFlowCreateWithoutApprovalsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  forkedFrom?: Prisma.WorkFlowCreateNestedOneWithoutForksInput
+  forks?: Prisma.WorkFlowCreateNestedManyWithoutForkedFromInput
+  user: Prisma.UserCreateNestedOneWithoutWorkflowsInput
+  nodes?: Prisma.NodeCreateNestedManyWithoutWorkflowInput
+  connections?: Prisma.ConnectionCreateNestedManyWithoutWorkflowInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutWorkflowInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarCreateNestedManyWithoutWorkflowInput
+}
+
+export type WorkFlowUncheckedCreateWithoutApprovalsInput = {
+  id?: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  isPublic?: boolean
+  publicId?: string | null
+  publishedAt?: Date | string | null
+  description?: string | null
+  tags?: Prisma.WorkFlowCreatetagsInput | string[]
+  forkedFromId?: string | null
+  starCount?: number
+  forkCount?: number
+  popularity?: number
+  userId: string
+  forks?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutForkedFromInput
+  nodes?: Prisma.NodeUncheckedCreateNestedManyWithoutWorkflowInput
+  connections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutWorkflowInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutWorkflowInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutWorkflowInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutWorkflowInput
+}
+
+export type WorkFlowCreateOrConnectWithoutApprovalsInput = {
+  where: Prisma.WorkFlowWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkFlowCreateWithoutApprovalsInput, Prisma.WorkFlowUncheckedCreateWithoutApprovalsInput>
+}
+
+export type WorkFlowUpsertWithoutApprovalsInput = {
+  update: Prisma.XOR<Prisma.WorkFlowUpdateWithoutApprovalsInput, Prisma.WorkFlowUncheckedUpdateWithoutApprovalsInput>
+  create: Prisma.XOR<Prisma.WorkFlowCreateWithoutApprovalsInput, Prisma.WorkFlowUncheckedCreateWithoutApprovalsInput>
+  where?: Prisma.WorkFlowWhereInput
+}
+
+export type WorkFlowUpdateToOneWithWhereWithoutApprovalsInput = {
+  where?: Prisma.WorkFlowWhereInput
+  data: Prisma.XOR<Prisma.WorkFlowUpdateWithoutApprovalsInput, Prisma.WorkFlowUncheckedUpdateWithoutApprovalsInput>
+}
+
+export type WorkFlowUpdateWithoutApprovalsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  forkedFrom?: Prisma.WorkFlowUpdateOneWithoutForksNestedInput
+  forks?: Prisma.WorkFlowUpdateManyWithoutForkedFromNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutWorkflowsNestedInput
+  nodes?: Prisma.NodeUpdateManyWithoutWorkflowNestedInput
+  connections?: Prisma.ConnectionUpdateManyWithoutWorkflowNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
+  stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+}
+
+export type WorkFlowUncheckedUpdateWithoutApprovalsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.WorkFlowUpdatetagsInput | string[]
+  forkedFromId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  starCount?: Prisma.IntFieldUpdateOperationsInput | number
+  forkCount?: Prisma.IntFieldUpdateOperationsInput | number
+  popularity?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  forks?: Prisma.WorkFlowUncheckedUpdateManyWithoutForkedFromNestedInput
+  nodes?: Prisma.NodeUncheckedUpdateManyWithoutWorkflowNestedInput
+  connections?: Prisma.ConnectionUncheckedUpdateManyWithoutWorkflowNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
@@ -1628,6 +1785,7 @@ export type WorkFlowUpdateWithoutUserInput = {
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutUserInput = {
@@ -1650,6 +1808,7 @@ export type WorkFlowUncheckedUpdateWithoutUserInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateManyWithoutUserInput = {
@@ -1704,6 +1863,7 @@ export type WorkFlowUpdateWithoutForkedFromInput = {
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateWithoutForkedFromInput = {
@@ -1726,6 +1886,7 @@ export type WorkFlowUncheckedUpdateWithoutForkedFromInput = {
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutWorkflowNestedInput
   executions?: Prisma.ExecutionUncheckedUpdateManyWithoutWorkflowNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutWorkflowNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutWorkflowNestedInput
 }
 
 export type WorkFlowUncheckedUpdateManyWithoutForkedFromInput = {
@@ -1756,6 +1917,7 @@ export type WorkFlowCountOutputType = {
   outreachTasks: number
   executions: number
   stars: number
+  approvals: number
 }
 
 export type WorkFlowCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1765,6 +1927,7 @@ export type WorkFlowCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensio
   outreachTasks?: boolean | WorkFlowCountOutputTypeCountOutreachTasksArgs
   executions?: boolean | WorkFlowCountOutputTypeCountExecutionsArgs
   stars?: boolean | WorkFlowCountOutputTypeCountStarsArgs
+  approvals?: boolean | WorkFlowCountOutputTypeCountApprovalsArgs
 }
 
 /**
@@ -1819,6 +1982,13 @@ export type WorkFlowCountOutputTypeCountStarsArgs<ExtArgs extends runtime.Types.
   where?: Prisma.StarWhereInput
 }
 
+/**
+ * WorkFlowCountOutputType without action
+ */
+export type WorkFlowCountOutputTypeCountApprovalsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ApprovalWhereInput
+}
+
 
 export type WorkFlowSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1843,6 +2013,7 @@ export type WorkFlowSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   outreachTasks?: boolean | Prisma.WorkFlow$outreachTasksArgs<ExtArgs>
   executions?: boolean | Prisma.WorkFlow$executionsArgs<ExtArgs>
   stars?: boolean | Prisma.WorkFlow$starsArgs<ExtArgs>
+  approvals?: boolean | Prisma.WorkFlow$approvalsArgs<ExtArgs>
   _count?: boolean | Prisma.WorkFlowCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["workFlow"]>
 
@@ -1911,6 +2082,7 @@ export type WorkFlowInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   outreachTasks?: boolean | Prisma.WorkFlow$outreachTasksArgs<ExtArgs>
   executions?: boolean | Prisma.WorkFlow$executionsArgs<ExtArgs>
   stars?: boolean | Prisma.WorkFlow$starsArgs<ExtArgs>
+  approvals?: boolean | Prisma.WorkFlow$approvalsArgs<ExtArgs>
   _count?: boolean | Prisma.WorkFlowCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type WorkFlowIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1933,6 +2105,7 @@ export type $WorkFlowPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     outreachTasks: Prisma.$OutreachTaskPayload<ExtArgs>[]
     executions: Prisma.$ExecutionPayload<ExtArgs>[]
     stars: Prisma.$StarPayload<ExtArgs>[]
+    approvals: Prisma.$ApprovalPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2371,6 +2544,7 @@ export interface Prisma__WorkFlowClient<T, Null = never, ExtArgs extends runtime
   outreachTasks<T extends Prisma.WorkFlow$outreachTasksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$outreachTasksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OutreachTaskPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   executions<T extends Prisma.WorkFlow$executionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$executionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExecutionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   stars<T extends Prisma.WorkFlow$starsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$starsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StarPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  approvals<T extends Prisma.WorkFlow$approvalsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkFlow$approvalsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApprovalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2975,6 +3149,30 @@ export type WorkFlow$starsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.StarScalarFieldEnum | Prisma.StarScalarFieldEnum[]
+}
+
+/**
+ * WorkFlow.approvals
+ */
+export type WorkFlow$approvalsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Approval
+   */
+  select?: Prisma.ApprovalSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Approval
+   */
+  omit?: Prisma.ApprovalOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ApprovalInclude<ExtArgs> | null
+  where?: Prisma.ApprovalWhereInput
+  orderBy?: Prisma.ApprovalOrderByWithRelationInput | Prisma.ApprovalOrderByWithRelationInput[]
+  cursor?: Prisma.ApprovalWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ApprovalScalarFieldEnum | Prisma.ApprovalScalarFieldEnum[]
 }
 
 /**

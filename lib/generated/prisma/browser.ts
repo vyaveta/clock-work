@@ -133,6 +133,16 @@ export type ExecutionStep = Prisma.ExecutionStepModel
  */
 export type MetaPage = Prisma.MetaPageModel
 /**
+ * Model LinkedInAccount
+ * A LinkedIn profile a user connected through one of their own LinkedIn apps.
+ */
+export type LinkedInAccount = Prisma.LinkedInAccountModel
+/**
+ * Model Approval
+ * A workflow run paused until someone approves or rejects it (the Approval node).
+ */
+export type Approval = Prisma.ApprovalModel
+/**
  * Model Feedback
  * A bug report or suggestion a user sent to the admins.
  */

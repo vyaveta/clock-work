@@ -121,7 +121,7 @@ const sendFromNode = async ({ data, nodeId, workflowId, context, step, report }:
   const plannedAttachments = [...(data.attachResume ? ["Resume"] : []), ...(data.attachments ?? []).map((file) => file.name)];
   report?.({ email: { to, subject, body, attachments: plannedAttachments } });
   const sent = await step.run(`gmail-send-${nodeId}`, async () => {
-    // The campaign's sending rules, checked in the step that sends. See "Sending safely" in README.md.
+    // The campaign's sending rules, checked in the step that sends. See "Job emails" in README.md.
     const rules = await checkWorkflowSend(workflow.userId, to);
     if (rules.block) throw new NonRetriableError(`Not sent to ${to}. ${rules.block}`);
     // Files are loaded inside the step so their bytes never end up in step output.

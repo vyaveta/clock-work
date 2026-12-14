@@ -41,6 +41,10 @@ export interface NodeExecutorParams<TData = Record<string, unknown>>{
     context: WorkflowContext,
     step: StepTools,
     workflowId: string,
+    /** The run's history row, if it could be saved. */
+    executionId?: string | null,
+    /** "" on the main path; in a For each loop, which item this is (see ExecutionStep.scope). */
+    scope?: string,
     /** Tells the execution history what the node used (resolved prompt, email sent, ...). */
     report?: (details: NodeReport) => void,
     /**

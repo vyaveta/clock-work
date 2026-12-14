@@ -25,7 +25,8 @@ export const CredentialType = {
   META_APP: 'META_APP',
   OPENROUTER: 'OPENROUTER',
   CLOUDFLARE: 'CLOUDFLARE',
-  NVIDIA: 'NVIDIA'
+  NVIDIA: 'NVIDIA',
+  LINKEDIN_APP: 'LINKEDIN_APP'
 } as const
 
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType]
@@ -62,7 +63,9 @@ export const NodeType = {
   GOOGLE_DRIVE: 'GOOGLE_DRIVE',
   GMAIL_TRIGGER: 'GMAIL_TRIGGER',
   GOOGLE_CALENDAR: 'GOOGLE_CALENDAR',
-  GOOGLE_MEET: 'GOOGLE_MEET'
+  GOOGLE_MEET: 'GOOGLE_MEET',
+  LINKEDIN_POST: 'LINKEDIN_POST',
+  APPROVAL: 'APPROVAL'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]
@@ -76,6 +79,17 @@ export const ExecutionStatus = {
 } as const
 
 export type ExecutionStatus = (typeof ExecutionStatus)[keyof typeof ExecutionStatus]
+
+
+export const ApprovalStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  EXPIRED: 'EXPIRED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type ApprovalStatus = (typeof ApprovalStatus)[keyof typeof ApprovalStatus]
 
 
 export const FeedbackKind = {

@@ -1,4 +1,5 @@
 import { nodeLabel } from "@/features/executions/node-labels"
+import { DECISION_LABELS, type ApprovalDecision } from "@/features/executions/components/approval/config"
 import { describeDelay, toDelayData } from "@/features/executions/components/delay/config"
 import { summarizeChanges } from "@/features/executions/components/modify/config"
 import { stepStatus, type RunStatus, type StepStatus } from "@/features/executions/components/history/meta"
@@ -40,10 +41,27 @@ type RecordedStep = {
     email: unknown
 }
 
-export const BRANCH_LABELS: Record<string, string> = { true: "True", false: "False" }
+export const BRANCH_LABELS: Record<string, string> = { true: "True", false: "False", approved: "Approved", rejected: "Rejected" }
+const OTHER_BRANCH: Record<string, string> = { true: "false", false: "true", approved: "rejected", rejected: "approved" }
 
 const branchTaken = (output: unknown) =>
     output && typeof output === "object" && "branch" in output && typeof output.branch === "string" ? output.branch : undefined
+
+const asDecision = (value: unknown): ApprovalDecision | undefined => {
+    const decision = value && typeof value === "object" && "decision" in value ? value.decision : undefined
+    return decision === "approved" || decision === "rejected" || decision === "expired" ? decision : undefined
+}
+
+/** How an Approval step ended: from what it recorded it used, or else from the variable it added (the live console has only that). */
+const decisionOf = (step: Pick<RecordedStep, "input" | "output">) =>
+    asDecision(step.input) ?? (step.output && typeof step.output === "object" ? Object.values(step.output).map(asDecision).find(Boolean) : undefined)
+
+/** Which output a branching step went down, when that was recorded. No answer in time goes down "rejected". */
+const branchOf = (step: Pick<RecordedStep, "nodeType" | "input" | "output">) => {
+    if (step.nodeType !== "APPROVAL") return branchTaken(step.output)
+    const decision = decisionOf(step)
+    return decision && (decision === "approved" ? "approved" : "rejected")
+}
 
 /**
  * Why a planned step never ran, worked out from the connections into it. Runs from before
@@ -53,7 +71,9 @@ function whyNotRun(node: PlannedNode, recorded: Map<string, RecordedStep>, statu
     const links = (node.from ?? []).map((link) => ({ link, source: recorded.get(link.node) }))
     for (const { link, source } of links) {
         if (source?.status === "success" && link.output in BRANCH_LABELS) {
-            const taken = branchTaken(source.output) ?? (link.output === "true" ? "false" : "true")
+            const taken = branchOf(source) ?? OTHER_BRANCH[link.output]
+            // While a run is going, a step on the branch taken may simply not have started yet.
+            if (taken === link.output) continue
             return `Skipped: ${source.label} took the ${BRANCH_LABELS[taken] ?? taken} branch`
         }
     }
@@ -66,8 +86,13 @@ function whyNotRun(node: PlannedNode, recorded: Map<string, RecordedStep>, statu
     return "Not reached in this run"
 }
 
-/** A short line under steps that branch, wait or change variables: which branch an If/Else took, how long a Delay waits, what a Modify changed. */
+/** A short line under steps that branch, wait or change variables: which branch an If/Else took, how long a Delay waits, what a Modify changed, how an Approval ended. */
 function stepNote(step: Pick<RecordedStep, "nodeType" | "status" | "input" | "output" | "settings">) {
+    if (step.nodeType === "APPROVAL") {
+        if (step.status === "running") return "Waiting for approval"
+        const decision = step.status === "success" ? decisionOf(step) : undefined
+        return decision && DECISION_LABELS[decision]
+    }
     const branch = branchTaken(step.output)
     if (branch) return `Took the ${BRANCH_LABELS[branch] ?? branch} branch`
     // A Modify step records each change it made as its input (so removals show too, which its output can't).

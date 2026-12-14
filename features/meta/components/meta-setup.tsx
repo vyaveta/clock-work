@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils"
 
 const noSubscribe = () => () => {}
 
-/** Where Facebook Login sends people back to. It depends on the address Clock Work is opened at. */
-export function useRedirectUri() {
-    return useSyncExternalStore(noSubscribe, () => `${window.location.origin}/api/meta/callback`, () => "/api/meta/callback")
+/** Where a sign-in sends people back to. It depends on the address Clock Work is opened at. */
+export function useRedirectUri(path = "/api/meta/callback") {
+    return useSyncExternalStore(noSubscribe, () => `${window.location.origin}${path}`, () => path)
 }
 
-export function CopyRedirectUri({ className }: { className?: string }) {
-    const redirect = useRedirectUri()
+export function CopyRedirectUri({ className, path }: { className?: string; path?: string }) {
+    const redirect = useRedirectUri(path)
     const [copied, setCopied] = useState(false)
     const copy = async () => {
         await navigator.clipboard.writeText(redirect)

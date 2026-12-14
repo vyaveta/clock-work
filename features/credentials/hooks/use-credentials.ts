@@ -49,7 +49,9 @@ export const useUpdateCredential = () => {
         onSuccess: (data) => {
             const pages = data.disconnectedPages;
             toast.success(`${data.name} saved`, {
-                description: pages ? `${pages} Page${pages === 1 ? " was" : "s were"} connected through the old app, so ${pages === 1 ? "it was" : "they were"} disconnected. Connect again from a Facebook or Instagram step.` : undefined,
+                description: pages ? `${pages} Page${pages === 1 ? " was" : "s were"} connected through the old app, so ${pages === 1 ? "it was" : "they were"} disconnected. Connect again from a Facebook or Instagram step.`
+                    : data.disconnectedProfiles ? "The profile connected through the old app was disconnected. Connect again from a LinkedIn step."
+                        : undefined,
             });
             queryClient.invalidateQueries(trpc.credentials.pathFilter());
         },

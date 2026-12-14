@@ -14,6 +14,7 @@ import { nameProblem, toModifyData } from "@/features/executions/components/modi
 import { DRIVE_OUTPUTS, toGoogleDriveData } from "@/features/executions/components/google-drive/config";
 import { CALENDAR_OUTPUTS, toGoogleCalendarData } from "@/features/executions/components/google-calendar/config";
 import { MEET_OUTPUTS, toGoogleMeetData } from "@/features/executions/components/google-meet/config";
+import { APPROVAL_FIELDS, toApprovalData } from "@/features/executions/components/approval/config";
 import { GMAIL_FIELDS } from "@/features/triggers/gmail-trigger/config";
 
 /** Handle id of a node's "on error" output; the run follows it when the node fails. */
@@ -81,6 +82,11 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
     [NodeType.FOR_EACH]: forEachOutput,
 
     [NodeType.MODIFY]: modifyOutput,
+
+    [NodeType.APPROVAL]: (data) => {
+        const varName = toApprovalData(data).variableName || "approval";
+        return APPROVAL_FIELDS.map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
 
     [NodeType.WEBHOOK_TRIGGER]: () => [
         ...WEBHOOK_FIELDS.map(([path, description]) => ({ path: `${WEBHOOK_VARIABLE}.${path}`, description, nodeId: "", nodeLabel: "" })),
@@ -222,6 +228,15 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
             { path: `${varName}.url`, description: "Link to the published Instagram post", nodeId: "", nodeLabel: "" },
             { path: `${varName}.mediaId`, description: "Instagram media ID", nodeId: "", nodeLabel: "" },
             { path: `${varName}.username`, description: "Account it was posted to", nodeId: "", nodeLabel: "" },
+        ];
+    },
+
+    [NodeType.LINKEDIN_POST]: (data) => {
+        const varName = (data.variableName as string | undefined) || "linkedinPost";
+        return [
+            { path: `${varName}.url`, description: "Link to the published LinkedIn post", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.postId`, description: "LinkedIn post ID", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.name`, description: "Profile it was posted on", nodeId: "", nodeLabel: "" },
         ];
     },
 
