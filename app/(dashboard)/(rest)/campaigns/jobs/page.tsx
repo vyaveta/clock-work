@@ -3,10 +3,12 @@ import { ArrowUpRight, MailCheck, Workflow } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { requireAuth } from "@/lib/auth-utils"
 import { getCampaignOverview } from "@/features/campaigns/server/overview"
+import { getSendBudget } from "@/features/campaigns/server/send-guard"
 import type { CampaignCredential } from "@/features/campaigns/types"
 import { CampaignBoard } from "./campaign-board"
 import { ResumeUpload } from "./resume-upload"
 import { ProfileCard } from "./email-settings"
+import { SendingStatus } from "./sending-status"
 
 function Stat({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
@@ -20,7 +22,7 @@ function Stat({ label, value, hint }: { label: string; value: number; hint: stri
 
 export default async function JobSearchCampaignPage() {
   const session = await requireAuth()
-  const overview = await getCampaignOverview(session.user.id)
+  const [overview, budget] = await Promise.all([getCampaignOverview(session.user.id), getSendBudget(session.user.id)])
   const { jobs, workflows, resume, draftsWaiting } = overview
   const count = (...stages: string[]) => jobs.filter((job) => stages.includes(job.stage)).length
 
@@ -78,7 +80,9 @@ export default async function JobSearchCampaignPage() {
         </div>
       </section>
 
-      <CampaignBoard jobs={jobs} credentials={overview.credentials as CampaignCredential[]} hasResume={Boolean(resume)} profile={overview.profile} />
+      <SendingStatus budget={budget} />
+
+      <CampaignBoard jobs={jobs} credentials={overview.credentials as CampaignCredential[]} hasResume={Boolean(resume)} profile={overview.profile} sendsLeft={budget.left} />
     </div>
   )
 }

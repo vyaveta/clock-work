@@ -10,7 +10,7 @@ import { WebhookRequestError, countCall, readWebhookRequest } from "@/features/t
  * The address of a Webhook trigger: /api/webhooks/incoming/<node id>/<signature>. Any call to it
  * starts the trigger's workflow, with what the call sent in `webhook`. The signature is the only
  * credential, so the address is the secret; it is made for a saved node by getWebhookUrl.
- * See LOOP_AND_WEBHOOK_NODES.md.
+ * See documentation/LOOP_AND_WEBHOOK_NODES.md.
  */
 
 type Context = { params: Promise<{ nodeId: string; signature: string }> };

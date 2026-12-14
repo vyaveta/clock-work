@@ -17,6 +17,12 @@ export type OutreachDraft = {
   /** What to attach when sending; missing means the campaign resume. */
   attachment?: { type: "resume" } | { type: "none" } | { type: "file"; fileId: string; fileName: string };
   status: "queued" | "drafted" | "sending" | "sent" | "failed";
+  /** When a queued email is due to go out; unset for drafting only. */
+  sendAt?: Date;
+  /** Set as soon as Gmail accepts the message. */
+  sentAt?: Date;
+  /** Which queueing this is, so a run that was stopped cannot send after the draft is queued again. */
+  queueId?: string;
   subject?: string;
   body?: string;
   error?: string;

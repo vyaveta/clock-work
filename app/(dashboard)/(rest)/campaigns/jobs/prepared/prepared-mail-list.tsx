@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { UploadFileButton } from "@/features/files/components/upload-file-button"
+import { TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
 import type { OutreachDraft } from "@/lib/outreach"
 
 type DraftAttachment = NonNullable<OutreachDraft["attachment"]>
@@ -24,6 +25,8 @@ type Draft = {
   subject: string
   body: string
   status: string
+  /** Why the last try to send it was held back. */
+  error: string
   attachment: DraftAttachment
 }
 
@@ -73,17 +76,29 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
       })
       const result = (await response.json()) as {
         queued?: number
+        queuedIds?: string[]
+        held?: { id: string; reason: string }[]
+        heldSummary?: string
+        minutes?: number
         error?: string
       }
       if (!response.ok)
         throw new Error(result.error || "Could not queue selected drafts.")
 
+      // Queued drafts leave the list; held ones stay, each with its reason.
+      const queuedIds = new Set(result.queuedIds)
+      const reasons = new Map(result.held?.map((item) => [item.id, item.reason]))
+      setValues((items) =>
+        items
+          .filter((item) => !queuedIds.has(item.id))
+          .map((item) => ({ ...item, error: reasons.get(item.id) ?? item.error }))
+      )
+      const notSent = result.heldSummary ? ` Not sent: ${result.heldSummary}.` : ""
+      const spread = result.minutes && result.minutes > 1 ? ` The last one goes out in about ${result.minutes} min.` : ""
       setMessage(
-        "Queued " +
-          result.queued +
-          " email" +
-          (result.queued === 1 ? "" : "s") +
-          " for sending."
+        result.queued
+          ? `Queued ${result.queued} email${result.queued === 1 ? "" : "s"} for sending.${spread} You can stop them from the campaign page.${notSent}`
+          : `Nothing queued.${notSent}`
       )
       setSelected([])
       router.refresh()
@@ -136,7 +151,7 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
               </span>
             </p>
             <p className="text-xs text-muted-foreground">
-              Messages are sent individually in the background.
+              They go out one at a time, about {TYPICAL_GAP_MINUTES} minutes apart.
             </p>
           </div>
         </div>
@@ -223,6 +238,12 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
                   {draft.model}
                 </Badge>
               </header>
+
+              {draft.error && (
+                <p className="border-b bg-amber-500/10 px-4 py-2 text-sm text-amber-800 sm:px-5 dark:text-amber-300">
+                  Not sent yet: {draft.error}
+                </p>
+              )}
 
               <div className="grid lg:grid-cols-[minmax(0,1fr)_260px]">
                 <div className="space-y-4 p-4 sm:p-5">

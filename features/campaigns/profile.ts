@@ -7,9 +7,11 @@ export type CampaignProfile = {
     linkedin: string;
     /** Empty means "use the default", which follows the details above. */
     instructions: string;
+    /** Addresses, domains and company names that must never be emailed, one per line. */
+    doNotContact: string;
 };
 
-export const EMPTY_PROFILE: CampaignProfile = { name: "", phone: "", website: "", github: "", linkedin: "", instructions: "" };
+export const EMPTY_PROFILE: CampaignProfile = { name: "", phone: "", website: "", github: "", linkedin: "", instructions: "", doNotContact: "" };
 
 const LINKS = [["linkedin", "LinkedIn"], ["github", "GitHub"], ["website", "Portfolio"]] as const;
 
@@ -63,6 +65,7 @@ export function parseProfile(input: Record<string, unknown>): { profile: Campaig
         github: text("github", 300),
         linkedin: text("linkedin", 300),
         instructions: text("instructions", 3000),
+        doNotContact: text("doNotContact", 5000),
     };
     if (!profile.name) return { error: "Add your name." };
     if (profile.phone && !/^[+\d][\d\s().-]{5,}$/.test(profile.phone)) return { error: "Enter a valid phone number." };

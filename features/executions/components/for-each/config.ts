@@ -1,6 +1,6 @@
 /**
  * For each node settings, shared by the editor (dialog, canvas label, output handles) and the
- * executor. How a loop runs is written up in LOOP_AND_WEBHOOK_NODES.md.
+ * executor. How a loop runs is written up in documentation/LOOP_AND_WEBHOOK_NODES.md.
  */
 
 /** Output handle ids. They are saved as each connection's `fromOutput`, so don't rename them. */

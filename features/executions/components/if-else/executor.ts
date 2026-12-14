@@ -10,7 +10,7 @@ import { evaluateIfElse } from "./evaluate";
  * It hands the data on unchanged. Which way the run goes is told to the workflow runner through
  * `selectOutput`; the runner then follows only the connections from that output, so the steps on
  * the other branch (and the ones after them) are skipped. See inngest/functions.ts and
- * DELAY_AND_IF_ELSE_NODES.md.
+ * documentation/DELAY_AND_IF_ELSE_NODES.md.
  */
 export const ifElseExecutor: NodeExecutor<Partial<IfElseData>> = ({ data, nodeId, context, step, report, selectOutput }) =>
     withNodeStatus(step, nodeId, "Could not check the conditions", async () => {

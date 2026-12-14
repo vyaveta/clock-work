@@ -134,6 +134,7 @@ The send operation runs inside an Inngest durable step. If the send step complet
 | Token refresh fails or the grant was revoked | Reconnect the Google account and approve access again. Check that the same OAuth client ID/secret are configured as when the account was linked. |
 | Gmail returns insufficient permission / 403 | The linked account may not have the `gmail.send` scope. Reconnect and approve the Gmail send permission; confirm Gmail API is enabled in the Google project. |
 | Gmail rejects the message | Check the rendered recipient, Gmail account status/limits, and the API error surfaced by the workflow run. The node accepts a single address, not a recipient list. |
+| Node says `Not sent to …` | A sending rule held it back, and the message says which. The Never email list covers every recipient; the per-company and daily limits cover job contacts. See [Job emails: protection against spam reports](../README.md#job-emails-protection-against-spam-reports). |
 
 ## Security and current limitations
 

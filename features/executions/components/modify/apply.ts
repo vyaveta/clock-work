@@ -9,7 +9,7 @@ import {
 
 /**
  * How the Modify node changes the run's data. The rules are also written up for users in
- * MODIFY_NODE.md; keep the two in step.
+ * documentation/MODIFY_NODE.md; keep the two in step.
  *
  * 1. The changes run top to bottom, and each one sees what the ones above it did.
  * 2. A value is filled in from the run's data. A field that is exactly one variable, like

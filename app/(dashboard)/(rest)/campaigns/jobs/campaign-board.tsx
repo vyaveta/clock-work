@@ -22,6 +22,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { cn } from "@/lib/utils"
 import type { CampaignCredential, CampaignJob, ContactStatus, JobStage } from "@/features/campaigns/types"
 import type { CampaignProfile } from "@/features/campaigns/profile"
+import { SEND_LIMITS, TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
 import { EmailSettingsDialog } from "./email-settings"
 
 const STAGES: Record<JobStage, { label: string; className: string }> = {
@@ -92,7 +93,7 @@ const pickModel = (provider: string, models: Model[]) => {
   return (models.find((option) => option.id === saved) ?? models.find((option) => preferred.test(option.id)) ?? models[0])?.id ?? ""
 }
 
-export function CampaignBoard({ jobs, credentials, hasResume, profile }: { jobs: CampaignJob[]; credentials: CampaignCredential[]; hasResume: boolean; profile: CampaignProfile }) {
+export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft }: { jobs: CampaignJob[]; credentials: CampaignCredential[]; hasResume: boolean; profile: CampaignProfile; sendsLeft: number }) {
   const router = useRouter()
   const [tab, setTab] = useState("all")
   const [query, setQuery] = useState("")
@@ -365,6 +366,7 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile }: { jobs:
           credentials={credentials}
           hasResume={hasResume}
           profile={profile}
+          sendsLeft={sendsLeft}
           onClear={() => setSelected(new Set())}
           onQueued={() => { setSelected(new Set()); router.refresh() }}
         />
@@ -374,11 +376,12 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile }: { jobs:
 }
 
 /** Sticky bar for the selection: choose the AI, then draft or send. */
-function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQueued }: {
+function ActionBar({ jobs, credentials, hasResume, profile, sendsLeft, onClear, onQueued }: {
   jobs: CampaignJob[]
   credentials: CampaignCredential[]
   hasResume: boolean
   profile: CampaignProfile
+  sendsLeft: number
   onClear: () => void
   onQueued: () => void
 }) {
@@ -427,10 +430,13 @@ function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQueued }:
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jobIds: jobs.map((job) => job.id), provider, model, mode, credentialId }),
       })
-      const result = await response.json() as { queued?: number; skipped?: number; error?: string }
+      const result = await response.json() as { queued?: number; skipped?: number; heldSummary?: string; minutes?: number; error?: string }
       if (!response.ok) throw new Error(result.error || "Could not queue the emails.")
-      const skipped = result.skipped ? ` ${result.skipped} skipped: already emailed.` : ""
-      toast.success(`${mode === "send" ? "Writing and sending" : "Writing drafts for"} ${result.queued} email${result.queued === 1 ? "" : "s"}.${skipped}`)
+      const left = [result.skipped ? `${result.skipped} already emailed` : "", result.heldSummary].filter(Boolean).join(", ")
+      const leftOut = left ? ` Left out: ${left}.` : ""
+      const spread = result.minutes && result.minutes > 1 ? ` The last one goes out in about ${result.minutes} min.` : ""
+      if (result.queued) toast.success(`${mode === "send" ? "Writing and sending" : "Writing drafts for"} ${result.queued} email${result.queued === 1 ? "" : "s"}.${spread}${leftOut}`)
+      else toast.warning(`Nothing to ${mode === "send" ? "send" : "write"}.${leftOut}`)
       onQueued()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not queue the emails.")
@@ -481,12 +487,22 @@ function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQueued }:
       <AlertDialog open={confirmSend} onOpenChange={setConfirmSend}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Send {emails} email{emails === 1 ? "" : "s"} now?</AlertDialogTitle>
+            <AlertDialogTitle>Write and send {emails} email{emails === 1 ? "" : "s"}?</AlertDialogTitle>
             <AlertDialogDescription>
-              The AI writes each email and sends it from your Gmail straight away, with your resume attached. You will not
-              review them first. Addresses you already emailed are skipped. To check the wording first, use Write drafts.
+              The AI writes each email and sends it from your Gmail with your resume attached, one at a time, about{" "}
+              {TYPICAL_GAP_MINUTES} minutes apart. You will not review them first. To check the wording first, use Write drafts.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {/* What the spam protection will leave out, before the user commits. */}
+          <p className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
+            {emails > sendsLeft && (
+              <span className="mb-1 block font-medium text-foreground">
+                {sendsLeft ? `Only ${sendsLeft} can go today. The rest are left for another day.` : "Today's limit is used up, so nothing will be sent."}
+              </span>
+            )}
+            {sendsLeft} of {SEND_LIMITS.perDay} left for today. At most {SEND_LIMITS.perCompany} per company in {SEND_LIMITS.companyDays} days,
+            and addresses you already emailed are skipped.
+          </p>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
             <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void queue("send") }}>

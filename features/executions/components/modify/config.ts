@@ -1,6 +1,6 @@
 /**
  * Modify node settings, shared by the editor (dialog, canvas label) and the executor. What each
- * change does is written up in MODIFY_NODE.md; keep the two in step.
+ * change does is written up in documentation/MODIFY_NODE.md; keep the two in step.
  */
 import { HAS_VARIABLE, RESERVED_NAMES } from "@/features/executions/components/for-each/config"
 import { parseNumber } from "@/features/executions/components/if-else/config"

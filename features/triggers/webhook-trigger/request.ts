@@ -3,7 +3,7 @@ import { CALLS_PER_MINUTE, MAX_BODY_BYTES, MAX_BODY_KB } from "./config";
 
 /**
  * Turns a call to a Webhook trigger's URL into the data a run starts with.
- * The rules are also written up for users in LOOP_AND_WEBHOOK_NODES.md; keep the two in step.
+ * The rules are also written up for users in documentation/LOOP_AND_WEBHOOK_NODES.md; keep the two in step.
  */
 
 /** Inngest events can carry 256 KB. What a run starts with, once written out as JSON, must fit in that. */

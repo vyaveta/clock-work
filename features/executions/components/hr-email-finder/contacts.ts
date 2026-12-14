@@ -45,7 +45,7 @@ export const isUnnamedCompany = (company: string) => {
 };
 
 /** The words of a company's name, without legal endings or notes such as "(India)" or " - Hiring". */
-const nameWords = (company: string) => company.replace(/\(.*?\)|\s[-–|]\s.*$/g, "").toLowerCase().split(/[^a-z0-9]+/)
+export const nameWords = (company: string) => company.replace(/\(.*?\)|\s[-–|]\s.*$/g, "").toLowerCase().split(/[^a-z0-9]+/)
     .filter((word) => word && !/^(?:the|pvt|private|ltd|limited|llp|llc|inc|corp|corporation|plc|gmbh)$/.test(word));
 
 /**

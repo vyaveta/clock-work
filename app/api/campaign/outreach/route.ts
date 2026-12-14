@@ -6,6 +6,8 @@ import { getMongoDatabase } from "@/lib/mongodb";
 import { inngest } from "@/inngest/client";
 import { outreachId, getOutreachCollection } from "@/lib/outreach";
 import { getCampaignProfile } from "@/features/campaigns/server/profile";
+import { getContactedAddresses, getDoNotContact, getSendHistory } from "@/features/campaigns/server/send-guard";
+import { blockedBy, describeHeld, planSends, type Block } from "@/features/campaigns/send-limits";
 
 /** Queues one background task per job and HR address: write a draft, or write and send. */
 export async function POST(request: Request) {
@@ -38,27 +40,50 @@ export async function POST(request: Request) {
 
   const drafts = await getOutreachCollection();
   // Never email the same address twice, even for a different job at the same company.
-  const contacted = new Set((await drafts.find({ userId, status: { $in: ["queued", "sending", "sent"] } }).project<{ contactEmail: string }>({ contactEmail: 1 }).toArray())
-    .map((draft) => draft.contactEmail.toLowerCase()));
-
-  const events = [];
+  const contacted = await getContactedAddresses(userId);
+  const candidates = [];
   let skipped = 0;
-  const now = new Date();
   for (const job of jobs) {
     for (const email of [...new Set((job.hrEmails as string[]).map((value) => value.toLowerCase()))]) {
       if (contacted.has(email)) { skipped++; continue; }
       contacted.add(email);
-      const id = outreachId(userId, String(job._id), email);
-      await drafts.updateOne({ _id: id }, {
-        $set: {
-          userId, jobId: String(job._id), contactEmail: email, jobTitle: job.title, company: job.company, jobUrl: job.url,
-          provider, model, credentialId, status: "queued", error: "", updatedAt: now,
-        },
-        $setOnInsert: { createdAt: now },
-      }, { upsert: true });
-      events.push({ name: "campaign/outreach.process", data: { id, userId, mode } });
+      candidates.push({ email, company: job.company as string, job });
     }
   }
+
+  const now = Date.now();
+  const doNotContact = await getDoNotContact(userId);
+  // Writing a draft sends nothing, so only the "Never email" list applies to it; the limits apply when sending.
+  const plan: { accepted: ((typeof candidates)[number] & { sendAt?: number })[]; held: Pick<Block, "code">[] } = mode === "send"
+    ? planSends(candidates, await getSendHistory(userId, now), doNotContact, now)
+    : {
+      accepted: candidates.filter((candidate) => !blockedBy(doNotContact, candidate)),
+      held: candidates.filter((candidate) => blockedBy(doNotContact, candidate)).map(() => ({ code: "blocked" as const })),
+    };
+
+  const events = [];
+  for (const { email, job, sendAt } of plan.accepted) {
+    const id = outreachId(userId, String(job._id), email);
+    const queueId = crypto.randomUUID();
+    await drafts.updateOne({ _id: id }, {
+      $set: {
+        userId, jobId: String(job._id), contactEmail: email, jobTitle: job.title, company: job.company, jobUrl: job.url,
+        provider, model, credentialId, status: "queued", queueId, error: "", updatedAt: new Date(now),
+        ...(sendAt ? { sendAt: new Date(sendAt) } : {}),
+      },
+      ...(sendAt ? {} : { $unset: { sendAt: "" } }),
+      $setOnInsert: { createdAt: new Date(now) },
+    }, { upsert: true });
+    events.push({ name: "campaign/outreach.process", data: { id, userId, mode, queueId } });
+  }
   if (events.length) await inngest.send(events);
-  return Response.json({ queued: events.length, skipped });
+  const last = plan.accepted.at(-1)?.sendAt;
+  return Response.json({
+    queued: events.length,
+    skipped,
+    held: plan.held.length,
+    heldSummary: describeHeld(plan.held),
+    /** Minutes until the last one is due, so the page can say how long it takes. */
+    minutes: last ? Math.ceil((last - now) / 60_000) : 0,
+  });
 }

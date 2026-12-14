@@ -11,7 +11,7 @@ import { delayMs, delayProblem, describeDelay, toDelayData, type DelayData } fro
  * billed while the run sleeps, and a restart or deploy doesn't lose it. Inngest wakes the run
  * when the time is up and replays it; the steps before the Delay are not run again, because
  * their results are saved, and the sleep itself counts as done, so the run carries on from here.
- * See DELAY_AND_IF_ELSE_NODES.md.
+ * See documentation/DELAY_AND_IF_ELSE_NODES.md.
  */
 export const delayExecutor: NodeExecutor<Partial<DelayData>> = ({ data, nodeId, context, step, report, workflowId }) =>
     // The node shows as running in the editor for the whole wait.

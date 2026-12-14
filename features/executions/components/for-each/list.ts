@@ -7,7 +7,7 @@ import { typedItems } from "./config";
 
 /**
  * Turns the "items" setting of a For each node into the list to loop over. The rules are also
- * written up for users in LOOP_AND_WEBHOOK_NODES.md; keep the two in step.
+ * written up for users in documentation/LOOP_AND_WEBHOOK_NODES.md; keep the two in step.
  *
  * - A field that is exactly one variable, like {{googleSheet.rows}}, keeps the variable's own value.
  * - Any other field, like typed items or "{{a}}, {{b}}", is filled in as text.

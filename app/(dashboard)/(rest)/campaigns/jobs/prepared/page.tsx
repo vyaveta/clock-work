@@ -25,6 +25,7 @@ export default async function PreparedMailsPage() {
       subject: draft.subject ?? "",
       body: draft.body ?? "",
       status: draft.status,
+      error: draft.error ?? "",
       attachment: draft.attachment ?? { type: "resume" as const },
     }))
 

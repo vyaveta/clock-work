@@ -12,7 +12,7 @@ import { readList } from "./list";
  * because only it knows which steps are connected and how to record them: it hands this node
  * `iterate`. Inside the loop the current item is a variable (named by the settings), plus `loop`
  * with its position. Afterwards `loop` holds how it went. See inngest/functions.ts and
- * LOOP_AND_WEBHOOK_NODES.md.
+ * documentation/LOOP_AND_WEBHOOK_NODES.md.
  */
 export const forEachExecutor: NodeExecutor<Partial<ForEachData>> = ({ data, nodeId, context, step, report, selectOutput, iterate }) =>
     // The node shows as running in the editor until the last item is done.

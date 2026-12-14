@@ -8,7 +8,42 @@ Clock Work is a visual workflow automation app. Build workflows in a node editor
 - Start workflows manually or from scheduled, Google Forms, and Stripe events.
 - Use steps such as HTTP requests, AI model prompts, job scraping, HR email lookup, and Gmail sending.
 - Run connected steps in order with Inngest and review workflow executions.
+- Run a job search campaign: AI-written application emails, sent from your Gmail with [limits that protect your address](#job-emails-protection-against-spam-reports).
 - Store users and workflow data in PostgreSQL with Prisma.
+
+## Job emails: protection against spam reports
+
+Too many emails to one company, or many similar emails in a burst, can get a Gmail address reported as spam or blocked. These rules apply to the Job Search Campaign. The server checks them when the emails are queued and again at the moment each one is sent.
+
+| Safeguard | What it does |
+| --- | --- |
+| Same address never twice | The campaign never emails an address it has already emailed or queued, for any job. It also skips addresses a workflow emailed in the last 30 days. |
+| Limit per company | At most **2 emails to one company in 30 days**. "One company" means the same email domain (`careers.acme.com` and `acme.com`) or the same company name. Public domains such as gmail.com don't make two addresses one company. |
+| Daily limit | At most **30 job emails in any 24 hours**, campaign and workflows together. |
+| Spacing | Campaign emails go out one at a time, at least 90 seconds apart plus a random extra (about 2 minutes), so 30 emails take about an hour. |
+| Never email list | Addresses, domains or company names you enter in **Your details → Never email**. Add anyone who asks you to stop. |
+| Dead domains | A domain with no mail server is not emailed, so it can't bounce. This checks the domain, not the mailbox. |
+| Review and stop | **Write drafts** lets you read each email first. **Stop sending** cancels everything still waiting; written emails go back to your drafts. |
+
+On the campaign page you can see how many of today's 30 are used, and the send confirmation says how many can go today. When something is held back, the app says how many and why. A written email that is held back stays in your prepared mails with the reason, so you can send it later.
+
+Waiting emails are held by Inngest, so it and the app need to be running until the last one has gone. If the local Inngest server is restarted and emails stay "In progress", press **Stop sending** and send them again.
+
+### Workflows that send email
+
+The **Gmail** node follows the Never email list for every recipient. It also follows the per-company limit, the daily limit and the dead-domain check when the recipient is a job contact: an address your Job Search workflows saved to MongoDB, or one the campaign has used. Mail to yourself or your team is not limited.
+
+- A refused email fails the node with the reason. Inside a **For each** loop, connect the node's error output or set the loop to continue, so one refusal doesn't stop the rest.
+- The node doesn't space emails. Add a **Delay** node inside the loop.
+- Contacts kept only in Google Sheets are not recognised as job contacts, so only the Never email list applies to them.
+
+### What this does not cover
+
+- The app doesn't read bounces or replies. When an email bounces or a company asks you to stop, add it to **Never email**.
+- Emails you send from Gmail directly are not counted.
+- No limit makes a poor email welcome. Read your drafts, apply only to roles that fit, and keep what you claim true.
+
+The numbers are in [`features/campaigns/send-limits.ts`](./features/campaigns/send-limits.ts).
 
 ## Tech stack
 
@@ -24,7 +59,7 @@ Requirements: Node.js, npm, and a PostgreSQL database.
    npm install
    ```
 
-2. Create a local `.env` file with the database and authentication settings. See [AUTH_README.md](./AUTH_README.md) for the required authentication variables. Add provider keys and service credentials for the integrations you want to use.
+2. Create a local `.env` file with the database and authentication settings. See [the authentication guide](./documentation/AUTH_README.md) for the required authentication variables. Add provider keys and service credentials for the integrations you want to use.
 
 3. Generate the Prisma client and apply migrations:
 
@@ -40,6 +75,21 @@ Requirements: Node.js, npm, and a PostgreSQL database.
    ```
 
    The app is available at [http://localhost:3000](http://localhost:3000). Alternatively, run `npm run dev` and `npm run inngest:dev` in separate terminals.
+
+## Documentation
+
+The guides are in [`documentation/`](./documentation). Put new ones there too.
+
+| Guide | What it covers |
+| --- | --- |
+| [Authentication](./documentation/AUTH_README.md) | Sign-up, sign-in, sessions and the settings they need. |
+| [Gmail node](./documentation/GMAIL_NODE.md) | Connecting Google and sending email. |
+| [Google Drive, Gmail trigger and Sent emails](./documentation/GOOGLE_DRIVE_AND_GMAIL_TRIGGER.md) | Files, starting a workflow from an incoming email, and seeing what was sent. |
+| [Google Calendar and Meet nodes](./documentation/GOOGLE_CALENDAR_NODE.md) | Creating events and meeting links. |
+| [Delay and If/Else nodes](./documentation/DELAY_AND_IF_ELSE_NODES.md) | Waiting and branching. |
+| [For each and Webhook trigger](./documentation/LOOP_AND_WEBHOOK_NODES.md) | Repeating steps per item, and starting a workflow over HTTP. |
+| [Modify node](./documentation/MODIFY_NODE.md) | Adding and changing variables. |
+| [Waiting list](./documentation/WAITING_LIST.md) | Sign-up limits, the waiting list and invitations. |
 
 ## Useful scripts
 

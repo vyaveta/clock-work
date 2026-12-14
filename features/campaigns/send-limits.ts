@@ -1,0 +1,130 @@
+/**
+ * Rules that keep job emails from looking like spam: how many may go out, how far apart, and who
+ * must not be emailed. Pure, so the campaign page quotes the same numbers that are enforced; the
+ * records they are checked against are read in server/send-guard.ts.
+ */
+import { baseDomain, isUnnamedCompany, nameWords } from "@/features/executions/components/hr-email-finder/contacts";
+
+export const SEND_LIMITS = {
+    /** Job emails in any 24 hours. Gmail allows far more, but a personal address sending in bulk gets flagged. */
+    perDay: 30,
+    /** Emails to one company... */
+    perCompany: 2,
+    /** ...in this many days. */
+    companyDays: 30,
+    /** The shortest time between two campaign emails. */
+    gapMs: 90_000,
+    /** A random extra on top, so they don't go out like clockwork. */
+    jitterMs: 60_000,
+};
+
+export const DAY_MS = 86_400_000;
+export const TYPICAL_GAP_MINUTES = Math.round((SEND_LIMITS.gapMs + SEND_LIMITS.jitterMs / 2) / 60_000);
+
+export type Recipient = { email: string; company?: string };
+/** An email that was sent at `at`, or is waiting to be sent then. */
+export type PastSend = Recipient & { at: number };
+export type Block = { code: "blocked" | "address" | "company" | "daily"; reason: string };
+
+// Anyone can have an address on these, so sharing one says nothing about the company.
+const PUBLIC_MAIL = new Set([
+    "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.in", "yahoo.co.uk", "ymail.com", "rocketmail.com", "outlook.com",
+    "hotmail.com", "live.com", "msn.com", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "zoho.com",
+    "zohomail.com", "zohomail.in", "rediffmail.com", "gmx.com", "mail.com", "yandex.com",
+]);
+// Recruiting systems give many employers an inbox on the system's own domain.
+const RECRUITING_HOST = /^zohorecruitmail\./;
+
+const domainOf = (email: string) => email.slice(email.lastIndexOf("@") + 1).toLowerCase();
+
+/** The company's own domain in an address, or "" when many unrelated people share it. */
+export const companyDomain = (email: string) => {
+    const domain = baseDomain(domainOf(email));
+    return PUBLIC_MAIL.has(domain) || RECRUITING_HOST.test(domain) ? "" : domain;
+};
+
+const companyName = (company = "") => isUnnamedCompany(company) ? "" : nameWords(company).join(" ");
+
+/** The same address, the same company domain or the same company name. */
+export function sameCompany(a: Recipient, b: Recipient) {
+    if (a.email.toLowerCase() === b.email.toLowerCase()) return true;
+    const domain = companyDomain(a.email);
+    if (domain && domain === companyDomain(b.email)) return true;
+    const name = companyName(a.company);
+    return Boolean(name) && name === companyName(b.company);
+}
+
+/** The entries of the "Never email" box: one per line, or separated by commas. */
+export const parseDoNotContact = (text = "") =>
+    [...new Set(text.split(/[\n,;]+/).map((entry) => entry.trim().toLowerCase()).filter(Boolean))];
+
+/** The "Never email" entry that covers a recipient: an address, a domain or a company name. */
+export function blockedBy(entries: string[], to: Recipient) {
+    const email = to.email.toLowerCase();
+    const domain = domainOf(email);
+    const company = nameWords(to.company ?? "");
+    return entries.find((entry) => {
+        if (/.@/.test(entry)) return entry === email;
+        const value = entry.replace(/^@/, "").replace(/^www\./, "");
+        if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(value)) return domain === value || domain.endsWith(`.${value}`);
+        const words = nameWords(entry);
+        if (!words.length) return false;
+        // "Infosys" covers the company "Infosys BPM", and any address at infosys.com.
+        return words.every((word, index) => company[index] === word)
+            || (words.length === 1 && companyDomain(email).split(".")[0] === words[0]);
+    });
+}
+
+/** Why this email may not go out now, or null. `onceOnly` also refuses an address emailed before. */
+export function checkSend(to: Recipient, history: PastSend[], doNotContact: string[], now: number, { onceOnly = false } = {}): Block | null {
+    const entry = blockedBy(doNotContact, to);
+    if (entry) return { code: "blocked", reason: `It matches "${entry}" on your Never email list.` };
+    const email = to.email.toLowerCase();
+    if (onceOnly && history.some((send) => send.email.toLowerCase() === email)) {
+        return { code: "address", reason: `${email} was already emailed.` };
+    }
+    const since = now - SEND_LIMITS.companyDays * DAY_MS;
+    if (history.filter((send) => send.at >= since && sameCompany(send, to)).length >= SEND_LIMITS.perCompany) {
+        return { code: "company", reason: `This company already has ${SEND_LIMITS.perCompany} emails from you in ${SEND_LIMITS.companyDays} days.` };
+    }
+    if (history.filter((send) => send.at > now - DAY_MS).length >= SEND_LIMITS.perDay) {
+        return { code: "daily", reason: `You've reached ${SEND_LIMITS.perDay} job emails in 24 hours. Try again tomorrow.` };
+    }
+    return null;
+}
+
+/** When the next email may go, given the last one sent or already scheduled (0 for none). */
+export const nextTurn = (lastAt: number, now: number, random = Math.random) =>
+    lastAt ? Math.max(now, lastAt + SEND_LIMITS.gapMs + Math.round(random() * SEND_LIMITS.jitterMs)) : now;
+
+/** Splits recipients into those that can be queued, each with its send time, and those held back. */
+export function planSends<T extends Recipient>(recipients: T[], history: PastSend[], doNotContact: string[], now: number, random = Math.random) {
+    const sends = [...history];
+    const accepted: (T & { sendAt: number })[] = [];
+    const held: (T & Block)[] = [];
+    for (const to of recipients) {
+        const block = checkSend(to, sends, doNotContact, now, { onceOnly: true });
+        if (block) {
+            held.push({ ...to, ...block });
+            continue;
+        }
+        const sendAt = nextTurn(Math.max(0, ...sends.map((send) => send.at)), now, random);
+        accepted.push({ ...to, sendAt });
+        sends.push({ email: to.email, company: to.company, at: sendAt });
+    }
+    return { accepted, held };
+}
+
+const HELD: Record<Block["code"], string> = {
+    blocked: "on your Never email list",
+    address: "already emailed",
+    company: `at the limit of ${SEND_LIMITS.perCompany} per company`,
+    daily: `over the daily limit of ${SEND_LIMITS.perDay}`,
+};
+
+/** Such as "2 already emailed, 1 over the daily limit of 30". */
+export const describeHeld = (held: Pick<Block, "code">[]) => (Object.keys(HELD) as Block["code"][])
+    .map((code) => ({ code, count: held.filter((item) => item.code === code).length }))
+    .filter(({ count }) => count)
+    .map(({ code, count }) => `${count} ${HELD[code]}`)
+    .join(", ");
