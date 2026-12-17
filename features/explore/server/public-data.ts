@@ -1,6 +1,7 @@
 import "server-only";
 import type { Edge, Node } from "@xyflow/react";
 import { NodeType } from "@/lib/generated/prisma/enums";
+import { publicInputText } from "@/features/executions/components/apify/mask";
 
 /**
  * What a public workflow shows of its steps' settings, and what a fork copies. Both get the same
@@ -37,6 +38,16 @@ const ACCOUNT_SETTINGS: Record<string, unknown> = {
     // Files the author uploaded (a post's image, email attachments).
     image: null,
     attachments: [],
+    // An asset or a folder in the author's assets (Assets step). Their names are private too. The first two are what
+    // this step was called before it was Assets.
+    imageId: "",
+    imageName: "",
+    assetId: "",
+    assetName: "",
+    folderId: "",
+    folderName: "",
+    // The ID of an asset to delete, when it is written out. "{{image.id}}", which points at an earlier step, is kept.
+    deleteTemplate: "",
 };
 
 export const HIDDEN_EMAIL = "[email hidden]";
@@ -68,11 +79,21 @@ function scrub(value: unknown): unknown {
 /** "{{drive.files.[0].id}}" or "{{calendar.id}}" points at an earlier step, not at anything of the author's. */
 const isVariableOnly = (value: unknown) => typeof value === "string" && /^\s*\{\{[^{}"']+\}\}\s*$/.test(value);
 
-/** A step's settings as other people may see and fork them. */
-export function publicNodeData(data: unknown): Record<string, unknown> {
+/** Who a message step writes to: a phone number, or a Telegram chat. Both belong to the author (or to people the author knows). */
+const RECIPIENT_SETTING: Record<string, string> = { [NodeType.WHATSAPP_MESSAGE]: "to", [NodeType.TELEGRAM_MESSAGE]: "chatId" };
+
+/**
+ * A step's settings as other people may see and fork them. The step's type is only needed for settings that
+ * hold free-form text with secrets in it: the Actor input of an Apify step can carry a cookie or a password.
+ */
+export function publicNodeData(data: unknown, type?: string): Record<string, unknown> {
     const settings = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
     const cleared = Object.fromEntries(Object.entries(settings).map(([key, value]) =>
-        [key, Object.hasOwn(ACCOUNT_SETTINGS, key) && !(/^(drive|calendarEvent)/.test(key) && isVariableOnly(value)) ? ACCOUNT_SETTINGS[key] : value]));
+        [key, Object.hasOwn(ACCOUNT_SETTINGS, key) && !(/^(drive|calendarEvent|deleteTemplate)/.test(key) && isVariableOnly(value)) ? ACCOUNT_SETTINGS[key] : value]));
+    if (type === NodeType.APIFY && typeof cleared.input === "string") cleared.input = publicInputText(cleared.input);
+    // Kept only when it is a variable from an earlier step ("{{trigger.phone}}"), which is not anyone's number.
+    const recipient = type ? RECIPIENT_SETTING[type] : undefined;
+    if (recipient && typeof cleared[recipient] === "string" && !isVariableOnly(cleared[recipient])) cleared[recipient] = "";
     return scrub(cleared) as Record<string, unknown>;
 }
 
@@ -82,7 +103,7 @@ export function publicNodeData(data: unknown): Record<string, unknown> {
  * new owner's mailbox, with weaker filters, the moment they saved the workflow.
  */
 export function forkNodeData(type: string, data: unknown) {
-    const settings = publicNodeData(data);
+    const settings = publicNodeData(data, type);
     if (type === NodeType.GMAIL_TRIGGER) delete settings.interval;
     return settings;
 }
@@ -109,7 +130,7 @@ export function publicGraph(nodes: StoredNode[], connections: StoredConnection[]
         id: `step-${index + 1}`,
         type: node.type,
         position: point(node.position),
-        data: publicNodeData(node.data),
+        data: publicNodeData(node.data, node.type),
     }));
     const shownEdges: Edge[] = connections.flatMap((connection, index) => {
         const source = ids.get(connection.fromNodeId);

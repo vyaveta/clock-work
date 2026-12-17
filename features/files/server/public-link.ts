@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { isPublicUrl } from "../lib/app-url";
 
 /**
  * Short-lived public links to uploaded images. Instagram cannot receive file bytes:
@@ -11,13 +12,7 @@ const appUrl = () => process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "")
 
 /** True when NEXT_PUBLIC_APP_URL is an https address on the internet, not this computer. */
 export function isPublicAppUrl() {
-    try {
-        const url = new URL(appUrl());
-        const host = url.hostname;
-        return url.protocol === "https:" && !["localhost", "127.0.0.1", "[::1]", "0.0.0.0"].includes(host) && !host.endsWith(".localhost");
-    } catch {
-        return false;
-    }
+    return isPublicUrl(appUrl());
 }
 
 const signingKey = () => {

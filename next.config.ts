@@ -11,6 +11,20 @@ const nextConfig: NextConfig = {
       }
     ]
   },
+  async headers() {
+    return [
+      {
+        // The service worker for push notifications (see documentation/NOTIFICATIONS.md). Browsers check it
+        // for changes on their own; this keeps a cache from holding on to an old copy, and limits what it may load.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ]
+  },
   allowedDevOrigins:  ['interartistic-clement-superadorn.ngrok-free.dev'],
 }
 

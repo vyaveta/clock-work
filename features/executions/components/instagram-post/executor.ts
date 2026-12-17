@@ -4,6 +4,7 @@ import type { NodeExecutor, NodeExecutorParams } from "@/features/executions/typ
 import { withNodeStatus } from "@/features/executions/lib/node-status";
 import { getUploadedFiles } from "@/features/files/server/store";
 import { createPublicFileUrl } from "@/features/files/server/public-link";
+import { isLocalAddress } from "@/features/files/lib/app-url";
 import { MetaApiError, getInstagramWithToken, graph } from "@/features/meta/server/graph";
 import { errorText, fill, isWebUrl } from "@/features/meta/server/template";
 import { INSTAGRAM_LIMITS, countHashtags, countMentions, type InstagramPostData } from "./types";
@@ -38,6 +39,10 @@ async function publish({ data, nodeId, workflowId, context, step, report }: Para
     if (!reel && data.mediaSource === "upload" && !upload) throw new NonRetriableError("Upload a JPEG image, or switch to an image link.");
     if (!upload && !isWebUrl(mediaUrl)) {
         throw new NonRetriableError(mediaUrl ? `"${mediaUrl}" is not a web address.` : `Instagram needs ${reel ? "a video" : "an image"} link to post.`);
+    }
+    // Instagram downloads the media itself, so a link to this computer or its network can never work. Said here, in plain words, not as Meta's error.
+    if (!upload && isLocalAddress(mediaUrl)) {
+        throw new NonRetriableError(`Instagram downloads the ${reel ? "video" : "image"} from its link, so the link must work from the internet. "${new URL(mediaUrl).host}" is only reachable from this computer. Run Clock Work at a public https address (the deployed app) and try again.`);
     }
 
     const caption = fill(data.caption, context);

@@ -1201,7 +1201,9 @@ export type $ExecutionPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     workflowId: string | null
     inngestRunId: string
     /**
-     * "workflow" or "campaign"
+     * "workflow" or "campaign". "limit" marks a run that was skipped because its owner reached their
+     * execution limit; it is kept so the history can say why nothing ran, and it never counts toward a limit.
+     * Only "workflow" rows count: see lib/execution-limits.ts.
      */
     source: string
     title: string

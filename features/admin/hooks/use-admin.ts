@@ -26,6 +26,34 @@ export const useSetAccountLimit = () => {
     }));
 };
 
+export const useSetExecutionDefaults = () => {
+    const trpc = useTRPC();
+    const refresh = useRefreshAdmin();
+    return useMutation(trpc.admin.setExecutionDefaults.mutationOptions({
+        onSuccess: async ({ cleared }) => {
+            await refresh();
+            toast.success("Execution limits saved", {
+                description: cleared
+                    ? `${cleared} ${cleared === 1 ? "account" : "accounts"} with their own limits now follow these numbers too.`
+                    : "Accounts with limits of their own keep them.",
+            });
+        },
+        onError: (error) => toast.error("Could not save the limits", { description: error.message }),
+    }));
+};
+
+export const useSetUserExecutionLimits = () => {
+    const trpc = useTRPC();
+    const refresh = useRefreshAdmin();
+    return useMutation(trpc.admin.setUserExecutionLimits.mutationOptions({
+        onSuccess: async ({ name }) => {
+            await refresh();
+            toast.success(`Limits saved for ${name}`);
+        },
+        onError: (error) => toast.error("Could not save the limits", { description: error.message }),
+    }));
+};
+
 /** The form shows a problem with one of its fields itself; anything else is a toast. */
 export const useCreateAccount = () => {
     const trpc = useTRPC();

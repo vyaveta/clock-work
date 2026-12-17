@@ -8,11 +8,15 @@ import {
     BookmarkIcon, ClapperboardIcon, GlobeIcon, HeartIcon, ImageIcon, Link2Icon, MessageCircleIcon, SendIcon, Share2Icon, ThumbsUpIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { readUploadedRef, uploadedImageUrl } from "@/features/files/lib/uploaded-ref"
 import { TemplateText, previewableUrl } from "./post-fields"
 
-/** Shows an image link, or a calm placeholder when it has variables, is an upload, or fails to load. */
-export function Media({ url, note, video, className }: { url: string; note: string; video?: boolean; className?: string }) {
-    const src = video ? null : previewableUrl(url)
+/**
+ * Shows an image link, or an uploaded picture (`fileId`), or a calm placeholder when the link has
+ * variables, no picture is chosen yet, or the picture fails to load.
+ */
+export function Media({ url, fileId, note, video, className }: { url: string; fileId?: string | null; note: string; video?: boolean; className?: string }) {
+    const src = video ? null : fileId ? uploadedImageUrl(fileId) : previewableUrl(url)
     const [failed, setFailed] = useState<string | null>(null)
     if (src && failed !== src) {
         return <img src={src} alt="" className={cn("w-full bg-muted object-cover", className)} onError={() => setFailed(src)} />
@@ -32,10 +36,10 @@ export function FacebookPreview({ pageName, message, link, image }: {
     pageName?: string
     message: string
     link: string
-    /** Image link, or an uploaded file name prefixed with "file:". */
+    /** Image link, or an uploaded picture as made by uploadedRef(). */
     image: string | null
 }) {
-    const upload = image?.startsWith("file:") ? image.slice(5) : null
+    const upload = readUploadedRef(image)
     const domain = previewableUrl(link) ? new URL(link).hostname.replace(/^www\./, "") : link ? "Link from a variable" : null
     // Photo posts have no link card, so the link is added to the end of the text (as the node does).
     const text = image !== null && link ? [message, link].filter(Boolean).join("\n\n") : message
@@ -51,7 +55,7 @@ export function FacebookPreview({ pageName, message, link, image }: {
             <div className="px-3 py-2.5">
                 {text ? <TemplateText text={text} className="line-clamp-[8] leading-relaxed" /> : !image && !link && <Placeholder>Your post text appears here</Placeholder>}
             </div>
-            {image !== null && <Media url={upload ? "" : image} note={upload ?? "Image from a variable"} className="aspect-[4/3]" />}
+            {image !== null && <Media url={upload ? "" : image} fileId={upload?.id} note={upload?.name ?? "Image from a variable"} className="aspect-[4/3]" />}
             {image === null && domain && (
                 <div className="mx-3 mb-3 flex items-center gap-2.5 rounded-lg border bg-muted/40 px-3 py-2.5">
                     <Link2Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -73,13 +77,13 @@ export function FacebookPreview({ pageName, message, link, image }: {
 export function InstagramPreview({ username, caption, media, reel }: {
     username?: string
     caption: string
-    /** Media link, or an uploaded file name prefixed with "file:". */
+    /** Media link, or an uploaded picture as made by uploadedRef(). */
     media: string
     reel: boolean
 }) {
-    const upload = media.startsWith("file:") ? media.slice(5) : null
+    const upload = readUploadedRef(media)
     const handle = (username || "your_account").replace(/^@/, "")
-    const note = upload ?? (media ? (reel ? "Video from the link" : "Image from a variable") : reel ? "Add a video link" : "Add an image")
+    const note = upload?.name ?? (media ? (reel ? "Video from the link" : "Image from a variable") : reel ? "Add a video link" : "Add an image")
     return (
         <article className="overflow-hidden rounded-xl border bg-card text-sm shadow-xs">
             <header className="flex items-center gap-2.5 px-3 py-2.5">
@@ -91,7 +95,7 @@ export function InstagramPreview({ username, caption, media, reel }: {
                 <p className="min-w-0 flex-1 truncate font-semibold">{handle}</p>
                 {reel && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Reel</span>}
             </header>
-            <Media url={upload ? "" : media} note={note} video={reel} className={reel ? "aspect-[9/12]" : "aspect-[4/5]"} />
+            <Media url={upload ? "" : media} fileId={upload?.id} note={note} video={reel} className={reel ? "aspect-[9/12]" : "aspect-[4/5]"} />
             <div className="flex items-center gap-3.5 px-3 pt-2.5 text-foreground/80">
                 <HeartIcon className="size-5" /><MessageCircleIcon className="size-5" /><SendIcon className="size-5" />
                 <BookmarkIcon className="ml-auto size-5" />

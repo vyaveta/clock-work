@@ -20,8 +20,20 @@ export type UserModel = runtime.Types.Result.DefaultSelection<Prisma.$UserPayloa
 
 export type AggregateUser = {
   _count: UserCountAggregateOutputType | null
+  _avg: UserAvgAggregateOutputType | null
+  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
+}
+
+export type UserAvgAggregateOutputType = {
+  dailyExecutionLimit: number | null
+  monthlyExecutionLimit: number | null
+}
+
+export type UserSumAggregateOutputType = {
+  dailyExecutionLimit: number | null
+  monthlyExecutionLimit: number | null
 }
 
 export type UserMinAggregateOutputType = {
@@ -36,6 +48,13 @@ export type UserMinAggregateOutputType = {
   banned: boolean | null
   bannedAt: Date | null
   banReason: string | null
+  dailyExecutionLimit: number | null
+  monthlyExecutionLimit: number | null
+  proUntil: Date | null
+  proStatus: string | null
+  proRenews: boolean | null
+  proSubscriptionId: string | null
+  planSyncedAt: Date | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -50,6 +69,13 @@ export type UserMaxAggregateOutputType = {
   banned: boolean | null
   bannedAt: Date | null
   banReason: string | null
+  dailyExecutionLimit: number | null
+  monthlyExecutionLimit: number | null
+  proUntil: Date | null
+  proStatus: string | null
+  proRenews: boolean | null
+  proSubscriptionId: string | null
+  planSyncedAt: Date | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -64,9 +90,26 @@ export type UserCountAggregateOutputType = {
   banned: number
   bannedAt: number
   banReason: number
+  dailyExecutionLimit: number
+  monthlyExecutionLimit: number
+  proUntil: number
+  proStatus: number
+  proRenews: number
+  proSubscriptionId: number
+  planSyncedAt: number
   _all: number
 }
 
+
+export type UserAvgAggregateInputType = {
+  dailyExecutionLimit?: true
+  monthlyExecutionLimit?: true
+}
+
+export type UserSumAggregateInputType = {
+  dailyExecutionLimit?: true
+  monthlyExecutionLimit?: true
+}
 
 export type UserMinAggregateInputType = {
   id?: true
@@ -80,6 +123,13 @@ export type UserMinAggregateInputType = {
   banned?: true
   bannedAt?: true
   banReason?: true
+  dailyExecutionLimit?: true
+  monthlyExecutionLimit?: true
+  proUntil?: true
+  proStatus?: true
+  proRenews?: true
+  proSubscriptionId?: true
+  planSyncedAt?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -94,6 +144,13 @@ export type UserMaxAggregateInputType = {
   banned?: true
   bannedAt?: true
   banReason?: true
+  dailyExecutionLimit?: true
+  monthlyExecutionLimit?: true
+  proUntil?: true
+  proStatus?: true
+  proRenews?: true
+  proSubscriptionId?: true
+  planSyncedAt?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -108,6 +165,13 @@ export type UserCountAggregateInputType = {
   banned?: true
   bannedAt?: true
   banReason?: true
+  dailyExecutionLimit?: true
+  monthlyExecutionLimit?: true
+  proUntil?: true
+  proStatus?: true
+  proRenews?: true
+  proSubscriptionId?: true
+  planSyncedAt?: true
   _all?: true
 }
 
@@ -149,6 +213,18 @@ export type UserAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: UserAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: UserSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: UserMinAggregateInputType
@@ -179,6 +255,8 @@ export type UserGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   _count?: UserCountAggregateInputType | true
+  _avg?: UserAvgAggregateInputType
+  _sum?: UserSumAggregateInputType
   _min?: UserMinAggregateInputType
   _max?: UserMaxAggregateInputType
 }
@@ -195,7 +273,16 @@ export type UserGroupByOutputType = {
   banned: boolean
   bannedAt: Date | null
   banReason: string | null
+  dailyExecutionLimit: number | null
+  monthlyExecutionLimit: number | null
+  proUntil: Date | null
+  proStatus: string | null
+  proRenews: boolean
+  proSubscriptionId: string | null
+  planSyncedAt: Date | null
   _count: UserCountAggregateOutputType | null
+  _avg: UserAvgAggregateOutputType | null
+  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
 }
@@ -230,6 +317,14 @@ export type UserWhereInput = {
   banned?: Prisma.BoolFilter<"User"> | boolean
   bannedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   banReason?: Prisma.StringNullableFilter<"User"> | string | null
+  dailyExecutionLimit?: Prisma.IntNullableFilter<"User"> | number | null
+  monthlyExecutionLimit?: Prisma.IntNullableFilter<"User"> | number | null
+  proUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  proStatus?: Prisma.StringNullableFilter<"User"> | string | null
+  proRenews?: Prisma.BoolFilter<"User"> | boolean
+  proSubscriptionId?: Prisma.StringNullableFilter<"User"> | string | null
+  planSyncedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  payments?: Prisma.PaymentListRelationFilter
   sessions?: Prisma.SessionListRelationFilter
   accounts?: Prisma.AccountListRelationFilter
   workflows?: Prisma.WorkFlowListRelationFilter
@@ -243,6 +338,13 @@ export type UserWhereInput = {
   profile?: Prisma.XOR<Prisma.ProfileNullableScalarRelationFilter, Prisma.ProfileWhereInput> | null
   stars?: Prisma.StarListRelationFilter
   feedback?: Prisma.FeedbackListRelationFilter
+  followsMade?: Prisma.FollowListRelationFilter
+  followsReceived?: Prisma.FollowListRelationFilter
+  notifications?: Prisma.NotificationListRelationFilter
+  notificationsCaused?: Prisma.NotificationListRelationFilter
+  notificationSettings?: Prisma.NotificationPreferenceListRelationFilter
+  pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
+  announcementsSent?: Prisma.AnnouncementListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -257,6 +359,14 @@ export type UserOrderByWithRelationInput = {
   banned?: Prisma.SortOrder
   bannedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   banReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  dailyExecutionLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  monthlyExecutionLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  proUntil?: Prisma.SortOrderInput | Prisma.SortOrder
+  proStatus?: Prisma.SortOrderInput | Prisma.SortOrder
+  proRenews?: Prisma.SortOrder
+  proSubscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  planSyncedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  payments?: Prisma.PaymentOrderByRelationAggregateInput
   sessions?: Prisma.SessionOrderByRelationAggregateInput
   accounts?: Prisma.AccountOrderByRelationAggregateInput
   workflows?: Prisma.WorkFlowOrderByRelationAggregateInput
@@ -270,6 +380,13 @@ export type UserOrderByWithRelationInput = {
   profile?: Prisma.ProfileOrderByWithRelationInput
   stars?: Prisma.StarOrderByRelationAggregateInput
   feedback?: Prisma.FeedbackOrderByRelationAggregateInput
+  followsMade?: Prisma.FollowOrderByRelationAggregateInput
+  followsReceived?: Prisma.FollowOrderByRelationAggregateInput
+  notifications?: Prisma.NotificationOrderByRelationAggregateInput
+  notificationsCaused?: Prisma.NotificationOrderByRelationAggregateInput
+  notificationSettings?: Prisma.NotificationPreferenceOrderByRelationAggregateInput
+  pushSubscriptions?: Prisma.PushSubscriptionOrderByRelationAggregateInput
+  announcementsSent?: Prisma.AnnouncementOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -287,6 +404,14 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   banned?: Prisma.BoolFilter<"User"> | boolean
   bannedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   banReason?: Prisma.StringNullableFilter<"User"> | string | null
+  dailyExecutionLimit?: Prisma.IntNullableFilter<"User"> | number | null
+  monthlyExecutionLimit?: Prisma.IntNullableFilter<"User"> | number | null
+  proUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  proStatus?: Prisma.StringNullableFilter<"User"> | string | null
+  proRenews?: Prisma.BoolFilter<"User"> | boolean
+  proSubscriptionId?: Prisma.StringNullableFilter<"User"> | string | null
+  planSyncedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  payments?: Prisma.PaymentListRelationFilter
   sessions?: Prisma.SessionListRelationFilter
   accounts?: Prisma.AccountListRelationFilter
   workflows?: Prisma.WorkFlowListRelationFilter
@@ -300,6 +425,13 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   profile?: Prisma.XOR<Prisma.ProfileNullableScalarRelationFilter, Prisma.ProfileWhereInput> | null
   stars?: Prisma.StarListRelationFilter
   feedback?: Prisma.FeedbackListRelationFilter
+  followsMade?: Prisma.FollowListRelationFilter
+  followsReceived?: Prisma.FollowListRelationFilter
+  notifications?: Prisma.NotificationListRelationFilter
+  notificationsCaused?: Prisma.NotificationListRelationFilter
+  notificationSettings?: Prisma.NotificationPreferenceListRelationFilter
+  pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
+  announcementsSent?: Prisma.AnnouncementListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -314,9 +446,18 @@ export type UserOrderByWithAggregationInput = {
   banned?: Prisma.SortOrder
   bannedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   banReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  dailyExecutionLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  monthlyExecutionLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  proUntil?: Prisma.SortOrderInput | Prisma.SortOrder
+  proStatus?: Prisma.SortOrderInput | Prisma.SortOrder
+  proRenews?: Prisma.SortOrder
+  proSubscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  planSyncedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
+  _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
   _min?: Prisma.UserMinOrderByAggregateInput
+  _sum?: Prisma.UserSumOrderByAggregateInput
 }
 
 export type UserScalarWhereWithAggregatesInput = {
@@ -334,6 +475,13 @@ export type UserScalarWhereWithAggregatesInput = {
   banned?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   bannedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   banReason?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  dailyExecutionLimit?: Prisma.IntNullableWithAggregatesFilter<"User"> | number | null
+  monthlyExecutionLimit?: Prisma.IntNullableWithAggregatesFilter<"User"> | number | null
+  proUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  proStatus?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  proRenews?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
+  proSubscriptionId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  planSyncedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
 }
 
 export type UserCreateInput = {
@@ -348,6 +496,14 @@ export type UserCreateInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -361,6 +517,13 @@ export type UserCreateInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -375,6 +538,14 @@ export type UserUncheckedCreateInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -388,6 +559,13 @@ export type UserUncheckedCreateInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUpdateInput = {
@@ -402,6 +580,14 @@ export type UserUpdateInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -415,6 +601,13 @@ export type UserUpdateInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -429,6 +622,14 @@ export type UserUncheckedUpdateInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -442,6 +643,13 @@ export type UserUncheckedUpdateInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -456,6 +664,13 @@ export type UserCreateManyInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
 }
 
 export type UserUpdateManyMutationInput = {
@@ -470,6 +685,13 @@ export type UserUpdateManyMutationInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type UserUncheckedUpdateManyInput = {
@@ -484,6 +706,13 @@ export type UserUncheckedUpdateManyInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -498,6 +727,18 @@ export type UserCountOrderByAggregateInput = {
   banned?: Prisma.SortOrder
   bannedAt?: Prisma.SortOrder
   banReason?: Prisma.SortOrder
+  dailyExecutionLimit?: Prisma.SortOrder
+  monthlyExecutionLimit?: Prisma.SortOrder
+  proUntil?: Prisma.SortOrder
+  proStatus?: Prisma.SortOrder
+  proRenews?: Prisma.SortOrder
+  proSubscriptionId?: Prisma.SortOrder
+  planSyncedAt?: Prisma.SortOrder
+}
+
+export type UserAvgOrderByAggregateInput = {
+  dailyExecutionLimit?: Prisma.SortOrder
+  monthlyExecutionLimit?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -512,6 +753,13 @@ export type UserMaxOrderByAggregateInput = {
   banned?: Prisma.SortOrder
   bannedAt?: Prisma.SortOrder
   banReason?: Prisma.SortOrder
+  dailyExecutionLimit?: Prisma.SortOrder
+  monthlyExecutionLimit?: Prisma.SortOrder
+  proUntil?: Prisma.SortOrder
+  proStatus?: Prisma.SortOrder
+  proRenews?: Prisma.SortOrder
+  proSubscriptionId?: Prisma.SortOrder
+  planSyncedAt?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -526,11 +774,28 @@ export type UserMinOrderByAggregateInput = {
   banned?: Prisma.SortOrder
   bannedAt?: Prisma.SortOrder
   banReason?: Prisma.SortOrder
+  dailyExecutionLimit?: Prisma.SortOrder
+  monthlyExecutionLimit?: Prisma.SortOrder
+  proUntil?: Prisma.SortOrder
+  proStatus?: Prisma.SortOrder
+  proRenews?: Prisma.SortOrder
+  proSubscriptionId?: Prisma.SortOrder
+  planSyncedAt?: Prisma.SortOrder
+}
+
+export type UserSumOrderByAggregateInput = {
+  dailyExecutionLimit?: Prisma.SortOrder
+  monthlyExecutionLimit?: Prisma.SortOrder
 }
 
 export type UserScalarRelationFilter = {
   is?: Prisma.UserWhereInput
   isNot?: Prisma.UserWhereInput
+}
+
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
 }
 
 export type StringFieldUpdateOperationsInput = {
@@ -555,6 +820,14 @@ export type EnumUserRoleFieldUpdateOperationsInput = {
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type UserCreateNestedOneWithoutProfileInput = {
@@ -599,6 +872,22 @@ export type UserUpdateOneRequiredWithoutAccountsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAccountsInput, Prisma.UserUpdateWithoutAccountsInput>, Prisma.UserUncheckedUpdateWithoutAccountsInput>
 }
 
+export type UserCreateNestedOneWithoutPaymentsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPaymentsInput, Prisma.UserUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPaymentsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPaymentsInput, Prisma.UserUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPaymentsInput
+  upsert?: Prisma.UserUpsertWithoutPaymentsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPaymentsInput, Prisma.UserUpdateWithoutPaymentsInput>, Prisma.UserUncheckedUpdateWithoutPaymentsInput>
+}
+
 export type UserCreateNestedOneWithoutCredentialsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutCredentialsInput, Prisma.UserUncheckedCreateWithoutCredentialsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutCredentialsInput
@@ -639,6 +928,108 @@ export type UserUpdateOneRequiredWithoutStarsNestedInput = {
   upsert?: Prisma.UserUpsertWithoutStarsInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutStarsInput, Prisma.UserUpdateWithoutStarsInput>, Prisma.UserUncheckedUpdateWithoutStarsInput>
+}
+
+export type UserCreateNestedOneWithoutFollowsMadeInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFollowsMadeInput, Prisma.UserUncheckedCreateWithoutFollowsMadeInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFollowsMadeInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutFollowsReceivedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFollowsReceivedInput, Prisma.UserUncheckedCreateWithoutFollowsReceivedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFollowsReceivedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutFollowsMadeNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFollowsMadeInput, Prisma.UserUncheckedCreateWithoutFollowsMadeInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFollowsMadeInput
+  upsert?: Prisma.UserUpsertWithoutFollowsMadeInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFollowsMadeInput, Prisma.UserUpdateWithoutFollowsMadeInput>, Prisma.UserUncheckedUpdateWithoutFollowsMadeInput>
+}
+
+export type UserUpdateOneRequiredWithoutFollowsReceivedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFollowsReceivedInput, Prisma.UserUncheckedCreateWithoutFollowsReceivedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFollowsReceivedInput
+  upsert?: Prisma.UserUpsertWithoutFollowsReceivedInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFollowsReceivedInput, Prisma.UserUpdateWithoutFollowsReceivedInput>, Prisma.UserUncheckedUpdateWithoutFollowsReceivedInput>
+}
+
+export type UserCreateNestedOneWithoutNotificationsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutNotificationsCausedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsCausedInput, Prisma.UserUncheckedCreateWithoutNotificationsCausedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsCausedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutNotificationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsInput
+  upsert?: Prisma.UserUpsertWithoutNotificationsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsInput, Prisma.UserUpdateWithoutNotificationsInput>, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
+}
+
+export type UserUpdateOneWithoutNotificationsCausedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsCausedInput, Prisma.UserUncheckedCreateWithoutNotificationsCausedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsCausedInput
+  upsert?: Prisma.UserUpsertWithoutNotificationsCausedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsCausedInput, Prisma.UserUpdateWithoutNotificationsCausedInput>, Prisma.UserUncheckedUpdateWithoutNotificationsCausedInput>
+}
+
+export type UserCreateNestedOneWithoutNotificationSettingsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationSettingsInput, Prisma.UserUncheckedCreateWithoutNotificationSettingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationSettingsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutNotificationSettingsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationSettingsInput, Prisma.UserUncheckedCreateWithoutNotificationSettingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationSettingsInput
+  upsert?: Prisma.UserUpsertWithoutNotificationSettingsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationSettingsInput, Prisma.UserUpdateWithoutNotificationSettingsInput>, Prisma.UserUncheckedUpdateWithoutNotificationSettingsInput>
+}
+
+export type UserCreateNestedOneWithoutPushSubscriptionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPushSubscriptionsInput, Prisma.UserUncheckedCreateWithoutPushSubscriptionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPushSubscriptionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutPushSubscriptionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPushSubscriptionsInput, Prisma.UserUncheckedCreateWithoutPushSubscriptionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPushSubscriptionsInput
+  upsert?: Prisma.UserUpsertWithoutPushSubscriptionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPushSubscriptionsInput, Prisma.UserUpdateWithoutPushSubscriptionsInput>, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
+}
+
+export type UserCreateNestedOneWithoutAnnouncementsSentInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAnnouncementsSentInput, Prisma.UserUncheckedCreateWithoutAnnouncementsSentInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAnnouncementsSentInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutAnnouncementsSentNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAnnouncementsSentInput, Prisma.UserUncheckedCreateWithoutAnnouncementsSentInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAnnouncementsSentInput
+  upsert?: Prisma.UserUpsertWithoutAnnouncementsSentInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAnnouncementsSentInput, Prisma.UserUpdateWithoutAnnouncementsSentInput>, Prisma.UserUncheckedUpdateWithoutAnnouncementsSentInput>
 }
 
 export type UserCreateNestedOneWithoutOutreachTasksInput = {
@@ -751,6 +1142,14 @@ export type UserCreateWithoutProfileInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -763,6 +1162,13 @@ export type UserCreateWithoutProfileInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutProfileInput = {
@@ -777,6 +1183,14 @@ export type UserUncheckedCreateWithoutProfileInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -789,6 +1203,13 @@ export type UserUncheckedCreateWithoutProfileInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutProfileInput = {
@@ -819,6 +1240,14 @@ export type UserUpdateWithoutProfileInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -831,6 +1260,13 @@ export type UserUpdateWithoutProfileInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProfileInput = {
@@ -845,6 +1281,14 @@ export type UserUncheckedUpdateWithoutProfileInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -857,6 +1301,13 @@ export type UserUncheckedUpdateWithoutProfileInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -871,6 +1322,14 @@ export type UserCreateWithoutSessionsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
@@ -883,6 +1342,13 @@ export type UserCreateWithoutSessionsInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -897,6 +1363,14 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
@@ -909,6 +1383,13 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -939,6 +1420,14 @@ export type UserUpdateWithoutSessionsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
@@ -951,6 +1440,13 @@ export type UserUpdateWithoutSessionsInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -965,6 +1461,14 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
@@ -977,6 +1481,13 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -991,6 +1502,14 @@ export type UserCreateWithoutAccountsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
@@ -1003,6 +1522,13 @@ export type UserCreateWithoutAccountsInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -1017,6 +1543,14 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
@@ -1029,6 +1563,13 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -1059,6 +1600,14 @@ export type UserUpdateWithoutAccountsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
@@ -1071,6 +1620,13 @@ export type UserUpdateWithoutAccountsInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -1085,6 +1641,14 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
@@ -1097,6 +1661,193 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutPaymentsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutPaymentsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutPaymentsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPaymentsInput, Prisma.UserUncheckedCreateWithoutPaymentsInput>
+}
+
+export type UserUpsertWithoutPaymentsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPaymentsInput, Prisma.UserUncheckedUpdateWithoutPaymentsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPaymentsInput, Prisma.UserUncheckedCreateWithoutPaymentsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPaymentsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPaymentsInput, Prisma.UserUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type UserUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutCredentialsInput = {
@@ -1111,6 +1862,14 @@ export type UserCreateWithoutCredentialsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -1123,6 +1882,13 @@ export type UserCreateWithoutCredentialsInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutCredentialsInput = {
@@ -1137,6 +1903,14 @@ export type UserUncheckedCreateWithoutCredentialsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -1149,6 +1923,13 @@ export type UserUncheckedCreateWithoutCredentialsInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutCredentialsInput = {
@@ -1179,6 +1960,14 @@ export type UserUpdateWithoutCredentialsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -1191,6 +1980,13 @@ export type UserUpdateWithoutCredentialsInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCredentialsInput = {
@@ -1205,6 +2001,14 @@ export type UserUncheckedUpdateWithoutCredentialsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -1217,6 +2021,13 @@ export type UserUncheckedUpdateWithoutCredentialsInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutWorkflowsInput = {
@@ -1231,6 +2042,14 @@ export type UserCreateWithoutWorkflowsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
@@ -1243,6 +2062,13 @@ export type UserCreateWithoutWorkflowsInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutWorkflowsInput = {
@@ -1257,6 +2083,14 @@ export type UserUncheckedCreateWithoutWorkflowsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
@@ -1269,6 +2103,13 @@ export type UserUncheckedCreateWithoutWorkflowsInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutWorkflowsInput = {
@@ -1299,6 +2140,14 @@ export type UserUpdateWithoutWorkflowsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
@@ -1311,6 +2160,13 @@ export type UserUpdateWithoutWorkflowsInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWorkflowsInput = {
@@ -1325,6 +2181,14 @@ export type UserUncheckedUpdateWithoutWorkflowsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
@@ -1337,6 +2201,13 @@ export type UserUncheckedUpdateWithoutWorkflowsInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutStarsInput = {
@@ -1351,6 +2222,14 @@ export type UserCreateWithoutStarsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -1363,6 +2242,13 @@ export type UserCreateWithoutStarsInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutStarsInput = {
@@ -1377,6 +2263,14 @@ export type UserUncheckedCreateWithoutStarsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -1389,6 +2283,13 @@ export type UserUncheckedCreateWithoutStarsInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutStarsInput = {
@@ -1419,6 +2320,14 @@ export type UserUpdateWithoutStarsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -1431,6 +2340,13 @@ export type UserUpdateWithoutStarsInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStarsInput = {
@@ -1445,6 +2361,14 @@ export type UserUncheckedUpdateWithoutStarsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -1457,6 +2381,1273 @@ export type UserUncheckedUpdateWithoutStarsInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutFollowsMadeInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutFollowsMadeInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutFollowsMadeInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFollowsMadeInput, Prisma.UserUncheckedCreateWithoutFollowsMadeInput>
+}
+
+export type UserCreateWithoutFollowsReceivedInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutFollowsReceivedInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutFollowsReceivedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFollowsReceivedInput, Prisma.UserUncheckedCreateWithoutFollowsReceivedInput>
+}
+
+export type UserUpsertWithoutFollowsMadeInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFollowsMadeInput, Prisma.UserUncheckedUpdateWithoutFollowsMadeInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFollowsMadeInput, Prisma.UserUncheckedCreateWithoutFollowsMadeInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFollowsMadeInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFollowsMadeInput, Prisma.UserUncheckedUpdateWithoutFollowsMadeInput>
+}
+
+export type UserUpdateWithoutFollowsMadeInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFollowsMadeInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUpsertWithoutFollowsReceivedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFollowsReceivedInput, Prisma.UserUncheckedUpdateWithoutFollowsReceivedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFollowsReceivedInput, Prisma.UserUncheckedCreateWithoutFollowsReceivedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFollowsReceivedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFollowsReceivedInput, Prisma.UserUncheckedUpdateWithoutFollowsReceivedInput>
+}
+
+export type UserUpdateWithoutFollowsReceivedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFollowsReceivedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutNotificationsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutNotificationsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutNotificationsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+}
+
+export type UserCreateWithoutNotificationsCausedInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutNotificationsCausedInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutNotificationsCausedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsCausedInput, Prisma.UserUncheckedCreateWithoutNotificationsCausedInput>
+}
+
+export type UserUpsertWithoutNotificationsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsInput, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutNotificationsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsInput, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
+}
+
+export type UserUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUpsertWithoutNotificationsCausedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsCausedInput, Prisma.UserUncheckedUpdateWithoutNotificationsCausedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsCausedInput, Prisma.UserUncheckedCreateWithoutNotificationsCausedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutNotificationsCausedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsCausedInput, Prisma.UserUncheckedUpdateWithoutNotificationsCausedInput>
+}
+
+export type UserUpdateWithoutNotificationsCausedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutNotificationsCausedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutNotificationSettingsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutNotificationSettingsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutNotificationSettingsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationSettingsInput, Prisma.UserUncheckedCreateWithoutNotificationSettingsInput>
+}
+
+export type UserUpsertWithoutNotificationSettingsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationSettingsInput, Prisma.UserUncheckedUpdateWithoutNotificationSettingsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationSettingsInput, Prisma.UserUncheckedCreateWithoutNotificationSettingsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutNotificationSettingsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationSettingsInput, Prisma.UserUncheckedUpdateWithoutNotificationSettingsInput>
+}
+
+export type UserUpdateWithoutNotificationSettingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutNotificationSettingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutPushSubscriptionsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutPushSubscriptionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPushSubscriptionsInput, Prisma.UserUncheckedCreateWithoutPushSubscriptionsInput>
+}
+
+export type UserUpsertWithoutPushSubscriptionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPushSubscriptionsInput, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPushSubscriptionsInput, Prisma.UserUncheckedCreateWithoutPushSubscriptionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPushSubscriptionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPushSubscriptionsInput, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
+}
+
+export type UserUpdateWithoutPushSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutAnnouncementsSentInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutAnnouncementsSentInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutAnnouncementsSentInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAnnouncementsSentInput, Prisma.UserUncheckedCreateWithoutAnnouncementsSentInput>
+}
+
+export type UserUpsertWithoutAnnouncementsSentInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAnnouncementsSentInput, Prisma.UserUncheckedUpdateWithoutAnnouncementsSentInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAnnouncementsSentInput, Prisma.UserUncheckedCreateWithoutAnnouncementsSentInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAnnouncementsSentInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAnnouncementsSentInput, Prisma.UserUncheckedUpdateWithoutAnnouncementsSentInput>
+}
+
+export type UserUpdateWithoutAnnouncementsSentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAnnouncementsSentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutOutreachTasksInput = {
@@ -1471,6 +3662,14 @@ export type UserCreateWithoutOutreachTasksInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -1483,6 +3682,13 @@ export type UserCreateWithoutOutreachTasksInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutOutreachTasksInput = {
@@ -1497,6 +3703,14 @@ export type UserUncheckedCreateWithoutOutreachTasksInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -1509,6 +3723,13 @@ export type UserUncheckedCreateWithoutOutreachTasksInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutOutreachTasksInput = {
@@ -1539,6 +3760,14 @@ export type UserUpdateWithoutOutreachTasksInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -1551,6 +3780,13 @@ export type UserUpdateWithoutOutreachTasksInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOutreachTasksInput = {
@@ -1565,6 +3801,14 @@ export type UserUncheckedUpdateWithoutOutreachTasksInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -1577,6 +3821,13 @@ export type UserUncheckedUpdateWithoutOutreachTasksInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutResumeInput = {
@@ -1591,6 +3842,14 @@ export type UserCreateWithoutResumeInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -1603,6 +3862,13 @@ export type UserCreateWithoutResumeInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutResumeInput = {
@@ -1617,6 +3883,14 @@ export type UserUncheckedCreateWithoutResumeInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -1629,6 +3903,13 @@ export type UserUncheckedCreateWithoutResumeInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutResumeInput = {
@@ -1659,6 +3940,14 @@ export type UserUpdateWithoutResumeInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -1671,6 +3960,13 @@ export type UserUpdateWithoutResumeInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResumeInput = {
@@ -1685,6 +3981,14 @@ export type UserUncheckedUpdateWithoutResumeInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -1697,6 +4001,13 @@ export type UserUncheckedUpdateWithoutResumeInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutExecutionsInput = {
@@ -1711,6 +4022,14 @@ export type UserCreateWithoutExecutionsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -1723,6 +4042,13 @@ export type UserCreateWithoutExecutionsInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutExecutionsInput = {
@@ -1737,6 +4063,14 @@ export type UserUncheckedCreateWithoutExecutionsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -1749,6 +4083,13 @@ export type UserUncheckedCreateWithoutExecutionsInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutExecutionsInput = {
@@ -1779,6 +4120,14 @@ export type UserUpdateWithoutExecutionsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -1791,6 +4140,13 @@ export type UserUpdateWithoutExecutionsInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutExecutionsInput = {
@@ -1805,6 +4161,14 @@ export type UserUncheckedUpdateWithoutExecutionsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -1817,6 +4181,13 @@ export type UserUncheckedUpdateWithoutExecutionsInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutMetaPagesInput = {
@@ -1831,6 +4202,14 @@ export type UserCreateWithoutMetaPagesInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -1843,6 +4222,13 @@ export type UserCreateWithoutMetaPagesInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutMetaPagesInput = {
@@ -1857,6 +4243,14 @@ export type UserUncheckedCreateWithoutMetaPagesInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -1869,6 +4263,13 @@ export type UserUncheckedCreateWithoutMetaPagesInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutMetaPagesInput = {
@@ -1899,6 +4300,14 @@ export type UserUpdateWithoutMetaPagesInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -1911,6 +4320,13 @@ export type UserUpdateWithoutMetaPagesInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMetaPagesInput = {
@@ -1925,6 +4341,14 @@ export type UserUncheckedUpdateWithoutMetaPagesInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -1937,6 +4361,13 @@ export type UserUncheckedUpdateWithoutMetaPagesInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutLinkedInAccountsInput = {
@@ -1951,6 +4382,14 @@ export type UserCreateWithoutLinkedInAccountsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -1963,6 +4402,13 @@ export type UserCreateWithoutLinkedInAccountsInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutLinkedInAccountsInput = {
@@ -1977,6 +4423,14 @@ export type UserUncheckedCreateWithoutLinkedInAccountsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -1989,6 +4443,13 @@ export type UserUncheckedCreateWithoutLinkedInAccountsInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutLinkedInAccountsInput = {
@@ -2019,6 +4480,14 @@ export type UserUpdateWithoutLinkedInAccountsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -2031,6 +4500,13 @@ export type UserUpdateWithoutLinkedInAccountsInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLinkedInAccountsInput = {
@@ -2045,6 +4521,14 @@ export type UserUncheckedUpdateWithoutLinkedInAccountsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -2057,6 +4541,13 @@ export type UserUncheckedUpdateWithoutLinkedInAccountsInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutApprovalsInput = {
@@ -2071,6 +4562,14 @@ export type UserCreateWithoutApprovalsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -2083,6 +4582,13 @@ export type UserCreateWithoutApprovalsInput = {
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutApprovalsInput = {
@@ -2097,6 +4603,14 @@ export type UserUncheckedCreateWithoutApprovalsInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -2109,6 +4623,13 @@ export type UserUncheckedCreateWithoutApprovalsInput = {
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutApprovalsInput = {
@@ -2139,6 +4660,14 @@ export type UserUpdateWithoutApprovalsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -2151,6 +4680,13 @@ export type UserUpdateWithoutApprovalsInput = {
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApprovalsInput = {
@@ -2165,6 +4701,14 @@ export type UserUncheckedUpdateWithoutApprovalsInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -2177,6 +4721,13 @@ export type UserUncheckedUpdateWithoutApprovalsInput = {
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutFeedbackInput = {
@@ -2191,6 +4742,14 @@ export type UserCreateWithoutFeedbackInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
@@ -2203,6 +4762,13 @@ export type UserCreateWithoutFeedbackInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutFeedbackInput = {
@@ -2217,6 +4783,14 @@ export type UserUncheckedCreateWithoutFeedbackInput = {
   banned?: boolean
   bannedAt?: Date | string | null
   banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
@@ -2229,6 +4803,13 @@ export type UserUncheckedCreateWithoutFeedbackInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutFeedbackInput = {
@@ -2259,6 +4840,14 @@ export type UserUpdateWithoutFeedbackInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
@@ -2271,6 +4860,13 @@ export type UserUpdateWithoutFeedbackInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFeedbackInput = {
@@ -2285,6 +4881,14 @@ export type UserUncheckedUpdateWithoutFeedbackInput = {
   banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
@@ -2297,6 +4901,13 @@ export type UserUncheckedUpdateWithoutFeedbackInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 
@@ -2305,6 +4916,7 @@ export type UserUncheckedUpdateWithoutFeedbackInput = {
  */
 
 export type UserCountOutputType = {
+  payments: number
   sessions: number
   accounts: number
   workflows: number
@@ -2316,9 +4928,17 @@ export type UserCountOutputType = {
   approvals: number
   stars: number
   feedback: number
+  followsMade: number
+  followsReceived: number
+  notifications: number
+  notificationsCaused: number
+  notificationSettings: number
+  pushSubscriptions: number
+  announcementsSent: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  payments?: boolean | UserCountOutputTypeCountPaymentsArgs
   sessions?: boolean | UserCountOutputTypeCountSessionsArgs
   accounts?: boolean | UserCountOutputTypeCountAccountsArgs
   workflows?: boolean | UserCountOutputTypeCountWorkflowsArgs
@@ -2330,6 +4950,13 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   approvals?: boolean | UserCountOutputTypeCountApprovalsArgs
   stars?: boolean | UserCountOutputTypeCountStarsArgs
   feedback?: boolean | UserCountOutputTypeCountFeedbackArgs
+  followsMade?: boolean | UserCountOutputTypeCountFollowsMadeArgs
+  followsReceived?: boolean | UserCountOutputTypeCountFollowsReceivedArgs
+  notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
+  notificationsCaused?: boolean | UserCountOutputTypeCountNotificationsCausedArgs
+  notificationSettings?: boolean | UserCountOutputTypeCountNotificationSettingsArgs
+  pushSubscriptions?: boolean | UserCountOutputTypeCountPushSubscriptionsArgs
+  announcementsSent?: boolean | UserCountOutputTypeCountAnnouncementsSentArgs
 }
 
 /**
@@ -2340,6 +4967,13 @@ export type UserCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensi
    * Select specific fields to fetch from the UserCountOutputType
    */
   select?: Prisma.UserCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PaymentWhereInput
 }
 
 /**
@@ -2419,6 +5053,55 @@ export type UserCountOutputTypeCountFeedbackArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.FeedbackWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFollowsMadeArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FollowWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFollowsReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FollowWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.NotificationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountNotificationsCausedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.NotificationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountNotificationSettingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.NotificationPreferenceWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PushSubscriptionWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAnnouncementsSentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AnnouncementWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2432,6 +5115,14 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   banned?: boolean
   bannedAt?: boolean
   banReason?: boolean
+  dailyExecutionLimit?: boolean
+  monthlyExecutionLimit?: boolean
+  proUntil?: boolean
+  proStatus?: boolean
+  proRenews?: boolean
+  proSubscriptionId?: boolean
+  planSyncedAt?: boolean
+  payments?: boolean | Prisma.User$paymentsArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   accounts?: boolean | Prisma.User$accountsArgs<ExtArgs>
   workflows?: boolean | Prisma.User$workflowsArgs<ExtArgs>
@@ -2445,6 +5136,13 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   profile?: boolean | Prisma.User$profileArgs<ExtArgs>
   stars?: boolean | Prisma.User$starsArgs<ExtArgs>
   feedback?: boolean | Prisma.User$feedbackArgs<ExtArgs>
+  followsMade?: boolean | Prisma.User$followsMadeArgs<ExtArgs>
+  followsReceived?: boolean | Prisma.User$followsReceivedArgs<ExtArgs>
+  notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
+  notificationsCaused?: boolean | Prisma.User$notificationsCausedArgs<ExtArgs>
+  notificationSettings?: boolean | Prisma.User$notificationSettingsArgs<ExtArgs>
+  pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  announcementsSent?: boolean | Prisma.User$announcementsSentArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2460,6 +5158,13 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   banned?: boolean
   bannedAt?: boolean
   banReason?: boolean
+  dailyExecutionLimit?: boolean
+  monthlyExecutionLimit?: boolean
+  proUntil?: boolean
+  proStatus?: boolean
+  proRenews?: boolean
+  proSubscriptionId?: boolean
+  planSyncedAt?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -2474,6 +5179,13 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   banned?: boolean
   bannedAt?: boolean
   banReason?: boolean
+  dailyExecutionLimit?: boolean
+  monthlyExecutionLimit?: boolean
+  proUntil?: boolean
+  proStatus?: boolean
+  proRenews?: boolean
+  proSubscriptionId?: boolean
+  planSyncedAt?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectScalar = {
@@ -2488,10 +5200,18 @@ export type UserSelectScalar = {
   banned?: boolean
   bannedAt?: boolean
   banReason?: boolean
+  dailyExecutionLimit?: boolean
+  monthlyExecutionLimit?: boolean
+  proUntil?: boolean
+  proStatus?: boolean
+  proRenews?: boolean
+  proSubscriptionId?: boolean
+  planSyncedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "emailVerified" | "image" | "createdAt" | "updatedAt" | "role" | "banned" | "bannedAt" | "banReason", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "emailVerified" | "image" | "createdAt" | "updatedAt" | "role" | "banned" | "bannedAt" | "banReason" | "dailyExecutionLimit" | "monthlyExecutionLimit" | "proUntil" | "proStatus" | "proRenews" | "proSubscriptionId" | "planSyncedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  payments?: boolean | Prisma.User$paymentsArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   accounts?: boolean | Prisma.User$accountsArgs<ExtArgs>
   workflows?: boolean | Prisma.User$workflowsArgs<ExtArgs>
@@ -2505,6 +5225,13 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   profile?: boolean | Prisma.User$profileArgs<ExtArgs>
   stars?: boolean | Prisma.User$starsArgs<ExtArgs>
   feedback?: boolean | Prisma.User$feedbackArgs<ExtArgs>
+  followsMade?: boolean | Prisma.User$followsMadeArgs<ExtArgs>
+  followsReceived?: boolean | Prisma.User$followsReceivedArgs<ExtArgs>
+  notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
+  notificationsCaused?: boolean | Prisma.User$notificationsCausedArgs<ExtArgs>
+  notificationSettings?: boolean | Prisma.User$notificationSettingsArgs<ExtArgs>
+  pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  announcementsSent?: boolean | Prisma.User$announcementsSentArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2513,6 +5240,7 @@ export type UserIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "User"
   objects: {
+    payments: Prisma.$PaymentPayload<ExtArgs>[]
     sessions: Prisma.$SessionPayload<ExtArgs>[]
     accounts: Prisma.$AccountPayload<ExtArgs>[]
     workflows: Prisma.$WorkFlowPayload<ExtArgs>[]
@@ -2526,6 +5254,19 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     profile: Prisma.$ProfilePayload<ExtArgs> | null
     stars: Prisma.$StarPayload<ExtArgs>[]
     feedback: Prisma.$FeedbackPayload<ExtArgs>[]
+    /**
+     * The people this account follows, and the people who follow it.
+     */
+    followsMade: Prisma.$FollowPayload<ExtArgs>[]
+    followsReceived: Prisma.$FollowPayload<ExtArgs>[]
+    /**
+     * What this account was told, what it did that told someone else, and how it wants to be told.
+     */
+    notifications: Prisma.$NotificationPayload<ExtArgs>[]
+    notificationsCaused: Prisma.$NotificationPayload<ExtArgs>[]
+    notificationSettings: Prisma.$NotificationPreferencePayload<ExtArgs>[]
+    pushSubscriptions: Prisma.$PushSubscriptionPayload<ExtArgs>[]
+    announcementsSent: Prisma.$AnnouncementPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2545,6 +5286,36 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
      * Why the user was banned; only admins see it.
      */
     banReason: string | null
+    /**
+     * How many workflow runs this user may start per UTC day. Null: the app-wide default applies. -1: no limit.
+     * Admins are never limited, whatever is saved here.
+     */
+    dailyExecutionLimit: number | null
+    /**
+     * The same per UTC month.
+     */
+    monthlyExecutionLimit: number | null
+    /**
+     * The Pro plan, copied from Polar (the payment service, where people pay) so that checking a limit never
+     * waits for it. Pro until this moment; null when there is no live subscription. See lib/billing.ts.
+     */
+    proUntil: Date | null
+    /**
+     * Polar's status for the subscription this comes from: "active", "trialing", "past_due", "canceled"...
+     */
+    proStatus: string | null
+    /**
+     * True while the subscription renews by itself. False once it was cancelled: it then runs out its period.
+     */
+    proRenews: boolean
+    /**
+     * The Polar subscription behind the three fields above, kept after it ends so the page can say what happened.
+     */
+    proSubscriptionId: string | null
+    /**
+     * When the four fields above were last checked against Polar.
+     */
+    planSyncedAt: Date | null
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -2939,6 +5710,7 @@ readonly fields: UserFieldRefs;
  */
 export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  payments<T extends Prisma.User$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sessions<T extends Prisma.User$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   accounts<T extends Prisma.User$accountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   workflows<T extends Prisma.User$workflowsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$workflowsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkFlowPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2952,6 +5724,13 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   profile<T extends Prisma.User$profileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$profileArgs<ExtArgs>>): Prisma.Prisma__ProfileClient<runtime.Types.Result.GetResult<Prisma.$ProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   stars<T extends Prisma.User$starsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$starsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StarPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   feedback<T extends Prisma.User$feedbackArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$feedbackArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeedbackPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  followsMade<T extends Prisma.User$followsMadeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$followsMadeArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FollowPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  followsReceived<T extends Prisma.User$followsReceivedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$followsReceivedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FollowPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notifications<T extends Prisma.User$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notificationsCaused<T extends Prisma.User$notificationsCausedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsCausedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notificationSettings<T extends Prisma.User$notificationSettingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationSettingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPreferencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pushSubscriptions<T extends Prisma.User$pushSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  announcementsSent<T extends Prisma.User$announcementsSentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$announcementsSentArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AnnouncementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2992,6 +5771,13 @@ export interface UserFieldRefs {
   readonly banned: Prisma.FieldRef<"User", 'Boolean'>
   readonly bannedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly banReason: Prisma.FieldRef<"User", 'String'>
+  readonly dailyExecutionLimit: Prisma.FieldRef<"User", 'Int'>
+  readonly monthlyExecutionLimit: Prisma.FieldRef<"User", 'Int'>
+  readonly proUntil: Prisma.FieldRef<"User", 'DateTime'>
+  readonly proStatus: Prisma.FieldRef<"User", 'String'>
+  readonly proRenews: Prisma.FieldRef<"User", 'Boolean'>
+  readonly proSubscriptionId: Prisma.FieldRef<"User", 'String'>
+  readonly planSyncedAt: Prisma.FieldRef<"User", 'DateTime'>
 }
     
 
@@ -3385,6 +6171,30 @@ export type UserDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
 }
 
 /**
+ * User.payments
+ */
+export type User$paymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Payment
+   */
+  select?: Prisma.PaymentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Payment
+   */
+  omit?: Prisma.PaymentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PaymentInclude<ExtArgs> | null
+  where?: Prisma.PaymentWhereInput
+  orderBy?: Prisma.PaymentOrderByWithRelationInput | Prisma.PaymentOrderByWithRelationInput[]
+  cursor?: Prisma.PaymentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PaymentScalarFieldEnum | Prisma.PaymentScalarFieldEnum[]
+}
+
+/**
  * User.sessions
  */
 export type User$sessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3684,6 +6494,174 @@ export type User$feedbackArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.FeedbackScalarFieldEnum | Prisma.FeedbackScalarFieldEnum[]
+}
+
+/**
+ * User.followsMade
+ */
+export type User$followsMadeArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Follow
+   */
+  select?: Prisma.FollowSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Follow
+   */
+  omit?: Prisma.FollowOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FollowInclude<ExtArgs> | null
+  where?: Prisma.FollowWhereInput
+  orderBy?: Prisma.FollowOrderByWithRelationInput | Prisma.FollowOrderByWithRelationInput[]
+  cursor?: Prisma.FollowWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FollowScalarFieldEnum | Prisma.FollowScalarFieldEnum[]
+}
+
+/**
+ * User.followsReceived
+ */
+export type User$followsReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Follow
+   */
+  select?: Prisma.FollowSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Follow
+   */
+  omit?: Prisma.FollowOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FollowInclude<ExtArgs> | null
+  where?: Prisma.FollowWhereInput
+  orderBy?: Prisma.FollowOrderByWithRelationInput | Prisma.FollowOrderByWithRelationInput[]
+  cursor?: Prisma.FollowWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FollowScalarFieldEnum | Prisma.FollowScalarFieldEnum[]
+}
+
+/**
+ * User.notifications
+ */
+export type User$notificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Notification
+   */
+  select?: Prisma.NotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Notification
+   */
+  omit?: Prisma.NotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationInclude<ExtArgs> | null
+  where?: Prisma.NotificationWhereInput
+  orderBy?: Prisma.NotificationOrderByWithRelationInput | Prisma.NotificationOrderByWithRelationInput[]
+  cursor?: Prisma.NotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
+}
+
+/**
+ * User.notificationsCaused
+ */
+export type User$notificationsCausedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Notification
+   */
+  select?: Prisma.NotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Notification
+   */
+  omit?: Prisma.NotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationInclude<ExtArgs> | null
+  where?: Prisma.NotificationWhereInput
+  orderBy?: Prisma.NotificationOrderByWithRelationInput | Prisma.NotificationOrderByWithRelationInput[]
+  cursor?: Prisma.NotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
+}
+
+/**
+ * User.notificationSettings
+ */
+export type User$notificationSettingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the NotificationPreference
+   */
+  select?: Prisma.NotificationPreferenceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the NotificationPreference
+   */
+  omit?: Prisma.NotificationPreferenceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationPreferenceInclude<ExtArgs> | null
+  where?: Prisma.NotificationPreferenceWhereInput
+  orderBy?: Prisma.NotificationPreferenceOrderByWithRelationInput | Prisma.NotificationPreferenceOrderByWithRelationInput[]
+  cursor?: Prisma.NotificationPreferenceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.NotificationPreferenceScalarFieldEnum | Prisma.NotificationPreferenceScalarFieldEnum[]
+}
+
+/**
+ * User.pushSubscriptions
+ */
+export type User$pushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PushSubscription
+   */
+  select?: Prisma.PushSubscriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PushSubscription
+   */
+  omit?: Prisma.PushSubscriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PushSubscriptionInclude<ExtArgs> | null
+  where?: Prisma.PushSubscriptionWhereInput
+  orderBy?: Prisma.PushSubscriptionOrderByWithRelationInput | Prisma.PushSubscriptionOrderByWithRelationInput[]
+  cursor?: Prisma.PushSubscriptionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PushSubscriptionScalarFieldEnum | Prisma.PushSubscriptionScalarFieldEnum[]
+}
+
+/**
+ * User.announcementsSent
+ */
+export type User$announcementsSentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Announcement
+   */
+  select?: Prisma.AnnouncementSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Announcement
+   */
+  omit?: Prisma.AnnouncementOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AnnouncementInclude<ExtArgs> | null
+  where?: Prisma.AnnouncementWhereInput
+  orderBy?: Prisma.AnnouncementOrderByWithRelationInput | Prisma.AnnouncementOrderByWithRelationInput[]
+  cursor?: Prisma.AnnouncementWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AnnouncementScalarFieldEnum | Prisma.AnnouncementScalarFieldEnum[]
 }
 
 /**

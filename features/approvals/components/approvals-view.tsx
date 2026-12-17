@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowUpRightIcon, UserCheckIcon, WorkflowIcon } from "lucide-react"
 import { toast } from "sonner"
+import { ErrorState } from "@/components/error/error-state"
 import { Button } from "@/components/ui/button"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
 import { scopeLabel } from "@/features/executions/components/history/meta"
@@ -39,12 +40,7 @@ export function ApprovalsView() {
         return <div className="space-y-3" aria-busy="true" aria-label="Loading">{[0, 1].map((key) => <div key={key} className="h-40 animate-pulse rounded-xl border bg-card" />)}</div>
     }
     if (list.isError && !list.data) {
-        return (
-            <div className="rounded-xl border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
-                <p>Couldn&apos;t load your approvals.</p>
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => list.refetch()}>Try again</Button>
-            </div>
-        )
+        return <ErrorState error={list.error} title="Your approvals couldn't load" onRetry={() => void list.refetch()} />
     }
     const { pending, recent } = list.data
 

@@ -14,32 +14,58 @@ enum UserRole {
 }
 
 model User {
-  id               String            @id
-  name             String
-  email            String
-  emailVerified    Boolean           @default(false)
-  image            String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  role             UserRole          @default(USER)
+  id                    String            @id
+  name                  String
+  email                 String
+  emailVerified         Boolean           @default(false)
+  image                 String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  role                  UserRole          @default(USER)
   /// A banned user can't sign in, and their workflows and campaign emails don't run.
-  banned           Boolean           @default(false)
-  bannedAt         DateTime?
+  banned                Boolean           @default(false)
+  bannedAt              DateTime?
   /// Why the user was banned; only admins see it.
-  banReason        String?
-  sessions         Session[]
-  accounts         Account[]
-  workflows        WorkFlow[]
-  outreachTasks    OutreachTask[]
-  resume           ResumeAsset?
-  credentials      Credential[]
-  executions       Execution[]
-  metaPages        MetaPage[]
-  linkedInAccounts LinkedInAccount[]
-  approvals        Approval[]
-  profile          Profile?
-  stars            Star[]
-  feedback         Feedback[]
+  banReason             String?
+  /// How many workflow runs this user may start per UTC day. Null: the app-wide default applies. -1: no limit.
+  /// Admins are never limited, whatever is saved here.
+  dailyExecutionLimit   Int?
+  /// The same per UTC month.
+  monthlyExecutionLimit Int?
+  /// The Pro plan, copied from Polar (the payment service, where people pay) so that checking a limit never
+  /// waits for it. Pro until this moment; null when there is no live subscription. See lib/billing.ts.
+  proUntil              DateTime?
+  /// Polar's status for the subscription this comes from: "active", "trialing", "past_due", "canceled"...
+  proStatus             String?
+  /// True while the subscription renews by itself. False once it was cancelled: it then runs out its period.
+  proRenews             Boolean           @default(false)
+  /// The Polar subscription behind the three fields above, kept after it ends so the page can say what happened.
+  proSubscriptionId     String?
+  /// When the four fields above were last checked against Polar.
+  planSyncedAt          DateTime?
+  payments              Payment[]
+  sessions              Session[]
+  accounts              Account[]
+  workflows             WorkFlow[]
+  outreachTasks         OutreachTask[]
+  resume                ResumeAsset?
+  credentials           Credential[]
+  executions            Execution[]
+  metaPages             MetaPage[]
+  linkedInAccounts      LinkedInAccount[]
+  approvals             Approval[]
+  profile               Profile?
+  stars                 Star[]
+  feedback              Feedback[]
+  /// The people this account follows, and the people who follow it.
+  followsMade           Follow[]          @relation("FollowsMade")
+  followsReceived       Follow[]          @relation("FollowsReceived")
+  /// What this account was told, what it did that told someone else, and how it wants to be told.
+  notifications         Notification[]    @relation("NotificationsReceived")
+  notificationsCaused   Notification[]    @relation("NotificationsCaused")
+  notificationSettings  NotificationPreference[]
+  pushSubscriptions     PushSubscription[]
+  announcementsSent     Announcement[]
 
   @@unique([email])
   @@map("user")
@@ -104,12 +130,62 @@ model Account {
 
 /// App-wide settings, kept in a single row (id 1).
 model AppSettings {
-  id           Int      @id @default(1)
+  id                       Int      @id @default(1)
   /// How many accounts may exist before sign-ups close. Admins don't count; banned accounts do.
-  accountLimit Int      @default(5)
-  updatedAt    DateTime @updatedAt
+  accountLimit             Int      @default(5)
+  /// Workflow runs a user may start per UTC day when an admin hasn't set one for them. -1: no limit.
+  defaultDailyExecutions   Int      @default(10)
+  /// The same per UTC month. -1: no limit.
+  defaultMonthlyExecutions Int      @default(-1)
+  /// What an account on the Pro plan may start per UTC day, unless an admin set its own limit. -1: no limit.
+  proDailyExecutions       Int      @default(30)
+  /// The same per UTC month. -1: no limit.
+  proMonthlyExecutions     Int      @default(-1)
+  updatedAt                DateTime @updatedAt
 
   @@map("app_settings")
+}
+
+/// One order in Polar (the payment service): a purchase or a renewal of the Pro plan. Polar is where the
+/// money and the invoices live; this copy is for the admin's list of payments and for each account's own
+/// history. It is written when Polar calls the webhook and when someone presses Refresh. See lib/billing.ts.
+model Payment {
+  id                  String    @id @default(cuid())
+  /// Polar's ID for the order. Makes a repeated webhook or a refresh harmless.
+  polarOrderId        String    @unique
+  /// The account that paid. Null when no account matches, or after it was deleted: the payment is kept.
+  userId              String?
+  user                User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Who Polar says paid, kept so a payment without an account still says whose it was.
+  customerEmail       String?
+  customerName        String?
+  polarCustomerId     String?
+  polarSubscriptionId String?
+  productName         String?
+  /// Polar's own word: "paid", "pending", "refunded", "partially_refunded", "void", "draft".
+  status              String
+  /// Why Polar made the order: "purchase", "subscription_create", "subscription_cycle", "subscription_update".
+  billingReason       String?
+  /// Money is in the smallest unit of `currency`: paise for INR, cents for USD.
+  subtotalAmount      Int
+  discountAmount      Int       @default(0)
+  netAmount           Int
+  taxAmount           Int       @default(0)
+  totalAmount         Int
+  refundedAmount      Int       @default(0)
+  /// Lower case, as Polar sends it: "inr".
+  currency            String
+  invoiceNumber       String?
+  /// When Polar made the order, and when it last changed it (an older webhook never overwrites a newer one).
+  createdAt           DateTime
+  polarModifiedAt     DateTime?
+  /// When this row was last written.
+  syncedAt            DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([status])
+  @@map("payment")
 }
 
 /// Someone who wanted an account while sign-ups were closed. Admins invite them from the admin panel.
@@ -168,6 +244,11 @@ enum CredentialType {
   CLOUDFLARE
   NVIDIA
   LINKEDIN_APP
+  DISCORD_WEBHOOK
+  SLACK_WEBHOOK
+  APIFY
+  TELEGRAM_BOT
+  WHATSAPP
 }
 
 model WorkFlow {
@@ -205,6 +286,7 @@ model WorkFlow {
   executions    Execution[]
   stars         Star[]
   approvals     Approval[]
+  notifications Notification[]
 
   @@index([userId])
   @@index([isPublic, popularity])
@@ -224,6 +306,137 @@ model Star {
   @@id([userId, workflowId])
   @@index([workflowId])
   @@map("star")
+}
+
+/// One person following another, from the other person's profile. It tells them once and counts on both profiles;
+/// it shows the follower nothing else. A person never follows themselves (a check in the migration). See documentation/NOTIFICATIONS.md.
+model Follow {
+  followerId  String
+  follower    User     @relation("FollowsMade", fields: [followerId], references: [id], onDelete: Cascade)
+  followingId String
+  following   User     @relation("FollowsReceived", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@id([followerId, followingId])
+  @@index([followingId, createdAt])
+  @@index([followerId, createdAt])
+  @@map("follow")
+}
+
+enum NotificationType {
+  /// Someone followed you.
+  FOLLOW
+  /// Someone starred one of your public workflows.
+  STAR
+  /// A run of one of your workflows failed.
+  RUN_FAILED
+  /// A run of one of your workflows finished.
+  RUN_SUCCEEDED
+  /// A trigger was skipped because you reached your daily or monthly run limit.
+  LIMIT_REACHED
+  /// An admin's "What's new".
+  ANNOUNCEMENT
+}
+
+/// Something a person is told about, shown on their Notifications page (and pushed to their devices when they asked for that).
+/// Made by features/notifications/server/service.ts, only when the person's settings for its type say so.
+model Notification {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation("NotificationsReceived", fields: [userId], references: [id], onDelete: Cascade)
+  type           NotificationType
+  /// Who did it (a follow or a star). The text uses their name only while their profile is public.
+  actorId        String?
+  actor          User?            @relation("NotificationsCaused", fields: [actorId], references: [id], onDelete: Cascade)
+  /// The workflow a star or a run is about. Null once it is deleted; `subject` keeps the name it had.
+  workflowId     String?
+  workflow       WorkFlow?        @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  subject        String?
+  /// The latest run behind a run notification, which the row links to.
+  executionId    String?
+  /// A short line of extra detail: why a run failed, or which limit was reached.
+  detail         String?
+  /// For "What's new": the message. Deleting the announcement takes everyone's copy with it.
+  announcementId String?
+  announcement   Announcement?    @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  /// How many events this row stands for. While a run notification is unread, more runs of the same workflow
+  /// add to it (see `mergeKey`) instead of making a new row, so a schedule that fails every minute is one line, not hundreds.
+  count          Int              @default(1)
+  /// Stops one event from being recorded twice, e.g. when a step is retried. Unique for each person.
+  dedupeKey      String
+  /// Set while a run notification is unread and can still grow ("run_failed:<workflow>"), and cleared when it is
+  /// read. Unique for each person, so runs that fail at the same moment can't each make a notification of their own.
+  mergeKey       String?
+  /// The newest event added to this row; a repeat of it adds nothing.
+  lastEventKey   String?
+  /// When the newest event happened. The list is sorted by this.
+  occurredAt     DateTime         @default(now())
+  readAt         DateTime?
+  /// When a push was last sent for this row, so a failing schedule doesn't ring a phone every minute.
+  pushedAt       DateTime?
+
+  @@unique([userId, dedupeKey])
+  @@unique([userId, mergeKey])
+  @@index([userId, occurredAt])
+  @@index([userId, readAt])
+  @@index([announcementId])
+  @@index([workflowId])
+  @@index([actorId])
+  @@map("notification")
+}
+
+/// Where one person wants to hear about one type of notification. No row means the defaults in
+/// features/notifications/lib/types.ts. `push` only counts while `inApp` is on: a push is the same notification, sent to their devices too.
+model NotificationPreference {
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  inApp     Boolean
+  push      Boolean
+  updatedAt DateTime         @updatedAt
+
+  @@id([userId, type])
+  @@map("notification_preference")
+}
+
+/// A browser or phone that agreed to receive push notifications. A person can have several.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The address the browser's push service gave this device. It belongs to one account at a time:
+  /// signing in as someone else on the same browser moves it to them.
+  endpoint  String   @unique
+  /// The device's keys, used to encrypt each message so only that device can read it.
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+/// An admin's "What's new". Each person's copy is a Notification row, made when it is sent; deleting this takes them all back.
+model Announcement {
+  id            String         @id @default(cuid())
+  title         String
+  body          String
+  /// Where it leads: a page in the app ("/explore") or an https link.
+  href          String?
+  /// The admin who sent it; kept as "unknown" if that account is deleted.
+  createdById   String?
+  createdBy     User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  /// Whether it was also sent as a push notification.
+  push          Boolean        @default(false)
+  /// How many people it reached, and how many devices accepted the push. Counted when it was sent.
+  recipients    Int            @default(0)
+  pushed        Int            @default(0)
+  createdAt     DateTime       @default(now())
+  notifications Notification[]
+
+  @@index([createdAt])
+  @@map("announcement")
 }
 
 model OutreachTask {
@@ -297,6 +510,12 @@ enum NodeType {
   GOOGLE_MEET
   LINKEDIN_POST
   APPROVAL
+  DISCORD_MESSAGE
+  SLACK_MESSAGE
+  APIFY
+  ASSETS
+  TELEGRAM_MESSAGE
+  WHATSAPP_MESSAGE
 }
 
 model SheetTriggerRow {
@@ -431,7 +650,9 @@ model Execution {
   workflowId   String?
   workflow     WorkFlow?       @relation(fields: [workflowId], references: [id], onDelete: SetNull)
   inngestRunId String          @unique
-  /// "workflow" or "campaign"
+  /// "workflow" or "campaign". "limit" marks a run that was skipped because its owner reached their
+  /// execution limit; it is kept so the history can say why nothing ran, and it never counts toward a limit.
+  /// Only "workflow" rows count: see lib/execution-limits.ts.
   source       String          @default("workflow")
   title        String
   status       ExecutionStatus @default(RUNNING)

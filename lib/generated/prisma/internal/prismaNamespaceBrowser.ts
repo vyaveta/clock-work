@@ -56,11 +56,17 @@ export const ModelName = {
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
+  Payment: 'Payment',
   WaitlistEntry: 'WaitlistEntry',
   Verification: 'Verification',
   Credential: 'Credential',
   WorkFlow: 'WorkFlow',
   Star: 'Star',
+  Follow: 'Follow',
+  Notification: 'Notification',
+  NotificationPreference: 'NotificationPreference',
+  PushSubscription: 'PushSubscription',
+  Announcement: 'Announcement',
   OutreachTask: 'OutreachTask',
   ResumeAsset: 'ResumeAsset',
   SheetTriggerRow: 'SheetTriggerRow',
@@ -106,7 +112,14 @@ export const UserScalarFieldEnum = {
   role: 'role',
   banned: 'banned',
   bannedAt: 'bannedAt',
-  banReason: 'banReason'
+  banReason: 'banReason',
+  dailyExecutionLimit: 'dailyExecutionLimit',
+  monthlyExecutionLimit: 'monthlyExecutionLimit',
+  proUntil: 'proUntil',
+  proStatus: 'proStatus',
+  proRenews: 'proRenews',
+  proSubscriptionId: 'proSubscriptionId',
+  planSyncedAt: 'planSyncedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -165,10 +178,41 @@ export type AccountScalarFieldEnum = (typeof AccountScalarFieldEnum)[keyof typeo
 export const AppSettingsScalarFieldEnum = {
   id: 'id',
   accountLimit: 'accountLimit',
+  defaultDailyExecutions: 'defaultDailyExecutions',
+  defaultMonthlyExecutions: 'defaultMonthlyExecutions',
+  proDailyExecutions: 'proDailyExecutions',
+  proMonthlyExecutions: 'proMonthlyExecutions',
   updatedAt: 'updatedAt'
 } as const
 
 export type AppSettingsScalarFieldEnum = (typeof AppSettingsScalarFieldEnum)[keyof typeof AppSettingsScalarFieldEnum]
+
+
+export const PaymentScalarFieldEnum = {
+  id: 'id',
+  polarOrderId: 'polarOrderId',
+  userId: 'userId',
+  customerEmail: 'customerEmail',
+  customerName: 'customerName',
+  polarCustomerId: 'polarCustomerId',
+  polarSubscriptionId: 'polarSubscriptionId',
+  productName: 'productName',
+  status: 'status',
+  billingReason: 'billingReason',
+  subtotalAmount: 'subtotalAmount',
+  discountAmount: 'discountAmount',
+  netAmount: 'netAmount',
+  taxAmount: 'taxAmount',
+  totalAmount: 'totalAmount',
+  refundedAmount: 'refundedAmount',
+  currency: 'currency',
+  invoiceNumber: 'invoiceNumber',
+  createdAt: 'createdAt',
+  polarModifiedAt: 'polarModifiedAt',
+  syncedAt: 'syncedAt'
+} as const
+
+export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
 
 
 export const WaitlistEntryScalarFieldEnum = {
@@ -236,6 +280,76 @@ export const StarScalarFieldEnum = {
 } as const
 
 export type StarScalarFieldEnum = (typeof StarScalarFieldEnum)[keyof typeof StarScalarFieldEnum]
+
+
+export const FollowScalarFieldEnum = {
+  followerId: 'followerId',
+  followingId: 'followingId',
+  createdAt: 'createdAt'
+} as const
+
+export type FollowScalarFieldEnum = (typeof FollowScalarFieldEnum)[keyof typeof FollowScalarFieldEnum]
+
+
+export const NotificationScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  type: 'type',
+  actorId: 'actorId',
+  workflowId: 'workflowId',
+  subject: 'subject',
+  executionId: 'executionId',
+  detail: 'detail',
+  announcementId: 'announcementId',
+  count: 'count',
+  dedupeKey: 'dedupeKey',
+  mergeKey: 'mergeKey',
+  lastEventKey: 'lastEventKey',
+  occurredAt: 'occurredAt',
+  readAt: 'readAt',
+  pushedAt: 'pushedAt'
+} as const
+
+export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[keyof typeof NotificationScalarFieldEnum]
+
+
+export const NotificationPreferenceScalarFieldEnum = {
+  userId: 'userId',
+  type: 'type',
+  inApp: 'inApp',
+  push: 'push',
+  updatedAt: 'updatedAt'
+} as const
+
+export type NotificationPreferenceScalarFieldEnum = (typeof NotificationPreferenceScalarFieldEnum)[keyof typeof NotificationPreferenceScalarFieldEnum]
+
+
+export const PushSubscriptionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  endpoint: 'endpoint',
+  p256dh: 'p256dh',
+  auth: 'auth',
+  userAgent: 'userAgent',
+  createdAt: 'createdAt'
+} as const
+
+export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
+
+
+export const AnnouncementScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  body: 'body',
+  href: 'href',
+  createdById: 'createdById',
+  push: 'push',
+  recipients: 'recipients',
+  pushed: 'pushed',
+  createdAt: 'createdAt'
+} as const
+
+export type AnnouncementScalarFieldEnum = (typeof AnnouncementScalarFieldEnum)[keyof typeof AnnouncementScalarFieldEnum]
 
 
 export const OutreachTaskScalarFieldEnum = {

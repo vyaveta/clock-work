@@ -9,6 +9,14 @@ Clock Work is a visual workflow automation app. Build workflows in a node editor
 - Use steps such as HTTP requests, AI model prompts, job scraping, HR email lookup, and Gmail sending.
 - Run connected steps in order with Inngest and review workflow executions.
 - Pause a run until you, or someone you email a link to, [approves or rejects](./documentation/APPROVAL_NODE.md) the next step.
+- Post a message to a [Discord or Slack](./documentation/DISCORD_AND_SLACK_NODES.md) channel through a free webhook, once or for each item of a list, without pinging anyone by accident.
+- Send a message, picture, file or video from your own Telegram bot, or a WhatsApp text, template, picture or document through Meta's Cloud API, with the [Telegram and WhatsApp nodes](./documentation/TELEGRAM_AND_WHATSAPP_NODES.md).
+- Scrape websites, jobs and listings with an [Apify](./documentation/ASSETS_AND_APIFY_NODES.md#apify) Actor on your own Apify account, and keep the items in a workflow or a Google Sheet.
+- Keep pictures, short videos and documents such as your resume in your own [assets](./documentation/ASSETS_AND_APIFY_NODES.md#assets), in folders. A workflow can post the next one to Instagram on a schedule, and delete it once it has been used.
+- Cap how often workflows run with [execution limits](./documentation/EXECUTION_LIMITS.md): 10 runs a day for every account by default, set by an admin for everyone or for one account, and never for admins.
+- Sell more runs with a [Pro plan](./documentation/BILLING.md): ₹500 a month through Polar raises an account to 30 runs a day, for people who use up the free ones. Nothing else is paid: every node and credential is free, and admins are never charged. People upgrade and manage it on a Billing page, and admins see every payment in the admin panel.
+- Follow people from their profiles and get [notifications](./documentation/NOTIFICATIONS.md) when someone follows you or stars your workflow, when a run fails or you reach your run limit, and for the admin's "What's new". Each kind can be switched off in the app or as a free web push message, and "What's new" only ever sits in the notifications list: it never pops up.
+- See one plain [error screen](./documentation/ERROR_SCREENS.md) whenever a page or a part of it fails to load, with **Try again** and **Report this problem**, which sends the admins a bug report with the page, the time and a reference to the error already filled in. The rest of the page stays where it is.
 - Run a job search campaign: AI-written application emails, sent from your Gmail with [limits that protect your address](#job-emails-protection-against-spam-reports).
 - Store users and workflow data in PostgreSQL with Prisma.
 
@@ -60,7 +68,7 @@ Requirements: Node.js, npm, and a PostgreSQL database.
    npm install
    ```
 
-2. Create a local `.env` file with the database and authentication settings. See [the authentication guide](./documentation/AUTH_README.md) for the required authentication variables. Add provider keys and service credentials for the integrations you want to use.
+2. Create a local `.env` file with the database and authentication settings. See [the authentication guide](./documentation/AUTH_README.md) for the required authentication variables. Add provider keys and service credentials for the integrations you want to use. Push messages need a pair of free VAPID keys: see [the notifications guide](./documentation/NOTIFICATIONS.md#setting-up-push-once). Without them everything still works, only push is off.
 
 3. Generate the Prisma client and apply migrations:
 
@@ -92,6 +100,13 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 | [Modify node](./documentation/MODIFY_NODE.md) | Adding and changing variables. |
 | [LinkedIn node](./documentation/LINKEDIN_NODE.md) | Posting to your own LinkedIn profile. |
 | [Approval node](./documentation/APPROVAL_NODE.md) | Pausing a run until someone approves or rejects it. |
+| [Discord and Slack nodes](./documentation/DISCORD_AND_SLACK_NODES.md) | Posting a message in a channel through a webhook. |
+| [Telegram and WhatsApp nodes](./documentation/TELEGRAM_AND_WHATSAPP_NODES.md) | Sending messages, pictures and files from your own Telegram bot or WhatsApp Business number. |
+| [Assets and Apify nodes](./documentation/ASSETS_AND_APIFY_NODES.md) | Pictures, short videos and documents in folders, posting or deleting them from a workflow, and scraping the web with Apify. |
+| [Execution limits](./documentation/EXECUTION_LIMITS.md) | How many runs an account can start a day and a month, and how an admin changes it. |
+| [Pro plan and billing](./documentation/BILLING.md) | The ₹500 a month Pro plan, paying through Polar, the Billing page, the admin's list of payments, and the Polar setup (token permissions, webhook). |
+| [Notifications, following and What's new](./documentation/NOTIFICATIONS.md) | Following people, what people are told about and how to choose, push messages (setting up the keys), and the admin's What's new. |
+| [Error screens and reporting a problem](./documentation/ERROR_SCREENS.md) | What people see when something fails to load, how they report it from there, what is and isn't sent, and how to use the shared screen in new code. |
 | [Waiting list](./documentation/WAITING_LIST.md) | Sign-up limits, the waiting list and invitations. |
 
 ## Useful scripts

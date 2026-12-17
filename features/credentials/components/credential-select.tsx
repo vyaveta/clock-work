@@ -6,7 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CredentialType } from "@/lib/generated/prisma/enums";
 import { useCredentialsByType } from "../hooks/use-credentials";
-import { CREDENTIAL_TYPES, describeCredential, withArticle } from "../credential-types";
+import { CREDENTIAL_TYPES, describeCredential, nounOf, withArticle } from "../credential-types";
 
 type Props = {
     type: CredentialType;
@@ -19,8 +19,8 @@ type Props = {
 export const CredentialSelect = ({ type, enabled, value, onChange, error }: Props) => {
     const { data: credentials, isLoading } = useCredentialsByType(type, enabled);
     const { label, kind } = CREDENTIAL_TYPES[type];
-    // "API key" keeps its capitals mid-sentence.
-    const noun = kind.startsWith("API ") ? kind : kind.toLowerCase();
+    // "API key" and "webhook URL" keep their capitals mid-sentence.
+    const noun = nounOf(kind);
     const missing = !isLoading && !!value && !!credentials && !credentials.some((credential) => credential.id === value);
 
     return (

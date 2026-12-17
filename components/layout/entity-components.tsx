@@ -1,4 +1,4 @@
-import { AlertTriangleIcon, Loader2Icon, MoreVerticalIcon, PackageOpenIcon, PlusIcon, SearchIcon, TrashIcon } from "lucide-react"
+import { Loader2Icon, MoreVerticalIcon, PackageOpenIcon, PlusIcon, SearchIcon, TrashIcon } from "lucide-react"
 import { Button } from "../ui/button"
 import Link from "next/link"
 import { Input } from "../ui/input"
@@ -179,19 +179,6 @@ export const LoadingView = ({ message }: StateViewProps) => {
 }
 
 
-
-export const ErrorView = ({ message }: StateViewProps) => {
-    return (
-        <div className="flex items-center justify-center h-full flex-1 flex-col gap-y-4">
-            <AlertTriangleIcon className="size-6 md:size-8 text-destructive" />
-            {
-                !!message && <p className="text-sm text-muted-foreground">
-                    {message}
-                </p>
-            }
-        </div>
-    )
-}
 
 interface EmptyViewProps extends StateViewProps {
     onNew?: () => void

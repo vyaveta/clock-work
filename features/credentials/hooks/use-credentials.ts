@@ -61,6 +61,30 @@ export const useUpdateCredential = () => {
     }));
 };
 
+export const useSendTestMessage = () => {
+    const trpc = useTRPC();
+
+    return useMutation(trpc.credentials.sendTest.mutationOptions({
+        onSuccess: (data) => {
+            toast.success(`Test message sent to ${data.service}`, { description: "Look in the channel: a short message from Clock Work should be there." });
+        },
+        onError: (error) => {
+            toast.error("The test message was not sent", { description: error.message });
+        },
+    }));
+};
+
+/** The chats that wrote to a Telegram bot lately, to pick a chat number from. */
+export const useFindTelegramChats = () => {
+    const trpc = useTRPC();
+
+    return useMutation(trpc.credentials.telegramChats.mutationOptions({
+        onError: (error) => {
+            toast.error("Could not look for chats", { description: error.message });
+        },
+    }));
+};
+
 export const useRemoveCredential = () => {
     const queryClient = useQueryClient();
     const trpc = useTRPC();

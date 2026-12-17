@@ -30,6 +30,12 @@ import { googleCalendarExecutor } from "../components/google-calendar/executor";
 import { googleMeetExecutor } from "../components/google-meet/executor";
 import { gmailTriggerExecutor } from "@/features/triggers/gmail-trigger/executor";
 import { approvalExecutor } from "../components/approval/executor";
+import { discordMessageExecutor } from "../components/discord-message/executor";
+import { slackMessageExecutor } from "../components/slack-message/executor";
+import { telegramMessageExecutor } from "../components/telegram-message/executor";
+import { whatsappMessageExecutor } from "../components/whatsapp-message/executor";
+import { apifyExecutor } from "../components/apify/executor";
+import { assetsExecutor } from "../components/assets/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
@@ -54,6 +60,12 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.FACEBOOK_POST]: facebookPostExecutor as NodeExecutor,
     [NodeType.INSTAGRAM_POST]: instagramPostExecutor as NodeExecutor,
     [NodeType.LINKEDIN_POST]: linkedInPostExecutor as NodeExecutor,
+    [NodeType.DISCORD_MESSAGE]: discordMessageExecutor as NodeExecutor,
+    [NodeType.SLACK_MESSAGE]: slackMessageExecutor as NodeExecutor,
+    [NodeType.TELEGRAM_MESSAGE]: telegramMessageExecutor as NodeExecutor,
+    [NodeType.WHATSAPP_MESSAGE]: whatsappMessageExecutor as NodeExecutor,
+    [NodeType.APIFY]: apifyExecutor as NodeExecutor,
+    [NodeType.ASSETS]: assetsExecutor as NodeExecutor,
     [NodeType.RSS_READ]: rssReadExecutor as NodeExecutor,
     [NodeType.RSS_TRIGGER]: rssTriggerExecutor,
     [NodeType.GMAIL_TRIGGER]: gmailTriggerExecutor,

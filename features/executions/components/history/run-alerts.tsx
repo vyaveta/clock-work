@@ -1,4 +1,4 @@
-import { AlertTriangleIcon, CircleAlertIcon } from "lucide-react"
+import { AlertTriangleIcon, BanIcon, CircleAlertIcon } from "lucide-react"
 import type { RunStatus } from "./meta"
 
 /** A For each loop that skipped items because they failed, and how many. */
@@ -26,6 +26,19 @@ export function RunAlerts({ status, error, failedNode, failedSteps, skippedItems
                 <div className="min-w-0">
                     <p className="font-medium text-destructive">{failedNode ? `${failedNode.label} failed` : "This run failed"}</p>
                     <p className="mt-0.5 text-sm break-words text-destructive/90">{error ?? failedNode?.error ?? "No error message was recorded."}</p>
+                </div>
+            </div>
+        )
+    }
+    // A run that was skipped or stopped on purpose says why, for example that its owner reached an execution limit.
+    // The plain "The run was cancelled." of a run stopped from the dashboard adds nothing to the badge.
+    if (status === "CANCELLED" && error && error !== "The run was cancelled.") {
+        return (
+            <div className="flex gap-3 rounded-xl border bg-muted/40 px-4 py-3.5">
+                <BanIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                <div className="min-w-0">
+                    <p className="font-medium">Cancelled</p>
+                    <p className="mt-0.5 text-sm break-words text-muted-foreground">{error}</p>
                 </div>
             </div>
         )

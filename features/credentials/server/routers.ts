@@ -4,10 +4,17 @@ import { PAGINATION } from "@/config/constants";
 import prisma from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/encryption";
 import { CredentialType } from "@/lib/generated/prisma/enums";
+import { checkTelegramToken, findTelegramChats } from "@/features/chat/server/telegram";
+import { sendTestMessage } from "@/features/chat/server/test-message";
+import { checkWhatsAppToken } from "@/features/chat/server/whatsapp";
+import { TELEGRAM_TOKEN_PATTERN } from "@/features/chat/telegram";
+import { isWebhookType, maskWebhook, parseWebhookUrl } from "@/features/chat/webhooks";
+import { PHONE_NUMBER_ID_PATTERN } from "@/features/chat/whatsapp";
+import { checkToken } from "@/features/executions/components/apify/api";
 import { checkMetaApp } from "@/features/meta/server/graph";
-import { createTRPCRouter, fieldError, protectedProcedure, requireActiveSubscription } from "@/trpc/init";
+import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
 import {
-    CLOUDFLARE_ACCOUNT_ID_PATTERN, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, isAppCredential, maskKey, readDetails,
+    CLOUDFLARE_ACCOUNT_ID_PATTERN, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, hintFor, isAppCredential, maskKey, readDetails,
     type CredentialDetails,
 } from "../credential-types";
 
@@ -23,6 +30,7 @@ const publicFields = {
 } as const;
 
 const API_KEY_TYPES = ["OPENAI", "GEMINI", "ANTHROPIC", "GROQ", "OPENROUTER", "NVIDIA"] as const;
+const WEBHOOK_TYPES = ["DISCORD_WEBHOOK", "SLACK_WEBHOOK"] as const;
 
 const nameSchema = z.string().trim().min(1, "Give it a name").max(80, "Use 80 characters or fewer");
 const secretSchema = (missing: string) => z.string().trim().min(1, missing).regex(/^\S+$/, "Remove the spaces: paste just the key");
@@ -30,6 +38,9 @@ const appIdSchema = z.string().trim().regex(META_APP_ID_PATTERN, "An App ID is a
 const configIdSchema = z.string().trim().regex(META_CONFIG_ID_PATTERN, "A configuration ID is a long number").or(z.literal(""));
 const accountIdSchema = z.string().trim().regex(CLOUDFLARE_ACCOUNT_ID_PATTERN, "An account ID is 32 letters and numbers");
 const clientIdSchema = z.string().trim().regex(LINKEDIN_CLIENT_ID_PATTERN, "A Client ID is a short code of letters and numbers, from your app's Auth tab");
+const botTokenSchema = z.string().trim().min(1, "Paste the bot token").regex(/^\S+$/, "Remove the spaces: paste just the token")
+    .regex(TELEGRAM_TOKEN_PATTERN, "That does not look like a bot token. It is a number, a colon and about 35 letters and numbers: 123456789:AAH…");
+const phoneNumberIdSchema = z.string().trim().regex(PHONE_NUMBER_ID_PATTERN, "A phone number ID is a long number, like 106540352242922. It is not the phone number itself.");
 
 const createInput = z.discriminatedUnion("type", [
     z.object({ type: z.enum(API_KEY_TYPES), name: nameSchema, value: secretSchema("Paste the API key") }),
@@ -42,11 +53,58 @@ const createInput = z.discriminatedUnion("type", [
         configId: configIdSchema.optional(),
     }),
     z.object({ type: z.literal(CredentialType.LINKEDIN_APP), name: nameSchema, appId: clientIdSchema, appSecret: secretSchema("Paste the Client Secret") }),
+    // Checked as a Discord or Slack address below, where the message can say which one is wrong.
+    z.object({ type: z.enum(WEBHOOK_TYPES), name: nameSchema, value: z.string().trim().min(1, "Paste the webhook URL") }),
+    // Kept apart from the AI keys above: its token is checked with Apify when it is saved (see create).
+    z.object({ type: z.literal(CredentialType.APIFY), name: nameSchema, value: secretSchema("Paste the API token") }),
+    // Checked with Telegram and Meta when saved (see create). Telegram charges nothing for a bot; WhatsApp is billed by Meta to the person's own account.
+    z.object({ type: z.literal(CredentialType.TELEGRAM_BOT), name: nameSchema, value: botTokenSchema }),
+    z.object({ type: z.literal(CredentialType.WHATSAPP), name: nameSchema, phoneNumberId: phoneNumberIdSchema, value: secretSchema("Paste the access token") }),
 ]);
+
+/**
+ * The text to keep for a pasted secret. A webhook URL must be an address on its own service, and comes back
+ * tidied (no query, one host). A key only has to be free of spaces.
+ */
+function checkedSecret(type: CredentialType, pasted: string) {
+    if (isWebhookType(type)) {
+        const parsed = parseWebhookUrl(type, pasted);
+        if (!parsed.ok) throw fieldError("value", parsed.message);
+        return parsed.url;
+    }
+    if (/\s/.test(pasted)) throw fieldError("value", "Remove the spaces: paste just the key");
+    return pasted;
+}
 
 /** JSON without empty keys. */
 const compact = (details: CredentialDetails) =>
     Object.fromEntries(Object.entries(details).filter(([, value]) => value)) as CredentialDetails;
+
+/**
+ * Checks an Apify token with Apify, so a mistyped one is caught when it is saved and not on the first run.
+ * Trouble reaching Apify does not stop it being saved: only an answer that says the token is wrong does.
+ */
+async function verifyApifyToken(token: string) {
+    const check = await checkToken(token);
+    if (check.ok === false) throw fieldError("value", check.message);
+}
+
+/**
+ * Checks a Telegram bot token with Telegram (getMe), so a mistyped one is caught when it is saved. Trouble reaching
+ * Telegram does not stop it being saved: only an answer that says the token is wrong does. Returns what to keep beside it.
+ */
+async function verifyTelegramToken(token: string): Promise<CredentialDetails> {
+    const check = await checkTelegramToken(token);
+    if (!check.ok && check.definitive) throw fieldError("value", check.message);
+    return check.ok ? { username: check.username ?? undefined } : {};
+}
+
+/** The same for a WhatsApp token and the phone number ID it sends from: Meta says whether they go together. */
+async function verifyWhatsApp(token: string, phoneNumberId: string): Promise<CredentialDetails> {
+    const check = await checkWhatsAppToken(token, phoneNumberId);
+    if (!check.ok && check.definitive) throw fieldError(check.field, check.message);
+    return check.ok ? { phone: check.phone ?? undefined, verifiedName: check.name ?? undefined } : {};
+}
 
 /** Checks a Meta app with Meta itself, so a mistyped ID or secret is caught here, not halfway through connecting. */
 async function verifyMetaApp(appId: string, appSecret: string) {
@@ -71,7 +129,7 @@ async function addMissingHints<T extends { id: string; type: CredentialType; det
     await Promise.all(secrets.map(async ({ id, value, updatedAt }) => {
         let hint: string;
         try {
-            hint = maskKey(decrypt(value));
+            hint = hintFor(missing.find((row) => row.id === id)!.type, decrypt(value));
         } catch {
             return; // Stored under an older encryption secret: nothing to show.
         }
@@ -89,7 +147,7 @@ export const credentialsRouter = createTRPCRouter({
             const userId = ctx.auth.user.id;
 
             if (input.type === CredentialType.META_APP) {
-                // Not behind the subscription: posting to Facebook and Instagram stays free.
+                // Checked with Meta, so a mistyped ID or secret is caught here and not halfway through connecting.
                 const appName = await verifyMetaApp(input.appId, input.appSecret);
                 return prisma.credential.create({
                     data: {
@@ -104,14 +162,55 @@ export const credentialsRouter = createTRPCRouter({
             }
 
             if (input.type === CredentialType.LINKEDIN_APP) {
-                // Free like Meta's. LinkedIn has no way to check the pair until someone signs in with it.
+                // LinkedIn has no way to check the pair until someone signs in with it.
                 return prisma.credential.create({
                     data: { name: input.name, type: input.type, value: encrypt(input.appSecret), details: compact({ appId: input.appId }), userId },
                     select: publicFields,
                 });
             }
 
-            await requireActiveSubscription(userId);
+            if (input.type === CredentialType.DISCORD_WEBHOOK || input.type === CredentialType.SLACK_WEBHOOK) {
+                // Only an address on Discord's or Slack's own host is accepted, and it is stored tidied.
+                const url = checkedSecret(input.type, input.value);
+                return prisma.credential.create({
+                    data: { name: input.name, type: input.type, value: encrypt(url), details: compact({ hint: maskWebhook(url) }), userId },
+                    select: publicFields,
+                });
+            }
+
+            if (input.type === CredentialType.APIFY) {
+                // Apify bills the person's own Apify account, which has a free plan.
+                const token = checkedSecret(input.type, input.value);
+                await verifyApifyToken(token);
+                return prisma.credential.create({
+                    data: { name: input.name, type: input.type, value: encrypt(token), details: compact({ hint: maskKey(token) }), userId },
+                    select: publicFields,
+                });
+            }
+
+            if (input.type === CredentialType.TELEGRAM_BOT) {
+                const found = await verifyTelegramToken(input.value);
+                return prisma.credential.create({
+                    data: { name: input.name, type: input.type, value: encrypt(input.value), details: compact({ hint: hintFor(input.type, input.value), ...found }), userId },
+                    select: publicFields,
+                });
+            }
+
+            if (input.type === CredentialType.WHATSAPP) {
+                const found = await verifyWhatsApp(input.value, input.phoneNumberId);
+                return prisma.credential.create({
+                    data: {
+                        name: input.name,
+                        type: input.type,
+                        value: encrypt(input.value),
+                        details: compact({ hint: maskKey(input.value), phoneNumberId: input.phoneNumberId, ...found }),
+                        userId,
+                    },
+                    select: publicFields,
+                });
+            }
+
+            // The AI keys and Cloudflare's token are saved as pasted, for every account: nothing here is paid.
             return prisma.credential.create({
                 data: {
                     name: input.name,
@@ -147,10 +246,12 @@ export const credentialsRouter = createTRPCRouter({
             configId: configIdSchema.optional(),
             // Cloudflare.
             accountId: accountIdSchema.optional(),
+            // WhatsApp: the business phone number messages are sent from.
+            phoneNumberId: phoneNumberIdSchema.optional(),
         }))
         .mutation(async ({ ctx, input }) => {
             const userId = ctx.auth.user.id;
-            const existing = await prisma.credential.findFirst({ where: { id: input.id, userId }, select: { type: true, details: true } });
+            const existing = await prisma.credential.findFirst({ where: { id: input.id, userId }, select: { type: true, details: true, value: true } });
             if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "This credential no longer exists." });
 
             const saved = readDetails(existing.details);
@@ -173,14 +274,39 @@ export const credentialsRouter = createTRPCRouter({
                     value = encrypt(appSecret);
                 }
                 details = compact({ appId, appName, configId: meta ? input.configId ?? saved.configId : undefined });
-            } else {
+            } else if (existing.type === CredentialType.TELEGRAM_BOT) {
+                // Only a new token changes anything: the name is kept apart.
                 if (input.value) {
-                    if (/\s/.test(input.value)) throw fieldError("value", "Remove the spaces: paste just the key");
-                    value = encrypt(input.value);
+                    const parsed = botTokenSchema.safeParse(input.value);
+                    if (!parsed.success) throw fieldError("value", parsed.error.issues[0].message);
+                    const found = await verifyTelegramToken(parsed.data);
+                    value = encrypt(parsed.data);
+                    details = compact({ hint: hintFor(existing.type, parsed.data), ...found });
                 }
-                const hint = input.value ? maskKey(input.value) : saved.hint;
+            } else if (existing.type === CredentialType.WHATSAPP) {
+                const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
+                const phoneNumberId = input.phoneNumberId ?? saved.phoneNumberId ?? "";
+                if (secret || phoneNumberId !== saved.phoneNumberId) {
+                    // A new number is checked with the saved token, so that is read back (it may predate the current encryption secret).
+                    let token = secret;
+                    if (!token) {
+                        try {
+                            token = decrypt(existing.value);
+                        } catch {
+                            throw fieldError("value", "The saved token could not be read. Paste the access token again.");
+                        }
+                    }
+                    const found = await verifyWhatsApp(token, phoneNumberId);
+                    if (secret) value = encrypt(secret);
+                    details = compact({ hint: secret ? maskKey(secret) : saved.hint, phoneNumberId, ...found });
+                }
+            } else {
+                const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
+                if (secret && existing.type === CredentialType.APIFY) await verifyApifyToken(secret);
+                if (secret) value = encrypt(secret);
+                const hint = secret ? hintFor(existing.type, secret) : saved.hint;
                 const accountId = existing.type === CredentialType.CLOUDFLARE ? input.accountId ?? saved.accountId : undefined;
-                if (input.value || accountId !== saved.accountId) details = compact({ hint, accountId });
+                if (secret || accountId !== saved.accountId) details = compact({ hint, accountId });
             }
 
             return prisma.$transaction(async (tx) => {
@@ -194,6 +320,33 @@ export const credentialsRouter = createTRPCRouter({
                 const profiles = appChanged && existing.type === CredentialType.LINKEDIN_APP ? await tx.linkedInAccount.deleteMany({ where: { credentialId: input.id } }) : { count: 0 };
                 return { ...credential, disconnectedPages: pages.count, disconnectedProfiles: profiles.count };
             });
+        }),
+
+    // Posts a short message through a saved webhook, so it can be tried before any workflow uses it.
+    sendTest: protectedProcedure
+        .input(z.object({ id: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+            const credential = await prisma.credential.findFirst({ where: { id: input.id, userId: ctx.auth.user.id }, select: { type: true, value: true } });
+            if (!credential) throw new TRPCError({ code: "NOT_FOUND", message: "This credential no longer exists." });
+            if (!isWebhookType(credential.type)) throw new TRPCError({ code: "BAD_REQUEST", message: "Only a webhook can be tried this way." });
+            return sendTestMessage(credential.type, credential.value);
+        }),
+
+    // The chats that wrote to a Telegram bot lately, so a chat number can be picked instead of dug out of Telegram.
+    telegramChats: protectedProcedure
+        .input(z.object({ id: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+            const credential = await prisma.credential.findFirst({ where: { id: input.id, userId: ctx.auth.user.id, type: CredentialType.TELEGRAM_BOT }, select: { value: true } });
+            if (!credential) throw new TRPCError({ code: "NOT_FOUND", message: "This Telegram bot no longer exists." });
+            let token: string;
+            try {
+                token = decrypt(credential.value);
+            } catch {
+                throw new TRPCError({ code: "BAD_REQUEST", message: "The saved bot token could not be read. Paste it again under Credentials." });
+            }
+            const found = await findTelegramChats(token);
+            if (!found.ok) throw new TRPCError({ code: "BAD_GATEWAY", message: found.message });
+            return { chats: found.chats };
         }),
 
     getOne: protectedProcedure

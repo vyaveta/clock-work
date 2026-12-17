@@ -46,6 +46,13 @@ export async function getUploadedFiles(userId: string, ids: string[]): Promise<A
     return files.map((file) => ({ fileName: file.fileName, mimeType: file.mimeType, content: new Uint8Array(file.content.buffer) }));
 }
 
+/** One file, only if it is this user's. */
+export async function getOwnedUploadedFile(userId: string, id: string): Promise<Attachment | null> {
+    if (!ObjectId.isValid(id)) return null;
+    const file = await (await collection()).findOne({ _id: new ObjectId(id), userId });
+    return file ? { fileName: file.fileName, mimeType: file.mimeType, content: new Uint8Array(file.content.buffer) } : null;
+}
+
 /** One file by id, for a signed public link (the signature is the permission check). */
 export async function getUploadedFileById(id: string): Promise<Attachment | null> {
     if (!ObjectId.isValid(id)) return null;

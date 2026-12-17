@@ -44,6 +44,13 @@ export type Account = Prisma.AccountModel
  */
 export type AppSettings = Prisma.AppSettingsModel
 /**
+ * Model Payment
+ * One order in Polar (the payment service): a purchase or a renewal of the Pro plan. Polar is where the
+ * money and the invoices live; this copy is for the admin's list of payments and for each account's own
+ * history. It is written when Polar calls the webhook and when someone presses Refresh. See lib/billing.ts.
+ */
+export type Payment = Prisma.PaymentModel
+/**
  * Model WaitlistEntry
  * Someone who wanted an account while sign-ups were closed. Admins invite them from the admin panel.
  */
@@ -69,6 +76,34 @@ export type WorkFlow = Prisma.WorkFlowModel
  * and counts again if it's made public again.
  */
 export type Star = Prisma.StarModel
+/**
+ * Model Follow
+ * One person following another, from the other person's profile. It tells them once and counts on both profiles;
+ * it shows the follower nothing else. A person never follows themselves (a check in the migration). See documentation/NOTIFICATIONS.md.
+ */
+export type Follow = Prisma.FollowModel
+/**
+ * Model Notification
+ * Something a person is told about, shown on their Notifications page (and pushed to their devices when they asked for that).
+ * Made by features/notifications/server/service.ts, only when the person's settings for its type say so.
+ */
+export type Notification = Prisma.NotificationModel
+/**
+ * Model NotificationPreference
+ * Where one person wants to hear about one type of notification. No row means the defaults in
+ * features/notifications/lib/types.ts. `push` only counts while `inApp` is on: a push is the same notification, sent to their devices too.
+ */
+export type NotificationPreference = Prisma.NotificationPreferenceModel
+/**
+ * Model PushSubscription
+ * A browser or phone that agreed to receive push notifications. A person can have several.
+ */
+export type PushSubscription = Prisma.PushSubscriptionModel
+/**
+ * Model Announcement
+ * An admin's "What's new". Each person's copy is a Notification row, made when it is sent; deleting this takes them all back.
+ */
+export type Announcement = Prisma.AnnouncementModel
 /**
  * Model OutreachTask
  * 

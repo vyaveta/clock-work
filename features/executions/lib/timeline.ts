@@ -86,6 +86,9 @@ function whyNotRun(node: PlannedNode, recorded: Map<string, RecordedStep>, statu
     return "Not reached in this run"
 }
 
+/** The chat services, by the step that sends to them. */
+const CHAT_SERVICES: Record<string, string> = { DISCORD_MESSAGE: "Discord", SLACK_MESSAGE: "Slack", TELEGRAM_MESSAGE: "Telegram", WHATSAPP_MESSAGE: "WhatsApp" }
+
 /** A short line under steps that branch, wait or change variables: which branch an If/Else took, how long a Delay waits, what a Modify changed, how an Approval ended. */
 function stepNote(step: Pick<RecordedStep, "nodeType" | "status" | "input" | "output" | "settings">) {
     if (step.nodeType === "APPROVAL") {
@@ -97,6 +100,29 @@ function stepNote(step: Pick<RecordedStep, "nodeType" | "status" | "input" | "ou
     if (branch) return `Took the ${BRANCH_LABELS[branch] ?? branch} branch`
     // A Modify step records each change it made as its input (so removals show too, which its output can't).
     if (step.nodeType === "MODIFY" && step.status === "success") return summarizeChanges(step.input)
+    // A chat step records how many messages it was sent as, before sending.
+    if (CHAT_SERVICES[step.nodeType] && step.status === "success") {
+        const service = CHAT_SERVICES[step.nodeType]
+        const parts = step.input && typeof step.input === "object" && "parts" in step.input ? step.input.parts : undefined
+        return typeof parts === "number" && parts > 1 ? `Sent to ${service} in ${parts} messages` : `Sent to ${service}`
+    }
+    // An Assets step records which asset it took, or which it deleted.
+    if (step.nodeType === "ASSETS" && step.status === "success" && step.input && typeof step.input === "object") {
+        const input = step.input as Record<string, unknown>
+        if (input.action === "delete") {
+            const name = typeof input.asset === "string" && input.asset ? `“${input.asset}”` : "an asset"
+            return input.deleted === false ? `Nothing to delete: ${name} was already gone` : `Deleted ${name}`
+        }
+        // What an Image storage step recorded before this step was Assets: the name was under "picture".
+        const asset = typeof input.asset === "string" ? input.asset : typeof input.picture === "string" ? input.picture : undefined
+        if (asset) return `Picked “${asset}”${input.restarted === true ? ", starting over" : ""}`
+    }
+    // An Apify step records how many items it got back.
+    if (step.nodeType === "APIFY" && step.status === "success" && step.input && typeof step.input === "object") {
+        const items = "items" in step.input ? step.input.items : undefined
+        const stored = "savedToSheet" in step.input ? step.input.savedToSheet : undefined
+        if (typeof items === "number") return `Got ${count(items, "item")}${typeof stored === "number" ? `, ${stored.toLocaleString()} saved to Google Sheets` : ""}`
+    }
     // A loop's items don't keep the step's settings (they are the same for every item), so there is no wait to name.
     if (step.nodeType === "DELAY" && step.settings) {
         const wait = describeDelay(toDelayData(step.settings))

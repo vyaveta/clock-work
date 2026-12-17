@@ -6,9 +6,12 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import {
+    BellIcon,
     ChevronRightIcon,
     CompassIcon,
+    CreditCardIcon,
     HistoryIcon,
+    ImagesIcon,
     KeyRoundIcon,
     MailIcon,
     MegaphoneIcon,
@@ -45,7 +48,10 @@ import {
     useSidebar,
 } from "@/components/ui/sidebar"
 import { useTRPC } from "@/trpc/client"
+import { useUnreadCount } from "@/features/notifications/hooks/use-notifications"
+import { unreadLabel } from "@/features/notifications/lib/copy"
 import { CAMPAIGNS } from "./campaigns"
+import { ExecutionMeter } from "./execution-meter"
 import { NavUser, type SidebarUser } from "./nav-user"
 
 /** `also`: other sections that count as this item, for pages reached from it. */
@@ -54,6 +60,7 @@ type NavItem = { title: string; url: string; icon: LucideIcon; also?: string[] }
 const workspace: NavItem[] = [
     { title: "Workflows", url: "/workflows", icon: WorkflowIcon },
     { title: "Credentials", url: "/credentials", icon: KeyRoundIcon },
+    { title: "Assets", url: "/assets", icon: ImagesIcon },
     { title: "Executions", url: "/executions", icon: HistoryIcon },
     { title: "Sent emails", url: "/emails", icon: MailIcon },
 ]
@@ -63,6 +70,8 @@ const approvals: NavItem = { title: "Approvals", url: "/approvals", icon: UserCh
 // People's profiles are opened from their workflows in Explore.
 const explore: NavItem = { title: "Explore", url: "/explore", icon: CompassIcon, also: ["/people"] }
 const admin: NavItem = { title: "Admin panel", url: "/admin", icon: ShieldCheckIcon }
+const notifications: NavItem = { title: "Notifications", url: "/notifications", icon: BellIcon }
+const billing: NavItem = { title: "Billing", url: "/billing", icon: CreditCardIcon }
 const feedback: NavItem = { title: "Feedback", url: "/feedback", icon: MessageSquarePlusIcon }
 const settings: NavItem = { title: "Settings", url: "/settings", icon: Settings2Icon }
 
@@ -114,6 +123,33 @@ function ApprovalsLink({ pathname, signedIn }: { pathname: string; signedIn: boo
                 <SidebarMenuBadge className="bg-primary/12 text-primary">
                     {waiting > 99 ? "99+" : waiting}
                     <span className="sr-only"> waiting</span>
+                </SidebarMenuBadge>
+            )}
+        </SidebarMenuItem>
+    )
+}
+
+/** The Notifications link, with how many are unread. Just a number: it never opens or announces anything by itself. */
+function NotificationsLink({ pathname, signedIn }: { pathname: string; signedIn: boolean }) {
+    const close = useCloseOnPhone()
+    const { data: unread = 0 } = useUnreadCount(signedIn)
+
+    return (
+        <SidebarMenuItem>
+            <SidebarMenuButton
+                asChild
+                tooltip={unread ? `${notifications.title} (${unread} unread)` : notifications.title}
+                isActive={isActive(pathname, notifications)}
+            >
+                <Link href={notifications.url} onClick={close}>
+                    <notifications.icon />
+                    <span>{notifications.title}</span>
+                </Link>
+            </SidebarMenuButton>
+            {unread > 0 && (
+                <SidebarMenuBadge className="bg-primary/12 text-primary">
+                    {unreadLabel(unread)}
+                    <span className="sr-only"> unread</span>
                 </SidebarMenuBadge>
             )}
         </SidebarMenuItem>
@@ -233,6 +269,8 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
 
                 <SidebarGroup className="mt-auto">
                     <SidebarMenu className="space-y-1">
+                        <NotificationsLink pathname={pathname} signedIn={user !== null} />
+                        <NavLink item={billing} pathname={pathname} />
                         <NavLink item={feedback} pathname={pathname} />
                         <NavLink item={settings} pathname={pathname} />
                     </SidebarMenu>
@@ -241,6 +279,7 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
 
             {user && (
                 <SidebarFooter className="border-t border-sidebar-border">
+                    <ExecutionMeter signedIn onNavigate={close} />
                     <NavUser user={user} isAdmin={isAdmin} />
                 </SidebarFooter>
             )}

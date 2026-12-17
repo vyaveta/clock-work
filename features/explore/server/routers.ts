@@ -4,6 +4,7 @@ import z from "zod";
 import prisma from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import { notifyStar } from "@/features/notifications/server/service";
 import { summarizeNodes } from "@/features/workflows/server/summary";
 import { normalizeTag } from "../lib/sharing";
 import { EXPLORE_FILTERS, EXPLORE_PAGE_SIZE, EXPLORE_SORTS, type ExploreSort } from "../params";
@@ -172,13 +173,23 @@ export const exploreRouter = createTRPCRouter({
             const viewerId = ctx.auth.user.id;
             const workflow = await prisma.workFlow.findFirst({
                 where: { AND: [LISTED, { publicId: input.publicId }] },
-                select: { id: true, userId: true },
+                select: { id: true, userId: true, name: true },
             });
             if (!workflow) throw notFound();
             if (workflow.userId === viewerId) throw new TRPCError({ code: "BAD_REQUEST", message: "You can't star your own workflow." });
 
             if (input.starred) {
-                await prisma.star.createMany({ data: [{ userId: viewerId, workflowId: workflow.id }], skipDuplicates: true });
+                const made = await prisma.star.createMany({ data: [{ userId: viewerId, workflowId: workflow.id }], skipDuplicates: true });
+                // Only the call that made the star tells the owner; starring again, or unstarring and starring back, doesn't.
+                if (made.count === 1) {
+                    await notifyStar({
+                        recipientId: workflow.userId,
+                        actorId: viewerId,
+                        workflowId: workflow.id,
+                        workflowName: workflow.name,
+                        publicId: input.publicId,
+                    });
+                }
             } else {
                 await prisma.star.deleteMany({ where: { userId: viewerId, workflowId: workflow.id } });
             }

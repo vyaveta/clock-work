@@ -8,33 +8,35 @@ import { TRPCClientError } from "@trpc/client"
 import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form"
 import z from "zod"
 import {
-    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, Loader2Icon, ShieldCheckIcon, Trash2Icon,
+    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, Loader2Icon, SendIcon, ShieldCheckIcon, Trash2Icon,
     TriangleAlertIcon, WorkflowIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { useUpgradeModal } from "@/hooks/use-upgrade"
 import { CredentialType } from "@/lib/generated/prisma/enums"
 import { cn } from "@/lib/utils"
+import { TELEGRAM_TOKEN_PATTERN } from "@/features/chat/telegram"
+import { parseWebhookUrl } from "@/features/chat/webhooks"
+import { PHONE_NUMBER_ID_PATTERN } from "@/features/chat/whatsapp"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
 import { CopyRedirectUri, DEVELOPMENT_MODE_NOTE, MetaSetupSteps } from "@/features/meta/components/meta-setup"
 import { LINKEDIN_CALLBACK_PATH, LinkedInSetupSteps, SIGN_IN_LIMIT_NOTE } from "@/features/linkedin/components/linkedin-setup"
 import {
     CATEGORY_LABELS, CLOUDFLARE_ACCOUNT_ID_PATTERN, CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN,
-    META_CONFIG_ID_PATTERN, META_SECRET_PATTERN, isAppCredential, withArticle, type CredentialCategory,
+    META_CONFIG_ID_PATTERN, META_SECRET_PATTERN, isAppCredential, isWebhookCredential, nounOf, secretWord, withArticle, type CredentialCategory,
 } from "../credential-types"
-import { useCreateCredential, useSuspenseCredential, useUpdateCredential } from "../hooks/use-credentials"
+import { useCreateCredential, useSendTestMessage, useSuspenseCredential, useUpdateCredential } from "../hooks/use-credentials"
 import { CredentialTile } from "./credential-logo"
 import { DeleteCredentialDialog } from "./delete-credential-dialog"
 
-type FormValues = { name: string; type: CredentialType; value: string; appId: string; appSecret: string; configId: string; accountId: string }
+type FormValues = { name: string; type: CredentialType; value: string; appId: string; appSecret: string; configId: string; accountId: string; phoneNumberId: string }
 type SavedCredential = ReturnType<typeof useSuspenseCredential>["data"]
 
-const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId"] as const
+const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId", "phoneNumberId"] as const
 
 /** The name used when the name box is left empty. */
-const defaultName = (type: CredentialType) => isAppCredential(type) ? CREDENTIAL_TYPES[type].label : `${CREDENTIAL_TYPES[type].label} key`
+const defaultName = (type: CredentialType) => isAppCredential(type) ? CREDENTIAL_TYPES[type].label : `${CREDENTIAL_TYPES[type].label} ${secretWord(type)}`
 
 /** Field rules for both new and saved credentials. `saved` is the credential being edited. */
 const schemaFor = (saved: { appId?: string } | null) => z.object({
@@ -45,6 +47,7 @@ const schemaFor = (saved: { appId?: string } | null) => z.object({
     appSecret: z.string().trim(),
     configId: z.string().trim(),
     accountId: z.string().trim(),
+    phoneNumberId: z.string().trim(),
 }).superRefine((values, ctx) => {
     const issue = (path: (typeof FIELDS)[number], message: string) => ctx.addIssue({ code: "custom", path: [path], message })
     if (values.type === "META_APP") {
@@ -59,10 +62,21 @@ const schemaFor = (saved: { appId?: string } | null) => z.object({
         if (needsSecret && !values.appSecret) issue("appSecret", saved ? "Each app has its own secret: paste this app's Client Secret too" : "Paste the Client Secret")
         if (/\s/.test(values.appSecret)) issue("appSecret", "Remove the spaces: paste just the secret")
     } else {
-        if (!saved && !values.value) issue("value", `Paste the ${CREDENTIAL_TYPES[values.type].kind}`)
-        if (/\s/.test(values.value)) issue("value", "Remove the spaces: paste just the key")
+        if (!saved && !values.value) issue("value", `Paste the ${nounOf(CREDENTIAL_TYPES[values.type].kind)}`)
+        if (isWebhookCredential(values.type)) {
+            // A saved webhook stays when the box is left empty. A pasted one has to be an address of its own service.
+            const pasted = values.value ? parseWebhookUrl(values.type, values.value) : null
+            if (pasted && !pasted.ok) issue("value", pasted.message)
+        } else if (/\s/.test(values.value)) issue("value", "Remove the spaces: paste just the key")
         if (values.type === "CLOUDFLARE" && !CLOUDFLARE_ACCOUNT_ID_PATTERN.test(values.accountId)) {
             issue("accountId", values.accountId ? "An account ID is 32 letters and numbers" : "Paste the account ID")
+        }
+        // Unlike other keys, a bot token must have this shape: it becomes part of an address.
+        if (values.type === "TELEGRAM_BOT" && values.value && !TELEGRAM_TOKEN_PATTERN.test(values.value)) {
+            issue("value", "That does not look like a bot token. It is a number, a colon and about 35 letters and numbers: 123456789:AAH…")
+        }
+        if (values.type === "WHATSAPP" && !PHONE_NUMBER_ID_PATTERN.test(values.phoneNumberId)) {
+            issue("phoneNumberId", values.phoneNumberId ? "A phone number ID is a long number, like 106540352242922. It is not the phone number itself." : "Paste the phone number ID")
         }
     }
 })
@@ -180,6 +194,114 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
             </section>
         )
     }
+    if (type === "DISCORD_WEBHOOK") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Making a Discord webhook</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>In Discord, open the settings of the channel to post in (the cog beside its name).</li>
+                    <li>Go to <span className="font-medium text-foreground">Integrations</span>, then <span className="font-medium text-foreground">Webhooks</span>, and press <span className="font-medium text-foreground">New Webhook</span>.</li>
+                    <li>Name it if you like, press <span className="font-medium text-foreground">Copy Webhook URL</span> and paste it here.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">
+                    You need the Manage Webhooks permission on the server.{" "}
+                    <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                        {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                    </a>
+                </p>
+                <p className="text-xs text-muted-foreground">Anyone with the URL can post to the channel, so keep it to yourself. After saving, open the credential and press Send a test message.</p>
+            </section>
+        )
+    }
+    if (type === "SLACK_WEBHOOK") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Making a Slack webhook</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>{" "}
+                        and press <span className="font-medium text-foreground">Create New App</span>, then <span className="font-medium text-foreground">From scratch</span>. Pick your workspace.
+                    </li>
+                    <li>Open <span className="font-medium text-foreground">Incoming Webhooks</span> and switch it on.</li>
+                    <li>Press <span className="font-medium text-foreground">Add New Webhook to Workspace</span>, pick the channel and allow it.</li>
+                    <li>Copy the <span className="font-medium text-foreground">Webhook URL</span> and paste it here.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">Some workspaces need an admin to approve a new app.</p>
+                <p className="text-xs text-muted-foreground">Anyone with the URL can post to the channel, so keep it to yourself. After saving, open the credential and press Send a test message.</p>
+            </section>
+        )
+    }
+    if (type === "TELEGRAM_BOT") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Making a Telegram bot</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        In Telegram, open{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>{" "}
+                        (the official bot for making bots).
+                    </li>
+                    <li>Send <span className="font-mono text-foreground">/newbot</span>, then choose a name and a username that ends in <span className="font-mono text-foreground">bot</span>.</li>
+                    <li>BotFather replies with a token like <span className="font-mono text-foreground">123456789:AAH…</span>. Copy it and paste it here.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">
+                    A bot can only write to a person who opened it and pressed Start, or to a group or channel it was added to (a channel needs it as an admin).
+                    In a Telegram step, the Find my chats button lists the chats that have written to your bot.
+                </p>
+                <p className="text-xs text-muted-foreground">Anyone with the token can use your bot, so keep it private. To get a new one, send /revoke to BotFather. Telegram is free.</p>
+            </section>
+        )
+    }
+    if (type === "WHATSAPP") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting WhatsApp access from Meta</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        In{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>
+                        , make an app and add the <span className="font-medium text-foreground">WhatsApp</span> product to it.
+                    </li>
+                    <li>Open <span className="font-medium text-foreground">WhatsApp &gt; API Setup</span>. Meta gives you a free test phone number there, and shows its <span className="font-medium text-foreground">Phone number ID</span>. Paste it here.</li>
+                    <li>Paste an <span className="font-medium text-foreground">access token</span>. The temporary one on that page stops working within a day: for a workflow that keeps running, make a permanent one with a system user in Business Settings (permission whatsapp_business_messaging).</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">A test number can only message up to 5 numbers you add and confirm under &ldquo;To&rdquo; on the API Setup page. To message anyone, add your own business phone number.</p>
+                <p className="text-xs text-muted-foreground">
+                    Meta bills your own WhatsApp Business account for some messages (mostly templates), and Clock Work adds nothing.{" "}
+                    <a href="https://developers.facebook.com/docs/whatsapp/pricing" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                        WhatsApp pricing<ArrowUpRightIcon className="size-3" />
+                    </a>
+                </p>
+            </section>
+        )
+    }
+    if (type === "APIFY") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting an Apify API token</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>{" "}
+                        and sign in. A free account is enough.
+                    </li>
+                    <li>Under <span className="font-medium text-foreground">Personal API tokens</span>, press <span className="font-medium text-foreground">Create a new token</span>. Naming it &ldquo;Clock Work&rdquo; makes it easy to find later.</li>
+                    <li>Copy the token and paste it here. Keep it private: anyone who has it can run Actors on your account.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">Runs are billed to your own Apify account. Its free plan includes some usage each month, and every Apify step can set a spending limit.</p>
+                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
+            </section>
+        )
+    }
     if (type === "CLOUDFLARE") {
         return (
             <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
@@ -285,6 +407,19 @@ function TypeFields({ form, type, saved }: {
                         </Field>
                     )} />
                 )}
+                {type === "WHATSAPP" && (
+                    <Controller name="phoneNumberId" control={form.control} render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <FieldLabel htmlFor="credential-phone-number-id">Phone number ID</FieldLabel>
+                            <Input {...field} id="credential-phone-number-id" inputMode="numeric" autoComplete="off" spellCheck={false} className="font-mono" placeholder="106540352242922" aria-invalid={fieldState.invalid} />
+                            {fieldState.invalid
+                                ? <FieldError errors={[fieldState.error]} />
+                                : saved?.details.phone
+                                    ? <FieldDescription>Messages are sent from {saved.details.phone}{saved.details.verifiedName ? ` (${saved.details.verifiedName})` : ""}. Clock Work checks the token and this ID with Meta when you save.</FieldDescription>
+                                    : <FieldDescription>Shown under WhatsApp &gt; API Setup, below the sender number. It is a long number, not the phone number itself.</FieldDescription>}
+                        </Field>
+                    )} />
+                )}
                 <Controller name="value" control={form.control} render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor="credential-value">{info.kind}</FieldLabel>
@@ -292,13 +427,15 @@ function TypeFields({ form, type, saved }: {
                             {...field}
                             id="credential-value"
                             invalid={fieldState.invalid}
-                            placeholder={saved ? `Leave empty to keep ${saved.details.hint ?? "the saved key"}` : info.placeholder}
+                            placeholder={saved ? `Leave empty to keep ${saved.details.hint ?? `the saved ${secretWord(type)}`}` : info.placeholder}
                         />
                         {fieldState.invalid
                             ? <FieldError errors={[fieldState.error]} />
                             : value.trim() && info.looksRight && !info.looksRight.test(value.trim())
-                                ? <Hint>This does not look like {withArticle(info.label)} key{info.placeholder ? ` (they start with ${info.placeholder.replace("...", "")})` : ""}. Check that you copied all of it.</Hint>
-                                : <FieldDescription>{saved ? "Paste a new one only to replace the saved one." : info.usedBy}</FieldDescription>}
+                                ? type === "TELEGRAM_BOT"
+                                    ? <Hint>This does not look like a bot token: a number, a colon, then about 35 letters and numbers. Check that you copied all of it.</Hint>
+                                    : <Hint>This does not look like {withArticle(info.label)} key{info.placeholder ? ` (they start with ${info.placeholder.replace("...", "")})` : ""}. Check that you copied all of it.</Hint>
+                                : <FieldDescription>{saved ? "Paste a new one only to replace the saved one." : type === "WHATSAPP" ? `${info.usedBy} Clock Work checks it with Meta when you save.` : type === "TELEGRAM_BOT" ? `${info.usedBy} Clock Work checks it with Telegram when you save.` : info.usedBy}</FieldDescription>}
                     </Field>
                 )} />
             </>
@@ -402,12 +539,11 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
 }) => {
     const router = useRouter()
     const createCredential = useCreateCredential()
-    const { handleError, modal } = useUpgradeModal()
     const [savedName, setSavedName] = useState<string | null>(null)
 
     const form = useForm<FormValues>({
         resolver: zodResolver(schemaFor(null)),
-        defaultValues: { name: "", type: initialType ?? CredentialType.GEMINI, value: "", appId: "", appSecret: "", configId: "", accountId: "" },
+        defaultValues: { name: "", type: initialType ?? CredentialType.GEMINI, value: "", appId: "", appSecret: "", configId: "", accountId: "", phoneNumberId: "" },
     })
     const type = useWatch({ control: form.control, name: "type" })
 
@@ -419,10 +555,12 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
                 ? { type: values.type, name, appId: values.appId.trim(), appSecret: values.appSecret.trim() }
                 : values.type === "CLOUDFLARE"
                     ? { type: values.type, name, value: values.value.trim(), accountId: values.accountId.trim() }
-                    : { type: values.type, name, value: values.value.trim() }
+                    : values.type === "WHATSAPP"
+                        ? { type: values.type, name, value: values.value.trim(), phoneNumberId: values.phoneNumberId.trim() }
+                        : { type: values.type, name, value: values.value.trim() }
         createCredential.mutate(input, {
             onSuccess: (created) => fromStep ? setSavedName(created.name) : router.push("/credentials"),
-            onError: (error) => { if (!handleError(error)) showServerError(form, error) },
+            onError: (error) => showServerError(form, error),
         })
     }
 
@@ -430,11 +568,10 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-            {modal}
             <BackLink />
             <header>
                 <h1 className="text-2xl font-semibold tracking-tight">New credential</h1>
-                <p className="mt-1 max-w-xl text-sm text-muted-foreground">Choose what it is for, then paste the key. Steps that need it let you pick it by name.</p>
+                <p className="mt-1 max-w-xl text-sm text-muted-foreground">Choose what it is for, then paste the key or webhook URL. Steps that need it let you pick it by name.</p>
             </header>
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 rounded-xl border bg-card p-5 sm:p-6" noValidate>
@@ -491,6 +628,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
     const router = useRouter()
     const updateCredential = useUpdateCredential()
     const [deleting, setDeleting] = useState(false)
+    const sendTest = useSendTestMessage()
     const info = CREDENTIAL_TYPES[credential.type]
     const steps = credential.workflows.reduce((total, workflow) => total + workflow.steps, 0)
 
@@ -504,6 +642,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
             appSecret: "",
             configId: credential.details.configId ?? "",
             accountId: credential.details.accountId ?? "",
+            phoneNumberId: credential.details.phoneNumberId ?? "",
         },
     })
 
@@ -511,7 +650,13 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
         const name = values.name.trim() || defaultName(values.type)
         const input = isAppCredential(credential.type)
             ? { id: credential.id, name, appId: values.appId.trim(), appSecret: values.appSecret.trim() || undefined, configId: credential.type === "META_APP" ? values.configId.trim() : undefined }
-            : { id: credential.id, name, value: values.value.trim() || undefined, accountId: credential.type === "CLOUDFLARE" ? values.accountId.trim() : undefined }
+            : {
+                id: credential.id,
+                name,
+                value: values.value.trim() || undefined,
+                accountId: credential.type === "CLOUDFLARE" ? values.accountId.trim() : undefined,
+                phoneNumberId: credential.type === "WHATSAPP" ? values.phoneNumberId.trim() : undefined,
+            }
         updateCredential.mutate(input, { onError: (error) => showServerError(form, error) })
     }
 
@@ -520,6 +665,9 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
         credential.details.appName && { text: credential.details.appName, mono: false },
         credential.details.appId && { text: `${credential.type === "LINKEDIN_APP" ? "Client ID" : "App ID"} ${credential.details.appId}`, mono: true },
         credential.details.accountId && { text: `Account ${credential.details.accountId}`, mono: true },
+        credential.details.username && { text: `@${credential.details.username}`, mono: false },
+        credential.details.verifiedName && { text: credential.details.verifiedName, mono: false },
+        credential.details.phone && { text: credential.details.phone, mono: true },
         credential.details.hint && { text: credential.details.hint, mono: true },
     ].filter((item) => !!item)
 
@@ -567,6 +715,21 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                             <p className="mt-1 text-sm text-muted-foreground">No step uses it yet. Choose it in {credential.type === "META_APP" ? "a Facebook or Instagram" : credential.type === "LINKEDIN_APP" ? "a LinkedIn" : withArticle(info.label)} step.</p>
                         )}
                     </section>
+
+                    {isWebhookCredential(credential.type) && (
+                        <section className="space-y-3 rounded-xl border bg-card p-4">
+                            <div>
+                                <h2 className="text-sm font-medium">Try it</h2>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    Posts a short message in the channel this webhook belongs to, to show it works. It uses the saved webhook, so save any change first.
+                                </p>
+                            </div>
+                            <Button type="button" variant="outline" size="sm" disabled={sendTest.isPending} onClick={() => sendTest.mutate({ id: credential.id })}>
+                                {sendTest.isPending ? <Loader2Icon className="size-3.5 animate-spin" /> : <SendIcon className="size-3.5" />}
+                                {sendTest.isPending ? "Sending…" : "Send a test message"}
+                            </Button>
+                        </section>
+                    )}
 
                     {credential.type === "META_APP" && (
                         <section className="space-y-3 rounded-xl border bg-card p-4">

@@ -5,13 +5,15 @@ import Image from "next/image"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import z from "zod"
-import { ImageIcon, Link2Icon, UploadIcon, XIcon } from "lucide-react"
+import { Link2Icon, UploadIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { UploadFileButton } from "@/features/files/components/upload-file-button"
+import { UploadedImage } from "@/features/files/components/uploaded-image"
+import { uploadedRef } from "@/features/files/lib/uploaded-ref"
 import { MetaAccountPanel } from "@/features/meta/components/meta-account-panel"
 import { CharCount, Segmented, VariableChips, insertAtCursor } from "@/features/meta/components/post-fields"
 import { FacebookPreview } from "@/features/meta/components/post-preview"
@@ -68,7 +70,7 @@ export function FacebookPostDialog({ open, onOpenChange, onSubmit, defaultValues
         if (open) form.reset(defaults(defaultValues))
     }, [open, defaultValues, form])
 
-    const previewImage = values.imageSource === "url" ? values.imageUrl : values.imageSource === "upload" && values.image ? `file:${values.image.name}` : values.imageSource === "upload" ? "file:Your image" : null
+    const previewImage = values.imageSource === "url" ? values.imageUrl : values.imageSource === "upload" ? uploadedRef(values.image) : null
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -158,7 +160,7 @@ export function FacebookPostDialog({ open, onOpenChange, onSubmit, defaultValues
                                         <Field data-invalid={fieldState.invalid}>
                                             {field.value ? (
                                                 <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-                                                    <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
+                                                    <UploadedImage id={field.value.id} />
                                                     <span className="min-w-0 flex-1 truncate">{field.value.name}</span>
                                                     <Button type="button" variant="ghost" size="icon" className="size-6" aria-label="Remove image" onClick={() => field.onChange(null)}>
                                                         <XIcon className="size-3.5" />

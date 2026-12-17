@@ -1,6 +1,7 @@
 "use client"
 
 import { GlobeIcon, Link2Icon, MessageCircleIcon, Repeat2Icon, SendIcon, ThumbsUpIcon, UsersIcon } from "lucide-react"
+import { readUploadedRef } from "@/features/files/lib/uploaded-ref"
 import { Media } from "@/features/meta/components/post-preview"
 import { TemplateText, previewableUrl } from "@/features/meta/components/post-fields"
 
@@ -10,11 +11,11 @@ export function LinkedInPreview({ name, text, link, image, visibility }: {
     text: string
     /** The link of a link post; empty otherwise. */
     link: string
-    /** Image link, or an uploaded file name prefixed with "file:". Null when the post has no image. */
+    /** Image link, or an uploaded picture as made by uploadedRef(). Null when the post has no image. */
     image: string | null
     visibility: "PUBLIC" | "CONNECTIONS"
 }) {
-    const upload = image?.startsWith("file:") ? image.slice(5) : null
+    const upload = readUploadedRef(image)
     const domain = previewableUrl(link) ? new URL(link).hostname.replace(/^www\./, "") : link ? "Link from a variable" : null
     const Audience = visibility === "CONNECTIONS" ? UsersIcon : GlobeIcon
     return (
@@ -31,7 +32,7 @@ export function LinkedInPreview({ name, text, link, image, visibility }: {
                     ? <TemplateText text={text} className="line-clamp-[8] leading-relaxed" />
                     : image === null && !link && <span className="text-muted-foreground italic">Your post text appears here</span>}
             </div>
-            {image !== null && <Media url={upload ? "" : image} note={upload ?? (image ? "Image from a variable" : "Add an image")} className="aspect-[4/3]" />}
+            {image !== null && <Media url={upload ? "" : image} fileId={upload?.id} note={upload?.name ?? (image ? "Image from a variable" : "Add an image")} className="aspect-[4/3]" />}
             {image === null && domain && (
                 <div className="mx-3 mb-3 flex items-center gap-2.5 rounded-lg border bg-muted/40 px-3 py-2.5">
                     <Link2Icon className="size-4 shrink-0 text-muted-foreground" />

@@ -26,10 +26,27 @@ export const CredentialType = {
   OPENROUTER: 'OPENROUTER',
   CLOUDFLARE: 'CLOUDFLARE',
   NVIDIA: 'NVIDIA',
-  LINKEDIN_APP: 'LINKEDIN_APP'
+  LINKEDIN_APP: 'LINKEDIN_APP',
+  DISCORD_WEBHOOK: 'DISCORD_WEBHOOK',
+  SLACK_WEBHOOK: 'SLACK_WEBHOOK',
+  APIFY: 'APIFY',
+  TELEGRAM_BOT: 'TELEGRAM_BOT',
+  WHATSAPP: 'WHATSAPP'
 } as const
 
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType]
+
+
+export const NotificationType = {
+  FOLLOW: 'FOLLOW',
+  STAR: 'STAR',
+  RUN_FAILED: 'RUN_FAILED',
+  RUN_SUCCEEDED: 'RUN_SUCCEEDED',
+  LIMIT_REACHED: 'LIMIT_REACHED',
+  ANNOUNCEMENT: 'ANNOUNCEMENT'
+} as const
+
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
 
 
 export const NodeType = {
@@ -65,7 +82,13 @@ export const NodeType = {
   GOOGLE_CALENDAR: 'GOOGLE_CALENDAR',
   GOOGLE_MEET: 'GOOGLE_MEET',
   LINKEDIN_POST: 'LINKEDIN_POST',
-  APPROVAL: 'APPROVAL'
+  APPROVAL: 'APPROVAL',
+  DISCORD_MESSAGE: 'DISCORD_MESSAGE',
+  SLACK_MESSAGE: 'SLACK_MESSAGE',
+  APIFY: 'APIFY',
+  ASSETS: 'ASSETS',
+  TELEGRAM_MESSAGE: 'TELEGRAM_MESSAGE',
+  WHATSAPP_MESSAGE: 'WHATSAPP_MESSAGE'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

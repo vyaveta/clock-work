@@ -6,10 +6,11 @@ import Link from "next/link"
 import { ErrorBoundary } from "react-error-boundary"
 import type { inferRouterOutputs } from "@trpc/server"
 import {
-    AlertTriangleIcon, ArrowUpRightIcon, CameraIcon, HistoryIcon, KeyRoundIcon, Loader2Icon, LogOutIcon, MonitorIcon, RefreshCwIcon,
+    ArrowUpRightIcon, CameraIcon, HistoryIcon, KeyRoundIcon, Loader2Icon, LogOutIcon, MonitorIcon, RefreshCwIcon,
     SmartphoneIcon, Trash2Icon, UploadIcon, WorkflowIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
+import { ErrorState } from "@/components/error/error-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -45,7 +46,7 @@ const shortDate = (date: Date) => date.toLocaleDateString("en", { day: "numeric"
 
 export const ProfileView = () => (
     <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-        <ErrorBoundary fallback={<ProfileError />}>
+        <ErrorBoundary fallback={<ErrorState compact title="Your profile couldn't load" />}>
             <Suspense fallback={<ProfileLoading />}>
                 <ProfilePage />
             </Suspense>
@@ -624,16 +625,6 @@ function ProfileLoading() {
                     <Skeleton className="h-9 w-full" />
                 </div>
             ))}
-        </div>
-    )
-}
-
-function ProfileError() {
-    return (
-        <div className="flex flex-col items-center rounded-xl border border-destructive/25 bg-destructive/5 px-6 py-14 text-center">
-            <AlertTriangleIcon className="size-5 text-destructive" />
-            <p className="mt-2 text-sm font-medium">Your profile couldn&apos;t load</p>
-            <p className="mt-1 text-xs text-muted-foreground">Refresh the page to try again.</p>
         </div>
     )
 }

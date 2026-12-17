@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { useAtom, useSetAtom } from "jotai"
 import { useEffect } from "react"
-import { ArrowLeftIcon, ArrowUpRightIcon, ChevronRightIcon, HistoryIcon, MailIcon, RotateCcwIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowUpRightIcon, ChevronRightIcon, HistoryIcon, MailIcon } from "lucide-react"
+import { ErrorState } from "@/components/error/error-state"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -56,7 +57,7 @@ export function RunHistoryPanel({ workflowId, workflowName }: { workflowId: stri
 const plural = (count: number, word: string) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`
 
 function RunList({ workflowId, workflowName, onOpen }: { workflowId: string; workflowName: string; onOpen: (runId: string) => void }) {
-    const { data, isPending, isError, refetch, isRefetching } = useWorkflowRuns(workflowId)
+    const { data, error, isPending, isError, refetch } = useWorkflowRuns(workflowId)
     const allRunsHref = `/executions?source=${encodeURIComponent(workflowId)}`
 
     return (
@@ -86,13 +87,7 @@ function RunList({ workflowId, workflowName, onOpen }: { workflowId: string; wor
                         ))}
                     </div>
                 ) : isError ? (
-                    <div className="flex flex-col items-center px-6 py-14 text-center">
-                        <p className="font-medium">Couldn&apos;t load the run history</p>
-                        <p className="mt-1 text-sm text-muted-foreground">Check your connection, then try again.</p>
-                        <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()} disabled={isRefetching}>
-                            <RotateCcwIcon className="size-4" />Try again
-                        </Button>
-                    </div>
+                    <ErrorState compact error={error} title="Couldn't load the run history" onRetry={() => void refetch()} className="m-4 w-auto" />
                 ) : data.items.length === 0 ? (
                     <div className="flex flex-col items-center px-6 py-14 text-center">
                         <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary"><HistoryIcon className="size-6" /></span>
@@ -164,7 +159,7 @@ function RunRow({ run, onOpen }: { run: WorkflowRunItem; onOpen: (runId: string)
 }
 
 function RunView({ id, onBack }: { id: string; onBack: () => void }) {
-    const { data: run, isPending, isError, error } = useRunDetail(id)
+    const { data: run, isPending, isError, error, refetch } = useRunDetail(id)
     const runHref = `/executions/${id}`
     const status = run?.status as RunStatus | undefined
     const failedSteps = run?.steps.filter((step) => step.status === "failed") ?? []
@@ -210,7 +205,7 @@ function RunView({ id, onBack }: { id: string; onBack: () => void }) {
                         ))}
                     </div>
                 ) : isError || !run || !status ? (
-                    <p className="text-sm text-destructive">{error?.message ?? "Couldn't load this run."}</p>
+                    <ErrorState compact error={error} title="Couldn't load this run" onRetry={() => void refetch()} />
                 ) : (
                     <>
                         <RunAlerts status={status} error={run.error} failedNode={failedNode} failedSteps={failedSteps} skippedItems={skippedItemsOf(run.steps)} />
