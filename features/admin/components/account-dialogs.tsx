@@ -1,16 +1,19 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { BanIcon, Loader2Icon, SendIcon } from "lucide-react"
+import { BanIcon, GaugeIcon, Loader2Icon, SendIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
 import { CopyButton } from "@/features/executions/components/history/client-bits"
+import { MAX_EXECUTION_LIMIT, NO_LIMIT, formatCount, limitText, toAllowance } from "@/features/executions/limits"
 import { GoogleAccountPanel } from "@/features/google/components/google-account-panel"
 import { useEmailInvite } from "@/features/waitlist/hooks/use-waitlist"
-import { useBanUser } from "../hooks/use-admin"
+import { useBanUser, useSetUserExecutionLimits } from "../hooks/use-admin"
 
 export type InviteLink = { name: string; email: string; url: string; token: string; expiresAt: Date; created: boolean }
 
@@ -131,6 +134,151 @@ export function BanDialog({ user, open, onOpenChange }: {
                         <Button type="submit" variant="destructive" disabled={ban.isPending}>
                             {ban.isPending ? <Loader2Icon className="size-4 animate-spin" /> : <BanIcon className="size-4" />}
                             Ban {firstName}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
+/* ---------- Execution limits of one account ---------- */
+
+type Mode = "default" | "custom" | "none"
+type Choice = { mode: Mode; text: string }
+
+/** What is saved for an account, as the dialog shows it: null follows the default, -1 is no limit. */
+const choiceOf = (own: number | null): Choice => (own === null
+    ? { mode: "default", text: "" }
+    : own < 0
+        ? { mode: "none", text: "" }
+        : { mode: "custom", text: String(own) })
+
+/** What to save for a choice. Undefined while a custom number isn't a whole number in range. */
+function savedValue(choice: Choice): number | null | undefined {
+    if (choice.mode === "default") return null
+    if (choice.mode === "none") return NO_LIMIT
+    const number = Number(choice.text)
+    return choice.text.trim() !== "" && Number.isInteger(number) && number >= 0 && number <= MAX_EXECUTION_LIMIT ? number : undefined
+}
+
+/** One period's three choices: the same as everyone, a number of their own, or no limit. */
+function LimitChoice({ id, label, choice, onChange, fallback, disabled }: {
+    id: string
+    label: string
+    choice: Choice
+    onChange: (choice: Choice) => void
+    /** What the default is, in words. */
+    fallback: string
+    disabled: boolean
+}) {
+    const invalid = choice.mode === "custom" && savedValue(choice) === undefined
+    // An empty field only keeps Save off; the hint is for something typed that doesn't work.
+    const typedWrong = invalid && choice.text.trim() !== ""
+    return (
+        <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">{label}</legend>
+            <RadioGroup value={choice.mode} onValueChange={(mode) => onChange({ ...choice, mode: mode as Mode })} disabled={disabled}>
+                <div className="flex items-center gap-2">
+                    <RadioGroupItem value="default" id={`${id}-default`} />
+                    <Label htmlFor={`${id}-default`} className="font-normal">
+                        Same as everyone <span className="text-muted-foreground">({fallback})</span>
+                    </Label>
+                </div>
+                <div className="flex items-center gap-2">
+                    <RadioGroupItem value="custom" id={`${id}-custom`} />
+                    <Label htmlFor={`${id}-custom`} className="font-normal">Only</Label>
+                    <Input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={MAX_EXECUTION_LIMIT}
+                        step={1}
+                        value={choice.text}
+                        placeholder="Number"
+                        onChange={(event) => onChange({ mode: "custom", text: event.target.value })}
+                        onFocus={() => { if (choice.mode !== "custom") onChange({ ...choice, mode: "custom" }) }}
+                        disabled={disabled}
+                        aria-label={`${label}: number of executions`}
+                        aria-invalid={typedWrong}
+                        className="h-8 w-24"
+                    />
+                </div>
+                <div className="flex items-center gap-2">
+                    <RadioGroupItem value="none" id={`${id}-none`} />
+                    <Label htmlFor={`${id}-none`} className="font-normal">No limit</Label>
+                </div>
+            </RadioGroup>
+            {typedWrong && <p className="text-xs text-destructive">Enter a whole number from 0 to {formatCount(MAX_EXECUTION_LIMIT)}.</p>}
+        </fieldset>
+    )
+}
+
+/** Gives one account limits of its own, or puts it back on the numbers everyone follows. */
+export function ExecutionLimitsDialog({ account, defaults, open, onOpenChange }: {
+    account: {
+        id: string
+        name: string
+        dailyExecutionLimit: number | null
+        monthlyExecutionLimit: number | null
+        executions: { today: number; month: number }
+    } | null
+    defaults: { daily: number; monthly: number }
+    open: boolean
+    onOpenChange: (open: boolean) => void
+}) {
+    const save = useSetUserExecutionLimits()
+    const [daily, setDaily] = useState<Choice>(choiceOf(null))
+    const [monthly, setMonthly] = useState<Choice>(choiceOf(null))
+
+    // Each opening starts from what is saved for the account.
+    const [wasOpen, setWasOpen] = useState(open)
+    if (open !== wasOpen) {
+        setWasOpen(open)
+        if (open && account) {
+            setDaily(choiceOf(account.dailyExecutionLimit))
+            setMonthly(choiceOf(account.monthlyExecutionLimit))
+        }
+    }
+
+    const nextDaily = savedValue(daily)
+    const nextMonthly = savedValue(monthly)
+    const valid = nextDaily !== undefined && nextMonthly !== undefined
+    const unchanged = !!account && nextDaily === account.dailyExecutionLimit && nextMonthly === account.monthlyExecutionLimit
+    const firstName = account?.name.split(/\s+/)[0] || "them"
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault()
+        if (!account || nextDaily === undefined || nextMonthly === undefined) return
+        save.mutate({ userId: account.id, daily: nextDaily, monthly: nextMonthly }, { onSuccess: () => onOpenChange(false) })
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={(next) => { if (!save.isPending) onOpenChange(next) }}>
+            <DialogContent>
+                <form onSubmit={submit} className="grid gap-4">
+                    <DialogHeader>
+                        <DialogTitle>Execution limits for {account?.name}</DialogTitle>
+                        <DialogDescription>
+                            How often {firstName}&apos;s workflows may run. Days and months are counted in UTC.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {account && (
+                        <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+                            So far: <span className="font-medium tabular-nums text-foreground">{formatCount(account.executions.today)}</span> today
+                            and <span className="font-medium tabular-nums text-foreground">{formatCount(account.executions.month)}</span> this month.
+                        </p>
+                    )}
+                    <LimitChoice id="limit-day" label="Per day" choice={daily} onChange={setDaily} fallback={limitText(toAllowance(defaults.daily))} disabled={save.isPending} />
+                    <LimitChoice id="limit-month" label="Per month" choice={monthly} onChange={setMonthly} fallback={limitText(toAllowance(defaults.monthly))} disabled={save.isPending} />
+                    {(nextDaily === 0 || nextMonthly === 0) && (
+                        <p className="text-xs text-amber-700 dark:text-amber-400">A limit of 0 stops all of {firstName}&apos;s workflows until you change it.</p>
+                    )}
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={save.isPending}>Cancel</Button>
+                        <Button type="submit" disabled={!valid || unchanged || save.isPending}>
+                            {save.isPending ? <Loader2Icon className="size-4 animate-spin" /> : <GaugeIcon className="size-4" />}
+                            Save limits
                         </Button>
                     </DialogFooter>
                 </form>

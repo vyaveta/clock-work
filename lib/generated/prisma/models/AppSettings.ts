@@ -29,28 +29,48 @@ export type AggregateAppSettings = {
 export type AppSettingsAvgAggregateOutputType = {
   id: number | null
   accountLimit: number | null
+  defaultDailyExecutions: number | null
+  defaultMonthlyExecutions: number | null
+  proDailyExecutions: number | null
+  proMonthlyExecutions: number | null
 }
 
 export type AppSettingsSumAggregateOutputType = {
   id: number | null
   accountLimit: number | null
+  defaultDailyExecutions: number | null
+  defaultMonthlyExecutions: number | null
+  proDailyExecutions: number | null
+  proMonthlyExecutions: number | null
 }
 
 export type AppSettingsMinAggregateOutputType = {
   id: number | null
   accountLimit: number | null
+  defaultDailyExecutions: number | null
+  defaultMonthlyExecutions: number | null
+  proDailyExecutions: number | null
+  proMonthlyExecutions: number | null
   updatedAt: Date | null
 }
 
 export type AppSettingsMaxAggregateOutputType = {
   id: number | null
   accountLimit: number | null
+  defaultDailyExecutions: number | null
+  defaultMonthlyExecutions: number | null
+  proDailyExecutions: number | null
+  proMonthlyExecutions: number | null
   updatedAt: Date | null
 }
 
 export type AppSettingsCountAggregateOutputType = {
   id: number
   accountLimit: number
+  defaultDailyExecutions: number
+  defaultMonthlyExecutions: number
+  proDailyExecutions: number
+  proMonthlyExecutions: number
   updatedAt: number
   _all: number
 }
@@ -59,28 +79,48 @@ export type AppSettingsCountAggregateOutputType = {
 export type AppSettingsAvgAggregateInputType = {
   id?: true
   accountLimit?: true
+  defaultDailyExecutions?: true
+  defaultMonthlyExecutions?: true
+  proDailyExecutions?: true
+  proMonthlyExecutions?: true
 }
 
 export type AppSettingsSumAggregateInputType = {
   id?: true
   accountLimit?: true
+  defaultDailyExecutions?: true
+  defaultMonthlyExecutions?: true
+  proDailyExecutions?: true
+  proMonthlyExecutions?: true
 }
 
 export type AppSettingsMinAggregateInputType = {
   id?: true
   accountLimit?: true
+  defaultDailyExecutions?: true
+  defaultMonthlyExecutions?: true
+  proDailyExecutions?: true
+  proMonthlyExecutions?: true
   updatedAt?: true
 }
 
 export type AppSettingsMaxAggregateInputType = {
   id?: true
   accountLimit?: true
+  defaultDailyExecutions?: true
+  defaultMonthlyExecutions?: true
+  proDailyExecutions?: true
+  proMonthlyExecutions?: true
   updatedAt?: true
 }
 
 export type AppSettingsCountAggregateInputType = {
   id?: true
   accountLimit?: true
+  defaultDailyExecutions?: true
+  defaultMonthlyExecutions?: true
+  proDailyExecutions?: true
+  proMonthlyExecutions?: true
   updatedAt?: true
   _all?: true
 }
@@ -174,6 +214,10 @@ export type AppSettingsGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
 export type AppSettingsGroupByOutputType = {
   id: number
   accountLimit: number
+  defaultDailyExecutions: number
+  defaultMonthlyExecutions: number
+  proDailyExecutions: number
+  proMonthlyExecutions: number
   updatedAt: Date
   _count: AppSettingsCountAggregateOutputType | null
   _avg: AppSettingsAvgAggregateOutputType | null
@@ -203,12 +247,20 @@ export type AppSettingsWhereInput = {
   NOT?: Prisma.AppSettingsWhereInput | Prisma.AppSettingsWhereInput[]
   id?: Prisma.IntFilter<"AppSettings"> | number
   accountLimit?: Prisma.IntFilter<"AppSettings"> | number
+  defaultDailyExecutions?: Prisma.IntFilter<"AppSettings"> | number
+  defaultMonthlyExecutions?: Prisma.IntFilter<"AppSettings"> | number
+  proDailyExecutions?: Prisma.IntFilter<"AppSettings"> | number
+  proMonthlyExecutions?: Prisma.IntFilter<"AppSettings"> | number
   updatedAt?: Prisma.DateTimeFilter<"AppSettings"> | Date | string
 }
 
 export type AppSettingsOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   accountLimit?: Prisma.SortOrder
+  defaultDailyExecutions?: Prisma.SortOrder
+  defaultMonthlyExecutions?: Prisma.SortOrder
+  proDailyExecutions?: Prisma.SortOrder
+  proMonthlyExecutions?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -218,12 +270,20 @@ export type AppSettingsWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.AppSettingsWhereInput[]
   NOT?: Prisma.AppSettingsWhereInput | Prisma.AppSettingsWhereInput[]
   accountLimit?: Prisma.IntFilter<"AppSettings"> | number
+  defaultDailyExecutions?: Prisma.IntFilter<"AppSettings"> | number
+  defaultMonthlyExecutions?: Prisma.IntFilter<"AppSettings"> | number
+  proDailyExecutions?: Prisma.IntFilter<"AppSettings"> | number
+  proMonthlyExecutions?: Prisma.IntFilter<"AppSettings"> | number
   updatedAt?: Prisma.DateTimeFilter<"AppSettings"> | Date | string
 }, "id">
 
 export type AppSettingsOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   accountLimit?: Prisma.SortOrder
+  defaultDailyExecutions?: Prisma.SortOrder
+  defaultMonthlyExecutions?: Prisma.SortOrder
+  proDailyExecutions?: Prisma.SortOrder
+  proMonthlyExecutions?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.AppSettingsCountOrderByAggregateInput
   _avg?: Prisma.AppSettingsAvgOrderByAggregateInput
@@ -238,77 +298,129 @@ export type AppSettingsScalarWhereWithAggregatesInput = {
   NOT?: Prisma.AppSettingsScalarWhereWithAggregatesInput | Prisma.AppSettingsScalarWhereWithAggregatesInput[]
   id?: Prisma.IntWithAggregatesFilter<"AppSettings"> | number
   accountLimit?: Prisma.IntWithAggregatesFilter<"AppSettings"> | number
+  defaultDailyExecutions?: Prisma.IntWithAggregatesFilter<"AppSettings"> | number
+  defaultMonthlyExecutions?: Prisma.IntWithAggregatesFilter<"AppSettings"> | number
+  proDailyExecutions?: Prisma.IntWithAggregatesFilter<"AppSettings"> | number
+  proMonthlyExecutions?: Prisma.IntWithAggregatesFilter<"AppSettings"> | number
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"AppSettings"> | Date | string
 }
 
 export type AppSettingsCreateInput = {
   id?: number
   accountLimit?: number
+  defaultDailyExecutions?: number
+  defaultMonthlyExecutions?: number
+  proDailyExecutions?: number
+  proMonthlyExecutions?: number
   updatedAt?: Date | string
 }
 
 export type AppSettingsUncheckedCreateInput = {
   id?: number
   accountLimit?: number
+  defaultDailyExecutions?: number
+  defaultMonthlyExecutions?: number
+  proDailyExecutions?: number
+  proMonthlyExecutions?: number
   updatedAt?: Date | string
 }
 
 export type AppSettingsUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   accountLimit?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultDailyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultMonthlyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  proDailyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  proMonthlyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type AppSettingsUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   accountLimit?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultDailyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultMonthlyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  proDailyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  proMonthlyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type AppSettingsCreateManyInput = {
   id?: number
   accountLimit?: number
+  defaultDailyExecutions?: number
+  defaultMonthlyExecutions?: number
+  proDailyExecutions?: number
+  proMonthlyExecutions?: number
   updatedAt?: Date | string
 }
 
 export type AppSettingsUpdateManyMutationInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   accountLimit?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultDailyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultMonthlyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  proDailyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  proMonthlyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type AppSettingsUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   accountLimit?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultDailyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultMonthlyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  proDailyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
+  proMonthlyExecutions?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type AppSettingsCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   accountLimit?: Prisma.SortOrder
+  defaultDailyExecutions?: Prisma.SortOrder
+  defaultMonthlyExecutions?: Prisma.SortOrder
+  proDailyExecutions?: Prisma.SortOrder
+  proMonthlyExecutions?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type AppSettingsAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
   accountLimit?: Prisma.SortOrder
+  defaultDailyExecutions?: Prisma.SortOrder
+  defaultMonthlyExecutions?: Prisma.SortOrder
+  proDailyExecutions?: Prisma.SortOrder
+  proMonthlyExecutions?: Prisma.SortOrder
 }
 
 export type AppSettingsMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   accountLimit?: Prisma.SortOrder
+  defaultDailyExecutions?: Prisma.SortOrder
+  defaultMonthlyExecutions?: Prisma.SortOrder
+  proDailyExecutions?: Prisma.SortOrder
+  proMonthlyExecutions?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type AppSettingsMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   accountLimit?: Prisma.SortOrder
+  defaultDailyExecutions?: Prisma.SortOrder
+  defaultMonthlyExecutions?: Prisma.SortOrder
+  proDailyExecutions?: Prisma.SortOrder
+  proMonthlyExecutions?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type AppSettingsSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
   accountLimit?: Prisma.SortOrder
+  defaultDailyExecutions?: Prisma.SortOrder
+  defaultMonthlyExecutions?: Prisma.SortOrder
+  proDailyExecutions?: Prisma.SortOrder
+  proMonthlyExecutions?: Prisma.SortOrder
 }
 
 export type IntFieldUpdateOperationsInput = {
@@ -324,28 +436,44 @@ export type IntFieldUpdateOperationsInput = {
 export type AppSettingsSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   accountLimit?: boolean
+  defaultDailyExecutions?: boolean
+  defaultMonthlyExecutions?: boolean
+  proDailyExecutions?: boolean
+  proMonthlyExecutions?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["appSettings"]>
 
 export type AppSettingsSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   accountLimit?: boolean
+  defaultDailyExecutions?: boolean
+  defaultMonthlyExecutions?: boolean
+  proDailyExecutions?: boolean
+  proMonthlyExecutions?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["appSettings"]>
 
 export type AppSettingsSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   accountLimit?: boolean
+  defaultDailyExecutions?: boolean
+  defaultMonthlyExecutions?: boolean
+  proDailyExecutions?: boolean
+  proMonthlyExecutions?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["appSettings"]>
 
 export type AppSettingsSelectScalar = {
   id?: boolean
   accountLimit?: boolean
+  defaultDailyExecutions?: boolean
+  defaultMonthlyExecutions?: boolean
+  proDailyExecutions?: boolean
+  proMonthlyExecutions?: boolean
   updatedAt?: boolean
 }
 
-export type AppSettingsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "accountLimit" | "updatedAt", ExtArgs["result"]["appSettings"]>
+export type AppSettingsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "accountLimit" | "defaultDailyExecutions" | "defaultMonthlyExecutions" | "proDailyExecutions" | "proMonthlyExecutions" | "updatedAt", ExtArgs["result"]["appSettings"]>
 
 export type $AppSettingsPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "AppSettings"
@@ -356,6 +484,22 @@ export type $AppSettingsPayload<ExtArgs extends runtime.Types.Extensions.Interna
      * How many accounts may exist before sign-ups close. Admins don't count; banned accounts do.
      */
     accountLimit: number
+    /**
+     * Workflow runs a user may start per UTC day when an admin hasn't set one for them. -1: no limit.
+     */
+    defaultDailyExecutions: number
+    /**
+     * The same per UTC month. -1: no limit.
+     */
+    defaultMonthlyExecutions: number
+    /**
+     * What an account on the Pro plan may start per UTC day, unless an admin set its own limit. -1: no limit.
+     */
+    proDailyExecutions: number
+    /**
+     * The same per UTC month. -1: no limit.
+     */
+    proMonthlyExecutions: number
     updatedAt: Date
   }, ExtArgs["result"]["appSettings"]>
   composites: {}
@@ -782,6 +926,10 @@ export interface Prisma__AppSettingsClient<T, Null = never, ExtArgs extends runt
 export interface AppSettingsFieldRefs {
   readonly id: Prisma.FieldRef<"AppSettings", 'Int'>
   readonly accountLimit: Prisma.FieldRef<"AppSettings", 'Int'>
+  readonly defaultDailyExecutions: Prisma.FieldRef<"AppSettings", 'Int'>
+  readonly defaultMonthlyExecutions: Prisma.FieldRef<"AppSettings", 'Int'>
+  readonly proDailyExecutions: Prisma.FieldRef<"AppSettings", 'Int'>
+  readonly proMonthlyExecutions: Prisma.FieldRef<"AppSettings", 'Int'>
   readonly updatedAt: Prisma.FieldRef<"AppSettings", 'DateTime'>
 }
     

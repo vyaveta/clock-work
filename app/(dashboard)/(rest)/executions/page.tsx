@@ -2,7 +2,10 @@ import Link from "next/link"
 import { ChevronLeftIcon, ChevronRightIcon, HistoryIcon, MailIcon, WorkflowIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { requireAuth } from "@/lib/auth-utils"
+import { getExecutionUsage } from "@/lib/execution-limits"
 import { cn } from "@/lib/utils"
+import { blockingLimit } from "@/features/executions/limits"
+import { LimitNotice } from "@/features/executions/components/history/limit-notice"
 import { getExecutionList, parseFilters, type ExecutionListItem } from "@/features/executions/server/queries"
 import { ExecutionFilters } from "@/features/executions/components/history/filters"
 import { AutoRefresh, RelativeTime } from "@/features/executions/components/history/client-bits"
@@ -45,6 +48,8 @@ function ExecutionRow({ execution }: { execution: ExecutionListItem }) {
                         <span className="shrink-0 text-amber-700 dark:text-amber-300">· recovered from {failedSteps} failed step{failedSteps > 1 ? "s" : ""}</span>
                     )}
                     {status === "FAILED" && execution.error && <span className="truncate text-destructive">· {execution.error}</span>}
+                    {/* A run skipped because its owner reached an execution limit says so. */}
+                    {execution.source === "limit" && execution.error && <span className="truncate">· {execution.error}</span>}
                 </p>
             </div>
 
@@ -78,7 +83,17 @@ export default async function ExecutionsPage({ searchParams }: Props) {
     const session = await requireAuth()
     const rawParams = await searchParams
     const filters = parseFilters(rawParams)
-    const { items, total, counts, emailTotal, sources, pageCount } = await getExecutionList(session.user.id, filters)
+    const [{ items, total, counts, emailTotal, sources, pageCount }, usage] = await Promise.all([
+        getExecutionList(session.user.id, filters),
+        getExecutionUsage(session.user.id),
+    ])
+    // Set while the person has used up a day or a month of runs; new runs are skipped until then.
+    const now = new Date()
+    const limitHit = blockingLimit(
+        { daily: usage.daily.limit, monthly: usage.monthly.limit },
+        { day: usage.daily.used, month: usage.monthly.used },
+        now,
+    )
     const allRuns = Object.values(counts).reduce((sum, count) => sum + count, 0)
     const filtered = Boolean(filters.status || filters.source || filters.q || filters.emails)
 
@@ -104,6 +119,8 @@ export default async function ExecutionsPage({ searchParams }: Props) {
                     <Link href="/workflows"><WorkflowIcon className="size-4" />Workflows</Link>
                 </Button>
             </header>
+
+            {limitHit && <LimitNotice hit={limitHit} now={now} />}
 
             <section className="grid grid-cols-2 divide-x divide-y rounded-xl border bg-card lg:grid-cols-4 lg:divide-y-0">
                 <Stat label="Runs" value={allRuns} hint={filtered ? "Matching your filters" : "All time"} />

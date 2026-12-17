@@ -68,6 +68,13 @@ export type Account = Prisma.AccountModel
  */
 export type AppSettings = Prisma.AppSettingsModel
 /**
+ * Model Payment
+ * One order in Polar (the payment service): a purchase or a renewal of the Pro plan. Polar is where the
+ * money and the invoices live; this copy is for the admin's list of payments and for each account's own
+ * history. It is written when Polar calls the webhook and when someone presses Refresh. See lib/billing.ts.
+ */
+export type Payment = Prisma.PaymentModel
+/**
  * Model WaitlistEntry
  * Someone who wanted an account while sign-ups were closed. Admins invite them from the admin panel.
  */

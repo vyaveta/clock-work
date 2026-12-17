@@ -1,7 +1,7 @@
 import Image from "next/image"
 import {
-    BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, CloudIcon, CpuIcon, GlobeIcon, HourglassIcon, LoaderIcon,
-    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, RepeatIcon, RouteIcon, SendIcon, SplitIcon, UserCheckIcon, VariableIcon, WebhookIcon, XIcon, ZapIcon, type LucideIcon,
+    BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, CloudIcon, CpuIcon, GlobeIcon, FolderOpenIcon, HourglassIcon, LoaderIcon,
+    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, RepeatIcon, RouteIcon, ScanSearchIcon, SendIcon, SplitIcon, UserCheckIcon, VariableIcon, WebhookIcon, XIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -73,6 +73,12 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     FACEBOOK_POST: "/logos/facebook.svg",
     INSTAGRAM_POST: "/logos/instagram.svg",
     LINKEDIN_POST: "/logos/linkedin.svg",
+    DISCORD_MESSAGE: "/logos/discord.svg",
+    SLACK_MESSAGE: "/logos/slack.svg",
+    TELEGRAM_MESSAGE: "/logos/telegram.svg",
+    WHATSAPP_MESSAGE: "/logos/whatsapp.svg",
+    APIFY: ScanSearchIcon,
+    ASSETS: FolderOpenIcon,
     DELAY: HourglassIcon,
     IF_ELSE: SplitIcon,
     FOR_EACH: RepeatIcon,

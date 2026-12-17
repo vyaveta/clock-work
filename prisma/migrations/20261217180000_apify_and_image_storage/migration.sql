@@ -1,0 +1,6 @@
+-- AlterEnum
+ALTER TYPE "CredentialType" ADD VALUE 'APIFY';
+
+-- AlterEnum
+ALTER TYPE "NodeType" ADD VALUE 'APIFY';
+ALTER TYPE "NodeType" ADD VALUE 'IMAGE_STORAGE';

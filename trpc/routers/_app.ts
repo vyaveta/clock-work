@@ -10,6 +10,8 @@ import { peopleRouter } from "@/features/people/server/routers"
 import { feedbackRouter } from "@/features/feedback/server/routers"
 import { waitlistRouter } from "@/features/waitlist/server/routers"
 import { approvalsRouter } from "@/features/approvals/server/routers"
+import { assetsRouter } from "@/features/assets/server/routers"
+import { billingRouter } from "@/features/billing/server/routers"
 
 export const appRouter = createTRPCRouter({
   workflows: workflowsRouter,
@@ -22,6 +24,8 @@ export const appRouter = createTRPCRouter({
   feedback: feedbackRouter,
   waitlist: waitlistRouter,
   approvals: approvalsRouter,
+  assets: assetsRouter,
+  billing: billingRouter,
 })
 
 // export type definition of API

@@ -73,7 +73,7 @@ const preview = (value: unknown) => clip(toText(value), MAX_PREVIEW);
 const TEXT_FIRST = String.fromCharCode(0x200b); // a zero-width space
 const OPENS_WITH_BLOCK = /^\{\{[#^/>]/;
 
-function render(template: string, context: WorkflowContext): string {
+export function render(template: string, context: WorkflowContext): string {
     const guarded = template.startsWith("{{") && !OPENS_WITH_BLOCK.test(template);
     const text = Handlebars.compile(guarded ? TEXT_FIRST + template : template, { noEscape: true })(context);
     return guarded && text.startsWith(TEXT_FIRST) ? text.slice(TEXT_FIRST.length) : text;

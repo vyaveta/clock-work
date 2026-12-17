@@ -6,7 +6,8 @@ import { NodeType } from "@/lib/generated/prisma/enums";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
 import { RunStoppedError } from "@/features/executions/lib/run-stopped";
 import { ERROR_OUTPUT } from "@/lib/workflow-variables";
-import { contextChanges, finishExecution, finishStep, noteLoopStart, recordItem, startExecution, startStep, type ItemStepResult, type NodeReport } from "@/features/executions/server/history";
+import { contextChanges, finishExecution, finishStep, noteLoopStart, recordItem, recordSkippedRun, startStep, startWorkflowExecution, type ItemStepResult, type NodeReport } from "@/features/executions/server/history";
+import { ExecutionLimitError } from "@/lib/execution-limits";
 import { nodeLabel } from "@/features/executions/node-labels";
 import { ExecutionStatus } from "@/lib/generated/prisma/enums";
 import { EACH_OUTPUT } from "@/features/executions/components/for-each/config";
@@ -155,25 +156,39 @@ export const executeWorkflow = inngest.createFunction(
         const owner = loopOwners(loopBodies(loopIds, connections))
 
         const triggerType = sortedNodes.find((node) => node.id === triggerNodeId)?.type
-        const executionId = await step.run("history-start", () => startExecution({
-            runId,
-            userId,
-            workflowId,
-            source: "workflow",
-            title: workflowName,
-            triggerType,
-            triggerData: event.data.initialData,
-            plan: sortedNodes.map((node) => ({
-                id: node.id,
-                type: node.type,
-                label: nodeLabel(node.type),
-                // Incoming connections, so the history can say why a step didn't run (e.g. an If/Else took the other branch).
-                from: connections
-                    .filter((connection) => connection.toNodeId === node.id)
-                    .map((connection) => ({ node: connection.fromNodeId, output: connection.fromOutput })),
-                ...(owner.has(node.id) ? { loop: owner.get(node.id) } : {}),
-            })),
-        }))
+        // The run is recorded here, and counted toward its owner's execution limits (see
+        // lib/execution-limits.ts). When a limit is used up the run is skipped, not failed: nothing
+        // is wrong with the workflow, so the run ends here as a plain result and Inngest doesn't retry it.
+        const started = await step.run("history-start", async () => {
+            try {
+                return {
+                    executionId: await startWorkflowExecution({
+                        runId,
+                        userId,
+                        workflowId,
+                        title: workflowName,
+                        triggerType,
+                        triggerData: event.data.initialData,
+                        plan: sortedNodes.map((node) => ({
+                            id: node.id,
+                            type: node.type,
+                            label: nodeLabel(node.type),
+                            // Incoming connections, so the history can say why a step didn't run (e.g. an If/Else took the other branch).
+                            from: connections
+                                .filter((connection) => connection.toNodeId === node.id)
+                                .map((connection) => ({ node: connection.fromNodeId, output: connection.fromOutput })),
+                            ...(owner.has(node.id) ? { loop: owner.get(node.id) } : {}),
+                        })),
+                    }),
+                }
+            } catch (error) {
+                if (!(error instanceof ExecutionLimitError)) throw error
+                await recordSkippedRun({ userId, workflowId, title: workflowName, triggerType, error })
+                return { skipped: error.message }
+            }
+        })
+        if ("skipped" in started) return { skipped: true, reason: started.skipped }
+        const { executionId } = started
 
         const describe = (node: PlanNode) => ({
             nodeId: node.id,

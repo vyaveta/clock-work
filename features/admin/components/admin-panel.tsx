@@ -4,11 +4,12 @@ import { Suspense, useState, type FormEvent } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import type { inferRouterOutputs } from "@trpc/server"
 import {
-    AlertTriangleIcon, BanIcon, LinkIcon, Loader2Icon, MoreHorizontalIcon, RotateCcwIcon, SearchIcon, SearchXIcon,
+    AlertTriangleIcon, BanIcon, GaugeIcon, LinkIcon, Loader2Icon, MoreHorizontalIcon, RotateCcwIcon, SearchIcon, SearchXIcon,
     ShieldCheckIcon, UserPlusIcon, UsersIcon, WorkflowIcon, type LucideIcon,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -17,10 +18,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
+import { MAX_EXECUTION_LIMIT, NO_LIMIT, formatCount } from "@/features/executions/limits"
 import type { AppRouter } from "@/trpc/routers/_app"
 import { MAX_ACCOUNT_LIMIT } from "../limits"
-import { useCreateAccount, useNewInvite, useSetAccountLimit, useSuspenseAdminOverview, useUnbanUser } from "../hooks/use-admin"
-import { BanDialog, InviteLinkDialog, inviteUrl, type InviteLink } from "./account-dialogs"
+import { useCreateAccount, useNewInvite, useSetAccountLimit, useSetExecutionDefaults, useSuspenseAdminOverview, useUnbanUser } from "../hooks/use-admin"
+import { BanDialog, ExecutionLimitsDialog, InviteLinkDialog, inviteUrl, type InviteLink } from "./account-dialogs"
 import { AdminTabs } from "./admin-tabs"
 
 type Overview = inferRouterOutputs<AppRouter>["admin"]["overview"]
@@ -28,7 +30,7 @@ type Account = Overview["users"][number]
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PROVIDERS: Record<string, string> = { credential: "Email", google: "Google", github: "GitHub" }
-const COLUMNS = "@3xl:grid-cols-[minmax(0,1fr)_5.5rem_7rem_10rem_2.25rem]"
+const COLUMNS = "@3xl:grid-cols-[minmax(0,1fr)_5.5rem_10rem_7rem_10rem_2.25rem]"
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
@@ -53,12 +55,14 @@ export const AdminPanel = () => (
 
 function AdminDashboard() {
     const { data } = useSuspenseAdminOverview()
-    const { accountLimit, stats } = data
+    const { accountLimit, executionLimits, stats } = data
     // A dialog keeps its content while it closes, so the data and the open state are kept apart.
     const [invite, setInvite] = useState<InviteLink | null>(null)
     const [inviteOpen, setInviteOpen] = useState(false)
     const [banning, setBanning] = useState<Account | null>(null)
     const [banOpen, setBanOpen] = useState(false)
+    const [limiting, setLimiting] = useState<Account | null>(null)
+    const [limitsOpen, setLimitsOpen] = useState(false)
 
     const showInvite = (link: InviteLink) => {
         setInvite(link)
@@ -68,6 +72,10 @@ function AdminDashboard() {
         setBanning(account)
         setBanOpen(true)
     }
+    const askLimits = (account: Account) => {
+        setLimiting(account)
+        setLimitsOpen(true)
+    }
 
     return (
         <>
@@ -75,10 +83,12 @@ function AdminDashboard() {
             <div className="grid gap-4 lg:grid-cols-2">
                 <AccountLimitCard limit={accountLimit} used={stats.members} />
                 <CreateAccountCard full={stats.members >= accountLimit} onCreated={showInvite} />
+                <ExecutionLimitsCard defaults={executionLimits.defaults} custom={executionLimits.customAccounts} />
             </div>
-            <AccountsList accounts={data.users} onInvite={showInvite} onBan={askBan} />
+            <AccountsList accounts={data.users} onInvite={showInvite} onBan={askBan} onLimits={askLimits} />
             <InviteLinkDialog invite={invite} open={inviteOpen} onOpenChange={setInviteOpen} />
             <BanDialog user={banning} open={banOpen} onOpenChange={setBanOpen} />
+            <ExecutionLimitsDialog account={limiting} defaults={executionLimits.defaults} open={limitsOpen} onOpenChange={setLimitsOpen} />
         </>
     )
 }
@@ -261,12 +271,126 @@ function CreateAccountCard({ full, onCreated }: { full: boolean; onCreated: (inv
     )
 }
 
+/* ---------- Execution limits ---------- */
+
+/** "10 a day · no monthly limit" */
+const limitsSummary = (defaults: { daily: number; monthly: number }) => [
+    defaults.daily < 0 ? "no daily limit" : `${formatCount(defaults.daily)} a day`,
+    defaults.monthly < 0 ? "no monthly limit" : `${formatCount(defaults.monthly)} a month`,
+].join(" · ")
+
+/** A number of runs, or "No limit" (saved as -1). `text` is what is typed; `off` is the checkbox. */
+function LimitField({ id, label, text, off, onText, onOff, disabled }: {
+    id: string; label: string; text: string; off: boolean; disabled: boolean
+    onText: (text: string) => void; onOff: (off: boolean) => void
+}) {
+    const typed = Number(text)
+    const invalid = !off && !(text.trim() !== "" && Number.isInteger(typed) && typed >= 0 && typed <= MAX_EXECUTION_LIMIT)
+    return (
+        <Field data-invalid={invalid || undefined} className="w-auto">
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <div className="flex items-center gap-3">
+                <Input
+                    id={id}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={MAX_EXECUTION_LIMIT}
+                    step={1}
+                    value={off ? "" : text}
+                    placeholder={off ? "No limit" : undefined}
+                    onChange={(event) => onText(event.target.value)}
+                    disabled={off || disabled}
+                    aria-invalid={invalid}
+                    className="w-32"
+                />
+                <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={off} onCheckedChange={(next) => onOff(next === true)} disabled={disabled} />
+                    No limit
+                </label>
+            </div>
+            {invalid && <FieldError>Enter a whole number from 0 to {formatCount(MAX_EXECUTION_LIMIT)}, or choose No limit.</FieldError>}
+        </Field>
+    )
+}
+
+function ExecutionLimitsCard({ defaults, custom }: { defaults: { daily: number; monthly: number }; custom: number }) {
+    const save = useSetExecutionDefaults()
+    const fromSaved = (saved: number) => ({ text: saved < 0 ? "" : String(saved), off: saved < 0 })
+    const [daily, setDaily] = useState(fromSaved(defaults.daily))
+    const [monthly, setMonthly] = useState(fromSaved(defaults.monthly))
+    const [replaceCustom, setReplaceCustom] = useState(false)
+    // The numbers can change elsewhere (another admin, or after saving); the fields follow.
+    const [shown, setShown] = useState(defaults)
+    if (defaults.daily !== shown.daily || defaults.monthly !== shown.monthly) {
+        setShown(defaults)
+        setDaily(fromSaved(defaults.daily))
+        setMonthly(fromSaved(defaults.monthly))
+    }
+
+    const valueOf = (field: { text: string; off: boolean }) => {
+        if (field.off) return NO_LIMIT
+        const number = Number(field.text)
+        return field.text.trim() !== "" && Number.isInteger(number) && number >= 0 && number <= MAX_EXECUTION_LIMIT ? number : null
+    }
+    const nextDaily = valueOf(daily)
+    const nextMonthly = valueOf(monthly)
+    const valid = nextDaily !== null && nextMonthly !== null
+    const changed = valid && (nextDaily !== defaults.daily || nextMonthly !== defaults.monthly || (replaceCustom && custom > 0))
+    const stopsEveryone = nextDaily === 0 || nextMonthly === 0
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault()
+        if (!changed || nextDaily === null || nextMonthly === null) return
+        save.mutate({ daily: nextDaily, monthly: nextMonthly, replaceCustom }, { onSuccess: () => setReplaceCustom(false) })
+    }
+
+    return (
+        <section className="rounded-xl border bg-card p-5 lg:col-span-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 className="font-medium">Execution limits</h2>
+                <Badge variant="secondary">{limitsSummary(defaults)}</Badge>
+            </div>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+                How many times a person&apos;s workflows may run. A day and a month are counted in UTC, and a loop counts as one run.
+                Admins are never limited. Triggers that fire after the limit is reached, such as schedules and webhooks, are skipped.
+                You can give any account its own limits from its menu below.
+            </p>
+            <form onSubmit={submit} noValidate className="mt-4 flex flex-wrap items-start gap-x-8 gap-y-4">
+                <LimitField id="daily-executions" label="Per day" text={daily.text} off={daily.off} disabled={save.isPending}
+                    onText={(text) => setDaily((current) => ({ ...current, text }))} onOff={(off) => setDaily((current) => ({ ...current, off }))} />
+                <LimitField id="monthly-executions" label="Per month" text={monthly.text} off={monthly.off} disabled={save.isPending}
+                    onText={(text) => setMonthly((current) => ({ ...current, text }))} onOff={(off) => setMonthly((current) => ({ ...current, off }))} />
+                <Button type="submit" disabled={!changed || save.isPending} className="sm:mt-6">
+                    {save.isPending && <Loader2Icon className="size-4 animate-spin" />}
+                    Save limits
+                </Button>
+            </form>
+            {custom > 0 && (
+                <label className="mt-4 flex max-w-3xl items-start gap-2 text-sm">
+                    <Checkbox checked={replaceCustom} onCheckedChange={(next) => setReplaceCustom(next === true)} disabled={save.isPending} className="mt-0.5" />
+                    <span>
+                        Also remove the limits set for {plural(custom, "account")}, so these numbers apply to everyone.
+                        <span className="block text-xs text-muted-foreground">Without this, accounts with their own limits keep them.</span>
+                    </span>
+                </label>
+            )}
+            {stopsEveryone && (
+                <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
+                    A limit of 0 stops every workflow of the accounts that follow it, until you change it back.
+                </p>
+            )}
+        </section>
+    )
+}
+
 /* ---------- Accounts ---------- */
 
-function AccountsList({ accounts, onInvite, onBan }: {
+function AccountsList({ accounts, onInvite, onBan, onLimits }: {
     accounts: Account[]
     onInvite: (invite: InviteLink) => void
     onBan: (account: Account) => void
+    onLimits: (account: Account) => void
 }) {
     const [query, setQuery] = useState("")
     const search = query.trim().toLowerCase()
@@ -297,13 +421,14 @@ function AccountsList({ accounts, onInvite, onBan }: {
                 <div className={cn("hidden gap-4 border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground @3xl:grid", COLUMNS)}>
                     <span>Account</span>
                     <span className="text-right">Workflows</span>
+                    <span>Executions</span>
                     <span>Joined</span>
                     <span>Status</span>
                     <span className="sr-only">Actions</span>
                 </div>
                 {shown.length ? (
                     <ul className="divide-y">
-                        {shown.map((account) => <AccountRow key={account.id} account={account} onInvite={onInvite} onBan={onBan} />)}
+                        {shown.map((account) => <AccountRow key={account.id} account={account} onInvite={onInvite} onBan={onBan} onLimits={onLimits} />)}
                     </ul>
                 ) : (
                     <div className="flex flex-col items-center px-6 py-12 text-center">
@@ -341,10 +466,33 @@ function StatusCell({ account }: { account: Account }) {
     )
 }
 
-function AccountRow({ account, onInvite, onBan }: {
+/** Runs started today and this month, against the account's limits (an admin has none). */
+function ExecutionsCell({ account }: { account: Account }) {
+    const { today, month, dailyLimit, monthlyLimit } = account.executions
+    const admin = account.role === "ADMIN"
+    const full = dailyLimit !== null && today >= dailyLimit
+    const custom = account.dailyExecutionLimit !== null || account.monthlyExecutionLimit !== null
+    const tag = admin ? "No limits" : custom ? "Own limits" : null
+    return (
+        <div className="min-w-0 space-y-0.5 text-sm tabular-nums">
+            <p className="flex items-baseline gap-1.5">
+                <span className={cn("min-w-0 truncate", full && "font-medium text-amber-700 dark:text-amber-400")}>
+                    {formatCount(today)}
+                    {dailyLimit !== null && <span className={full ? undefined : "text-muted-foreground"}> / {formatCount(dailyLimit)}</span>}
+                    <span className="text-xs font-normal text-muted-foreground"> today</span>
+                </span>
+                {tag && <span className="shrink-0 rounded-sm bg-muted px-1 py-px text-[10px] leading-none font-medium text-muted-foreground">{tag}</span>}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{formatCount(month)}{monthlyLimit !== null ? ` / ${formatCount(monthlyLimit)}` : ""} this month</p>
+        </div>
+    )
+}
+
+function AccountRow({ account, onInvite, onBan, onLimits }: {
     account: Account
     onInvite: (invite: InviteLink) => void
     onBan: (account: Account) => void
+    onLimits: (account: Account) => void
 }) {
     const admin = account.role === "ADMIN"
     return (
@@ -362,25 +510,28 @@ function AccountRow({ account, onInvite, onBan }: {
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground @3xl:hidden">
                         <StatusBadge account={account} />
                         <span>{plural(account.workflows, "workflow")}</span>
+                        <span>· {formatCount(account.executions.today)}{account.executions.dailyLimit !== null ? ` of ${formatCount(account.executions.dailyLimit)}` : ""} runs today</span>
                         <span>· Joined <RelativeTime date={account.createdAt} /></span>
                     </div>
                 </div>
             </div>
             <p className="hidden text-right text-sm tabular-nums @3xl:block">{account.workflows}</p>
+            <div className="hidden min-w-0 @3xl:block"><ExecutionsCell account={account} /></div>
             <p className="hidden text-sm text-muted-foreground @3xl:block"><RelativeTime date={account.createdAt} /></p>
             <div className="hidden min-w-0 @3xl:block"><StatusCell account={account} /></div>
             <div className="flex justify-end">
-                {/* Admins can't be banned, so they have no actions. */}
-                {!admin && <AccountActions account={account} onInvite={onInvite} onBan={onBan} />}
+                {/* Admins can't be banned and have no limits, so they have no actions. */}
+                {!admin && <AccountActions account={account} onInvite={onInvite} onBan={onBan} onLimits={onLimits} />}
             </div>
         </li>
     )
 }
 
-function AccountActions({ account, onInvite, onBan }: {
+function AccountActions({ account, onInvite, onBan, onLimits }: {
     account: Account
     onInvite: (invite: InviteLink) => void
     onBan: (account: Account) => void
+    onLimits: (account: Account) => void
 }) {
     const unban = useUnbanUser()
     const newInvite = useNewInvite()
@@ -397,7 +548,10 @@ function AccountActions({ account, onInvite, onBan }: {
                     {busy ? <Loader2Icon className="size-4 animate-spin" /> : <MoreHorizontalIcon className="size-4" />}
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem onSelect={() => onLimits(account)}>
+                    <GaugeIcon />Execution limits…
+                </DropdownMenuItem>
                 {account.invitePending && !account.banned && (
                     <DropdownMenuItem onSelect={makeInvite}>
                         <LinkIcon />New invite link

@@ -6,8 +6,8 @@ import { createId } from "@paralleldrive/cuid2"
 import { useReactFlow } from "@xyflow/react"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import {
-    BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CloudIcon, CornerDownLeftIcon, CpuIcon, GlobeIcon, HourglassIcon, LayoutGridIcon,
-    MailSearchIcon, MegaphoneIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, SearchIcon, SparklesIcon, SplitIcon, UserCheckIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
+    BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CloudIcon, CornerDownLeftIcon, CpuIcon, GlobeIcon, FolderOpenIcon, HourglassIcon, LayoutGridIcon,
+    MailSearchIcon, MegaphoneIcon, MessageSquareIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, ScanSearchIcon, SearchIcon, SparklesIcon, SplitIcon, UserCheckIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { NodeType } from "@/lib/generated/prisma/enums"
@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
 
-type Category = "trigger" | "ai" | "google" | "social" | "web" | "flow"
+type Category = "trigger" | "ai" | "google" | "social" | "chat" | "web" | "flow"
 
 export type NodeTypeOptions = {
     type: NodeType
@@ -37,6 +37,7 @@ const CATEGORIES: { id: Category; label: string; icon: LucideIcon | string; hint
     { id: "ai", label: "AI", icon: SparklesIcon },
     { id: "google", label: "Google", icon: "/logos/google.svg" },
     { id: "social", label: "Social", icon: MegaphoneIcon },
+    { id: "chat", label: "Chat", icon: MessageSquareIcon, hint: "Message a channel" },
     { id: "web", label: "Web & data", icon: GlobeIcon },
     { id: "flow", label: "Flow", icon: SplitIcon, hint: "Wait, branch or repeat" },
 ]
@@ -204,6 +205,41 @@ const NODES: NodeTypeOptions[] = [
         needs: "Your own free LinkedIn app, saved under Credentials",
     },
     {
+        type: NodeType.ASSETS, category: "social", icon: FolderOpenIcon,
+        label: "Assets",
+        description: "Pick or delete a stored picture, video or document, for example to post it to Instagram",
+        details: "Picks a picture, a short video or a document (such as your resume) from your assets: the next one not used yet, a random one, or one you choose, from any folder or one folder. Later steps get its web address and caption, so a scheduled workflow can post a new picture every day. It can also delete an asset, for example once it has been posted.",
+        needs: "Files added on the Assets page (free)",
+    },
+    {
+        type: NodeType.DISCORD_MESSAGE, category: "chat", icon: "/logos/discord.svg",
+        label: "Send to Discord",
+        description: "Post a message in a Discord channel",
+        details: "Sends a message to a Discord channel through a webhook, with text that can come from an AI node or earlier steps. Long messages are split, and nobody is pinged by accident.",
+        needs: "A Discord webhook for the channel, saved under Credentials (free)",
+    },
+    {
+        type: NodeType.SLACK_MESSAGE, category: "chat", icon: "/logos/slack.svg",
+        label: "Send to Slack",
+        description: "Post a message in a Slack channel",
+        details: "Sends a message to a Slack channel through a webhook, with text that can come from an AI node or earlier steps. AI Markdown becomes Slack formatting, and nobody is pinged by accident.",
+        needs: "A Slack webhook for the channel, saved under Credentials (free)",
+    },
+    {
+        type: NodeType.TELEGRAM_MESSAGE, category: "chat", icon: "/logos/telegram.svg",
+        label: "Send to Telegram",
+        description: "Send a message, picture, file or video from your Telegram bot",
+        details: "Sends a message from your own Telegram bot to a person, group or channel, with text that can come from an AI node or earlier steps. Long text is split, AI Markdown becomes Telegram formatting, and pictures, files and videos go by link.",
+        needs: "A Telegram bot made with BotFather, saved under Credentials (free)",
+    },
+    {
+        type: NodeType.WHATSAPP_MESSAGE, category: "chat", icon: "/logos/whatsapp.svg",
+        label: "Send on WhatsApp",
+        description: "Send a WhatsApp text, template, picture or document",
+        details: "Sends a WhatsApp message from your own WhatsApp Business number through Meta's Cloud API: free text to people who wrote to you in the last 24 hours, or an approved template to start a conversation, with values filled in from earlier steps.",
+        needs: "A WhatsApp Business phone number and access token from Meta, saved under Credentials. Meta may bill some messages.",
+    },
+    {
         type: NodeType.HTTP_REQUEST, category: "web", icon: GlobeIcon,
         label: "HTTP request",
         description: "Call any API and save the response",
@@ -216,6 +252,13 @@ const NODES: NodeTypeOptions[] = [
         description: "Find jobs on LinkedIn, Internshala, Shine and more",
         details: "Searches public job listings for a role and location, and saves the matches for your job campaign.",
         needs: "Nothing to set up",
+    },
+    {
+        type: NodeType.APIFY, category: "web", icon: ScanSearchIcon,
+        label: "Apify",
+        description: "Scrape websites, jobs and listings with an Apify Actor",
+        details: "Runs an Apify Actor, a ready-made web scraper for job boards, Google Maps, websites and more, waits for it to finish and gives you the scraped items as a list. Loop over them with For each, or save them straight to a Google Sheet.",
+        needs: "An Apify account's API token, saved under Credentials. Apify has a free plan.",
     },
     {
         type: NodeType.HR_EMAIL_FINDER, category: "web", icon: MailSearchIcon,
@@ -286,6 +329,7 @@ const TONE: Record<Category, string> = {
     ai: "text-amber-600 dark:text-amber-400",
     google: "text-sky-700 dark:text-sky-400",
     social: "text-rose-600 dark:text-rose-400",
+    chat: "text-indigo-600 dark:text-indigo-400",
     web: "text-teal-700 dark:text-teal-400",
     flow: "text-violet-600 dark:text-violet-400",
 }
@@ -380,11 +424,12 @@ export function NodeSelector({ open, onOpenChange, children }: NodeSelectorProps
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent showCloseButton={false} className="gap-0 overflow-hidden p-0 sm:max-w-3xl">
+            <DialogContent showCloseButton={false} className="gap-0 overflow-hidden p-0 sm:max-w-4xl">
                 <DialogTitle className="sr-only">Add a node</DialogTitle>
                 <DialogDescription className="sr-only">Search for a trigger or an action and add it to your workflow.</DialogDescription>
 
-                <CommandPrimitive value={active} onValueChange={setActive} filter={matchNode} loop className="flex flex-col">
+                {/* min-w-0: the dialog is a grid, so without it a row of categories wider than the dialog widens everything inside. */}
+                <CommandPrimitive value={active} onValueChange={setActive} filter={matchNode} loop className="flex min-w-0 flex-col">
                     {/* Search */}
                     <div className="flex items-center gap-3 border-b px-4">
                         <SearchIcon className="size-5 shrink-0 text-muted-foreground" />

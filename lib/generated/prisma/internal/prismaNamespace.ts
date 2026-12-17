@@ -389,6 +389,7 @@ export const ModelName = {
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
+  Payment: 'Payment',
   WaitlistEntry: 'WaitlistEntry',
   Verification: 'Verification',
   Credential: 'Credential',
@@ -425,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot"
+    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "payment" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -796,6 +797,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.AppSettingsCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.AppSettingsCountAggregateOutputType> | number
+        }
+      }
+    }
+    Payment: {
+      payload: Prisma.$PaymentPayload<ExtArgs>
+      fields: Prisma.PaymentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PaymentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PaymentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload>
+        }
+        findFirst: {
+          args: Prisma.PaymentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PaymentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload>
+        }
+        findMany: {
+          args: Prisma.PaymentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload>[]
+        }
+        create: {
+          args: Prisma.PaymentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload>
+        }
+        createMany: {
+          args: Prisma.PaymentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PaymentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload>[]
+        }
+        delete: {
+          args: Prisma.PaymentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload>
+        }
+        update: {
+          args: Prisma.PaymentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload>
+        }
+        deleteMany: {
+          args: Prisma.PaymentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PaymentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PaymentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload>[]
+        }
+        upsert: {
+          args: Prisma.PaymentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentPayload>
+        }
+        aggregate: {
+          args: Prisma.PaymentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePayment>
+        }
+        groupBy: {
+          args: Prisma.PaymentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PaymentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PaymentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PaymentCountAggregateOutputType> | number
         }
       }
     }
@@ -2403,7 +2478,14 @@ export const UserScalarFieldEnum = {
   role: 'role',
   banned: 'banned',
   bannedAt: 'bannedAt',
-  banReason: 'banReason'
+  banReason: 'banReason',
+  dailyExecutionLimit: 'dailyExecutionLimit',
+  monthlyExecutionLimit: 'monthlyExecutionLimit',
+  proUntil: 'proUntil',
+  proStatus: 'proStatus',
+  proRenews: 'proRenews',
+  proSubscriptionId: 'proSubscriptionId',
+  planSyncedAt: 'planSyncedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -2462,10 +2544,41 @@ export type AccountScalarFieldEnum = (typeof AccountScalarFieldEnum)[keyof typeo
 export const AppSettingsScalarFieldEnum = {
   id: 'id',
   accountLimit: 'accountLimit',
+  defaultDailyExecutions: 'defaultDailyExecutions',
+  defaultMonthlyExecutions: 'defaultMonthlyExecutions',
+  proDailyExecutions: 'proDailyExecutions',
+  proMonthlyExecutions: 'proMonthlyExecutions',
   updatedAt: 'updatedAt'
 } as const
 
 export type AppSettingsScalarFieldEnum = (typeof AppSettingsScalarFieldEnum)[keyof typeof AppSettingsScalarFieldEnum]
+
+
+export const PaymentScalarFieldEnum = {
+  id: 'id',
+  polarOrderId: 'polarOrderId',
+  userId: 'userId',
+  customerEmail: 'customerEmail',
+  customerName: 'customerName',
+  polarCustomerId: 'polarCustomerId',
+  polarSubscriptionId: 'polarSubscriptionId',
+  productName: 'productName',
+  status: 'status',
+  billingReason: 'billingReason',
+  subtotalAmount: 'subtotalAmount',
+  discountAmount: 'discountAmount',
+  netAmount: 'netAmount',
+  taxAmount: 'taxAmount',
+  totalAmount: 'totalAmount',
+  refundedAmount: 'refundedAmount',
+  currency: 'currency',
+  invoiceNumber: 'invoiceNumber',
+  createdAt: 'createdAt',
+  polarModifiedAt: 'polarModifiedAt',
+  syncedAt: 'syncedAt'
+} as const
+
+export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
 
 
 export const WaitlistEntryScalarFieldEnum = {
@@ -3151,6 +3264,7 @@ export type GlobalOmitConfig = {
   session?: Prisma.SessionOmit
   account?: Prisma.AccountOmit
   appSettings?: Prisma.AppSettingsOmit
+  payment?: Prisma.PaymentOmit
   waitlistEntry?: Prisma.WaitlistEntryOmit
   verification?: Prisma.VerificationOmit
   credential?: Prisma.CredentialOmit

@@ -15,6 +15,12 @@ import { DRIVE_OUTPUTS, toGoogleDriveData } from "@/features/executions/componen
 import { CALENDAR_OUTPUTS, toGoogleCalendarData } from "@/features/executions/components/google-calendar/config";
 import { MEET_OUTPUTS, toGoogleMeetData } from "@/features/executions/components/google-meet/config";
 import { APPROVAL_FIELDS, toApprovalData } from "@/features/executions/components/approval/config";
+import { DISCORD_FIELDS, toDiscordData } from "@/features/executions/components/discord-message/config";
+import { SLACK_FIELDS, toSlackData } from "@/features/executions/components/slack-message/config";
+import { TELEGRAM_FIELDS, toTelegramData } from "@/features/executions/components/telegram-message/config";
+import { WHATSAPP_FIELDS, toWhatsAppData } from "@/features/executions/components/whatsapp-message/config";
+import { APIFY_FIELDS, toApifyData } from "@/features/executions/components/apify/config";
+import { assetsFields, defaultVariableName, toAssetsData } from "@/features/executions/components/assets/config";
 import { GMAIL_FIELDS } from "@/features/triggers/gmail-trigger/config";
 
 /** Handle id of a node's "on error" output; the run follows it when the node fails. */
@@ -238,6 +244,37 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
             { path: `${varName}.postId`, description: "LinkedIn post ID", nodeId: "", nodeLabel: "" },
             { path: `${varName}.name`, description: "Profile it was posted on", nodeId: "", nodeLabel: "" },
         ];
+    },
+
+    [NodeType.DISCORD_MESSAGE]: (data) => {
+        const varName = toDiscordData(data).variableName || "discord";
+        return DISCORD_FIELDS.map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
+
+    [NodeType.SLACK_MESSAGE]: (data) => {
+        const varName = toSlackData(data).variableName || "slack";
+        return SLACK_FIELDS.map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
+
+    [NodeType.TELEGRAM_MESSAGE]: (data) => {
+        const varName = toTelegramData(data).variableName || "telegram";
+        return TELEGRAM_FIELDS.map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
+
+    [NodeType.WHATSAPP_MESSAGE]: (data) => {
+        const varName = toWhatsAppData(data).variableName || "whatsapp";
+        return WHATSAPP_FIELDS.map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
+
+    [NodeType.APIFY]: (data) => {
+        const varName = toApifyData(data).variableName || "apify";
+        return APIFY_FIELDS.map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
+
+    [NodeType.ASSETS]: (data) => {
+        const config = toAssetsData(data);
+        const varName = config.variableName || defaultVariableName(config.action, config.kind);
+        return assetsFields(config).map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
     },
 
     [NodeType.RSS_TRIGGER]: (data) => {

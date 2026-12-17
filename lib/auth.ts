@@ -1,5 +1,6 @@
 import prisma from "@/lib/db";
 import { assertNotBanned, assertSignupAllowed, clearInvites, promoteFirstAccount } from "@/lib/account-policy";
+import { PRO_PRODUCT_ID, PRO_SLUG } from "@/features/billing/plan";
 import { checkout, polar, portal } from "@polar-sh/better-auth";
 import { createPolarCore } from "@polar-sh/sdk/2026-10";
 import { betterAuth } from "better-auth";
@@ -61,13 +62,10 @@ export const auth = betterAuth({
             createCustomerOnSignUp: true,
             use: [
                 checkout({
-                    products: [
-                        {
-                            productId: "fe20077f-b5f6-416f-a48c-e34f2c7ddaa3",
-                            slug: "Clock-Work-Pro",
-                        },
-                    ],
-                    successUrl: process.env.POLAR_SUCCESS_URL,
+                    products: [{ productId: PRO_PRODUCT_ID, slug: PRO_SLUG }],
+                    // Back to the billing page, which asks Polar about the payment at once instead of waiting for
+                    // its webhook. Polar fills in {CHECKOUT_ID}; the path is resolved against this site's own address.
+                    successUrl: "/billing?checkout_id={CHECKOUT_ID}",
                     authenticatedUsersOnly: true,
                 }),
                 portal(),

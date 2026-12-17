@@ -14,32 +14,49 @@ enum UserRole {
 }
 
 model User {
-  id               String            @id
-  name             String
-  email            String
-  emailVerified    Boolean           @default(false)
-  image            String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  role             UserRole          @default(USER)
+  id                    String            @id
+  name                  String
+  email                 String
+  emailVerified         Boolean           @default(false)
+  image                 String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  role                  UserRole          @default(USER)
   /// A banned user can't sign in, and their workflows and campaign emails don't run.
-  banned           Boolean           @default(false)
-  bannedAt         DateTime?
+  banned                Boolean           @default(false)
+  bannedAt              DateTime?
   /// Why the user was banned; only admins see it.
-  banReason        String?
-  sessions         Session[]
-  accounts         Account[]
-  workflows        WorkFlow[]
-  outreachTasks    OutreachTask[]
-  resume           ResumeAsset?
-  credentials      Credential[]
-  executions       Execution[]
-  metaPages        MetaPage[]
-  linkedInAccounts LinkedInAccount[]
-  approvals        Approval[]
-  profile          Profile?
-  stars            Star[]
-  feedback         Feedback[]
+  banReason             String?
+  /// How many workflow runs this user may start per UTC day. Null: the app-wide default applies. -1: no limit.
+  /// Admins are never limited, whatever is saved here.
+  dailyExecutionLimit   Int?
+  /// The same per UTC month.
+  monthlyExecutionLimit Int?
+  /// The Pro plan, copied from Polar (the payment service, where people pay) so that checking a limit never
+  /// waits for it. Pro until this moment; null when there is no live subscription. See lib/billing.ts.
+  proUntil              DateTime?
+  /// Polar's status for the subscription this comes from: "active", "trialing", "past_due", "canceled"...
+  proStatus             String?
+  /// True while the subscription renews by itself. False once it was cancelled: it then runs out its period.
+  proRenews             Boolean           @default(false)
+  /// The Polar subscription behind the three fields above, kept after it ends so the page can say what happened.
+  proSubscriptionId     String?
+  /// When the four fields above were last checked against Polar.
+  planSyncedAt          DateTime?
+  payments              Payment[]
+  sessions              Session[]
+  accounts              Account[]
+  workflows             WorkFlow[]
+  outreachTasks         OutreachTask[]
+  resume                ResumeAsset?
+  credentials           Credential[]
+  executions            Execution[]
+  metaPages             MetaPage[]
+  linkedInAccounts      LinkedInAccount[]
+  approvals             Approval[]
+  profile               Profile?
+  stars                 Star[]
+  feedback              Feedback[]
 
   @@unique([email])
   @@map("user")
@@ -104,12 +121,62 @@ model Account {
 
 /// App-wide settings, kept in a single row (id 1).
 model AppSettings {
-  id           Int      @id @default(1)
+  id                       Int      @id @default(1)
   /// How many accounts may exist before sign-ups close. Admins don't count; banned accounts do.
-  accountLimit Int      @default(5)
-  updatedAt    DateTime @updatedAt
+  accountLimit             Int      @default(5)
+  /// Workflow runs a user may start per UTC day when an admin hasn't set one for them. -1: no limit.
+  defaultDailyExecutions   Int      @default(10)
+  /// The same per UTC month. -1: no limit.
+  defaultMonthlyExecutions Int      @default(-1)
+  /// What an account on the Pro plan may start per UTC day, unless an admin set its own limit. -1: no limit.
+  proDailyExecutions       Int      @default(30)
+  /// The same per UTC month. -1: no limit.
+  proMonthlyExecutions     Int      @default(-1)
+  updatedAt                DateTime @updatedAt
 
   @@map("app_settings")
+}
+
+/// One order in Polar (the payment service): a purchase or a renewal of the Pro plan. Polar is where the
+/// money and the invoices live; this copy is for the admin's list of payments and for each account's own
+/// history. It is written when Polar calls the webhook and when someone presses Refresh. See lib/billing.ts.
+model Payment {
+  id                  String    @id @default(cuid())
+  /// Polar's ID for the order. Makes a repeated webhook or a refresh harmless.
+  polarOrderId        String    @unique
+  /// The account that paid. Null when no account matches, or after it was deleted: the payment is kept.
+  userId              String?
+  user                User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Who Polar says paid, kept so a payment without an account still says whose it was.
+  customerEmail       String?
+  customerName        String?
+  polarCustomerId     String?
+  polarSubscriptionId String?
+  productName         String?
+  /// Polar's own word: "paid", "pending", "refunded", "partially_refunded", "void", "draft".
+  status              String
+  /// Why Polar made the order: "purchase", "subscription_create", "subscription_cycle", "subscription_update".
+  billingReason       String?
+  /// Money is in the smallest unit of `currency`: paise for INR, cents for USD.
+  subtotalAmount      Int
+  discountAmount      Int       @default(0)
+  netAmount           Int
+  taxAmount           Int       @default(0)
+  totalAmount         Int
+  refundedAmount      Int       @default(0)
+  /// Lower case, as Polar sends it: "inr".
+  currency            String
+  invoiceNumber       String?
+  /// When Polar made the order, and when it last changed it (an older webhook never overwrites a newer one).
+  createdAt           DateTime
+  polarModifiedAt     DateTime?
+  /// When this row was last written.
+  syncedAt            DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([status])
+  @@map("payment")
 }
 
 /// Someone who wanted an account while sign-ups were closed. Admins invite them from the admin panel.
@@ -168,6 +235,11 @@ enum CredentialType {
   CLOUDFLARE
   NVIDIA
   LINKEDIN_APP
+  DISCORD_WEBHOOK
+  SLACK_WEBHOOK
+  APIFY
+  TELEGRAM_BOT
+  WHATSAPP
 }
 
 model WorkFlow {
@@ -297,6 +369,12 @@ enum NodeType {
   GOOGLE_MEET
   LINKEDIN_POST
   APPROVAL
+  DISCORD_MESSAGE
+  SLACK_MESSAGE
+  APIFY
+  ASSETS
+  TELEGRAM_MESSAGE
+  WHATSAPP_MESSAGE
 }
 
 model SheetTriggerRow {
@@ -431,7 +509,9 @@ model Execution {
   workflowId   String?
   workflow     WorkFlow?       @relation(fields: [workflowId], references: [id], onDelete: SetNull)
   inngestRunId String          @unique
-  /// "workflow" or "campaign"
+  /// "workflow" or "campaign". "limit" marks a run that was skipped because its owner reached their
+  /// execution limit; it is kept so the history can say why nothing ran, and it never counts toward a limit.
+  /// Only "workflow" rows count: see lib/execution-limits.ts.
   source       String          @default("workflow")
   title        String
   status       ExecutionStatus @default(RUNNING)

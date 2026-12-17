@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { UploadFileButton } from "@/features/files/components/upload-file-button"
+import { UploadedImage } from "@/features/files/components/uploaded-image"
+import { uploadedRef } from "@/features/files/lib/uploaded-ref"
 import { MetaAccountPanel } from "@/features/meta/components/meta-account-panel"
 import { CharCount, Segmented, VariableChips, insertAtCursor } from "@/features/meta/components/post-fields"
 import { InstagramPreview } from "@/features/meta/components/post-preview"
@@ -75,7 +77,7 @@ export function InstagramPostDialog({ open, onOpenChange, onSubmit, defaultValue
         if (open) form.reset(defaults(defaultValues))
     }, [open, defaultValues, form])
 
-    const previewMedia = uploading ? `file:${values.image?.name ?? "Your image"}` : values.mediaUrl ?? ""
+    const previewMedia = uploading ? uploadedRef(values.image) : values.mediaUrl ?? ""
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -138,7 +140,7 @@ export function InstagramPostDialog({ open, onOpenChange, onSubmit, defaultValue
                                         <Field data-invalid={fieldState.invalid}>
                                             {field.value ? (
                                                 <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-                                                    <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
+                                                    <UploadedImage id={field.value.id} />
                                                     <span className="min-w-0 flex-1 truncate">{field.value.name}</span>
                                                     <Button type="button" variant="ghost" size="icon" className="size-6" aria-label="Remove image" onClick={() => field.onChange(null)}>
                                                         <XIcon className="size-3.5" />
@@ -158,12 +160,12 @@ export function InstagramPostDialog({ open, onOpenChange, onSubmit, defaultValue
                                                 {...field}
                                                 aria-label={reel ? "Video link" : "Image link"}
                                                 aria-invalid={fieldState.invalid}
-                                                placeholder={reel ? "https://example.com/clip.mp4 or {{videoUrl}}" : "https://example.com/photo.jpg or {{imageUrl}}"}
+                                                placeholder={reel ? "https://example.com/clip.mp4 or {{video.url}}" : "https://example.com/photo.jpg or {{image.url}}"}
                                             />
                                             <FieldDescription>
                                                 {reel
-                                                    ? "A public link straight to an MP4 or MOV file, 3 to 90 seconds long. Instagram downloads it, which can take a minute."
-                                                    : "A public link straight to a JPEG. Instagram downloads it when posting."}
+                                                    ? "A public link straight to an MP4 or MOV file, 3 to 90 seconds long. Instagram downloads it, which can take a minute. For a video from your assets, use {{video.url}} from an Assets step."
+                                                    : "A public link straight to a JPEG. Instagram downloads it when posting. For a picture from your assets, use {{image.url}} from an Assets step."}
                                             </FieldDescription>
                                             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                                         </Field>

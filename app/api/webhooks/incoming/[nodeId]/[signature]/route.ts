@@ -5,6 +5,8 @@ import { NodeType } from "@/lib/generated/prisma/enums";
 import { verifyNodeSignature } from "@/lib/webhooks/signature";
 import { WEBHOOK_VARIABLE } from "@/features/triggers/webhook-trigger/config";
 import { WebhookRequestError, countCall, readWebhookRequest } from "@/features/triggers/webhook-trigger/request";
+import { checkExecutionAllowed } from "@/lib/execution-limits";
+import { limitMessage, retryAfterSeconds } from "@/features/executions/limits";
 
 /**
  * The address of a Webhook trigger: /api/webhooks/incoming/<node id>/<signature>. Any call to it
@@ -41,10 +43,17 @@ async function handle(request: Request, { params }: Context) {
     }
 
     try {
-        const node = await prisma.node.findUnique({ where: { id: nodeId }, select: { type: true, workflowId: true } });
+        const node = await prisma.node.findUnique({ where: { id: nodeId }, select: { type: true, workflowId: true, workflow: { select: { userId: true } } } });
         // The trigger was deleted, or the workflow was saved without it.
         if (!node || node.type !== NodeType.WEBHOOK_TRIGGER) {
             return reply({ success: false, error: "This webhook doesn't exist any more." }, 404);
+        }
+
+        // The caller learns at once when the owner has no executions left. The run is checked again when it starts.
+        const hit = await checkExecutionAllowed(node.workflow.userId);
+        if (hit) {
+            const now = new Date();
+            return reply({ success: false, error: limitMessage(hit, now) }, 429, { "Retry-After": String(retryAfterSeconds(hit, now)) });
         }
 
         const payload = await readWebhookRequest(request);

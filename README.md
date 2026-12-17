@@ -9,6 +9,10 @@ Clock Work is a visual workflow automation app. Build workflows in a node editor
 - Use steps such as HTTP requests, AI model prompts, job scraping, HR email lookup, and Gmail sending.
 - Run connected steps in order with Inngest and review workflow executions.
 - Pause a run until you, or someone you email a link to, [approves or rejects](./documentation/APPROVAL_NODE.md) the next step.
+- Post a message to a [Discord or Slack](./documentation/DISCORD_AND_SLACK_NODES.md) channel through a free webhook, once or for each item of a list, without pinging anyone by accident.
+- Scrape websites, jobs and listings with an [Apify](./documentation/ASSETS_AND_APIFY_NODES.md#apify) Actor on your own Apify account, and keep the items in a workflow or a Google Sheet.
+- Keep pictures, short videos and documents such as your resume in your own [assets](./documentation/ASSETS_AND_APIFY_NODES.md#assets), in folders. A workflow can post the next one to Instagram on a schedule, and delete it once it has been used.
+- Cap how often workflows run with [execution limits](./documentation/EXECUTION_LIMITS.md): 10 runs a day for every account by default, set by an admin for everyone or for one account, and never for admins.
 - Run a job search campaign: AI-written application emails, sent from your Gmail with [limits that protect your address](#job-emails-protection-against-spam-reports).
 - Store users and workflow data in PostgreSQL with Prisma.
 
@@ -92,6 +96,9 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 | [Modify node](./documentation/MODIFY_NODE.md) | Adding and changing variables. |
 | [LinkedIn node](./documentation/LINKEDIN_NODE.md) | Posting to your own LinkedIn profile. |
 | [Approval node](./documentation/APPROVAL_NODE.md) | Pausing a run until someone approves or rejects it. |
+| [Discord and Slack nodes](./documentation/DISCORD_AND_SLACK_NODES.md) | Posting a message in a channel through a webhook. |
+| [Assets and Apify nodes](./documentation/ASSETS_AND_APIFY_NODES.md) | Pictures, short videos and documents in folders, posting or deleting them from a workflow, and scraping the web with Apify. |
+| [Execution limits](./documentation/EXECUTION_LIMITS.md) | How many runs an account can start a day and a month, and how an admin changes it. |
 | [Waiting list](./documentation/WAITING_LIST.md) | Sign-up limits, the waiting list and invitations. |
 
 ## Useful scripts

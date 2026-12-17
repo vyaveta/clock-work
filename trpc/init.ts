@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { cache } from 'react';
 import superjson from "superjson"
 import "server-only";
-import { polarClient } from '@/lib/polar';
+import { ensurePro } from '@/lib/billing';
 import { isAdmin } from '@/lib/account-policy';
 
 export const createTRPCContext = cache(async () => {
@@ -71,27 +71,23 @@ export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
 });
 
 
-/** Throws FORBIDDEN (the client then offers an upgrade) unless the user has an active subscription. */
+/**
+ * Throws FORBIDDEN (the client then offers an upgrade) unless the account is on the Pro plan. The plan is read from the
+ * copy kept in the database (see lib/billing.ts); Polar is only asked when the copy says "not Pro", because someone who
+ * has just paid may not have been heard from yet.
+ */
 export async function requireActiveSubscription(userId: string) {
-    // Users who never reached Polar have no customer record yet; treat them as free.
-    const customer = await polarClient.customers.getStateExternal(userId)
-        .catch((error: unknown) => {
-            if (error instanceof Error && /ResourceNotFound/i.test(`${error.name} ${error.constructor.name}`)) return null
-            throw error
-        })
-
-    if(!customer?.active_subscriptions || customer.active_subscriptions.length == 0) {
+    if (!await ensurePro(userId)) {
         throw new TRPCError({
             code: "FORBIDDEN",
             message: "Active Subscription required."
         })
     }
-    return customer
 }
 
 export const premiumProcedure = protectedProcedure.use(
     async ({ctx, next}) => {
-        const customer = await requireActiveSubscription(ctx.auth.user.id)
-        return next({ ctx: {...ctx, customer}})
+        await requireActiveSubscription(ctx.auth.user.id)
+        return next()
     }
 )

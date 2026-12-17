@@ -9,6 +9,7 @@ import {
     ChevronRightIcon,
     CompassIcon,
     HistoryIcon,
+    ImagesIcon,
     KeyRoundIcon,
     MailIcon,
     MegaphoneIcon,
@@ -46,6 +47,7 @@ import {
 } from "@/components/ui/sidebar"
 import { useTRPC } from "@/trpc/client"
 import { CAMPAIGNS } from "./campaigns"
+import { ExecutionMeter } from "./execution-meter"
 import { NavUser, type SidebarUser } from "./nav-user"
 
 /** `also`: other sections that count as this item, for pages reached from it. */
@@ -54,6 +56,7 @@ type NavItem = { title: string; url: string; icon: LucideIcon; also?: string[] }
 const workspace: NavItem[] = [
     { title: "Workflows", url: "/workflows", icon: WorkflowIcon },
     { title: "Credentials", url: "/credentials", icon: KeyRoundIcon },
+    { title: "Assets", url: "/assets", icon: ImagesIcon },
     { title: "Executions", url: "/executions", icon: HistoryIcon },
     { title: "Sent emails", url: "/emails", icon: MailIcon },
 ]
@@ -241,6 +244,7 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
 
             {user && (
                 <SidebarFooter className="border-t border-sidebar-border">
+                    <ExecutionMeter signedIn onNavigate={close} />
                     <NavUser user={user} isAdmin={isAdmin} />
                 </SidebarFooter>
             )}

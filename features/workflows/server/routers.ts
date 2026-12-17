@@ -16,6 +16,8 @@ import { armGmailTriggers } from "@/features/triggers/gmail-trigger/arm";
 import { createId } from "@paralleldrive/cuid2";
 import { summarizeNodes } from "./summary";
 import { WORKFLOW_SORTS } from "../params";
+import { checkExecutionAllowed } from "@/lib/execution-limits";
+import { limitMessage } from "@/features/executions/limits";
 
 export const workflowsRouter = createTRPCRouter({
     create: protectedProcedure.mutation(({ ctx }) => {
@@ -369,6 +371,10 @@ export const workflowsRouter = createTRPCRouter({
                 userId: ctx.auth.user.id,
             }
            })
+
+           // Answers at once when a limit is used up. The run itself is checked again when it starts.
+           const hit = await checkExecutionAllowed(ctx.auth.user.id)
+           if (hit) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: limitMessage(hit, new Date()) })
 
            await inngest.send({
             name: "workflow/execute",

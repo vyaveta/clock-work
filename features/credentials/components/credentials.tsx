@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useEntitySearch } from "@/hooks/use-entity-search"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
-import { CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, isAppCredential } from "../credential-types"
+import { CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, isAppCredential, isWebhookCredential, nounOf, secretWord } from "../credential-types"
 import { useSuspenseCredentials } from "../hooks/use-credentials"
 import { useCredentialsParams, useShownCredentialsParams } from "../hooks/use-credentials-params"
 import { CredentialLogo, CredentialTile } from "./credential-logo"
@@ -36,7 +36,7 @@ export const CredentialsContainer = ({ children }: { children: React.ReactNode }
             <div className="min-w-0">
                 <h1 className="text-2xl font-semibold tracking-tight">Credentials</h1>
                 <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-                    The API keys and apps your steps sign in with. Add one once, then choose it in any step.
+                    The API keys, apps and webhooks your steps use. Add one once, then choose it in any step.
                 </p>
             </div>
             <Button asChild>
@@ -192,7 +192,7 @@ function CredentialCard({ credential }: { credential: CredentialSummary }) {
                         <span className="truncate">{credential.name}</span>
                         <ChevronRightIcon className="size-4 shrink-0 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
                     </h3>
-                    <p className="truncate text-xs text-muted-foreground">{info.label} {info.kind === "API key" ? "API key" : appName ? `· ${appName}` : ""}</p>
+                    <p className="truncate text-xs text-muted-foreground">{info.label} {/key|token/i.test(info.kind) ? nounOf(info.kind) : isWebhookCredential(credential.type) ? "webhook" : appName ? `· ${appName}` : ""}</p>
                 </div>
                 {/* Not modal: a modal menu that opens a dialog can leave the page unclickable. */}
                 <DropdownMenu modal={false}>
@@ -216,10 +216,10 @@ function CredentialCard({ credential }: { credential: CredentialSummary }) {
                 </DropdownMenu>
             </div>
 
-            <p className="mt-3 truncate font-mono text-xs text-muted-foreground" title={isAppCredential(credential.type) ? "The app's ID. It is public, unlike its secret." : "The start and end of the key"}>
+            <p className="mt-3 truncate font-mono text-xs text-muted-foreground" title={isAppCredential(credential.type) ? "The app's ID. It is public, unlike its secret." : isWebhookCredential(credential.type) ? "The webhook's host and the end of its address" : "The start and end of the key"}>
                 {credential.type === "META_APP" ? (appId ? `App ID ${appId}` : "App ID missing")
                     : credential.type === "LINKEDIN_APP" ? (appId ? `Client ID ${appId}` : "Client ID missing")
-                        : hint ?? "Saved key"}
+                        : hint ?? `Saved ${secretWord(credential.type)}`}
             </p>
 
             <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3 text-xs">
@@ -249,7 +249,7 @@ function FirstCredential() {
             </span>
             <h2 className="mt-5 text-lg font-semibold tracking-tight">Add your first credential</h2>
             <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-                AI steps need an API key, and Facebook and Instagram steps need your own Meta app. Save it here once, then choose it in any step.
+                AI steps need an API key, social steps need your own app, and Discord and Slack steps need a webhook. Save it here once, then choose it in any step.
             </p>
             <div className="mx-auto mt-6 grid max-w-3xl gap-2 text-left sm:grid-cols-2 lg:grid-cols-3">
                 {CREDENTIAL_TYPE_ORDER.map((type) => {

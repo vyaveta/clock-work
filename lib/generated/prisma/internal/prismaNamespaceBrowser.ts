@@ -56,6 +56,7 @@ export const ModelName = {
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
+  Payment: 'Payment',
   WaitlistEntry: 'WaitlistEntry',
   Verification: 'Verification',
   Credential: 'Credential',
@@ -106,7 +107,14 @@ export const UserScalarFieldEnum = {
   role: 'role',
   banned: 'banned',
   bannedAt: 'bannedAt',
-  banReason: 'banReason'
+  banReason: 'banReason',
+  dailyExecutionLimit: 'dailyExecutionLimit',
+  monthlyExecutionLimit: 'monthlyExecutionLimit',
+  proUntil: 'proUntil',
+  proStatus: 'proStatus',
+  proRenews: 'proRenews',
+  proSubscriptionId: 'proSubscriptionId',
+  planSyncedAt: 'planSyncedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -165,10 +173,41 @@ export type AccountScalarFieldEnum = (typeof AccountScalarFieldEnum)[keyof typeo
 export const AppSettingsScalarFieldEnum = {
   id: 'id',
   accountLimit: 'accountLimit',
+  defaultDailyExecutions: 'defaultDailyExecutions',
+  defaultMonthlyExecutions: 'defaultMonthlyExecutions',
+  proDailyExecutions: 'proDailyExecutions',
+  proMonthlyExecutions: 'proMonthlyExecutions',
   updatedAt: 'updatedAt'
 } as const
 
 export type AppSettingsScalarFieldEnum = (typeof AppSettingsScalarFieldEnum)[keyof typeof AppSettingsScalarFieldEnum]
+
+
+export const PaymentScalarFieldEnum = {
+  id: 'id',
+  polarOrderId: 'polarOrderId',
+  userId: 'userId',
+  customerEmail: 'customerEmail',
+  customerName: 'customerName',
+  polarCustomerId: 'polarCustomerId',
+  polarSubscriptionId: 'polarSubscriptionId',
+  productName: 'productName',
+  status: 'status',
+  billingReason: 'billingReason',
+  subtotalAmount: 'subtotalAmount',
+  discountAmount: 'discountAmount',
+  netAmount: 'netAmount',
+  taxAmount: 'taxAmount',
+  totalAmount: 'totalAmount',
+  refundedAmount: 'refundedAmount',
+  currency: 'currency',
+  invoiceNumber: 'invoiceNumber',
+  createdAt: 'createdAt',
+  polarModifiedAt: 'polarModifiedAt',
+  syncedAt: 'syncedAt'
+} as const
+
+export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
 
 
 export const WaitlistEntryScalarFieldEnum = {

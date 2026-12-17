@@ -6,14 +6,14 @@ import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import type { CredentialType } from "@/lib/generated/prisma/enums"
-import { CREDENTIAL_TYPES, isAppCredential } from "../credential-types"
+import { CREDENTIAL_TYPES, isAppCredential, isWebhookCredential, nounOf, secretWord } from "../credential-types"
 import { useRemoveCredential } from "../hooks/use-credentials"
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
 /** What stops working, in a sentence that reads right for one step or many. */
 function usage(steps: number, workflows: number, type: CredentialType) {
-    const replacement = isAppCredential(type) ? CREDENTIAL_TYPES[type].label : `${CREDENTIAL_TYPES[type].label} key`
+    const replacement = isAppCredential(type) ? CREDENTIAL_TYPES[type].label : `${CREDENTIAL_TYPES[type].label} ${isWebhookCredential(type) ? nounOf(CREDENTIAL_TYPES[type].kind) : secretWord(type)}`
     const where = `${plural(steps, "step")} in ${plural(workflows, "workflow")}`
     return steps === 1
         ? `${where} uses it. That step will fail until you choose another ${replacement} in it.`

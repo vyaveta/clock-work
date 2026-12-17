@@ -31,6 +31,12 @@ import { GoogleCalendarNode } from "@/features/executions/components/google-cale
 import { GoogleMeetNode } from "@/features/executions/components/google-meet/node";
 import { GmailTriggerNode } from "@/features/triggers/gmail-trigger/node";
 import { ApprovalNode } from "@/features/executions/components/approval/node";
+import { DiscordMessageNode } from "@/features/executions/components/discord-message/node";
+import { SlackMessageNode } from "@/features/executions/components/slack-message/node";
+import { TelegramMessageNode } from "@/features/executions/components/telegram-message/node";
+import { WhatsAppMessageNode } from "@/features/executions/components/whatsapp-message/node";
+import { ApifyNode } from "@/features/executions/components/apify/node";
+import { AssetsNode } from "@/features/executions/components/assets/node";
 
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
@@ -57,6 +63,12 @@ export const nodeComponents = {
     [NodeType.FACEBOOK_POST]: FacebookPostNode,
     [NodeType.INSTAGRAM_POST]: InstagramPostNode,
     [NodeType.LINKEDIN_POST]: LinkedInPostNode,
+    [NodeType.DISCORD_MESSAGE]: DiscordMessageNode,
+    [NodeType.SLACK_MESSAGE]: SlackMessageNode,
+    [NodeType.TELEGRAM_MESSAGE]: TelegramMessageNode,
+    [NodeType.WHATSAPP_MESSAGE]: WhatsAppMessageNode,
+    [NodeType.APIFY]: ApifyNode,
+    [NodeType.ASSETS]: AssetsNode,
     [NodeType.RSS_READ]: RssReadNode,
     [NodeType.RSS_TRIGGER]: RssTriggerNode,
     [NodeType.GMAIL_TRIGGER]: GmailTriggerNode,

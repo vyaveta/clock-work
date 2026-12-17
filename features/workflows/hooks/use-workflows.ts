@@ -118,8 +118,16 @@ export const useExecuteWorkflow = () => {
     return useMutation(trpc.workflows.execute.mutationOptions({
         onSuccess: (data) => {
             toast.success(`Workflow ${data.name} queued for execution`)
+            // The sidebar's count of executions; the run is recorded a moment after it is queued.
+            setTimeout(() => queryClient.invalidateQueries(trpc.executions.usage.pathFilter()), 3000)
         },
         onError: (error) => {
+            // A used-up limit comes with its own explanation, so it isn't a failure of the workflow.
+            if (error.data?.code === "TOO_MANY_REQUESTS") {
+                toast.error("Execution limit reached", { description: error.message })
+                queryClient.invalidateQueries(trpc.executions.usage.pathFilter())
+                return
+            }
             toast.error(`Failed to execute workflow ${error.message}`)
         }
     }))

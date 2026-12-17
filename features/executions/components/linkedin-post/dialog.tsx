@@ -12,6 +12,8 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { UploadFileButton } from "@/features/files/components/upload-file-button"
+import { UploadedImage } from "@/features/files/components/uploaded-image"
+import { uploadedRef } from "@/features/files/lib/uploaded-ref"
 import { LinkedInAccountPanel } from "@/features/linkedin/components/linkedin-account-panel"
 import { LinkedInPreview } from "@/features/linkedin/components/linkedin-preview"
 import { CharCount, Segmented, VariableChips, insertAtCursor } from "@/features/meta/components/post-fields"
@@ -72,7 +74,7 @@ export function LinkedInPostDialog({ open, onOpenChange, onSubmit, defaultValues
         if (open) form.reset(defaults(defaultValues))
     }, [open, defaultValues, form])
 
-    const previewImage = values.postType !== "image" ? null : uploading ? (values.image ? `file:${values.image.name}` : "") : values.imageUrl ?? ""
+    const previewImage = values.postType !== "image" ? null : uploading ? (values.image ? uploadedRef(values.image) : "") : values.imageUrl ?? ""
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -143,7 +145,7 @@ export function LinkedInPostDialog({ open, onOpenChange, onSubmit, defaultValues
                                                 <Field data-invalid={fieldState.invalid}>
                                                     {field.value ? (
                                                         <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-                                                            <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
+                                                            <UploadedImage id={field.value.id} />
                                                             <span className="min-w-0 flex-1 truncate">{field.value.name}</span>
                                                             <Button type="button" variant="ghost" size="icon" className="size-6" aria-label="Remove image" onClick={() => field.onChange(null)}>
                                                                 <XIcon className="size-3.5" />

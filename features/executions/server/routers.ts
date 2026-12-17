@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server"
 import z from "zod"
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init"
+import { getExecutionUsage } from "@/lib/execution-limits"
 import { triggerText } from "@/features/executions/components/history/meta"
 import { buildTimeline, previewOutput } from "@/features/executions/lib/timeline"
 import { getExecutionDetail, getLatestWorkflowRun, getWorkflowRuns, type ExecutionDetail } from "./queries"
@@ -29,6 +30,9 @@ const runSummary = (execution: RunRow) => ({
 })
 
 export const executionsRouter = createTRPCRouter({
+    /** How many runs the signed-in user has started today and this month, and the limits they are counted against. */
+    usage: protectedProcedure.query(({ ctx }) => getExecutionUsage(ctx.auth.user.id)),
+
     /** The latest runs of one workflow, newest first, and how many runs ended each way. */
     workflowRuns: protectedProcedure
         .input(z.object({ workflowId: z.string(), limit: z.number().int().min(1).max(50).default(20) }))
