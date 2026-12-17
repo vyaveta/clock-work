@@ -67,12 +67,14 @@ export function formatMoney(amount: number, currency: string) {
     const code = currency.toUpperCase();
     const units = minorUnits(code);
     const value = amount / units;
+    // Whole amounts have no decimals; any other amount always shows all of them (₹1,299.50, not ₹1,299.5).
+    const decimals = Number.isInteger(value) ? 0 : Math.round(Math.log10(units));
     try {
         return new Intl.NumberFormat(code === "INR" ? "en-IN" : "en-US", {
             style: "currency",
             currency: code,
-            minimumFractionDigits: 0,
-            maximumFractionDigits: Number.isInteger(value) ? 0 : Math.log10(units),
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
         }).format(value);
     } catch {
         return `${value} ${code}`;
@@ -97,8 +99,8 @@ export type PlanRecord = PlanFields & { planSyncedAt: Date | null };
 
 export const NO_PLAN: PlanFields = { proUntil: null, proStatus: null, proRenews: false, proSubscriptionId: null };
 
-/** Pro while the paid period is still running. */
-export const isPro = (plan: { proUntil: Date | null }, now: Date) => plan.proUntil !== null && plan.proUntil.getTime() > now.getTime();
+/** Pro while the paid period is still running. A missing or unreadable date is never Pro. */
+export const isPro = (plan: { proUntil: Date | null }, now: Date) => (plan.proUntil?.getTime() ?? 0) > now.getTime();
 
 /**
  * Where an account stands:

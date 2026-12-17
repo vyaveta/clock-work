@@ -132,13 +132,8 @@ export const adminRouter = createTRPCRouter({
             page: z.number().int().min(1).max(10_000).default(1),
         }))
         .query(async ({ input }) => {
-            const { items, total, pageCount } = await listPayments(input);
-            return {
-                total,
-                pageCount,
-                page: Math.min(input.page, pageCount),
-                items: items.map(({ user, ...payment }) => ({ ...payment, account: user })),
-            };
+            const { items, total, pageCount, page } = await listPayments(input);
+            return { total, pageCount, page, items: items.map(({ user, ...payment }) => ({ ...payment, account: user })) };
         }),
 
     /**

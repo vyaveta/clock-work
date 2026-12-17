@@ -14,7 +14,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { useUpgradeModal } from "@/hooks/use-upgrade"
 import { CredentialType } from "@/lib/generated/prisma/enums"
 import { cn } from "@/lib/utils"
 import { TELEGRAM_TOKEN_PATTERN } from "@/features/chat/telegram"
@@ -540,7 +539,6 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
 }) => {
     const router = useRouter()
     const createCredential = useCreateCredential()
-    const { handleError, modal } = useUpgradeModal()
     const [savedName, setSavedName] = useState<string | null>(null)
 
     const form = useForm<FormValues>({
@@ -562,7 +560,7 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
                         : { type: values.type, name, value: values.value.trim() }
         createCredential.mutate(input, {
             onSuccess: (created) => fromStep ? setSavedName(created.name) : router.push("/credentials"),
-            onError: (error) => { if (!handleError(error)) showServerError(form, error) },
+            onError: (error) => showServerError(form, error),
         })
     }
 
@@ -570,7 +568,6 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-            {modal}
             <BackLink />
             <header>
                 <h1 className="text-2xl font-semibold tracking-tight">New credential</h1>

@@ -8,6 +8,7 @@ import {
     ActivityIcon, AlertTriangleIcon, ArrowRightIcon, CheckCircle2Icon, HistoryIcon, Loader2Icon, PlusIcon, SearchIcon, SearchXIcon, WorkflowIcon, XIcon,
     type LucideIcon,
 } from "lucide-react"
+import { ErrorState } from "@/components/error/error-state"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
@@ -329,11 +330,4 @@ export const WorkflowsLoading = () => (
     </div>
 )
 
-export const WorkflowsError = () => (
-    <div className="flex flex-col items-center rounded-xl border border-destructive/25 bg-destructive/5 px-6 py-14 text-center">
-        <AlertTriangleIcon className="size-7 text-destructive" />
-        <p className="mt-3 font-medium">Your workflows could not be loaded</p>
-        <p className="mt-1 text-sm text-muted-foreground">Check your connection, then try again.</p>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => window.location.reload()}>Try again</Button>
-    </div>
-)
+export const WorkflowsError = () => <ErrorState title="Your workflows could not be loaded" />

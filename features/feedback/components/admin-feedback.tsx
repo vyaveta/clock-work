@@ -3,7 +3,8 @@
 import { Suspense, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import type { inferRouterOutputs } from "@trpc/server"
-import { AlertTriangleIcon, InboxIcon } from "lucide-react"
+import { InboxIcon } from "lucide-react"
+import { ErrorState } from "@/components/error/error-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -26,7 +27,7 @@ export const AdminFeedback = () => (
             </p>
         </header>
         <AdminTabs />
-        <ErrorBoundary fallback={<LoadError />}>
+        <ErrorBoundary fallback={<ErrorState compact title="The reports couldn't load" />}>
             <Suspense fallback={<Loading />}>
                 <Inbox />
             </Suspense>
@@ -133,16 +134,6 @@ function Loading() {
         <div className="space-y-3">
             <Skeleton className="h-8 w-96 max-w-full" />
             {Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="h-32 w-full rounded-xl" />)}
-        </div>
-    )
-}
-
-function LoadError() {
-    return (
-        <div className="flex flex-col items-center rounded-xl border border-destructive/25 bg-destructive/5 px-6 py-14 text-center">
-            <AlertTriangleIcon className="size-5 text-destructive" />
-            <p className="mt-2 text-sm font-medium">The reports couldn&apos;t load</p>
-            <p className="mt-1 text-xs text-muted-foreground">Refresh the page to try again.</p>
         </div>
     )
 }

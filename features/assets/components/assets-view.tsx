@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { ErrorState } from "@/components/error/error-state"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
@@ -76,12 +77,7 @@ export function AssetsView() {
         )
     }
     if (list.isError && !list.data) {
-        return (
-            <div className="rounded-xl border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
-                <p>Couldn&apos;t load your assets.</p>
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => list.refetch()}>Try again</Button>
-            </div>
-        )
+        return <ErrorState error={list.error} title="Your assets couldn't load" onRetry={() => void list.refetch()} />
     }
 
     const { limits } = list.data

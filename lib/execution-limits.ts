@@ -158,14 +158,15 @@ export async function getExecutionUsage(userId: string, now: Date = new Date()):
         countUsed(prisma, userId, now, { day: true, month: true }),
         getExecutionDefaults(),
     ]);
-    // A free account is told what Pro would give it, but only when that really is more than it has.
+    // A free account is told what Pro would give it, but only when that really is more than it has, and only when its
+    // daily number is the one everyone follows: a number an admin set for the account is not changed by paying.
     const proDaily = toAllowance(proLimits(defaults).daily);
     return {
         admin: limits.admin,
         plan: limits.plan,
         daily: { used: used.day, limit: limits.daily, resetsAt: periodEnd("day", now) },
         monthly: { used: used.month, limit: limits.monthly, resetsAt: periodEnd("month", now) },
-        upgrade: limits.plan === "free" && allowsMore(proDaily, limits.daily) ? { daily: proDaily } : null,
+        upgrade: limits.plan === "free" && !limits.custom.daily && allowsMore(proDaily, limits.daily) ? { daily: proDaily } : null,
     };
 }
 

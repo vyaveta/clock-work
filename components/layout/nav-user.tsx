@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useMutation } from "@tanstack/react-query"
 import { useTheme } from "next-themes"
 import {
     ChevronsUpDownIcon,
@@ -32,7 +33,9 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
 import { UserAvatar } from "@/components/user-avatar"
 import { authClient } from "@/lib/auth-client"
+import { useTRPC } from "@/trpc/client"
 import { leaveGuarded } from "@/features/editor/lib/leave-guard"
+import { forgetThisDevice } from "@/features/notifications/lib/push-client"
 
 export type SidebarUser = { name: string; email: string; image: string | null }
 
@@ -63,6 +66,8 @@ export function NavUser({ user, isAdmin }: { user: SidebarUser; isAdmin: boolean
     const { isMobile, setOpenMobile } = useSidebar()
     const { theme, setTheme } = useTheme()
     const [signingOut, setSigningOut] = useState(false)
+    const trpc = useTRPC()
+    const unsubscribeDevice = useMutation(trpc.notifications.unsubscribe.mutationOptions())
 
     const closeOnPhone = () => {
         if (isMobile) setOpenMobile(false)
@@ -70,6 +75,10 @@ export function NavUser({ user, isAdmin }: { user: SidebarUser; isAdmin: boolean
 
     const signOut = async () => {
         setSigningOut(true)
+        // A browser must not keep showing this account's push notifications once it is signed out. This
+        // forgets the browser's push address (the account is still signed in, so the server accepts that),
+        // and it never holds up signing out for more than a moment.
+        await forgetThisDevice((endpoint) => unsubscribeDevice.mutateAsync({ endpoint }))
         const { error } = await authClient.signOut()
         if (error) {
             setSigningOut(false)

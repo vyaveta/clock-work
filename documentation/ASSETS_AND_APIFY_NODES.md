@@ -298,7 +298,7 @@ Now the dialogs pass the preview the uploaded picture, which is read through **`
    - `20261217220000_execution_limits`: the [execution limits](./EXECUTION_LIMITS.md), which are also applied by this command.
 2. Set **`NEXT_PUBLIC_APP_URL`** to the public https address of the app (no trailing slash needed). Assets cannot make links without it.
 3. Assets keep their files in the same **MongoDB** database as uploaded files. The collections are `library_images` (one document per asset: the name is from when only pictures were kept, so it was not renamed), `library_chunks` (a video's bytes, in parts), `library_uploads` (videos that are still being added) and `library_folders`. Indexes are made on first use. Nothing needs to be moved: pictures saved before the rename are in the same place.
-4. Apify credentials are saved **without a paid plan**. To require one like the AI keys, add `"APIFY"` to `API_KEY_TYPES` in `features/credentials/server/routers.ts`.
+4. Apify credentials are saved **without a paid plan**, like every other credential. Pro only raises the runs a day (see `BILLING.md`).
 5. **Large videos and your host.** A video is sent in parts of 3 MB, so each request stays under the usual limit of about 4.5 MB for a request body. The existing `/api/files` upload (for the Instagram, Facebook and LinkedIn steps) still accepts 10 MB in one request, which some hosts will not allow.
 
 ---

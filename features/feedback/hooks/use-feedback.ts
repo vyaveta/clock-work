@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTRPC } from "@/trpc/client";
+import { sendFeedback } from "../send";
 
 export const useSuspenseMyFeedback = () => {
     const trpc = useTRPC();
@@ -25,16 +26,11 @@ function useRefreshFeedback() {
     return () => queryClient.invalidateQueries(trpc.feedback.pathFilter());
 }
 
-/** A plain upload rather than tRPC, because it carries pictures. */
+/** A plain upload rather than tRPC, because it carries pictures (see `sendFeedback`). */
 export const useSendFeedback = () => {
     const refresh = useRefreshFeedback();
     return useMutation({
-        mutationFn: async (form: FormData) => {
-            const response = await fetch("/api/feedback", { method: "POST", body: form });
-            if (response.ok) return;
-            const body: { error?: string } = await response.json().catch(() => ({}));
-            throw new Error(body.error || "The report couldn't be sent. Try again.");
-        },
+        mutationFn: sendFeedback,
         onSuccess: async () => {
             await refresh();
             toast.success("Thanks, it was sent");

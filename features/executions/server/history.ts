@@ -2,6 +2,7 @@ import "server-only";
 import prisma from "@/lib/db";
 import { ExecutionStatus, Prisma } from "@/lib/generated/prisma/client";
 import { claimExecution, type ExecutionLimitError } from "@/lib/execution-limits";
+import { notifyLimitReached, notifyRunFinished } from "@/features/notifications/server/service";
 
 /**
  * Execution history: one row per run and one per node it ran.
@@ -132,10 +133,10 @@ export function startWorkflowExecution(input: Omit<StartInput, "source">) {
  * day (UTC) however many runs were skipped, so a schedule that fires every minute doesn't fill the
  * list. It is source "limit", which never counts toward a limit.
  */
-export function recordSkippedRun(input: { userId: string; workflowId: string; title: string; triggerType?: string; error: ExecutionLimitError }) {
+export async function recordSkippedRun(input: { userId: string; workflowId: string; title: string; triggerType?: string; error: ExecutionLimitError }) {
     const now = new Date();
     const key = `limit:${input.workflowId}:${now.toISOString().slice(0, 10)}`;
-    return safely("note a skipped run", () => prisma.execution.upsert({
+    const noted = await safely("note a skipped run", () => prisma.execution.upsert({
         where: { inngestRunId: key },
         create: {
             inngestRunId: key,
@@ -152,6 +153,9 @@ export function recordSkippedRun(input: { userId: string; workflowId: string; ti
         update: {},
         select: { id: true },
     }));
+    // Tells the owner once for each day or month, not once for each skipped run. It never throws.
+    await notifyLimitReached({ userId: input.userId, hit: input.error.hit });
+    return noted;
 }
 
 /** `scope` is "" for a step on the main path; see ExecutionStep.scope in the schema. */
@@ -261,7 +265,10 @@ export async function recordItem(executionId: string | null, item: { scope: stri
 
 export function finishExecution(runId: string, result: { status: ExecutionStatus; error?: string; errorNodeId?: string }) {
     return safely("finish an execution", async () => {
-        const execution = await prisma.execution.findUnique({ where: { inngestRunId: runId }, select: { id: true } });
+        const execution = await prisma.execution.findUnique({
+            where: { inngestRunId: runId },
+            select: { id: true, userId: true, workflowId: true, title: true, source: true },
+        });
         if (!execution) return null;
         await prisma.$transaction([
             prisma.execution.update({
@@ -276,6 +283,19 @@ export function finishExecution(runId: string, result: { status: ExecutionStatus
             // Nobody can answer an Approval request once its run has ended.
             prisma.approval.updateMany({ where: { executionId: execution.id, status: "PENDING" }, data: { status: "CANCELLED", decidedAt: new Date() } }),
         ]);
+        // Every way a run ends comes through here, so this is the one place its owner is told. Only a workflow's
+        // own runs are news (a campaign email task is not), and the notification never throws or fails the run.
+        if (execution.source === "workflow") {
+            await notifyRunFinished({
+                userId: execution.userId,
+                runId,
+                executionId: execution.id,
+                workflowId: execution.workflowId,
+                title: execution.title,
+                status: result.status,
+                error: result.error,
+            });
+        }
         return execution.id;
     });
 }

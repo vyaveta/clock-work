@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
 import { CopyButton } from "@/features/executions/components/history/client-bits"
-import { MAX_EXECUTION_LIMIT, NO_LIMIT, formatCount, limitText, toAllowance } from "@/features/executions/limits"
+import { MAX_EXECUTION_LIMIT, NO_LIMIT, formatCount, limitText, proLimits, toAllowance, type LimitDefaults } from "@/features/executions/limits"
 import { GoogleAccountPanel } from "@/features/google/components/google-account-panel"
 import { useEmailInvite } from "@/features/waitlist/hooks/use-waitlist"
 import { useBanUser, useSetUserExecutionLimits } from "../hooks/use-admin"
@@ -163,12 +163,14 @@ function savedValue(choice: Choice): number | null | undefined {
 }
 
 /** One period's three choices: the same as everyone, a number of their own, or no limit. */
-function LimitChoice({ id, label, choice, onChange, fallback, disabled }: {
+function LimitChoice({ id, label, choice, onChange, follows, fallback, disabled }: {
     id: string
     label: string
     choice: Choice
     onChange: (choice: Choice) => void
-    /** What the default is, in words. */
+    /** Whose numbers the account follows without limits of its own: "everyone", or "Pro accounts" on the Pro plan. */
+    follows: string
+    /** What those numbers are, in words. */
     fallback: string
     disabled: boolean
 }) {
@@ -182,7 +184,7 @@ function LimitChoice({ id, label, choice, onChange, fallback, disabled }: {
                 <div className="flex items-center gap-2">
                     <RadioGroupItem value="default" id={`${id}-default`} />
                     <Label htmlFor={`${id}-default`} className="font-normal">
-                        Same as everyone <span className="text-muted-foreground">({fallback})</span>
+                        Same as {follows} <span className="text-muted-foreground">({fallback})</span>
                     </Label>
                 </div>
                 <div className="flex items-center gap-2">
@@ -222,8 +224,10 @@ export function ExecutionLimitsDialog({ account, defaults, open, onOpenChange }:
         dailyExecutionLimit: number | null
         monthlyExecutionLimit: number | null
         executions: { today: number; month: number }
+        /** On the Pro plan, an account follows the Pro numbers instead of the free ones. */
+        plan?: { name: string }
     } | null
-    defaults: { daily: number; monthly: number }
+    defaults: LimitDefaults
     open: boolean
     onOpenChange: (open: boolean) => void
 }) {
@@ -246,6 +250,8 @@ export function ExecutionLimitsDialog({ account, defaults, open, onOpenChange }:
     const valid = nextDaily !== undefined && nextMonthly !== undefined
     const unchanged = !!account && nextDaily === account.dailyExecutionLimit && nextMonthly === account.monthlyExecutionLimit
     const firstName = account?.name.split(/\s+/)[0] || "them"
+    const onPro = account?.plan?.name === "pro"
+    const follows = onPro ? proLimits(defaults) : defaults
 
     const submit = (event: FormEvent) => {
         event.preventDefault()
@@ -269,8 +275,8 @@ export function ExecutionLimitsDialog({ account, defaults, open, onOpenChange }:
                             and <span className="font-medium tabular-nums text-foreground">{formatCount(account.executions.month)}</span> this month.
                         </p>
                     )}
-                    <LimitChoice id="limit-day" label="Per day" choice={daily} onChange={setDaily} fallback={limitText(toAllowance(defaults.daily))} disabled={save.isPending} />
-                    <LimitChoice id="limit-month" label="Per month" choice={monthly} onChange={setMonthly} fallback={limitText(toAllowance(defaults.monthly))} disabled={save.isPending} />
+                    <LimitChoice id="limit-day" label="Per day" choice={daily} onChange={setDaily} follows={onPro ? "Pro accounts" : "everyone"} fallback={limitText(toAllowance(follows.daily))} disabled={save.isPending} />
+                    <LimitChoice id="limit-month" label="Per month" choice={monthly} onChange={setMonthly} follows={onPro ? "Pro accounts" : "everyone"} fallback={limitText(toAllowance(follows.monthly))} disabled={save.isPending} />
                     {(nextDaily === 0 || nextMonthly === 0) && (
                         <p className="text-xs text-amber-700 dark:text-amber-400">A limit of 0 stops all of {firstName}&apos;s workflows until you change it.</p>
                     )}

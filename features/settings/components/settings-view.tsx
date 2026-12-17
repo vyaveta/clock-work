@@ -8,7 +8,6 @@ import { toast } from "sonner"
 import { CheckIcon, LaptopIcon, MoonIcon, RotateCcwIcon, SunIcon, UserRoundIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
-import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
@@ -20,7 +19,9 @@ import {
     isDefaultPreferences,
     type Preferences,
 } from "@/lib/preferences"
+import { NotificationSettings } from "@/features/notifications/components/notification-settings"
 import { resetPreferences, updatePreferences, usePreferences } from "../hooks/use-preferences"
+import { Section, Setting } from "./section"
 
 const noop = () => () => {}
 /** False on the server and during hydration, true after: for values only the browser knows. */
@@ -28,41 +29,6 @@ const useIsClient = () => useSyncExternalStore(noop, () => true, () => false)
 const useIsMac = () => useSyncExternalStore(noop, () => /Mac|iPhone|iPad/.test(navigator.userAgent), () => false)
 
 /* ---------- Layout ---------- */
-
-function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
-    return (
-        <section className="overflow-hidden rounded-xl border bg-card">
-            <header className="border-b px-5 py-4">
-                <h2 className="font-medium">{title}</h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
-            </header>
-            <div className="divide-y">{children}</div>
-        </section>
-    )
-}
-
-/** A setting with its control beside it, or below it when the control is wide. */
-function Setting({ label, description, htmlFor, wide, children }: {
-    label: string
-    description?: React.ReactNode
-    htmlFor?: string
-    wide?: boolean
-    children: React.ReactNode
-}) {
-    return (
-        <div className={cn("px-5 py-4", !wide && "flex flex-wrap items-center justify-between gap-x-6 gap-y-3")}>
-            <div className="min-w-0 flex-1 basis-60">
-                {htmlFor ? (
-                    <Label htmlFor={htmlFor} className="text-sm font-medium">{label}</Label>
-                ) : (
-                    <p className="text-sm font-medium">{label}</p>
-                )}
-                {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
-            </div>
-            <div className={cn(wide ? "mt-3" : "shrink-0")}>{children}</div>
-        </div>
-    )
-}
 
 /** A card-style radio button: radix gives it arrow-key navigation and `data-state`. */
 function OptionCard({ value, label, className, children }: {
@@ -263,7 +229,7 @@ export function SettingsView() {
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
                     <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-                        Make Clock Work look and work the way you like. Changes apply at once and are saved in this browser.
+                        Make Clock Work look and work the way you like. Changes apply at once and are saved in this browser, except your notification choices, which are saved to your account.
                     </p>
                 </div>
                 <Button variant="outline" onClick={reset} disabled={isDefault}>
@@ -304,6 +270,8 @@ export function SettingsView() {
                     />
                 </Setting>
             </Section>
+
+            <NotificationSettings />
 
             <Section title="Workflow editor" description="How the canvas behaves while you build a workflow.">
                 <Setting label="Snap to grid" htmlFor="snap-to-grid" description="Nodes you drag line up on a 16px grid.">

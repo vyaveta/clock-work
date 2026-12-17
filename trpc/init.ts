@@ -4,7 +4,6 @@ import { headers } from 'next/headers';
 import { cache } from 'react';
 import superjson from "superjson"
 import "server-only";
-import { ensurePro } from '@/lib/billing';
 import { isAdmin } from '@/lib/account-policy';
 
 export const createTRPCContext = cache(async () => {
@@ -69,25 +68,3 @@ export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
     }
     return next();
 });
-
-
-/**
- * Throws FORBIDDEN (the client then offers an upgrade) unless the account is on the Pro plan. The plan is read from the
- * copy kept in the database (see lib/billing.ts); Polar is only asked when the copy says "not Pro", because someone who
- * has just paid may not have been heard from yet.
- */
-export async function requireActiveSubscription(userId: string) {
-    if (!await ensurePro(userId)) {
-        throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Active Subscription required."
-        })
-    }
-}
-
-export const premiumProcedure = protectedProcedure.use(
-    async ({ctx, next}) => {
-        await requireActiveSubscription(ctx.auth.user.id)
-        return next()
-    }
-)

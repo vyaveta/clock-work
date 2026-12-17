@@ -3,7 +3,8 @@
 import { Suspense, useEffect } from "react"
 import Link from "next/link"
 import { ErrorBoundary } from "react-error-boundary"
-import { AlertTriangleIcon, CompassIcon, Loader2Icon, SearchIcon, SearchXIcon, Share2Icon, StarIcon, XIcon } from "lucide-react"
+import { CompassIcon, Loader2Icon, SearchIcon, SearchXIcon, Share2Icon, StarIcon, XIcon } from "lucide-react"
+import { ErrorState } from "@/components/error/error-state"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -259,11 +260,4 @@ export const ExploreLoading = () => (
     </div>
 )
 
-export const ExploreError = () => (
-    <div className="flex flex-col items-center rounded-xl border border-destructive/25 bg-destructive/5 px-6 py-14 text-center">
-        <AlertTriangleIcon className="size-7 text-destructive" />
-        <p className="mt-3 font-medium">Public workflows could not be loaded</p>
-        <p className="mt-1 text-sm text-muted-foreground">Check your connection, then try again.</p>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => window.location.reload()}>Try again</Button>
-    </div>
-)
+export const ExploreError = () => <ErrorState title="Public workflows could not be loaded" />

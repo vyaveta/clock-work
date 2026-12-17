@@ -5,7 +5,6 @@ import { polarClient } from "@/lib/polar";
 import {
     FALLBACK_PRICE,
     PRO_PRODUCT_ID,
-    isPro,
     planFromSubscriptions,
     planNeedsRefresh,
     planState,
@@ -94,22 +93,6 @@ export async function healPlan(userId: string, now: Date = new Date()): Promise<
     } catch (error) {
         console.error("Could not ask Polar about an account's plan:", describePolarError(error));
         return plan;
-    }
-}
-
-/**
- * Whether the account is on the Pro plan right now, for a gate that must answer yes or no. The copy decides when it
- * says yes. When it says no, Polar is asked (unless it was asked within the last minute), because an account that has
- * just paid may not have been heard from yet. If Polar can't be reached the answer is no.
- */
-export async function ensurePro(userId: string, now: Date = new Date()): Promise<boolean> {
-    const plan = await readPlan(userId);
-    if (plan && isPro(plan, now)) return true;
-    if (plan?.planSyncedAt && now.getTime() - plan.planSyncedAt.getTime() < 60_000) return false;
-    try {
-        return isPro(await syncUserPlan(userId, now), now);
-    } catch {
-        return false;
     }
 }
 
@@ -243,9 +226,16 @@ export async function handlePolarEvent(event: { type: string; data: unknown }, n
     }
 
     if (kind === "refund") {
-        // A refund only names its order; the order has the new totals.
+        // A refund only names its order; the order has the new totals. An order Polar no longer knows is nothing to
+        // keep, and asking again would not change that, so it is not a failure.
         const orderId = typeof data.order_id === "string" ? data.order_id : null;
-        const done = orderId ? await recordOrder(await polarClient.orders.get(orderId)) : undefined;
+        const order = orderId
+            ? await polarClient.orders.get(orderId).catch((error: unknown) => {
+                if (isMissing(error)) return null;
+                throw error;
+            })
+            : null;
+        const done = order ? await recordOrder(order) : undefined;
         if (done?.userId) await syncUserPlan(done.userId, now);
         return { account: done?.userId ?? null, kept: Boolean(done) };
     }
@@ -331,8 +321,8 @@ export async function getBillingStatus(userId: string, now: Date = new Date()) {
             yours: { daily: yours.daily, monthly: yours.monthly },
             /** An admin gave this account limits of its own: they decide, whatever the plan says. */
             custom: user.dailyExecutionLimit !== null || user.monthlyExecutionLimit !== null,
-            /** Pro would give more per day than this account has now. */
-            proHelps: allowsMore(limits.pro.daily, yours.daily),
+            /** Pro would give more per day than this account has now (not when an admin set its daily number). */
+            proHelps: !yours.custom.daily && allowsMore(limits.pro.daily, yours.daily),
         },
         payments,
     };
@@ -374,19 +364,20 @@ export function paymentWhere(filter: PaymentFilter, query: string): Prisma.Payme
 
 export const PAYMENTS_PER_PAGE = 25;
 
+/** One page of payments, newest first. A page past the end (the list got shorter) is the last page. */
 export async function listPayments({ filter, query, page }: { filter: PaymentFilter; query: string; page: number }) {
     const where = paymentWhere(filter, query);
-    const [total, items] = await Promise.all([
-        prisma.payment.count({ where }),
-        prisma.payment.findMany({
-            where,
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            skip: (page - 1) * PAYMENTS_PER_PAGE,
-            take: PAYMENTS_PER_PAGE,
-            include: { user: { select: { id: true, name: true, email: true, image: true } } },
-        }),
-    ]);
-    return { items, total, pageCount: Math.max(1, Math.ceil(total / PAYMENTS_PER_PAGE)) };
+    const total = await prisma.payment.count({ where });
+    const pageCount = Math.max(1, Math.ceil(total / PAYMENTS_PER_PAGE));
+    const shown = Math.min(Math.max(1, page), pageCount);
+    const items = await prisma.payment.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (shown - 1) * PAYMENTS_PER_PAGE,
+        take: PAYMENTS_PER_PAGE,
+        include: { user: { select: { id: true, name: true, email: true, image: true } } },
+    });
+    return { items, total, pageCount, page: shown };
 }
 
 /** How many payments each filter would show, for the filter buttons. */

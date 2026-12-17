@@ -1,4 +1,5 @@
 import { useDeferredValue } from "react";
+import { useRouter } from "next/navigation";
 import { useTRPC } from "@/trpc/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -114,6 +115,7 @@ export const useUpdateWorkflow = () => {
 export const useExecuteWorkflow = () => {
     const queryClient = useQueryClient()
     const trpc = useTRPC()
+    const router = useRouter()
 
     return useMutation(trpc.workflows.execute.mutationOptions({
         onSuccess: (data) => {
@@ -124,7 +126,12 @@ export const useExecuteWorkflow = () => {
         onError: (error) => {
             // A used-up limit comes with its own explanation, so it isn't a failure of the workflow.
             if (error.data?.code === "TOO_MANY_REQUESTS") {
-                toast.error("Execution limit reached", { description: error.message })
+                // The sidebar's meter has already learned whether the Pro plan would give this account more runs a day.
+                const upgrade = queryClient.getQueryData(trpc.executions.usage.queryKey())?.upgrade
+                toast.error("Execution limit reached", {
+                    description: error.message,
+                    action: upgrade ? { label: "See Pro", onClick: () => router.push("/billing") } : undefined,
+                })
                 queryClient.invalidateQueries(trpc.executions.usage.pathFilter())
                 return
             }

@@ -4,9 +4,10 @@ import { Suspense, useState, type FormEvent } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import type { inferRouterOutputs } from "@trpc/server"
 import {
-    AlertTriangleIcon, BanIcon, GaugeIcon, LinkIcon, Loader2Icon, MoreHorizontalIcon, RotateCcwIcon, SearchIcon, SearchXIcon,
+    BanIcon, GaugeIcon, LinkIcon, Loader2Icon, MoreHorizontalIcon, RotateCcwIcon, SearchIcon, SearchXIcon,
     ShieldCheckIcon, UserPlusIcon, UsersIcon, WorkflowIcon, type LucideIcon,
 } from "lucide-react"
+import { ErrorState } from "@/components/error/error-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -18,7 +19,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
-import { MAX_EXECUTION_LIMIT, NO_LIMIT, formatCount } from "@/features/executions/limits"
+import { PLAN_TAG } from "@/features/billing/copy"
+import { MAX_EXECUTION_LIMIT, NO_LIMIT, formatCount, proLimits, type LimitDefaults } from "@/features/executions/limits"
 import type { AppRouter } from "@/trpc/routers/_app"
 import { MAX_ACCOUNT_LIMIT } from "../limits"
 import { useCreateAccount, useNewInvite, useSetAccountLimit, useSetExecutionDefaults, useSuspenseAdminOverview, useUnbanUser } from "../hooks/use-admin"
@@ -30,7 +32,7 @@ type Account = Overview["users"][number]
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PROVIDERS: Record<string, string> = { credential: "Email", google: "Google", github: "GitHub" }
-const COLUMNS = "@3xl:grid-cols-[minmax(0,1fr)_5.5rem_10rem_7rem_10rem_2.25rem]"
+const COLUMNS = "@4xl:grid-cols-[minmax(0,1fr)_5.5rem_10rem_7rem_10rem_2.25rem]"
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
@@ -45,7 +47,7 @@ export const AdminPanel = () => (
             </p>
         </header>
         <AdminTabs />
-        <ErrorBoundary fallback={<AdminError />}>
+        <ErrorBoundary fallback={<ErrorState compact title="The admin panel couldn't load" />}>
             <Suspense fallback={<AdminLoading />}>
                 <AdminDashboard />
             </Suspense>
@@ -279,6 +281,16 @@ const limitsSummary = (defaults: { daily: number; monthly: number }) => [
     defaults.monthly < 0 ? "no monthly limit" : `${formatCount(defaults.monthly)} a month`,
 ].join(" · ")
 
+/** What a field holds while it is edited: the typed text, or "No limit". */
+type LimitInput = { text: string; off: boolean }
+const fromSaved = (saved: number): LimitInput => ({ text: saved < 0 ? "" : String(saved), off: saved < 0 })
+/** What to save for a field: a number of runs, -1 for no limit, or null while the typed text is not a whole number in range. */
+function savedLimit(field: LimitInput) {
+    if (field.off) return NO_LIMIT
+    const number = Number(field.text)
+    return field.text.trim() !== "" && Number.isInteger(number) && number >= 0 && number <= MAX_EXECUTION_LIMIT ? number : null
+}
+
 /** A number of runs, or "No limit" (saved as -1). `text` is what is typed; `off` is the checkbox. */
 function LimitField({ id, label, text, off, onText, onOff, disabled }: {
     id: string; label: string; text: string; off: boolean; disabled: boolean
@@ -314,54 +326,78 @@ function LimitField({ id, label, text, off, onText, onOff, disabled }: {
     )
 }
 
-function ExecutionLimitsCard({ defaults, custom }: { defaults: { daily: number; monthly: number }; custom: number }) {
+function ExecutionLimitsCard({ defaults, custom }: { defaults: Required<LimitDefaults>; custom: number }) {
     const save = useSetExecutionDefaults()
-    const fromSaved = (saved: number) => ({ text: saved < 0 ? "" : String(saved), off: saved < 0 })
     const [daily, setDaily] = useState(fromSaved(defaults.daily))
     const [monthly, setMonthly] = useState(fromSaved(defaults.monthly))
+    const [proDaily, setProDaily] = useState(fromSaved(defaults.proDaily))
+    const [proMonthly, setProMonthly] = useState(fromSaved(defaults.proMonthly))
     const [replaceCustom, setReplaceCustom] = useState(false)
     // The numbers can change elsewhere (another admin, or after saving); the fields follow.
     const [shown, setShown] = useState(defaults)
-    if (defaults.daily !== shown.daily || defaults.monthly !== shown.monthly) {
+    if (defaults.daily !== shown.daily || defaults.monthly !== shown.monthly || defaults.proDaily !== shown.proDaily || defaults.proMonthly !== shown.proMonthly) {
         setShown(defaults)
         setDaily(fromSaved(defaults.daily))
         setMonthly(fromSaved(defaults.monthly))
+        setProDaily(fromSaved(defaults.proDaily))
+        setProMonthly(fromSaved(defaults.proMonthly))
     }
 
-    const valueOf = (field: { text: string; off: boolean }) => {
-        if (field.off) return NO_LIMIT
-        const number = Number(field.text)
-        return field.text.trim() !== "" && Number.isInteger(number) && number >= 0 && number <= MAX_EXECUTION_LIMIT ? number : null
-    }
-    const nextDaily = valueOf(daily)
-    const nextMonthly = valueOf(monthly)
-    const valid = nextDaily !== null && nextMonthly !== null
-    const changed = valid && (nextDaily !== defaults.daily || nextMonthly !== defaults.monthly || (replaceCustom && custom > 0))
+    const nextDaily = savedLimit(daily)
+    const nextMonthly = savedLimit(monthly)
+    const nextProDaily = savedLimit(proDaily)
+    const nextProMonthly = savedLimit(proMonthly)
+    const valid = nextDaily !== null && nextMonthly !== null && nextProDaily !== null && nextProMonthly !== null
+    const changed = valid && (
+        nextDaily !== defaults.daily || nextMonthly !== defaults.monthly
+        || nextProDaily !== defaults.proDaily || nextProMonthly !== defaults.proMonthly
+        || (replaceCustom && custom > 0)
+    )
     const stopsEveryone = nextDaily === 0 || nextMonthly === 0
+    // Paying never makes things worse: where Pro is typed lower than free, free's number is what Pro accounts get.
+    const proGets = valid ? proLimits({ daily: nextDaily, monthly: nextMonthly, proDaily: nextProDaily, proMonthly: nextProMonthly }) : null
+    const raised = proGets !== null && (proGets.daily !== nextProDaily || proGets.monthly !== nextProMonthly)
 
     const submit = (event: FormEvent) => {
         event.preventDefault()
-        if (!changed || nextDaily === null || nextMonthly === null) return
-        save.mutate({ daily: nextDaily, monthly: nextMonthly, replaceCustom }, { onSuccess: () => setReplaceCustom(false) })
+        if (!changed || nextDaily === null || nextMonthly === null || nextProDaily === null || nextProMonthly === null) return
+        save.mutate({ daily: nextDaily, monthly: nextMonthly, proDaily: nextProDaily, proMonthly: nextProMonthly, replaceCustom }, { onSuccess: () => setReplaceCustom(false) })
     }
 
     return (
         <section className="rounded-xl border bg-card p-5 lg:col-span-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h2 className="font-medium">Execution limits</h2>
-                <Badge variant="secondary">{limitsSummary(defaults)}</Badge>
+                <Badge variant="secondary">Free: {limitsSummary(defaults)}</Badge>
+                <Badge variant="secondary">Pro: {limitsSummary(proLimits(defaults))}</Badge>
             </div>
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
                 How many times a person&apos;s workflows may run. A day and a month are counted in UTC, and a loop counts as one run.
                 Admins are never limited. Triggers that fire after the limit is reached, such as schedules and webhooks, are skipped.
-                You can give any account its own limits from its menu below.
+                Accounts on the Pro plan follow the Pro numbers. You can give any account its own limits from its menu below.
             </p>
-            <form onSubmit={submit} noValidate className="mt-4 flex flex-wrap items-start gap-x-8 gap-y-4">
-                <LimitField id="daily-executions" label="Per day" text={daily.text} off={daily.off} disabled={save.isPending}
-                    onText={(text) => setDaily((current) => ({ ...current, text }))} onOff={(off) => setDaily((current) => ({ ...current, off }))} />
-                <LimitField id="monthly-executions" label="Per month" text={monthly.text} off={monthly.off} disabled={save.isPending}
-                    onText={(text) => setMonthly((current) => ({ ...current, text }))} onOff={(off) => setMonthly((current) => ({ ...current, off }))} />
-                <Button type="submit" disabled={!changed || save.isPending} className="sm:mt-6">
+            <form onSubmit={submit} noValidate className="mt-4 space-y-5">
+                <fieldset className="flex flex-wrap items-start gap-x-8 gap-y-4">
+                    <legend className="mb-3 text-sm font-medium">Free accounts</legend>
+                    <LimitField id="daily-executions" label="Per day" text={daily.text} off={daily.off} disabled={save.isPending}
+                        onText={(text) => setDaily((current) => ({ ...current, text }))} onOff={(off) => setDaily((current) => ({ ...current, off }))} />
+                    <LimitField id="monthly-executions" label="Per month" text={monthly.text} off={monthly.off} disabled={save.isPending}
+                        onText={(text) => setMonthly((current) => ({ ...current, text }))} onOff={(off) => setMonthly((current) => ({ ...current, off }))} />
+                </fieldset>
+                <fieldset className="flex flex-wrap items-start gap-x-8 gap-y-4">
+                    <legend className="mb-3 text-sm font-medium">Pro accounts</legend>
+                    <LimitField id="pro-daily-executions" label="Per day" text={proDaily.text} off={proDaily.off} disabled={save.isPending}
+                        onText={(text) => setProDaily((current) => ({ ...current, text }))} onOff={(off) => setProDaily((current) => ({ ...current, off }))} />
+                    <LimitField id="pro-monthly-executions" label="Per month" text={proMonthly.text} off={proMonthly.off} disabled={save.isPending}
+                        onText={(text) => setProMonthly((current) => ({ ...current, text }))} onOff={(off) => setProMonthly((current) => ({ ...current, off }))} />
+                </fieldset>
+                {raised && proGets && (
+                    <p className="text-xs text-muted-foreground">
+                        Pro accounts always get at least what free accounts get, so they will get{" "}
+                        {limitsSummary(proGets)}.
+                    </p>
+                )}
+                <Button type="submit" disabled={!changed || save.isPending}>
                     {save.isPending && <Loader2Icon className="size-4 animate-spin" />}
                     Save limits
                 </Button>
@@ -418,7 +454,7 @@ function AccountsList({ accounts, onInvite, onBan, onLimits }: {
                 </div>
             </div>
             <div className="@container overflow-hidden rounded-xl border bg-card">
-                <div className={cn("hidden gap-4 border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground @3xl:grid", COLUMNS)}>
+                <div className={cn("hidden gap-4 border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground @4xl:grid", COLUMNS)}>
                     <span>Account</span>
                     <span className="text-right">Workflows</span>
                     <span>Executions</span>
@@ -504,10 +540,15 @@ function AccountRow({ account, onInvite, onBan, onLimits }: {
                         <span className="truncate font-medium">{account.name}</span>
                         {account.you && <Badge variant="secondary">You</Badge>}
                         {admin && <Badge variant="outline"><ShieldCheckIcon />Admin</Badge>}
+                        {!admin && PLAN_TAG[account.plan.state] && (
+                            <Badge variant={account.plan.state === "past_due" ? "destructive" : account.plan.name === "pro" ? "default" : "outline"}>
+                                {PLAN_TAG[account.plan.state]}
+                            </Badge>
+                        )}
                     </p>
                     <p className="truncate text-sm text-muted-foreground">{account.email}</p>
                     {/* Narrow screens fold the columns into one line. */}
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground @3xl:hidden">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground @4xl:hidden">
                         <StatusBadge account={account} />
                         <span>{plural(account.workflows, "workflow")}</span>
                         <span>· {formatCount(account.executions.today)}{account.executions.dailyLimit !== null ? ` of ${formatCount(account.executions.dailyLimit)}` : ""} runs today</span>
@@ -515,10 +556,10 @@ function AccountRow({ account, onInvite, onBan, onLimits }: {
                     </div>
                 </div>
             </div>
-            <p className="hidden text-right text-sm tabular-nums @3xl:block">{account.workflows}</p>
-            <div className="hidden min-w-0 @3xl:block"><ExecutionsCell account={account} /></div>
-            <p className="hidden text-sm text-muted-foreground @3xl:block"><RelativeTime date={account.createdAt} /></p>
-            <div className="hidden min-w-0 @3xl:block"><StatusCell account={account} /></div>
+            <p className="hidden text-right text-sm tabular-nums @4xl:block">{account.workflows}</p>
+            <div className="hidden min-w-0 @4xl:block"><ExecutionsCell account={account} /></div>
+            <p className="hidden text-sm text-muted-foreground @4xl:block"><RelativeTime date={account.createdAt} /></p>
+            <div className="hidden min-w-0 @4xl:block"><StatusCell account={account} /></div>
             <div className="flex justify-end">
                 {/* Admins can't be banned and have no limits, so they have no actions. */}
                 {!admin && <AccountActions account={account} onInvite={onInvite} onBan={onBan} onLimits={onLimits} />}
@@ -605,16 +646,6 @@ function AdminLoading() {
                     </div>
                 ))}
             </div>
-        </div>
-    )
-}
-
-function AdminError() {
-    return (
-        <div className="flex flex-col items-center rounded-xl border border-destructive/25 bg-destructive/5 px-6 py-14 text-center">
-            <AlertTriangleIcon className="size-5 text-destructive" />
-            <p className="mt-2 text-sm font-medium">The admin panel couldn&apos;t load</p>
-            <p className="mt-1 text-xs text-muted-foreground">Refresh the page to try again.</p>
         </div>
     )
 }

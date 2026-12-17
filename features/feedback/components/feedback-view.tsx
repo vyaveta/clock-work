@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState, type DragEvent, typ
 import { ErrorBoundary } from "react-error-boundary"
 import { ImagePlusIcon, Loader2Icon, SendIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
+import { ErrorState } from "@/components/error/error-state"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -46,7 +47,7 @@ export const FeedbackView = () => (
         </div>
         <section className="space-y-3">
             <h2 className="font-medium">Your reports</h2>
-            <ErrorBoundary fallback={<p className="text-sm text-destructive">Your reports couldn&apos;t load. Refresh the page to try again.</p>}>
+            <ErrorBoundary fallback={<ErrorState compact title="Your reports couldn't load" />}>
                 <Suspense fallback={<Skeleton className="h-28 w-full rounded-xl" />}>
                     <MyReports />
                 </Suspense>

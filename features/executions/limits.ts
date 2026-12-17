@@ -67,19 +67,22 @@ export const proLimits = (defaults: LimitDefaults) => ({
 
 /**
  * What an account may do. `defaults` are the app-wide numbers, as saved. An account on the Pro plan follows the
- * Pro numbers instead of the free ones, unless an admin gave it limits of its own: those always win.
+ * Pro numbers instead of the free ones, unless an admin gave it limits of its own: those always win, and `custom`
+ * says which of the two are the account's own (so nobody is told that Pro would change a number it can't).
  */
 export function limitsFor(
     user: { role: "USER" | "ADMIN"; dailyExecutionLimit: number | null; monthlyExecutionLimit: number | null; proUntil?: Date | null },
     defaults: LimitDefaults,
     now: Date = new Date(),
-): Limits & { admin: boolean; plan: PlanName } {
-    if (user.role === "ADMIN") return { admin: true, plan: "admin", daily: null, monthly: null };
+): Limits & { admin: boolean; plan: PlanName; custom: { daily: boolean; monthly: boolean } } {
+    const custom = { daily: user.dailyExecutionLimit !== null, monthly: user.monthlyExecutionLimit !== null };
+    if (user.role === "ADMIN") return { admin: true, plan: "admin", custom, daily: null, monthly: null };
     const pro = isPro({ proUntil: user.proUntil ?? null }, now);
     const numbers = pro ? proLimits(defaults) : defaults;
     return {
         admin: false,
         plan: pro ? "pro" : "free",
+        custom,
         daily: resolveAllowance(user.dailyExecutionLimit, numbers.daily),
         monthly: resolveAllowance(user.monthlyExecutionLimit, numbers.monthly),
     };

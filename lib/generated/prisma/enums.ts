@@ -37,6 +37,18 @@ export const CredentialType = {
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType]
 
 
+export const NotificationType = {
+  FOLLOW: 'FOLLOW',
+  STAR: 'STAR',
+  RUN_FAILED: 'RUN_FAILED',
+  RUN_SUCCEEDED: 'RUN_SUCCEEDED',
+  LIMIT_REACHED: 'LIMIT_REACHED',
+  ANNOUNCEMENT: 'ANNOUNCEMENT'
+} as const
+
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
+
+
 export const NodeType = {
   INITIAL: 'INITIAL',
   MANUAL_TRIGGER: 'MANUAL_TRIGGER',

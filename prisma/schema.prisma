@@ -57,6 +57,15 @@ model User {
   profile               Profile?
   stars                 Star[]
   feedback              Feedback[]
+  /// The people this account follows, and the people who follow it.
+  followsMade           Follow[]          @relation("FollowsMade")
+  followsReceived       Follow[]          @relation("FollowsReceived")
+  /// What this account was told, what it did that told someone else, and how it wants to be told.
+  notifications         Notification[]    @relation("NotificationsReceived")
+  notificationsCaused   Notification[]    @relation("NotificationsCaused")
+  notificationSettings  NotificationPreference[]
+  pushSubscriptions     PushSubscription[]
+  announcementsSent     Announcement[]
 
   @@unique([email])
   @@map("user")
@@ -277,6 +286,7 @@ model WorkFlow {
   executions    Execution[]
   stars         Star[]
   approvals     Approval[]
+  notifications Notification[]
 
   @@index([userId])
   @@index([isPublic, popularity])
@@ -296,6 +306,137 @@ model Star {
   @@id([userId, workflowId])
   @@index([workflowId])
   @@map("star")
+}
+
+/// One person following another, from the other person's profile. It tells them once and counts on both profiles;
+/// it shows the follower nothing else. A person never follows themselves (a check in the migration). See documentation/NOTIFICATIONS.md.
+model Follow {
+  followerId  String
+  follower    User     @relation("FollowsMade", fields: [followerId], references: [id], onDelete: Cascade)
+  followingId String
+  following   User     @relation("FollowsReceived", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@id([followerId, followingId])
+  @@index([followingId, createdAt])
+  @@index([followerId, createdAt])
+  @@map("follow")
+}
+
+enum NotificationType {
+  /// Someone followed you.
+  FOLLOW
+  /// Someone starred one of your public workflows.
+  STAR
+  /// A run of one of your workflows failed.
+  RUN_FAILED
+  /// A run of one of your workflows finished.
+  RUN_SUCCEEDED
+  /// A trigger was skipped because you reached your daily or monthly run limit.
+  LIMIT_REACHED
+  /// An admin's "What's new".
+  ANNOUNCEMENT
+}
+
+/// Something a person is told about, shown on their Notifications page (and pushed to their devices when they asked for that).
+/// Made by features/notifications/server/service.ts, only when the person's settings for its type say so.
+model Notification {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation("NotificationsReceived", fields: [userId], references: [id], onDelete: Cascade)
+  type           NotificationType
+  /// Who did it (a follow or a star). The text uses their name only while their profile is public.
+  actorId        String?
+  actor          User?            @relation("NotificationsCaused", fields: [actorId], references: [id], onDelete: Cascade)
+  /// The workflow a star or a run is about. Null once it is deleted; `subject` keeps the name it had.
+  workflowId     String?
+  workflow       WorkFlow?        @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  subject        String?
+  /// The latest run behind a run notification, which the row links to.
+  executionId    String?
+  /// A short line of extra detail: why a run failed, or which limit was reached.
+  detail         String?
+  /// For "What's new": the message. Deleting the announcement takes everyone's copy with it.
+  announcementId String?
+  announcement   Announcement?    @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  /// How many events this row stands for. While a run notification is unread, more runs of the same workflow
+  /// add to it (see `mergeKey`) instead of making a new row, so a schedule that fails every minute is one line, not hundreds.
+  count          Int              @default(1)
+  /// Stops one event from being recorded twice, e.g. when a step is retried. Unique for each person.
+  dedupeKey      String
+  /// Set while a run notification is unread and can still grow ("run_failed:<workflow>"), and cleared when it is
+  /// read. Unique for each person, so runs that fail at the same moment can't each make a notification of their own.
+  mergeKey       String?
+  /// The newest event added to this row; a repeat of it adds nothing.
+  lastEventKey   String?
+  /// When the newest event happened. The list is sorted by this.
+  occurredAt     DateTime         @default(now())
+  readAt         DateTime?
+  /// When a push was last sent for this row, so a failing schedule doesn't ring a phone every minute.
+  pushedAt       DateTime?
+
+  @@unique([userId, dedupeKey])
+  @@unique([userId, mergeKey])
+  @@index([userId, occurredAt])
+  @@index([userId, readAt])
+  @@index([announcementId])
+  @@index([workflowId])
+  @@index([actorId])
+  @@map("notification")
+}
+
+/// Where one person wants to hear about one type of notification. No row means the defaults in
+/// features/notifications/lib/types.ts. `push` only counts while `inApp` is on: a push is the same notification, sent to their devices too.
+model NotificationPreference {
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  inApp     Boolean
+  push      Boolean
+  updatedAt DateTime         @updatedAt
+
+  @@id([userId, type])
+  @@map("notification_preference")
+}
+
+/// A browser or phone that agreed to receive push notifications. A person can have several.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The address the browser's push service gave this device. It belongs to one account at a time:
+  /// signing in as someone else on the same browser moves it to them.
+  endpoint  String   @unique
+  /// The device's keys, used to encrypt each message so only that device can read it.
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+/// An admin's "What's new". Each person's copy is a Notification row, made when it is sent; deleting this takes them all back.
+model Announcement {
+  id            String         @id @default(cuid())
+  title         String
+  body          String
+  /// Where it leads: a page in the app ("/explore") or an https link.
+  href          String?
+  /// The admin who sent it; kept as "unknown" if that account is deleted.
+  createdById   String?
+  createdBy     User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  /// Whether it was also sent as a push notification.
+  push          Boolean        @default(false)
+  /// How many people it reached, and how many devices accepted the push. Counted when it was sent.
+  recipients    Int            @default(0)
+  pushed        Int            @default(0)
+  createdAt     DateTime       @default(now())
+  notifications Notification[]
+
+  @@index([createdAt])
+  @@map("announcement")
 }
 
 model OutreachTask {

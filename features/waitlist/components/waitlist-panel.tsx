@@ -7,6 +7,7 @@ import {
     AlertTriangleIcon, LinkIcon, ListPlusIcon, Loader2Icon, MailIcon, MoreHorizontalIcon, SendIcon, Trash2Icon,
 } from "lucide-react"
 import { toast } from "sonner"
+import { ErrorState } from "@/components/error/error-state"
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
@@ -40,7 +41,7 @@ export const WaitlistPanel = () => (
             </p>
         </header>
         <AdminTabs />
-        <ErrorBoundary fallback={<LoadError />}>
+        <ErrorBoundary fallback={<ErrorState compact title="The waiting list couldn't load" />}>
             <Suspense fallback={<Loading />}>
                 <Waitlist />
             </Suspense>
@@ -314,16 +315,6 @@ function Loading() {
                     </div>
                 ))}
             </div>
-        </div>
-    )
-}
-
-function LoadError() {
-    return (
-        <div className="flex flex-col items-center rounded-xl border border-destructive/25 bg-destructive/5 px-6 py-14 text-center">
-            <AlertTriangleIcon className="size-5 text-destructive" />
-            <p className="mt-2 text-sm font-medium">The waiting list couldn&apos;t load</p>
-            <p className="mt-1 text-xs text-muted-foreground">Refresh the page to try again.</p>
         </div>
     )
 }

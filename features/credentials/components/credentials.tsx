@@ -4,9 +4,10 @@ import { Suspense, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ErrorBoundary } from "react-error-boundary"
 import {
-    AlertTriangleIcon, ChevronRightIcon, KeyRoundIcon, Loader2Icon, MoreHorizontalIcon, PencilIcon, PlusIcon, SearchIcon, SearchXIcon,
+    ChevronRightIcon, KeyRoundIcon, Loader2Icon, MoreHorizontalIcon, PencilIcon, PlusIcon, SearchIcon, SearchXIcon,
     ShieldCheckIcon, Trash2Icon, XIcon,
 } from "lucide-react"
+import { ErrorState } from "@/components/error/error-state"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -315,13 +316,8 @@ export const CredentialsLoading = () => (
 )
 
 export const CredentialsError = () => (
-    <div className="flex flex-col items-center rounded-xl border border-destructive/25 bg-destructive/5 px-6 py-14 text-center">
-        <AlertTriangleIcon className="size-7 text-destructive" />
-        <p className="mt-3 font-medium">This could not be loaded</p>
-        <p className="mt-1 text-sm text-muted-foreground">It may have been deleted. Otherwise check your connection, then try again.</p>
-        <div className="mt-4 flex gap-2">
-            <Button variant="outline" size="sm" asChild><Link href="/credentials">All credentials</Link></Button>
-            <Button variant="outline" size="sm" onClick={() => window.location.reload()}>Try again</Button>
-        </div>
-    </div>
+    <ErrorState
+        title="This could not be loaded"
+        actions={<Button variant="outline" size="sm" asChild><Link href="/credentials">All credentials</Link></Button>}
+    />
 )

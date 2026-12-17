@@ -1,6 +1,7 @@
 "use client"
 
-import { ErrorView, LoadingView } from "@/components/layout/entity-components"
+import { ErrorState } from "@/components/error/error-state"
+import { LoadingView } from "@/components/layout/entity-components"
 import { nodeComponents } from "@/config/node-components"
 import { useSuspenseWorkflow } from "@/features/workflows/hooks/use-workflows"
 import { Background, BackgroundVariant, Controls, MiniMap, Panel, ReactFlow, addEdge, applyEdgeChanges, applyNodeChanges, type Connection, type Edge, type EdgeChange, type Node, type NodeChange } from '@xyflow/react'
@@ -30,7 +31,7 @@ export const EditorLoading = () => {
 }
 
 export const EditorError = () => {
-    return <ErrorView message="Error loading editor" />
+    return <ErrorState fill title="The editor could not be loaded" />
 }
 
 export const Editor = ({ workflowId }: { workflowId: string }) => {

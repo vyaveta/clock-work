@@ -6,17 +6,20 @@ import { ErrorBoundary, type FallbackProps } from "react-error-boundary"
 import { keepPreviousData, useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import type { inferRouterOutputs } from "@trpc/server"
 import {
-    AlertTriangleIcon, ArrowLeftIcon, EyeIcon, GitForkIcon, LockIcon, Share2Icon, StarIcon, WorkflowIcon, type LucideIcon,
+    ArrowLeftIcon, EyeIcon, GitForkIcon, LockIcon, Share2Icon, StarIcon, WorkflowIcon, type LucideIcon,
 } from "lucide-react"
+import { ErrorState } from "@/components/error/error-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { UserAvatar } from "@/components/user-avatar"
+import { describeError } from "@/lib/error-info"
 import { cn } from "@/lib/utils"
 import { useTRPC } from "@/trpc/client"
 import type { AppRouter } from "@/trpc/routers/_app"
 import { EXPLORE_GRID, ExploreLoading } from "@/features/explore/components/explore"
 import { ExploreCard } from "@/features/explore/components/explore-card"
 import { EXPLORE_PAGE_SIZE } from "@/features/explore/params"
+import { FollowButton, FollowCounts } from "./follow-controls"
 import { SocialLinks } from "./social-links"
 
 type VisiblePerson = Extract<inferRouterOutputs<AppRouter>["people"]["get"], { visible: true }>
@@ -76,7 +79,7 @@ function SelfNotice({ isPublic }: { isPublic: boolean }) {
 }
 
 function PersonHeader({ profile }: { profile: VisiblePerson }) {
-    const { person, stats } = profile
+    const { person, stats, follows, isSelf } = profile
     return (
         <section className="overflow-hidden rounded-xl border bg-card">
             <div aria-hidden className="h-20 bg-linear-to-r from-primary/30 via-primary/10 to-transparent sm:h-24" />
@@ -91,6 +94,10 @@ function PersonHeader({ profile }: { profile: VisiblePerson }) {
                     <h1 className="truncate text-2xl font-semibold tracking-tight">{person.name}</h1>
                     <p className="text-sm text-muted-foreground">Member since {monthYear(person.memberSince)}</p>
                 </div>
+                {!isSelf && <FollowButton userId={person.id} following={follows.viewerFollows} />}
+            </div>
+            <div className="px-5 pb-5">
+                <FollowCounts userId={person.id} followers={follows.followers} following={follows.following} />
             </div>
             {(person.bio || person.links.length > 0) && (
                 <div className="space-y-3 px-5 pb-5">
@@ -120,7 +127,7 @@ function Count({ icon: Icon, label, value }: { icon: LucideIcon; label: string; 
 function PersonWorkflows({ userId, isSelf }: { userId: string; isSelf: boolean }) {
     const trpc = useTRPC()
     const [page, setPage] = useState(1)
-    const { data, isPending, isError, isPlaceholderData } = useQuery({
+    const { data, error, isPending, isError, isPlaceholderData, refetch } = useQuery({
         ...trpc.explore.list.queryOptions({ authorId: userId, page, sort: "popular" }),
         placeholderData: keepPreviousData,
     })
@@ -139,7 +146,7 @@ function PersonWorkflows({ userId, isSelf }: { userId: string; isSelf: boolean }
             {isPending ? (
                 <ExploreLoading />
             ) : isError ? (
-                <p className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-6 text-center text-sm">Their workflows could not be loaded. Try again in a moment.</p>
+                <ErrorState compact error={error} title="Their workflows could not be loaded" onRetry={() => void refetch()} />
             ) : !data.items.length ? (
                 <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-12 text-center">
                     <Share2Icon className="size-7 text-muted-foreground/60" />
@@ -200,15 +207,12 @@ function PersonLoading() {
 }
 
 function PersonError({ error }: FallbackProps) {
-    const missing = (error as { data?: { code?: string } } | null)?.data?.code === "NOT_FOUND"
+    const missing = describeError(error).kind === "missing"
     return (
-        <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-16 text-center">
-            <AlertTriangleIcon className="size-7 text-muted-foreground/70" />
-            <p className="mt-3 font-medium">{missing ? "This profile isn't available" : "This profile could not be loaded"}</p>
-            <div className="mt-4 flex gap-2">
-                {!missing && <Button variant="outline" size="sm" onClick={() => window.location.reload()}>Try again</Button>}
-                <Button variant="outline" size="sm" asChild><Link href="/explore">Back to Explore</Link></Button>
-            </div>
-        </div>
+        <ErrorState
+            error={error}
+            title={missing ? "This profile isn't available" : "This profile could not be loaded"}
+            actions={<Button variant="outline" size="sm" asChild><Link href="/explore">Back to Explore</Link></Button>}
+        />
     )
 }

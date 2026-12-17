@@ -5,11 +5,13 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary"
 import {
-    AlertTriangleIcon, ArrowLeftIcon, ArrowUpRightIcon, CalendarClockIcon, GitForkIcon, InboxIcon, InfoIcon, Loader2Icon, LockIcon, RssIcon, Share2Icon, ZapIcon,
+    ArrowLeftIcon, ArrowUpRightIcon, CalendarClockIcon, GitForkIcon, InboxIcon, InfoIcon, Loader2Icon, LockIcon, RssIcon, Share2Icon, ZapIcon,
 } from "lucide-react"
 import { toast } from "sonner"
+import { ErrorState } from "@/components/error/error-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { describeError } from "@/lib/error-info"
 import { nodeLabel } from "@/features/executions/node-labels"
 import { NodeIcon } from "@/features/executions/components/history/meta"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
@@ -201,18 +203,13 @@ function PublicWorkflowLoading() {
 }
 
 function PublicWorkflowError({ error }: FallbackProps) {
-    const missing = (error as { data?: { code?: string } } | null)?.data?.code === "NOT_FOUND"
+    const missing = describeError(error).kind === "missing"
     return (
-        <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-16 text-center">
-            <AlertTriangleIcon className="size-7 text-muted-foreground/70" />
-            <p className="mt-3 font-medium">{missing ? "This workflow isn't public anymore" : "This workflow could not be loaded"}</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                {missing ? "Its owner made it private or deleted it." : "Check your connection, then try again."}
-            </p>
-            <div className="mt-4 flex gap-2">
-                {!missing && <Button variant="outline" size="sm" onClick={() => window.location.reload()}>Try again</Button>}
-                <Button variant="outline" size="sm" asChild><Link href="/explore">Back to Explore</Link></Button>
-            </div>
-        </div>
+        <ErrorState
+            error={error}
+            title={missing ? "This workflow isn't public anymore" : "This workflow could not be loaded"}
+            description={missing ? "Its owner made it private or deleted it." : undefined}
+            actions={<Button variant="outline" size="sm" asChild><Link href="/explore">Back to Explore</Link></Button>}
+        />
     )
 }

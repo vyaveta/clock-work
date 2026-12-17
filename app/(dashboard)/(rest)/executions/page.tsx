@@ -120,7 +120,7 @@ export default async function ExecutionsPage({ searchParams }: Props) {
                 </Button>
             </header>
 
-            {limitHit && <LimitNotice hit={limitHit} now={now} />}
+            {limitHit && <LimitNotice hit={limitHit} now={now} upgrade={usage.upgrade} />}
 
             <section className="grid grid-cols-2 divide-x divide-y rounded-xl border bg-card lg:grid-cols-4 lg:divide-y-0">
                 <Stat label="Runs" value={allRuns} hint={filtered ? "Matching your filters" : "All time"} />

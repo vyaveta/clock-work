@@ -12,7 +12,7 @@ import { isWebhookType, maskWebhook, parseWebhookUrl } from "@/features/chat/web
 import { PHONE_NUMBER_ID_PATTERN } from "@/features/chat/whatsapp";
 import { checkToken } from "@/features/executions/components/apify/api";
 import { checkMetaApp } from "@/features/meta/server/graph";
-import { createTRPCRouter, fieldError, protectedProcedure, requireActiveSubscription } from "@/trpc/init";
+import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
 import {
     CLOUDFLARE_ACCOUNT_ID_PATTERN, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, hintFor, isAppCredential, maskKey, readDetails,
     type CredentialDetails,
@@ -55,9 +55,9 @@ const createInput = z.discriminatedUnion("type", [
     z.object({ type: z.literal(CredentialType.LINKEDIN_APP), name: nameSchema, appId: clientIdSchema, appSecret: secretSchema("Paste the Client Secret") }),
     // Checked as a Discord or Slack address below, where the message can say which one is wrong.
     z.object({ type: z.enum(WEBHOOK_TYPES), name: nameSchema, value: z.string().trim().min(1, "Paste the webhook URL") }),
-    // Kept apart from the AI keys above: it is not behind the subscription (see create).
+    // Kept apart from the AI keys above: its token is checked with Apify when it is saved (see create).
     z.object({ type: z.literal(CredentialType.APIFY), name: nameSchema, value: secretSchema("Paste the API token") }),
-    // Free like the webhooks: Telegram charges nothing for a bot. WhatsApp is billed by Meta to the person's own account.
+    // Checked with Telegram and Meta when saved (see create). Telegram charges nothing for a bot; WhatsApp is billed by Meta to the person's own account.
     z.object({ type: z.literal(CredentialType.TELEGRAM_BOT), name: nameSchema, value: botTokenSchema }),
     z.object({ type: z.literal(CredentialType.WHATSAPP), name: nameSchema, phoneNumberId: phoneNumberIdSchema, value: secretSchema("Paste the access token") }),
 ]);
@@ -147,7 +147,7 @@ export const credentialsRouter = createTRPCRouter({
             const userId = ctx.auth.user.id;
 
             if (input.type === CredentialType.META_APP) {
-                // Not behind the subscription: posting to Facebook and Instagram stays free.
+                // Checked with Meta, so a mistyped ID or secret is caught here and not halfway through connecting.
                 const appName = await verifyMetaApp(input.appId, input.appSecret);
                 return prisma.credential.create({
                     data: {
@@ -162,7 +162,7 @@ export const credentialsRouter = createTRPCRouter({
             }
 
             if (input.type === CredentialType.LINKEDIN_APP) {
-                // Free like Meta's. LinkedIn has no way to check the pair until someone signs in with it.
+                // LinkedIn has no way to check the pair until someone signs in with it.
                 return prisma.credential.create({
                     data: { name: input.name, type: input.type, value: encrypt(input.appSecret), details: compact({ appId: input.appId }), userId },
                     select: publicFields,
@@ -170,7 +170,7 @@ export const credentialsRouter = createTRPCRouter({
             }
 
             if (input.type === CredentialType.DISCORD_WEBHOOK || input.type === CredentialType.SLACK_WEBHOOK) {
-                // Free like Meta's and LinkedIn's: posting to a channel costs nothing, and there is no key to pay for.
+                // Only an address on Discord's or Slack's own host is accepted, and it is stored tidied.
                 const url = checkedSecret(input.type, input.value);
                 return prisma.credential.create({
                     data: { name: input.name, type: input.type, value: encrypt(url), details: compact({ hint: maskWebhook(url) }), userId },
@@ -179,7 +179,7 @@ export const credentialsRouter = createTRPCRouter({
             }
 
             if (input.type === CredentialType.APIFY) {
-                // Free like the webhooks: Apify bills the person's own Apify account, which has a free plan.
+                // Apify bills the person's own Apify account, which has a free plan.
                 const token = checkedSecret(input.type, input.value);
                 await verifyApifyToken(token);
                 return prisma.credential.create({
@@ -210,7 +210,7 @@ export const credentialsRouter = createTRPCRouter({
                 });
             }
 
-            await requireActiveSubscription(userId);
+            // The AI keys and Cloudflare's token are saved as pasted, for every account: nothing here is paid.
             return prisma.credential.create({
                 data: {
                     name: input.name,
