@@ -19,12 +19,15 @@ function stageOf(contacts: { status: ContactStatus }[], emailCheckStatus?: strin
     return emailCheckStatus ? "no_contact" : "new";
 }
 
+/** The workflows the campaign reads its jobs from: those with a Job Search or Find HR Emails node. */
+export const campaignWorkflows = (userId: string) => prisma.workFlow.findMany({
+    where: { userId, nodes: { some: { type: { in: [NodeType.JOB_SCRAPER, NodeType.HR_EMAIL_FINDER] } } } },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, name: true },
+});
+
 export async function getCampaignOverview(userId: string) {
-    const workflows = await prisma.workFlow.findMany({
-        where: { userId, nodes: { some: { type: { in: [NodeType.JOB_SCRAPER, NodeType.HR_EMAIL_FINDER] } } } },
-        orderBy: { updatedAt: "desc" },
-        select: { id: true, name: true },
-    });
+    const workflows = await campaignWorkflows(userId);
     const workflowNames = Object.fromEntries(workflows.map((workflow) => [workflow.id, workflow.name]));
 
     const [{ jobs, truncated }, resume, credentials, profile] = await Promise.all([
@@ -39,12 +42,17 @@ export async function getCampaignOverview(userId: string) {
     ]);
 
     // Drafts and sends live in their own collection, keyed by user, job and address.
-    const drafts = jobs.length
-        ? await (await getOutreachCollection())
-            .find({ userId, jobId: { $in: jobs.map((job) => String(job._id)) } })
-            .project<Pick<OutreachDraft, "_id" | "status" | "error">>({ status: 1, error: 1 })
-            .toArray()
-        : [];
+    const outreach = await getOutreachCollection();
+    const [drafts, draftsWaiting] = await Promise.all([
+        jobs.length
+            ? outreach
+                .find({ userId, jobId: { $in: jobs.map((job) => String(job._id)) } })
+                .project<Pick<OutreachDraft, "_id" | "status" | "error">>({ status: 1, error: 1 })
+                .toArray()
+            : [],
+        // All of them, also the drafts of jobs that were deleted: those stay on the Review drafts page.
+        outreach.countDocuments({ userId, status: "drafted" }),
+    ]);
     const draftById = new Map(drafts.map((draft) => [draft._id, draft]));
 
     const campaignJobs: CampaignJob[] = jobs.map((job) => {
@@ -75,6 +83,6 @@ export async function getCampaignOverview(userId: string) {
         resume: resume && { fileName: resume.fileName, sizeBytes: resume.sizeBytes, updatedAt: resume.updatedAt.toISOString() },
         credentials,
         profile,
-        draftsWaiting: drafts.filter((draft) => draft.status === "drafted").length,
+        draftsWaiting,
     };
 }

@@ -35,7 +35,8 @@ export async function POST(request: Request) {
   }
 
   const db = await getMongoDatabase();
-  const jobs = await db.collection("matched_jobs").find({ _id: { $in: ids.map((id) => new ObjectId(id)) }, userId, hrEmails: { $exists: true, $ne: [] } }).toArray();
+  // A job deleted from the list (in another tab, say) is not emailed.
+  const jobs = await db.collection("matched_jobs").find({ _id: { $in: ids.map((id) => new ObjectId(id)) }, userId, deletedAt: null, hrEmails: { $exists: true, $ne: [] } }).toArray();
   if (!jobs.length) return Response.json({ error: "None of the selected jobs has an HR email." }, { status: 400 });
 
   const drafts = await getOutreachCollection();
@@ -71,7 +72,8 @@ export async function POST(request: Request) {
         provider, model, credentialId, status: "queued", queueId, error: "", updatedAt: new Date(now),
         ...(sendAt ? { sendAt: new Date(sendAt) } : {}),
       },
-      ...(sendAt ? {} : { $unset: { sendAt: "" } }),
+      // A queueing from here never carries an earlier "Send anyway": only the drafts page makes that choice.
+      $unset: { sendAnyway: "", ...(sendAt ? {} : { sendAt: "" }) },
       $setOnInsert: { createdAt: new Date(now) },
     }, { upsert: true });
     events.push({ name: "campaign/outreach.process", data: { id, userId, mode, queueId } });

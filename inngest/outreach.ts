@@ -69,6 +69,9 @@ export const processOutreach = inngest.createFunction(
       if (!draft) return { id: data.id, status: "stopped" };
       if (draft.status === "sent") return { id: data.id, status: "sent" };
 
+      // The person chose "Send anyway" when queueing this: the repeat-contact rules are skipped for it.
+      const anyway = draft.sendAnyway === true;
+
       // Each task is one entry in the execution history.
       const reuse = Boolean(data.reuseDraft && draft.subject && draft.body);
       const executionId = await step.run("history-start", () => startExecution({
@@ -84,6 +87,8 @@ export const processOutreach = inngest.createFunction(
           recipient: draft.contactEmail,
           task: data.mode === "send" ? "Write and send" : "Write a draft",
           model: `${draft.provider} · ${draft.model}`,
+          // Noted, so it is clear afterwards that this one went out past the warning.
+          ...(anyway && data.mode === "send" ? { note: "Sent anyway, past the repeat-contact warning" } : {}),
         },
         plan: [
           ...(reuse ? [] : [{ id: "write-email", type: "CAMPAIGN_WRITE", label: nodeLabel("CAMPAIGN_WRITE") }]),
@@ -91,7 +96,7 @@ export const processOutreach = inngest.createFunction(
         ],
       }));
 
-      if (data.mode === "send") {
+      if (data.mode === "send" && !anyway) {
         // Another task may have reached this address since it was queued.
         const alreadySent = await step.run("check-address", async () => Boolean(await drafts.findOne({
           userId: data.userId, contactEmail: draft.contactEmail, status: "sent", _id: { $ne: data.id },
@@ -180,7 +185,7 @@ ${buildSignature(profile)}` };
 
         const now = Date.now();
         const history = await getSendHistory(data.userId, now, { except: data.id, waiting: false });
-        const block = checkSend({ email: draft.contactEmail, company: draft.company }, history, await getDoNotContact(data.userId), now, { onceOnly: true });
+        const block = checkSend({ email: draft.contactEmail, company: draft.company }, history, await getDoNotContact(data.userId), now, { onceOnly: true, anyway });
         if (block) {
           // Over a limit it goes back to the drafts, to send later.
           await setDraft({ status: block.code === "address" ? "failed" : "drafted", error: block.reason });

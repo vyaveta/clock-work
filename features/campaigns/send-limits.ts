@@ -75,20 +75,51 @@ export function blockedBy(entries: string[], to: Recipient) {
     });
 }
 
-/** Why this email may not go out now, or null. `onceOnly` also refuses an address emailed before. */
-export function checkSend(to: Recipient, history: PastSend[], doNotContact: string[], now: number, { onceOnly = false } = {}): Block | null {
+/** The words for each rule. Held drafts keep them as text, and `reasonCode` reads them back, so they live together. */
+export const addressReason = (email: string) => `${email} was already emailed.`;
+const blockedReason = (entry: string) => `It matches "${entry}" on your Never email list.`;
+const companyReason = () => `This company already has ${SEND_LIMITS.perCompany} emails from you in ${SEND_LIMITS.companyDays} days.`;
+const dailyReason = () => `You've reached ${SEND_LIMITS.perDay} job emails in 24 hours. Try again tomorrow.`;
+
+/** Which rule a saved reason came from, or null. Matches any numbers, as the limits may have changed since it was saved. */
+export function reasonCode(reason: string): Block["code"] | null {
+    if (/ on your Never email list\.$/.test(reason)) return "blocked";
+    if (/ was already emailed\.$/.test(reason)) return "address";
+    if (/^This company already has \d+ emails? from you in \d+ days\.$/.test(reason)) return "company";
+    if (/^You've reached \d+ job emails in 24 hours\./.test(reason)) return "daily";
+    return null;
+}
+
+/**
+ * The rules a person may decide to ignore for one email: contacting an address or company again. The daily limit
+ * protects the whole account, and the Never email list is their own instruction, so neither can be skipped.
+ */
+export const OVERRIDABLE: readonly Block["code"][] = ["address", "company"];
+
+/** Whether a held draft's reason is one the person can choose to send past. */
+export function canSendAnyway(reason: string) {
+    const code = reasonCode(reason);
+    return code !== null && OVERRIDABLE.includes(code);
+}
+
+/**
+ * Why this email may not go out now, or null. `onceOnly` also refuses an address emailed before.
+ * `anyway` is the person's choice to send past the repeat-contact rules (`OVERRIDABLE`): an address emailed
+ * before, and the limit per company. The daily limit and the Never email list still hold.
+ */
+export function checkSend(to: Recipient, history: PastSend[], doNotContact: string[], now: number, { onceOnly = false, anyway = false } = {}): Block | null {
     const entry = blockedBy(doNotContact, to);
-    if (entry) return { code: "blocked", reason: `It matches "${entry}" on your Never email list.` };
+    if (entry) return { code: "blocked", reason: blockedReason(entry) };
     const email = to.email.toLowerCase();
-    if (onceOnly && history.some((send) => send.email.toLowerCase() === email)) {
-        return { code: "address", reason: `${email} was already emailed.` };
+    if (onceOnly && !anyway && history.some((send) => send.email.toLowerCase() === email)) {
+        return { code: "address", reason: addressReason(email) };
     }
     const since = now - SEND_LIMITS.companyDays * DAY_MS;
-    if (history.filter((send) => send.at >= since && sameCompany(send, to)).length >= SEND_LIMITS.perCompany) {
-        return { code: "company", reason: `This company already has ${SEND_LIMITS.perCompany} emails from you in ${SEND_LIMITS.companyDays} days.` };
+    if (!anyway && history.filter((send) => send.at >= since && sameCompany(send, to)).length >= SEND_LIMITS.perCompany) {
+        return { code: "company", reason: companyReason() };
     }
     if (history.filter((send) => send.at > now - DAY_MS).length >= SEND_LIMITS.perDay) {
-        return { code: "daily", reason: `You've reached ${SEND_LIMITS.perDay} job emails in 24 hours. Try again tomorrow.` };
+        return { code: "daily", reason: dailyReason() };
     }
     return null;
 }
@@ -98,12 +129,12 @@ export const nextTurn = (lastAt: number, now: number, random = Math.random) =>
     lastAt ? Math.max(now, lastAt + SEND_LIMITS.gapMs + Math.round(random() * SEND_LIMITS.jitterMs)) : now;
 
 /** Splits recipients into those that can be queued, each with its send time, and those held back. */
-export function planSends<T extends Recipient>(recipients: T[], history: PastSend[], doNotContact: string[], now: number, random = Math.random) {
+export function planSends<T extends Recipient>(recipients: T[], history: PastSend[], doNotContact: string[], now: number, random = Math.random, { anyway = false } = {}) {
     const sends = [...history];
     const accepted: (T & { sendAt: number })[] = [];
     const held: (T & Block)[] = [];
     for (const to of recipients) {
-        const block = checkSend(to, sends, doNotContact, now, { onceOnly: true });
+        const block = checkSend(to, sends, doNotContact, now, { onceOnly: true, anyway });
         if (block) {
             held.push({ ...to, ...block });
             continue;

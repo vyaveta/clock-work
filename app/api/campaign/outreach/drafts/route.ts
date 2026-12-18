@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { inngest } from "@/inngest/client";
 import { getOutreachCollection, listOutreachDrafts } from "@/lib/outreach";
 import { getContactedAddresses, getDoNotContact, getSendHistory } from "@/features/campaigns/server/send-guard";
-import { describeHeld, planSends } from "@/features/campaigns/send-limits";
+import { addressReason, describeHeld, planSends } from "@/features/campaigns/send-limits";
 
 export async function GET() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -12,13 +12,19 @@ export async function GET() {
   return Response.json(drafts.map(({ _id, userId: _userId, credentialId: _credentialId, ...draft }) => ({ id: _id, ...draft })));
 }
 
-/** Sends drafts the user reviewed; the saved subject and body are used as they are. */
+/**
+ * Sends drafts the user reviewed; the saved subject and body are used as they are.
+ *
+ * `anyway` is the user's choice to send past the repeat-contact rules for these drafts: an address that was already
+ * emailed, and the limit per company. The daily limit and the Never email list still hold, and so does the spacing.
+ */
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
   const userId = session.user.id;
-  const { ids } = await request.json() as { ids?: unknown };
+  const { ids, anyway: sendAnyway } = await request.json() as { ids?: unknown; anyway?: unknown };
   if (!Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === "string")) return Response.json({ error: "Select prepared drafts to send." }, { status: 400 });
+  const anyway = sendAnyway === true;
   const collection = await getOutreachCollection();
   const drafts = await collection.find({ _id: { $in: ids as string[] }, userId, status: "drafted" }).toArray();
   if (!drafts.length) return Response.json({ error: "No sendable drafts were selected." }, { status: 400 });
@@ -27,10 +33,10 @@ export async function POST(request: Request) {
   // An address emailed long ago is outside the history window, but still counts as already emailed.
   const contacted = await getContactedAddresses(userId);
   const candidates = drafts.map((draft) => ({ id: draft._id, email: draft.contactEmail, company: draft.company }));
-  const fresh = candidates.filter((draft) => !contacted.has(draft.email.toLowerCase()));
-  const plan = planSends(fresh, await getSendHistory(userId, now), await getDoNotContact(userId), now);
+  const fresh = anyway ? candidates : candidates.filter((draft) => !contacted.has(draft.email.toLowerCase()));
+  const plan = planSends(fresh, await getSendHistory(userId, now), await getDoNotContact(userId), now, Math.random, { anyway });
   const held = [
-    ...candidates.filter((draft) => !fresh.includes(draft)).map((draft) => ({ ...draft, code: "address" as const, reason: `${draft.email} was already emailed.` })),
+    ...candidates.filter((draft) => !fresh.includes(draft)).map((draft) => ({ ...draft, code: "address" as const, reason: addressReason(draft.email) })),
     ...plan.held,
   ];
 
@@ -41,8 +47,12 @@ export async function POST(request: Request) {
   const events = [];
   for (const draft of plan.accepted) {
     const queueId = crypto.randomUUID();
-    // Claiming one at a time means a double click cannot queue the same email twice.
-    const claimed = await collection.updateOne({ _id: draft.id, userId, status: "drafted" }, { $set: { status: "queued", sendAt: new Date(draft.sendAt), queueId, error: "", updatedAt: new Date(now) } });
+    // Claiming one at a time means a double click cannot queue the same email twice. The choice to send anyway
+    // is kept on the draft for the sender, and cleared when the same draft is queued again without it.
+    const claimed = await collection.updateOne({ _id: draft.id, userId, status: "drafted" }, {
+      $set: { status: "queued", sendAt: new Date(draft.sendAt), queueId, error: "", updatedAt: new Date(now), ...(anyway ? { sendAnyway: true } : {}) },
+      ...(anyway ? {} : { $unset: { sendAnyway: "" } }),
+    });
     if (claimed.matchedCount) events.push({ name: "campaign/outreach.process", data: { id: draft.id, userId, mode: "send", reuseDraft: true, queueId } });
   }
   if (events.length) await inngest.send(events);
