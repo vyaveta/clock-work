@@ -3,7 +3,8 @@ import { ChevronLeftIcon, ChevronRightIcon, HistoryIcon, MailIcon, WorkflowIcon 
 import { Button } from "@/components/ui/button"
 import { requireAuth } from "@/lib/auth-utils"
 import { cn } from "@/lib/utils"
-import { getSentEmails, parseEmailFilters } from "@/features/executions/server/sent-emails"
+import { getSentEmails } from "@/features/executions/server/sent-emails"
+import { hasEmailFilters, parseEmailFilters } from "@/features/executions/lib/email-filters"
 import { EmailFilters } from "@/features/executions/components/history/email-filters"
 import { SentEmailList } from "@/features/executions/components/history/sent-email-list"
 
@@ -23,8 +24,8 @@ export default async function SentEmailsPage({ searchParams }: Props) {
     const session = await requireAuth()
     const rawParams = await searchParams
     const filters = parseEmailFilters(rawParams)
-    const { items, total, sent, failed, sources, pageCount } = await getSentEmails(session.user.id, filters)
-    const filtered = Boolean(filters.status || filters.source || filters.q)
+    const { items, total, all, sent, failed, sources, pageCount } = await getSentEmails(session.user.id, filters)
+    const filtered = hasEmailFilters(filters)
 
     const pageHref = (page: number) => {
         const next = new URLSearchParams()
@@ -53,7 +54,7 @@ export default async function SentEmailsPage({ searchParams }: Props) {
                 <Stat label="Workflows" value={sources.length} hint="That sent email" />
             </section>
 
-            {(sent + failed > 0 || filtered) && <EmailFilters counts={{ sent, failed }} sources={sources} />}
+            {(all > 0 || filtered) && <EmailFilters counts={{ all, sent, failed }} sources={sources} />}
 
             <section className="overflow-hidden rounded-xl border bg-card">
                 {items.length ? (
@@ -66,7 +67,7 @@ export default async function SentEmailsPage({ searchParams }: Props) {
                         <p className="mt-4 font-medium">{filtered ? "No emails match these filters" : "No emails sent yet"}</p>
                         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
                             {filtered
-                                ? "Try another workflow, or clear the search."
+                                ? "Try other days or another workflow, or clear a filter."
                                 : "Add a Gmail step to a workflow. Each email it sends shows up here, with what it said."}
                         </p>
                         <Button variant="outline" className="mt-5" asChild>

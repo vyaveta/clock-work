@@ -117,9 +117,33 @@ Gmail quota use is small: a check costs one list call plus one read per new emai
 
 ## Sent emails page
 
-`/emails` in the sidebar. It lists what the workflows sent through the **Gmail** node and the job campaigns, newest first: recipient, subject, workflow, time, files. Open one to read the text as it went out, copy it, open it in Gmail, or jump to the run (and the step) that sent it. Failed ones show why. Filter by sent / not sent, search recipient or subject, or pick a workflow.
+`/emails` in the sidebar. It lists what the workflows sent through the **Gmail** node and the job campaigns, newest first: recipient, subject, workflow, time, files, and (from the second email on) how many emails were sent to the same address. Open one to read the text as it went out, copy it, open it in Gmail, search for its address, or jump to the run (and the step) that sent it. Failed ones show why.
 
 Nothing new is stored for it: every run's history already keeps each email a step sent or tried to send (`ExecutionStep.email`). The page reads those rows, only for the signed-in user. Emails the user sends by hand in Gmail are not shown, and neither are emails from runs deleted from the history.
+
+### Filters
+
+All of them can be used together, and all of them live in the address of the page, so a filtered list can be bookmarked or shared. **Clear filters** empties every one of them except the order.
+
+| Filter | What it does | Address |
+| --- | --- | --- |
+| Sent / Not sent | The tabs. Their counts follow every other filter. A cut-off email (see below) is under **All** only. | `status=sent` or `failed` |
+| Search | A recipient, a part of one, or words of the subject. Capitals don't matter, and `%` and `_` are searched for as themselves. | `q` |
+| Workflow | One workflow, or the job campaign emails. | `source` (a workflow id, or `campaign`) |
+| Date | The days the email was sent: Today, Yesterday, Last 7 days, Last 30 days, This month, or a **From** and **To** day (both days are included, and one of them may be left empty). The days are counted in the viewer's own time zone, so "today" is the viewer's today and an email sent at 02:00 in India on the 18th belongs to the 18th. | `since`, `until` (`YYYY-MM-DD`) and `tz` (set by the page) |
+| Same address | How many emails were sent to the same address: only once, 2 or more, 3 or more, 5 or more, 10 or more, or at least / at most / exactly / between any number. | `timesMin`, `timesMax` |
+| Attachments | Only emails that carry files, or only those that don't. | `files=with` or `without` |
+| Order | Newest first (the default), oldest first, or the most emailed address first, which keeps the emails to one address together. | `sort=oldest` or `most` |
+
+How the **Same address** count works:
+- It counts the emails that were really sent to the address, so an email that failed doesn't add to it. It covers every workflow and the campaign, over all time, and does not change with the other filters: it is a fact about the address. Each row shows it, and a failed email shows the count of its address too.
+- Capitals and spaces around an address don't make a new address (`Hr@Acme.com ` is `hr@acme.com`). The Gmail node sends to exactly one address, so there is nothing to split.
+- An email whose text was too long to keep is stored as a cut-off preview without a recipient. It can't be searched or counted, and it counts as an address that was never emailed.
+- Emails from runs deleted from the history are not counted.
+
+Anything in the address that makes no sense (a day that doesn't exist, a count of zero, an unknown time zone, an unknown order) is ignored, never an error. A range written backwards is turned round, so it still finds the emails in between. An unknown time zone means UTC.
+
+The list is one SQL query (`getSentEmails`, with `prisma.$queryRaw`): every value from the address goes in as a parameter, and the order is picked from a fixed list, never written from the address. The count per address comes from the same query, from the signed-in user's own email steps. No column or table was added, so there is no migration. If one user ever has hundreds of thousands of emails, a stored lower-case recipient column with an index would be the next step.
 
 ## Code map
 
@@ -128,7 +152,7 @@ Nothing new is stored for it: every run's history already keeps each email a ste
 | Google connection | `features/google/access-token.ts` (token for a scope, refreshed on demand), `features/google/popup.ts`, `features/google/actions.ts`, `features/google/components/google-account-panel.tsx`, `features/executions/components/google-sheets/scope.ts` (all scope strings) |
 | Drive node | `features/executions/components/google-drive/`: `config.ts` (settings, `parseDriveId`, outputs), `drive-api.ts` (every Drive call), `executor.ts`, `actions.ts` (Browse), `drive-field.tsx`, `dialog.tsx`, `node.tsx` |
 | Gmail trigger | `features/triggers/gmail-trigger/`: `config.ts` (settings, `buildSearch`, sender rules), `parse.ts` (Gmail message to email), `gmail-api.ts`, `state.ts`, `poll.ts` (the check and the Inngest function), `arm.ts`, `actions.ts` (status, preview), `executor.ts`, `dialog.tsx`, `node.tsx` |
-| Sent emails | `features/executions/server/sent-emails.ts`, `features/executions/components/history/email-filters.tsx`, `sent-email-list.tsx`, `app/(dashboard)/(rest)/emails/page.tsx` |
+| Sent emails | `features/executions/lib/email-filters.ts` (what the address means, days in a time zone, the words on the filter buttons), `features/executions/server/sent-emails.ts` (the query), `features/executions/components/history/email-filters.tsx` (the bar), `email-filter-controls.tsx` (the date, same address, attachments and order panels), `sent-email-list.tsx`, `app/(dashboard)/(rest)/emails/page.tsx` |
 | Database | `GmailTriggerState` and the node types `GOOGLE_DRIVE`, `GMAIL_TRIGGER` in `prisma/schema.prisma`; migration `20261211150000_google_drive_and_gmail_trigger` (run `npx prisma migrate deploy` on every database) |
 
 New node types are registered in: `features/executions/lib/executor-registry.ts` (compile-enforced), `config/node-components.ts`, `components/layout/node-selector.tsx`, `features/executions/node-labels.ts`, `features/executions/components/history/meta.tsx`, `lib/workflow-variables.ts`. The trigger also needs `inngest/functions.ts` (allowed trigger types), `app/api/inngest/route.ts` (the function), `features/workflows/server/routers.ts` (arming on save), `features/workflows/server/summary.ts` and the trigger icons on workflow cards and Explore. `features/explore/server/public-data.ts` clears `driveFile`, `driveFolder`, `mailFrom`, `mailTo` and `mailSearch` from public copies.

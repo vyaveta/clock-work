@@ -11,6 +11,7 @@ export async function POST() {
   const waiting = { userId: session.user.id, status: "queued" as const, sendAt: { $exists: true } };
   // Not written yet, so there is nothing to keep.
   const removed = await collection.deleteMany({ ...waiting, body: { $exists: false } });
-  const kept = await collection.updateMany(waiting, { $set: { status: "drafted", error: "", updatedAt: new Date() }, $unset: { sendAt: "", queueId: "" } });
+  // The choice to send anyway ends with the queueing it was made for.
+  const kept = await collection.updateMany(waiting, { $set: { status: "drafted", error: "", updatedAt: new Date() }, $unset: { sendAt: "", queueId: "", sendAnyway: "" } });
   return Response.json({ stopped: removed.deletedCount + kept.modifiedCount, drafts: kept.modifiedCount });
 }

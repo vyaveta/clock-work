@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowUpRightIcon, CheckIcon, ChevronDownIcon, PaperclipIcon, XIcon } from "lucide-react"
+import { ArrowUpRightIcon, CheckIcon, ChevronDownIcon, PaperclipIcon, Repeat2Icon, SearchIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { SentEmailItem } from "@/features/executions/server/sent-emails"
@@ -33,9 +33,16 @@ function SentEmailRow({ item }: { item: SentEmailItem }) {
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                         <span className="truncate">To <span className="text-foreground">{email.to || "unknown"}</span></span>
                         <span className="shrink-0">·</span>
-                        <span className="truncate">{item.run.title}</span>
+                        {/* On a narrow screen the workflow name gives way first, so the address and the counts stay readable. */}
+                        <span className="shrink-[4] truncate">{item.run.title}</span>
                         {!!email.attachments?.length && (
                             <span className="inline-flex shrink-0 items-center gap-0.5"><PaperclipIcon className="size-3" />{email.attachments.length}</span>
+                        )}
+                        {item.times > 1 && (
+                            <span className="inline-flex shrink-0 items-center gap-0.5 text-primary" title={`${item.times} emails have been sent to this address`}>
+                                <Repeat2Icon className="size-3" />{item.times}
+                                <span className="sr-only"> emails have been sent to this address</span>
+                            </span>
                         )}
                     </span>
                 </span>
@@ -63,6 +70,11 @@ function SentEmailRow({ item }: { item: SentEmailItem }) {
                             {sent && gmailId && (
                                 <Button variant="ghost" size="xs" className="text-muted-foreground" asChild>
                                     <a href={`https://mail.google.com/mail/u/0/#all/${gmailId}`} target="_blank" rel="noreferrer">Open in Gmail<ArrowUpRightIcon className="size-3.5" /></a>
+                                </Button>
+                            )}
+                            {email.to && (
+                                <Button variant="ghost" size="xs" className="text-muted-foreground" asChild>
+                                    <Link href={`/emails?q=${encodeURIComponent(email.to.trim())}`}><SearchIcon className="size-3.5" />Search this address</Link>
                                 </Button>
                             )}
                             <Button variant="ghost" size="xs" className="text-muted-foreground" asChild>

@@ -23,6 +23,11 @@ export type OutreachDraft = {
   sentAt?: Date;
   /** Which queueing this is, so a run that was stopped cannot send after the draft is queued again. */
   queueId?: string;
+  /**
+   * Set when the person chose "Send anyway" for this queueing: the sender skips the repeat-contact rules (an
+   * address emailed before, the limit per company). The daily limit and the Never email list still apply.
+   */
+  sendAnyway?: boolean;
   subject?: string;
   body?: string;
   error?: string;

@@ -17,7 +17,7 @@ Clock Work is a visual workflow automation app. Build workflows in a node editor
 - Sell more runs with a [Pro plan](./documentation/BILLING.md): ₹500 a month through Polar raises an account to 30 runs a day, for people who use up the free ones. Nothing else is paid: every node and credential is free, and admins are never charged. People upgrade and manage it on a Billing page, and admins see every payment in the admin panel.
 - Follow people from their profiles and get [notifications](./documentation/NOTIFICATIONS.md) when someone follows you or stars your workflow, when a run fails or you reach your run limit, and for the admin's "What's new". Each kind can be switched off in the app or as a free web push message, and "What's new" only ever sits in the notifications list: it never pops up.
 - See one plain [error screen](./documentation/ERROR_SCREENS.md) whenever a page or a part of it fails to load, with **Try again** and **Report this problem**, which sends the admins a bug report with the page, the time and a reference to the error already filled in. The rest of the page stays where it is.
-- Run a job search campaign: AI-written application emails, sent from your Gmail with [limits that protect your address](#job-emails-protection-against-spam-reports).
+- Run a job search campaign: AI-written application emails, sent from your Gmail with [limits that protect your address](#job-emails-protection-against-spam-reports). Jobs you don't want can be [deleted from the list](#job-campaign-deleting-jobs), one by one, in bulk or by age, without erasing them.
 - Store users and workflow data in PostgreSQL with Prisma.
 
 ## Job emails: protection against spam reports
@@ -26,8 +26,8 @@ Too many emails to one company, or many similar emails in a burst, can get a Gma
 
 | Safeguard | What it does |
 | --- | --- |
-| Same address never twice | The campaign never emails an address it has already emailed or queued, for any job. It also skips addresses a workflow emailed in the last 30 days. |
-| Limit per company | At most **2 emails to one company in 30 days**. "One company" means the same email domain (`careers.acme.com` and `acme.com`) or the same company name. Public domains such as gmail.com don't make two addresses one company. |
+| Same address never twice | The campaign never emails an address it has already emailed or queued, for any job. It also skips addresses a workflow emailed in the last 30 days. A held draft can still be [sent anyway](#send-anyway). |
+| Limit per company | At most **2 emails to one company in 30 days**. "One company" means the same email domain (`careers.acme.com` and `acme.com`) or the same company name. Public domains such as gmail.com don't make two addresses one company. A held draft can still be [sent anyway](#send-anyway). |
 | Daily limit | At most **30 job emails in any 24 hours**, campaign and workflows together. |
 | Spacing | Campaign emails go out one at a time, at least 90 seconds apart plus a random extra (about 2 minutes), so 30 emails take about an hour. |
 | Never email list | Addresses, domains or company names you enter in **Your details → Never email**. Add anyone who asks you to stop. |
@@ -37,6 +37,14 @@ Too many emails to one company, or many similar emails in a burst, can get a Gma
 On the campaign page you can see how many of today's 30 are used, and the send confirmation says how many can go today. When something is held back, the app says how many and why. A written email that is held back stays in your prepared mails with the reason, so you can send it later.
 
 Waiting emails are held by Inngest, so it and the app need to be running until the last one has gone. If the local Inngest server is restarted and emails stay "In progress", press **Stop sending** and send them again.
+
+### Send anyway
+
+A draft that is held because its address was **already emailed**, or because its company is at the **limit of 2 emails**, shows a **Send anyway** button on **Review drafts**. It asks you to confirm, then queues that one email like any other: same queue, same spacing, and **Stop sending** still cancels it.
+
+- It skips only those two rules. The daily limit, the Never email list and the dead-domain check still apply, so a draft held for one of those has no button.
+- The choice belongs to that draft and to that queueing. It does not carry over if the draft is stopped or queued again, and the run history notes "Sent anyway, past the repeat-contact warning".
+- Use it for a real follow-up. A second email to the same person, or a third to one company, is what gets an address reported.
 
 ### Workflows that send email
 
@@ -53,6 +61,16 @@ The **Gmail** node follows the Never email list for every recipient. It also fol
 - No limit makes a poor email welcome. Read your drafts, apply only to roles that fit, and keep what you claim true.
 
 The numbers are in [`features/campaigns/send-limits.ts`](./features/campaigns/send-limits.ts).
+
+## Job campaign: deleting jobs
+
+Jobs that don't fit can be taken off the campaign's job table. **Deleting hides a job; it does not erase it.**
+
+- **One job:** the bin on its row. **Several:** tick them and press **Delete** in the bar at the bottom. The tick box in the table header selects the page, and a link offers to select every job in the current tab. Deleting several asks first, and says how many of them are ready to email or have a draft waiting.
+- **Old jobs:** **Delete old jobs**, above the table, asks for a number of days (1 to 3,650, with 7, 14, 30, 60 and 90 as shortcuts) and deletes the jobs last found more than that many days ago, counted from the **Found** column. It shows how many jobs that is before anything happens. **Keep jobs I have already emailed** is ticked unless you untick it. It covers every job of your campaign workflows, not only the ones the table shows.
+- **Undo:** after a delete, a message with **Undo** stays for 10 seconds and brings back exactly the jobs that delete removed.
+- **Not while emailing:** a job whose email is waiting to go out or is being written or sent can't be deleted. The message says how many were kept. Press **Stop sending** first if you want them gone.
+- **Hidden, not erased:** a deleted job stays in MongoDB with a `deletedAt` time, so a job search that finds the same listing again doesn't bring it back, and its address still counts as emailed for the safeguards above. Its drafts stay on **Review drafts** and can still be sent. Nothing in the app lists deleted jobs; to show one again, remove its `deletedAt` field.
 
 ## Tech stack
 
@@ -93,7 +111,7 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 | --- | --- |
 | [Authentication](./documentation/AUTH_README.md) | Sign-up, sign-in, sessions and the settings they need. |
 | [Gmail node](./documentation/GMAIL_NODE.md) | Connecting Google and sending email. |
-| [Google Drive, Gmail trigger and Sent emails](./documentation/GOOGLE_DRIVE_AND_GMAIL_TRIGGER.md) | Files, starting a workflow from an incoming email, and seeing what was sent. |
+| [Google Drive, Gmail trigger and Sent emails](./documentation/GOOGLE_DRIVE_AND_GMAIL_TRIGGER.md) | Files, starting a workflow from an incoming email, and seeing what was sent (filtered by date, address, attachments and more). |
 | [Google Calendar and Meet nodes](./documentation/GOOGLE_CALENDAR_NODE.md) | Creating events and meeting links. |
 | [Delay and If/Else nodes](./documentation/DELAY_AND_IF_ELSE_NODES.md) | Waiting and branching. |
 | [For each and Webhook trigger](./documentation/LOOP_AND_WEBHOOK_NODES.md) | Repeating steps per item, and starting a workflow over HTTP. |

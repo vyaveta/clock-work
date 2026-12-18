@@ -3,13 +3,23 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowUpRight, MailCheck, Send, Save } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { UploadFileButton } from "@/features/files/components/upload-file-button"
-import { TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
+import { canSendAnyway, TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
 import type { OutreachDraft } from "@/lib/outreach"
 
 type DraftAttachment = NonNullable<OutreachDraft["attachment"]>
@@ -36,6 +46,8 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
   const [selected, setSelected] = useState<string[]>([])
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
+  // The draft the person is deciding to send anyway, past a repeat-contact warning.
+  const [anywayDraft, setAnywayDraft] = useState<Draft | null>(null)
   const allSelected =
     values.length > 0 && values.every((draft) => selected.includes(draft.id))
 
@@ -60,11 +72,12 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
     if (!response.ok) throw new Error(result.error || "Could not save draft.")
   }
 
-  const send = async () => {
+  /** Saves the edits of these drafts and queues them. `anyway` sends past the repeat-contact warnings only. */
+  const queue = async (ids: string[], anyway = false) => {
     setBusy(true)
     setMessage("")
     try {
-      for (const id of selected) {
+      for (const id of ids) {
         const draft = values.find((item) => item.id === id)
         if (draft) await save(draft)
       }
@@ -72,7 +85,7 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
       const response = await fetch("/api/campaign/outreach/drafts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: selected }),
+        body: JSON.stringify({ ids, anyway }),
       })
       const result = (await response.json()) as {
         queued?: number
@@ -100,7 +113,8 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
           ? `Queued ${result.queued} email${result.queued === 1 ? "" : "s"} for sending.${spread} You can stop them from the campaign page.${notSent}`
           : `Nothing queued.${notSent}`
       )
-      setSelected([])
+      // Sending one anyway leaves the rest of the selection as it was; "Send selected" starts over.
+      setSelected(anyway ? (current) => current.filter((id) => !queuedIds.has(id)) : [])
       router.refresh()
     } catch (error) {
       setMessage(
@@ -168,7 +182,7 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
           )}
           <Button
             disabled={!selected.length || busy}
-            onClick={() => void send()}
+            onClick={() => void queue(selected)}
           >
             {busy ? (
               <MailCheck className="size-4 animate-pulse" />
@@ -240,9 +254,22 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
               </header>
 
               {draft.error && (
-                <p className="border-b bg-amber-500/10 px-4 py-2 text-sm text-amber-800 sm:px-5 dark:text-amber-300">
-                  Not sent yet: {draft.error}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-amber-500/10 px-4 py-2 text-sm text-amber-800 sm:px-5 dark:text-amber-300">
+                  <p className="min-w-0 flex-1 basis-64">Not sent yet: {draft.error}</p>
+                  {/* Only for repeat contact: the daily limit and the Never email list can't be skipped. */}
+                  {canSendAnyway(draft.error) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="border-amber-600/40 bg-background/60 text-amber-900 hover:bg-background dark:text-amber-200"
+                      disabled={busy}
+                      onClick={() => setAnywayDraft(draft)}
+                    >
+                      <Send className="size-3.5" />
+                      Send anyway
+                    </Button>
+                  )}
+                </div>
               )}
 
               <div className="grid lg:grid-cols-[minmax(0,1fr)_260px]">
@@ -319,6 +346,35 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
           )
         })}
       </div>
+
+      <AlertDialog open={anywayDraft !== null} onOpenChange={(open) => !open && !busy && setAnywayDraft(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Send this email anyway?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {anywayDraft?.error} Writing to the same address or company again can look like spam, and if they report
+              it, Gmail may start filing your emails as spam.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <p className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
+            It goes out in its turn, about {TYPICAL_GAP_MINUTES} minutes after the last email. The daily limit and your
+            Never email list still apply.
+          </p>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              onClick={(event) => {
+                event.preventDefault()
+                const draft = anywayDraft
+                if (draft) void queue([draft.id], true).finally(() => setAnywayDraft(null))
+              }}
+            >
+              {busy ? "Queueing…" : "Send anyway"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

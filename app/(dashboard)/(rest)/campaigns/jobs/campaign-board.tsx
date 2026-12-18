@@ -1,9 +1,8 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import Link from "next/link"
+import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Search, Send, Sparkles, X } from "lucide-react"
+import { ArrowUpRight, ChevronLeft, ChevronRight, Search, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -20,10 +19,13 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import { jobCount } from "@/features/campaigns/job-cleanup"
+import { canSelect } from "@/features/campaigns/job-rules"
 import type { CampaignCredential, CampaignJob, ContactStatus, JobStage } from "@/features/campaigns/types"
 import type { CampaignProfile } from "@/features/campaigns/profile"
-import { SEND_LIMITS, TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
-import { EmailSettingsDialog } from "./email-settings"
+import { ActionBar } from "./action-bar"
+import { CleanupDialog } from "./cleanup-dialog"
+import { deleteJobsById, restoreDeleted, type DeleteResult } from "./jobs-api"
 
 const STAGES: Record<JobStage, { label: string; className: string }> = {
   new: { label: "Checking email", className: "bg-muted text-muted-foreground" },
@@ -55,9 +57,6 @@ const CONTACT_DOT: Record<ContactStatus, string> = {
   failed: "bg-destructive",
 }
 
-/** A job can be queued unless it is finished or already being worked on. */
-const canSelect = (job: CampaignJob) => job.contacts.length > 0 && job.stage !== "sent" && job.stage !== "working"
-
 // A fixed locale and time zone render the same on the server and in the browser.
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 const number = new Intl.NumberFormat("en-US")
@@ -84,16 +83,7 @@ function pageButtons(page: number, count: number) {
 const reduceMotion = () =>
   document.documentElement.dataset.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-type Model = { id: string; displayName: string }
-
-// Last model used per provider, else a capable general model, else the first listed.
-const pickModel = (provider: string, models: Model[]) => {
-  const saved = typeof window === "undefined" ? null : localStorage.getItem(`campaign-model-${provider}`)
-  const preferred = provider === "groq" ? /gpt-oss-120b|llama.*70b/ : /gemini-\d.*flash$/
-  return (models.find((option) => option.id === saved) ?? models.find((option) => preferred.test(option.id)) ?? models[0])?.id ?? ""
-}
-
-export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft }: { jobs: CampaignJob[]; credentials: CampaignCredential[]; hasResume: boolean; profile: CampaignProfile; sendsLeft: number }) {
+export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile, sendsLeft }: { jobs: CampaignJob[]; credentials: CampaignCredential[]; hasResume: boolean; profile: CampaignProfile; sendsLeft: number }) {
   const router = useRouter()
   const [tab, setTab] = useState("all")
   const [query, setQuery] = useState("")
@@ -102,8 +92,21 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0])
+  // Deleted jobs leave the list at once; the refresh that follows makes the server's list agree.
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [refreshing, startRefresh] = useTransition()
+  // The jobs the confirmation is about stay set after it closes, so its text doesn't change while it fades out.
+  const [pendingDelete, setPendingDelete] = useState<CampaignJob[]>([])
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [cleanupOpen, setCleanupOpen] = useState(false)
   const sectionRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  // Jobs with a delete under way, so a double click can't send the same request twice.
+  const inFlight = useRef(new Set<string>())
+
+  const jobs = useMemo(() => allJobs.filter((job) => !hidden.has(job.id)), [allJobs, hidden])
+  const refresh = () => startRefresh(() => router.refresh())
 
   const sources = useMemo(() => [...new Set(jobs.map((job) => job.source))].sort(), [jobs])
   const tabCounts = useMemo(() => Object.fromEntries(TABS.map((item) => [
@@ -160,11 +163,14 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft
     showTop()
   }
 
+  // Any job can be ticked unless an email for it is in progress: to delete it, or, when it has an address, to email it.
   const selectable = visible.filter(canSelect)
   const pageSelectable = pageJobs.filter(canSelect)
   const pageSelected = pageSelectable.length > 0 && pageSelectable.every((job) => selected.has(job.id))
   const somePageSelected = pageSelectable.some((job) => selected.has(job.id))
   const allSelected = selectable.length > 0 && selectable.every((job) => selected.has(job.id))
+  // Only jobs still in the list: ones that were deleted or have gone since they were ticked are not counted.
+  const selectedJobs = useMemo(() => jobs.filter((job) => selected.has(job.id)), [jobs, selected])
   const toggle = (id: string, on: boolean) => setSelected((current) => {
     const next = new Set(current)
     if (on) next.add(id)
@@ -180,9 +186,78 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft
     return next
   })
 
+  /** Brings back what one deletion removed. */
+  const undo = async (stamp: string, ids?: string[]) => {
+    try {
+      const { restored } = await restoreDeleted(stamp)
+      if (ids) setHidden((current) => new Set([...current].filter((id) => !ids.includes(id))))
+      toast.success(`Brought back ${jobCount(restored)}.`)
+      refresh()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not bring the jobs back.")
+    }
+  }
+
+  /** Says what was deleted, with an Undo for as long as the message stays. */
+  const announce = (result: DeleteResult, ids?: string[]) => {
+    const left = result.busy ? ` ${jobCount(result.busy)} could not be deleted: ${result.busy === 1 ? "its email is" : "their emails are"} being written or sent.` : ""
+    const { stamp } = result
+    if (!result.deleted || !stamp) {
+      toast.warning(`Nothing was deleted.${left}`)
+      return
+    }
+    toast.success(`Deleted ${jobCount(result.deleted)}.${left}`, {
+      duration: 10_000,
+      action: { label: "Undo", onClick: () => void undo(stamp, ids) },
+    })
+  }
+
+  /** Deletes jobs by id. Returns whether it worked. */
+  const removeJobs = async (ids: string[]) => {
+    const wanted = ids.filter((id) => !inFlight.current.has(id))
+    if (!wanted.length) return false
+    wanted.forEach((id) => inFlight.current.add(id))
+    try {
+      const result = await deleteJobsById(wanted)
+      // When some were kept, which ones is for the refreshed list to say.
+      if (!result.busy) setHidden((current) => new Set([...current, ...wanted]))
+      setSelected((current) => new Set([...current].filter((id) => !wanted.includes(id))))
+      announce(result, result.busy ? undefined : wanted)
+      refresh()
+      return true
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not delete the jobs.")
+      return false
+    } finally {
+      wanted.forEach((id) => inFlight.current.delete(id))
+    }
+  }
+
+  /** The trash button of a row. No confirmation: the message that follows has an Undo. */
+  const rowDelete = (job: CampaignJob, className?: string) => (
+    <Button
+      variant="ghost"
+      size="icon"
+      className={cn("size-8 text-muted-foreground hover:text-destructive", className)}
+      aria-label={`Delete ${job.title}`}
+      title={canSelect(job) ? "Delete this job" : "An email for this job is being written or sent"}
+      disabled={!canSelect(job)}
+      onClick={() => void removeJobs([job.id])}
+    >
+      <Trash2 className="size-4" />
+    </Button>
+  )
+
+  const confirmed = async () => {
+    setDeleting(true)
+    await removeJobs(pendingDelete.map((job) => job.id))
+    setDeleting(false)
+    setConfirmOpen(false)
+  }
+
   return (
     <section ref={sectionRef} id="jobs" className="scroll-mt-4 rounded-xl border bg-card">
-      <div className="flex flex-wrap gap-1 border-b px-3 pt-3">
+      <div className="flex flex-wrap items-center gap-1 border-b px-3 pt-3">
         {TABS.filter((item, index) => index < 2 || tabCounts[item.id] > 0).map((item) => (
           <button
             key={item.id}
@@ -197,6 +272,9 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft
             <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{tabCounts[item.id]}</span>
           </button>
         ))}
+        <Button variant="ghost" size="sm" className="mr-0.5 mb-1.5 ml-auto text-muted-foreground hover:text-destructive" onClick={() => setCleanupOpen(true)}>
+          <Trash2 className="size-4" />Delete old jobs
+        </Button>
       </div>
 
       <div className="flex flex-col gap-2 p-3 sm:flex-row">
@@ -219,12 +297,12 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft
         <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t bg-primary/5 px-4 py-2 text-center text-sm">
           {allSelected ? (
             <>
-              <span>All {number.format(selectable.length)} jobs you can contact are selected.</span>
+              <span>All {number.format(selectable.length)} jobs are selected.</span>
               <button type="button" className="font-medium text-primary hover:underline" onClick={() => setSelected(new Set())}>Clear selection</button>
             </>
           ) : (
             <>
-              <span>The {number.format(pageSelectable.length)} jobs you can contact on this page are selected.</span>
+              <span>The {number.format(pageSelectable.length)} jobs on this page are selected.</span>
               <button type="button" className="font-medium text-primary hover:underline" onClick={() => toggleJobs(selectable, true)}>
                 Select all {number.format(selectable.length)}
               </button>
@@ -236,14 +314,14 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft
       {visible.length ? (
         // The list scrolls inside the card on wider screens, under a header that stays put;
         // the page controls below it stay in reach.
-        <div ref={listRef} className="relative w-full overflow-auto border-t md:max-h-[max(24rem,calc(100dvh-18rem))]">
+        <div ref={listRef} aria-busy={refreshing} className={cn("relative w-full overflow-auto border-t transition-opacity md:max-h-[max(24rem,calc(100dvh-18rem))]", refreshing && "opacity-60")}>
           <table className="w-full caption-bottom text-sm">
             <TableHeader className="sticky top-0 z-[1] bg-card shadow-[inset_0_-1px_0_var(--border)] [&_tr]:border-b-0">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-10 pl-4">
+                <TableHead className="w-11 pl-3 md:w-10 md:pl-4">
                   <input
                     type="checkbox"
-                    aria-label="Select the jobs on this page that can be contacted"
+                    aria-label="Select the jobs on this page"
                     className="size-4 accent-primary"
                     disabled={!pageSelectable.length}
                     checked={pageSelected}
@@ -255,21 +333,26 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft
                 <TableHead className="hidden md:table-cell">Location</TableHead>
                 <TableHead>HR contact</TableHead>
                 <TableHead>Stage</TableHead>
-                <TableHead className="hidden pr-4 text-right lg:table-cell">Found</TableHead>
+                <TableHead className="hidden text-right lg:table-cell">Found</TableHead>
+                <TableHead className="hidden w-12 pr-3 md:table-cell"><span className="sr-only">Delete</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {pageJobs.map((job) => (
                 <TableRow key={job.id} data-state={selected.has(job.id) ? "selected" : undefined}>
-                  <TableCell className="pl-4">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${job.title}`}
-                      className="size-4 accent-primary disabled:opacity-30"
-                      disabled={!canSelect(job)}
-                      checked={selected.has(job.id)}
-                      onChange={(event) => toggle(job.id, event.target.checked)}
-                    />
+                  <TableCell className="pl-3 md:pl-4">
+                    <div className="flex flex-col items-start gap-1 md:block">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${job.title}`}
+                        className="size-4 accent-primary disabled:opacity-30"
+                        disabled={!canSelect(job)}
+                        checked={selected.has(job.id)}
+                        onChange={(event) => toggle(job.id, event.target.checked)}
+                      />
+                      {/* On a phone the trash sits under the tick box: a column of its own would be off-screen to the right. */}
+                      {rowDelete(job, "-ml-1.5 size-7 md:hidden")}
+                    </div>
                   </TableCell>
                   <TableCell className="max-w-80 whitespace-normal">
                     <a href={job.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
@@ -302,7 +385,8 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft
                       {STAGES[job.stage].label}
                     </span>
                   </TableCell>
-                  <TableCell className="hidden pr-4 text-right text-xs text-muted-foreground lg:table-cell">{shortDate.format(new Date(job.foundAt))}</TableCell>
+                  <TableCell className="hidden text-right text-xs text-muted-foreground lg:table-cell">{shortDate.format(new Date(job.foundAt))}</TableCell>
+                  <TableCell className="hidden pr-3 text-right md:table-cell">{rowDelete(job)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -360,157 +444,64 @@ export function CampaignBoard({ jobs, credentials, hasResume, profile, sendsLeft
         </div>
       )}
 
-      {selected.size > 0 && (
+      {selectedJobs.length > 0 && (
         <ActionBar
-          jobs={jobs.filter((job) => selected.has(job.id))}
+          jobs={selectedJobs}
           credentials={credentials}
           hasResume={hasResume}
           profile={profile}
           sendsLeft={sendsLeft}
           onClear={() => setSelected(new Set())}
           onQueued={() => { setSelected(new Set()); router.refresh() }}
+          onDelete={() => { setPendingDelete(selectedJobs); setConfirmOpen(true) }}
         />
       )}
-    </section>
-  )
-}
 
-/** Sticky bar for the selection: choose the AI, then draft or send. */
-function ActionBar({ jobs, credentials, hasResume, profile, sendsLeft, onClear, onQueued }: {
-  jobs: CampaignJob[]
-  credentials: CampaignCredential[]
-  hasResume: boolean
-  profile: CampaignProfile
-  sendsLeft: number
-  onClear: () => void
-  onQueued: () => void
-}) {
-  const [provider, setProvider] = useState<"gemini" | "groq">(credentials[0]?.type === "GROQ" ? "groq" : "gemini")
-  const options = credentials.filter((credential) => credential.type === provider.toUpperCase())
-  const [credentialId, setCredentialId] = useState(options[0]?.id ?? "")
-  const [models, setModels] = useState<Model[]>([])
-  const [model, setModel] = useState("")
-  const [modelError, setModelError] = useState("")
-  const [busy, setBusy] = useState(false)
-  const [confirmSend, setConfirmSend] = useState(false)
-  const [settings, setSettings] = useState<"details" | "instructions" | null>(null)
-  const emails = jobs.reduce((total, job) => total + job.contacts.filter((contact) => contact.status !== "sent").length, 0)
+      <CleanupDialog
+        open={cleanupOpen}
+        onOpenChange={setCleanupOpen}
+        onDeleted={(result) => { setCleanupOpen(false); announce(result); refresh() }}
+      />
 
-  // Models come from the chosen key; an empty credential uses the server key.
-  useEffect(() => {
-    const controller = new AbortController()
-    setModels([])
-    setModel("")
-    setModelError("")
-    const query = credentialId ? `?credentialId=${encodeURIComponent(credentialId)}` : ""
-    fetch(`/api/${provider}/models${query}`, { signal: controller.signal })
-      .then(async (response) => {
-        const result = await response.json() as { models?: Model[]; error?: string }
-        if (!response.ok) throw new Error(result.error || "Could not load models.")
-        setModels(result.models ?? [])
-        setModel(pickModel(provider, result.models ?? []))
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error && error.name !== "AbortError") setModelError(error.message)
-      })
-    return () => controller.abort()
-  }, [provider, credentialId])
-
-  const switchProvider = (next: "gemini" | "groq") => {
-    setProvider(next)
-    setCredentialId(credentials.find((credential) => credential.type === next.toUpperCase())?.id ?? "")
-  }
-
-  const queue = async (mode: "prepare" | "send") => {
-    setBusy(true)
-    localStorage.setItem(`campaign-model-${provider}`, model)
-    try {
-      const response = await fetch("/api/campaign/outreach", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobIds: jobs.map((job) => job.id), provider, model, mode, credentialId }),
-      })
-      const result = await response.json() as { queued?: number; skipped?: number; heldSummary?: string; minutes?: number; error?: string }
-      if (!response.ok) throw new Error(result.error || "Could not queue the emails.")
-      const left = [result.skipped ? `${result.skipped} already emailed` : "", result.heldSummary].filter(Boolean).join(", ")
-      const leftOut = left ? ` Left out: ${left}.` : ""
-      const spread = result.minutes && result.minutes > 1 ? ` The last one goes out in about ${result.minutes} min.` : ""
-      if (result.queued) toast.success(`${mode === "send" ? "Writing and sending" : "Writing drafts for"} ${result.queued} email${result.queued === 1 ? "" : "s"}.${spread}${leftOut}`)
-      else toast.warning(`Nothing to ${mode === "send" ? "send" : "write"}.${leftOut}`)
-      onQueued()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not queue the emails.")
-    } finally {
-      setBusy(false)
-      setConfirmSend(false)
-    }
-  }
-
-  // Drafts need a name for the signature; the button below opens the form.
-  const ready = !busy && Boolean(model) && Boolean(profile.name)
-
-  return (
-    <div className="sticky bottom-4 z-10 mx-3 mb-3 flex flex-wrap items-center gap-2 rounded-xl border bg-background/95 p-3 shadow-lg backdrop-blur">
-      <div className="mr-auto flex items-center gap-2">
-        <Button variant="ghost" size="icon" className="size-8" aria-label="Clear selection" onClick={onClear}><X className="size-4" /></Button>
-        <p className="text-sm">
-          <span className="font-medium">{jobs.length} job{jobs.length === 1 ? "" : "s"}</span>
-          <span className="text-muted-foreground"> · {emails} email{emails === 1 ? "" : "s"}</span>
-        </p>
-      </div>
-
-      <NativeSelect aria-label="AI provider" size="sm" value={provider} onChange={(event) => switchProvider(event.target.value as "gemini" | "groq")}>
-        <NativeSelectOption value="gemini">Gemini</NativeSelectOption>
-        <NativeSelectOption value="groq">Groq</NativeSelectOption>
-      </NativeSelect>
-      <NativeSelect aria-label="AI key" size="sm" value={credentialId} onChange={(event) => setCredentialId(event.target.value)}>
-        {options.map((credential) => <NativeSelectOption key={credential.id} value={credential.id}>{credential.name}</NativeSelectOption>)}
-        <NativeSelectOption value="">App key (server)</NativeSelectOption>
-      </NativeSelect>
-      <NativeSelect aria-label="Model" size="sm" className="max-w-56" value={model} onChange={(event) => setModel(event.target.value)} disabled={!models.length}>
-        {!models.length && <NativeSelectOption value="">{modelError ? "Models unavailable" : "Loading models…"}</NativeSelectOption>}
-        {models.map((option) => <NativeSelectOption key={option.id} value={option.id}>{option.displayName}</NativeSelectOption>)}
-      </NativeSelect>
-
-      <Button size="sm" variant="ghost" onClick={() => setSettings(profile.name ? "instructions" : "details")}>
-        <Pencil className="size-4" />{profile.name ? "Instructions" : "Add your name"}
-      </Button>
-      <Button size="sm" variant="outline" disabled={!ready} onClick={() => void queue("prepare")}>
-        <Sparkles className="size-4" />Write drafts
-      </Button>
-      <Button size="sm" disabled={!ready || !hasResume} title={hasResume ? undefined : "Upload your resume first"} onClick={() => setConfirmSend(true)}>
-        <Send className="size-4" />Write & send
-      </Button>
-      <EmailSettingsDialog profile={profile} open={settings !== null} onOpenChange={(open) => !open && setSettings(null)} focus={settings ?? "details"} />
-      {modelError && <p className="w-full text-xs text-destructive">{modelError} <Link href="/credentials/new" className="underline">Add a key</Link></p>}
-
-      <AlertDialog open={confirmSend} onOpenChange={setConfirmSend}>
+      <AlertDialog open={confirmOpen} onOpenChange={(open) => !deleting && setConfirmOpen(open)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Write and send {emails} email{emails === 1 ? "" : "s"}?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {jobCount(pendingDelete.length)}?</AlertDialogTitle>
             <AlertDialogDescription>
-              The AI writes each email and sends it from your Gmail with your resume attached, one at a time, about{" "}
-              {TYPICAL_GAP_MINUTES} minutes apart. You will not review them first. To check the wording first, use Write drafts.
+              They leave this list and stay gone when your workflows find them again. Nothing is erased, and you can undo it right after.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {/* What the spam protection will leave out, before the user commits. */}
-          <p className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-            {emails > sendsLeft && (
-              <span className="mb-1 block font-medium text-foreground">
-                {sendsLeft ? `Only ${sendsLeft} can go today. The rest are left for another day.` : "Today's limit is used up, so nothing will be sent."}
-              </span>
-            )}
-            {sendsLeft} of {SEND_LIMITS.perDay} left for today. At most {SEND_LIMITS.perCompany} per company in {SEND_LIMITS.companyDays} days,
-            and addresses you already emailed are skipped.
-          </p>
+          <DeleteNotes jobs={pendingDelete} />
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void queue("send") }}>
-              {busy ? "Queueing…" : "Send"}
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleting}
+              onClick={(event) => { event.preventDefault(); void confirmed() }}
+            >
+              {deleting ? "Deleting…" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </section>
+  )
+}
+
+/** What else the person should know before deleting: emailed jobs and waiting drafts are not affected, ready ones are not emailed. */
+function DeleteNotes({ jobs }: { jobs: CampaignJob[] }) {
+  const sent = jobs.filter((job) => job.stage === "sent").length
+  const drafted = jobs.filter((job) => job.stage === "drafted").length
+  const ready = jobs.filter((job) => job.stage === "ready").length
+  const notes = [
+    sent ? `${jobCount(sent)} already emailed. Your sent mail is not affected.` : "",
+    drafted ? `${jobCount(drafted)} ${drafted === 1 ? "has" : "have"} a draft waiting. ${drafted === 1 ? "It stays" : "They stay"} on the Review drafts page.` : "",
+    ready ? `${jobCount(ready)} ${ready === 1 ? "is" : "are"} ready to email and will not be emailed unless you undo this.` : "",
+  ].filter(Boolean)
+  if (!notes.length) return null
+  return (
+    <ul className="space-y-1 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
+      {notes.map((note) => <li key={note}>{note}</li>)}
+    </ul>
   )
 }

@@ -20,6 +20,11 @@ export type MatchedJobDocument = JobListing & {
   firstSeenAt: Date;
   lastSeenAt: Date;
   seenCount: number;
+  /**
+   * When the user deleted the job from the campaign list. A deleted job is hidden, not erased: it stays here,
+   * so a workflow that finds it again leaves it deleted, and the "already emailed" checks still know it.
+   */
+  deletedAt?: Date;
 };
 
 const matchedJobSchema = new Schema<MatchedJobDocument>({
@@ -46,6 +51,7 @@ const matchedJobSchema = new Schema<MatchedJobDocument>({
   firstSeenAt: { type: Date, required: true },
   lastSeenAt: { type: Date, required: true },
   seenCount: { type: Number, required: true, default: 1 },
+  deletedAt: { type: Date },
 }, {
   collection: "matched_jobs",
   timestamps: true,
@@ -116,6 +122,8 @@ export async function getMatchedJobsNeedingHrEmails(userId: string, workflowId: 
   return MatchedJob.find({
     userId,
     workflowId,
+    // A job the user deleted is not looked up again.
+    deletedAt: null,
     // Empty results stay eligible so users can rerun after discovery logic improves
     // or a company publishes a recruiting address.
     $or: [{ hrEmails: { $exists: false } }, { hrEmails: { $size: 0 } }],
@@ -125,7 +133,7 @@ export async function getMatchedJobsNeedingHrEmails(userId: string, workflowId: 
 export async function getMatchedJobsWithHrEmails(userId: string, workflowId: string, limit = 2000) {
   await connectMongoose();
   await MatchedJob.init();
-  return MatchedJob.find({ userId, workflowId, hrEmails: { $exists: true, $ne: [] } })
+  return MatchedJob.find({ userId, workflowId, deletedAt: null, hrEmails: { $exists: true, $ne: [] } })
     .sort({ lastSeenAt: -1 })
     .limit(limit)
     .select({ title: 1, company: 1, url: 1, hrEmails: 1 })
@@ -133,12 +141,12 @@ export async function getMatchedJobsWithHrEmails(userId: string, workflowId: str
     .exec();
 }
 
-/** Newest jobs first, for the campaign page. One extra is fetched to tell if the list was cut. */
+/** Newest jobs first, for the campaign page. Deleted jobs are left out. One extra is fetched to tell if the list was cut. */
 export async function getCampaignJobs(userId: string, workflowIds: string[], limit: number) {
   if (workflowIds.length === 0) return { jobs: [], truncated: false };
   await connectMongoose();
   await MatchedJob.init();
-  const jobs = await MatchedJob.find({ userId, workflowId: { $in: workflowIds } })
+  const jobs = await MatchedJob.find({ userId, workflowId: { $in: workflowIds }, deletedAt: null })
     .sort({ lastSeenAt: -1 })
     .limit(limit + 1)
     .select({ title: 1, company: 1, location: 1, url: 1, source: 1, postedAt: 1, hrEmails: 1, emailCheckStatus: 1, lastSeenAt: 1, workflowId: 1, emailSent: 1 })
