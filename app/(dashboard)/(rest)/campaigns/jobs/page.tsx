@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowUpRight, MailCheck, Workflow } from "lucide-react"
+import { ArrowUpRight, IdCard, MailCheck, Workflow } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { requireAuth } from "@/lib/auth-utils"
 import { getCampaignOverview } from "@/features/campaigns/server/overview"
@@ -7,6 +7,8 @@ import { getEmailQueue } from "@/features/campaigns/server/queue"
 import { getSendStatus } from "@/features/campaigns/server/send-guard"
 import { emptyQueue } from "@/features/campaigns/queue"
 import type { CampaignCredential } from "@/features/campaigns/types"
+import { MANUAL_SOURCE } from "@/features/campaigns/manual-job"
+import { AddJob } from "./add-job"
 import { CampaignBoard } from "./campaign-board"
 import { EmailQueue } from "./email-queue"
 import { ResumeUpload } from "./resume-upload"
@@ -39,6 +41,8 @@ export default async function JobSearchCampaignPage() {
   ])
   const { jobs, workflows, resume, draftsWaiting } = overview
   const count = (...stages: string[]) => jobs.filter((job) => stages.includes(job.stage)).length
+  const credentials = overview.credentials as CampaignCredential[]
+  const byHand = jobs.some((job) => job.source === MANUAL_SOURCE)
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
@@ -46,11 +50,15 @@ export default async function JobSearchCampaignPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Job Search Campaign</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Jobs found by your Job Search workflows. Pick the ones you like, let AI write each email from your
-            resume, review the drafts, then send.
+            Jobs found by your Job Search workflows, or added by you. Pick the ones you like, let AI write each
+            email from your resume, review the drafts, then send. Found a post with its HR email? Press Add a job.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <AddJob credentials={credentials} resumeName={resume?.fileName ?? null} profile={overview.profile} />
+          <Button variant="outline" asChild>
+            <Link href="/campaigns/jobs/profile"><IdCard className="size-4" />Career profile</Link>
+          </Button>
           <Button variant="outline" asChild>
             <Link href="/workflows"><Workflow className="size-4" />Workflows</Link>
           </Button>
@@ -63,7 +71,7 @@ export default async function JobSearchCampaignPage() {
       </header>
 
       <section className="grid divide-y rounded-xl border bg-card sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
-        <Stat label="Jobs found" value={jobs.length} hint={overview.truncated ? "Latest 1,000 shown" : "From your workflows"} />
+        <Stat label="Jobs found" value={jobs.length} hint={overview.truncated ? "Latest 1,000 shown" : byHand ? "From your workflows and added by you" : "From your workflows"} />
         <Stat label="With an HR email" value={jobs.filter((job) => job.contacts.length).length} hint="Can be contacted" />
         <Stat label="Drafts to review" value={draftsWaiting} hint="Written, not sent" />
         <Stat label="Sent" value={count("sent")} hint="Emailed with your resume" />
@@ -98,7 +106,7 @@ export default async function JobSearchCampaignPage() {
 
       <EmailQueue queue={queue} />
 
-      <CampaignBoard jobs={jobs} credentials={overview.credentials as CampaignCredential[]} hasResume={Boolean(resume)} profile={overview.profile} />
+      <CampaignBoard jobs={jobs} credentials={credentials} hasResume={Boolean(resume)} profile={overview.profile} />
     </div>
   )
 }

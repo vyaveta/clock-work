@@ -7,6 +7,7 @@ import prisma from "@/lib/db";
 import { CALENDAR_SCOPE, DRIVE_SCOPE, GMAIL_READ_SCOPE, GMAIL_SEND_SCOPE, SHEETS_SCOPE } from "@/features/executions/components/google-sheets/scope";
 import { emailFromIdToken } from "@/features/google/id-token";
 import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
+import { keySkillsForProfile } from "@/features/career/server/store";
 import { isProfilePublic } from "@/features/explore/server/public-data";
 import {
     AVATAR_DATA_URL,
@@ -37,7 +38,7 @@ const passwordProblem = (password: string) =>
 export const profileRouter = createTRPCRouter({
     get: protectedProcedure.query(async ({ ctx }) => {
         const userId = ctx.auth.user.id;
-        const [user, accounts, sessions, workflows, credentials, executions, profile] = await Promise.all([
+        const [user, accounts, sessions, workflows, credentials, executions, profile, skills] = await Promise.all([
             prisma.user.findUniqueOrThrow({
                 where: { id: userId },
                 select: { id: true, name: true, email: true, image: true, role: true, createdAt: true },
@@ -56,6 +57,7 @@ export const profileRouter = createTRPCRouter({
             prisma.credential.count({ where: { userId } }),
             prisma.execution.count({ where: { userId } }),
             prisma.profile.findUnique({ where: { userId } }),
+            keySkillsForProfile(userId),
         ]);
 
         const scopes = (scope: string | null) => scope?.split(/[ ,]+/) ?? [];
@@ -84,6 +86,8 @@ export const profileRouter = createTRPCRouter({
                 isPublic: isProfilePublic(profile),
                 bio: profile?.bio ?? "",
                 links: Object.fromEntries(SOCIAL_SITES.map((site) => [site.key, profile?.[site.key] ?? ""])) as SocialLinks,
+                /** Starred in the career profile, which is where they are changed. */
+                skills,
             },
         };
     }),

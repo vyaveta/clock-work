@@ -17,6 +17,8 @@ import { checkRedis } from "@/features/databases/server/redis";
 import { checkSupabase } from "@/features/databases/server/supabase";
 import { KEY_CHARACTERS, parseProjectUrl, supabaseKeyRole } from "@/features/databases/supabase";
 import { checkToken } from "@/features/executions/components/apify/api";
+import { maskGithubToken } from "@/features/github/config";
+import { checkGithubToken } from "@/features/github/server/api";
 import { checkMetaApp } from "@/features/meta/server/graph";
 import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
 import {
@@ -64,6 +66,8 @@ const createInput = z.discriminatedUnion("type", [
     z.object({ type: z.enum(WEBHOOK_TYPES), name: nameSchema, value: z.string().trim().min(1, "Paste the webhook URL") }),
     // Kept apart from the AI keys above: its token is checked with Apify when it is saved (see create).
     z.object({ type: z.literal(CredentialType.APIFY), name: nameSchema, value: secretSchema("Paste the API token") }),
+    // Checked with GitHub when saved (see create). GitHub charges nothing for a token.
+    z.object({ type: z.literal(CredentialType.GITHUB), name: nameSchema, value: secretSchema("Paste the token") }),
     // Checked with Telegram and Meta when saved (see create). Telegram charges nothing for a bot; WhatsApp is billed by Meta to the person's own account.
     z.object({ type: z.literal(CredentialType.TELEGRAM_BOT), name: nameSchema, value: botTokenSchema }),
     z.object({ type: z.literal(CredentialType.WHATSAPP), name: nameSchema, phoneNumberId: phoneNumberIdSchema, value: secretSchema("Paste the access token") }),
@@ -106,6 +110,16 @@ const compact = (details: CredentialDetails) =>
 async function verifyApifyToken(token: string) {
     const check = await checkToken(token);
     if (check.ok === false) throw fieldError("value", check.message);
+}
+
+/**
+ * Checks a GitHub token with GitHub, so a mistyped one is caught when it is saved. Trouble reaching GitHub does
+ * not stop it being saved: only an answer that says the token is wrong does. Returns what to keep beside it.
+ */
+async function verifyGithubToken(token: string): Promise<CredentialDetails> {
+    const check = await checkGithubToken(token);
+    if (!check.ok && check.definitive) throw fieldError("value", check.message);
+    return check.ok ? { username: check.login || undefined } : {};
 }
 
 /**
@@ -238,6 +252,15 @@ export const credentialsRouter = createTRPCRouter({
                 await verifyApifyToken(token);
                 return prisma.credential.create({
                     data: { name: input.name, type: input.type, value: encrypt(token), details: compact({ hint: maskKey(token) }), userId },
+                    select: publicFields,
+                });
+            }
+
+            if (input.type === CredentialType.GITHUB) {
+                const token = checkedSecret(input.type, input.value);
+                const found = await verifyGithubToken(token);
+                return prisma.credential.create({
+                    data: { name: input.name, type: input.type, value: encrypt(token), details: compact({ hint: maskGithubToken(token), ...found }), userId },
                     select: publicFields,
                 });
             }
@@ -433,10 +456,11 @@ export const credentialsRouter = createTRPCRouter({
             } else {
                 const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
                 if (secret && existing.type === CredentialType.APIFY) await verifyApifyToken(secret);
+                const github = secret && existing.type === CredentialType.GITHUB ? await verifyGithubToken(secret) : undefined;
                 if (secret) value = encrypt(secret);
                 const hint = secret ? hintFor(existing.type, secret) : saved.hint;
                 const accountId = existing.type === CredentialType.CLOUDFLARE ? input.accountId ?? saved.accountId : undefined;
-                if (secret || accountId !== saved.accountId) details = compact({ hint, accountId });
+                if (secret || accountId !== saved.accountId) details = compact({ hint, accountId, ...(existing.type === CredentialType.GITHUB ? { username: github?.username ?? saved.username } : {}) });
             }
 
             return prisma.$transaction(async (tx) => {

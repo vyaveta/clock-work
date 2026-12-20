@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { CredentialType, NodeType } from "@/lib/generated/prisma/enums";
 import { getOutreachCollection, outreachId, type OutreachDraft } from "@/lib/outreach";
 import { getCampaignJobs } from "@/features/executions/components/job-scraper/store";
+import { listingLink, MANUAL_LABEL, MANUAL_SOURCE } from "../manual-job";
 import { currentReason } from "../send-limits";
 import type { CampaignJob, ContactStatus, JobStage } from "../types";
 import { getCampaignProfile } from "./profile";
@@ -67,11 +68,12 @@ export async function getCampaignOverview(userId: string) {
             title: job.title,
             company: job.company,
             location: job.location,
-            url: job.url,
+            // Only a plain web address is ever made into a link; a job added by hand without one has none.
+            url: listingLink(job),
             source: job.source,
             postedAt: job.postedAt,
             foundAt: job.lastSeenAt.toISOString(),
-            workflowName: workflowNames[job.workflowId] ?? "Job search",
+            workflowName: job.source === MANUAL_SOURCE ? MANUAL_LABEL : workflowNames[job.workflowId] ?? "Job search",
             contacts,
             stage: stageOf(contacts, job.emailCheckStatus, job.emailSent),
         };

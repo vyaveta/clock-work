@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { campaignWorkflows } from "@/features/campaigns/server/overview";
 import { deleteJobs, pickJobs, type JobSelection } from "@/features/campaigns/server/delete-jobs";
 import { CLEANUP, parseCleanupDays, parseJobIds } from "@/features/campaigns/job-cleanup";
+import { MANUAL_WORKFLOW_ID } from "@/features/campaigns/manual-job";
 
 /**
  * Deletes jobs from the campaign list: the ones named in `ids`, or those last found more than `olderThanDays` days
@@ -25,8 +26,9 @@ export async function POST(request: Request) {
     const days = parseCleanupDays(input.olderThanDays);
     if (days === null) return Response.json({ error: `Enter a whole number of days, from ${CLEANUP.minDays} to ${CLEANUP.maxDays}.` }, { status: 400 });
     const workflows = await campaignWorkflows(userId);
-    // Jobs already emailed are kept unless the request says otherwise.
-    selection = { by: "age", days, keepEmailed: input.keepEmailed !== false, workflowIds: workflows.map((workflow) => workflow.id) };
+    // Jobs already emailed are kept unless the request says otherwise. The jobs the person added by hand are in the
+    // list like the others, so they are cleaned out with them.
+    selection = { by: "age", days, keepEmailed: input.keepEmailed !== false, workflowIds: [...workflows.map((workflow) => workflow.id), MANUAL_WORKFLOW_ID] };
   }
 
   if (input.dryRun === true) {

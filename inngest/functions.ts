@@ -105,6 +105,7 @@ export const executeWorkflow = inngest.createFunction(
                 NodeType.RSS_TRIGGER,
                 NodeType.GMAIL_TRIGGER,
                 NodeType.WEBHOOK_TRIGGER,
+                NodeType.GITHUB_TRIGGER,
                 //@ts-ignore
             ].includes(triggerNode.type as NodeType)) {
                 throw new NonRetriableError(`Node "${triggerNodeId}" is not a trigger`)

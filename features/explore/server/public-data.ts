@@ -89,12 +89,41 @@ const RECIPIENT_SETTING: Record<string, string> = { [NodeType.WHATSAPP_MESSAGE]:
 const DATA_TEXT: Record<string, string[]> = {
     [NodeType.SUPABASE]: ["table", "schema", "columns", "orderBy", "onConflict", "functionName", "valuesVariable"],
     [NodeType.REDIS]: ["key", "value", "fieldNames", "fieldsVariable"],
+    // A document is named and written by its author; the document and folder themselves are cleared as `driveFile` and `driveFolder`.
+    [NodeType.GOOGLE_DOCS]: ["title", "content"],
+    // A repository, issue, file or tag is the author own, and so is what they write about it.
+    [NodeType.GITHUB]: ["repo", "issueNumber", "title", "body", "labels", "assignees", "path", "ref", "tag", "workflow"],
 };
 /** The same, in lists: the filters and column values of a Supabase step, the fields of a Redis hash. */
 const DATA_LISTS: Record<string, string[]> = {
     [NodeType.SUPABASE]: ["filters", "values"],
     [NodeType.REDIS]: ["fields"],
 };
+
+/**
+ * A Modify step's typed-in values are whatever its author wrote: a name, a phone number, an address. They are
+ * hidden unless the author ticked "safe to share" on that row, and `{{variables}}` are always kept (they point at an
+ * earlier step, not at anyone's data). The row's variable name, action and type stay, so the page still shows what
+ * the step does. Only a real `true` counts as the tick: anything else in saved data keeps the row private.
+ */
+function publicModifyChanges(changes: unknown[]): unknown[] {
+    return changes.map((item) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+        const change = item as Record<string, unknown>;
+        if (change.shareValue === true) return change;
+        const row = { ...change };
+        delete row.hidden;
+        let hidden = false;
+        for (const key of ["value", "replaceWith"] as const) {
+            const text = row[key];
+            if (typeof text === "string" && text.trim() && !isVariableOnly(text)) {
+                row[key] = "";
+                hidden = true;
+            }
+        }
+        return hidden ? { ...row, hidden: true } : row;
+    });
+}
 
 /**
  * A step's settings as other people may see and fork them. The step's type is only needed for settings that
@@ -115,6 +144,18 @@ export function publicNodeData(data: unknown, type?: string): Record<string, unk
     for (const key of (type && DATA_LISTS[type]) || []) {
         if (Array.isArray(cleared[key])) cleared[key] = [];
     }
+    // A Google Docs step keeps the text it looks for (a placeholder like [name]) but not what replaces it.
+    if (type === NodeType.GOOGLE_DOCS && Array.isArray(cleared.pairs)) {
+        cleared.pairs = cleared.pairs.map((pair) => {
+            if (!pair || typeof pair !== "object" || Array.isArray(pair)) return pair;
+            const row = pair as Record<string, unknown>;
+            return typeof row.replaceWith === "string" && row.replaceWith.trim() && !isVariableOnly(row.replaceWith) ? { ...row, replaceWith: "" } : row;
+        });
+    }
+    if (type === NodeType.MODIFY) {
+        // Anything that isn't a list of rows is dropped rather than shown as it is.
+        cleared.changes = Array.isArray(cleared.changes) ? publicModifyChanges(cleared.changes) : [];
+    }
     return scrub(cleared) as Record<string, unknown>;
 }
 
@@ -126,6 +167,16 @@ export function publicNodeData(data: unknown, type?: string): Record<string, unk
 export function forkNodeData(type: string, data: unknown) {
     const settings = publicNodeData(data, type);
     if (type === NodeType.GMAIL_TRIGGER) delete settings.interval;
+    // The author's "safe to share" tick is theirs: a fork starts with every row private again, so what the
+    // new owner types is not shared the day they publish their own copy.
+    if (type === NodeType.MODIFY && Array.isArray(settings.changes)) {
+        settings.changes = settings.changes.map((item) => {
+            if (!item || typeof item !== "object") return item;
+            const row = { ...(item as Record<string, unknown>) };
+            delete row.shareValue;
+            return row;
+        });
+    }
     return settings;
 }
 

@@ -1,4 +1,5 @@
 import { NodeType } from "@/lib/generated/prisma/enums";
+import { describeGithubTrigger, toGithubTriggerData } from "@/features/github/config";
 import { describeSchedule } from "@/features/triggers/scheduler-trigger/schedule-utils";
 import { RSS_INTERVALS, describeFeeds, toRssTriggerData } from "@/features/rss/config";
 import { GMAIL_INTERVALS, describeGmailTrigger, toGmailTriggerData } from "@/features/triggers/gmail-trigger/config";
@@ -17,6 +18,7 @@ export const TRIGGER_TYPES = new Set<string>([
     NodeType.RSS_TRIGGER,
     NodeType.GMAIL_TRIGGER,
     NodeType.WEBHOOK_TRIGGER,
+    NodeType.GITHUB_TRIGGER,
 ]);
 
 export { describeSchedule };
@@ -38,6 +40,8 @@ function describeTrigger(type: string, data: Record<string, unknown>) {
             return "On a Stripe event";
         case NodeType.WEBHOOK_TRIGGER:
             return "When its URL is called";
+        case NodeType.GITHUB_TRIGGER:
+            return describeGithubTrigger(toGithubTriggerData(data));
         case NodeType.RSS_TRIGGER: {
             const config = toRssTriggerData(data);
             const feeds = describeFeeds(config.feedUrls);
