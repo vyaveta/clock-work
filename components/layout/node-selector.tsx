@@ -6,7 +6,7 @@ import { createId } from "@paralleldrive/cuid2"
 import { useReactFlow } from "@xyflow/react"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import {
-    BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CloudIcon, CornerDownLeftIcon, CpuIcon, GlobeIcon, FolderOpenIcon, HourglassIcon, LayoutGridIcon,
+    BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CloudIcon, CornerDownLeftIcon, CpuIcon, DatabaseIcon, GlobeIcon, FolderOpenIcon, HourglassIcon, LayoutGridIcon,
     MailSearchIcon, MegaphoneIcon, MessageSquareIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, ScanSearchIcon, SearchIcon, SparklesIcon, SplitIcon, UserCheckIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
 
-type Category = "trigger" | "ai" | "google" | "social" | "chat" | "web" | "flow"
+type Category = "trigger" | "ai" | "google" | "social" | "chat" | "web" | "data" | "flow"
 
 export type NodeTypeOptions = {
     type: NodeType
@@ -39,6 +39,7 @@ const CATEGORIES: { id: Category; label: string; icon: LucideIcon | string; hint
     { id: "social", label: "Social", icon: MegaphoneIcon },
     { id: "chat", label: "Chat", icon: MessageSquareIcon, hint: "Message a channel" },
     { id: "web", label: "Web & data", icon: GlobeIcon },
+    { id: "data", label: "Databases", icon: DatabaseIcon, hint: "Store and fetch data" },
     { id: "flow", label: "Flow", icon: SplitIcon, hint: "Wait, branch or repeat" },
 ]
 
@@ -208,7 +209,7 @@ const NODES: NodeTypeOptions[] = [
         type: NodeType.ASSETS, category: "social", icon: FolderOpenIcon,
         label: "Assets",
         description: "Pick or delete a stored picture, video or document, for example to post it to Instagram",
-        details: "Picks a picture, a short video or a document (such as your resume) from your assets: the next one not used yet, a random one, or one you choose, from any folder or one folder. Later steps get its web address and caption, so a scheduled workflow can post a new picture every day. It can also delete an asset, for example once it has been posted.",
+        details: "Picks a picture, short video or document (such as your resume) from your assets: the next unused one, a random one, or one you choose. Later steps get its web address and caption, so a scheduled workflow can post a new picture every day. It can also delete one once it has been posted.",
         needs: "Files added on the Assets page (free)",
     },
     {
@@ -236,8 +237,15 @@ const NODES: NodeTypeOptions[] = [
         type: NodeType.WHATSAPP_MESSAGE, category: "chat", icon: "/logos/whatsapp.svg",
         label: "Send on WhatsApp",
         description: "Send a WhatsApp text, template, picture or document",
-        details: "Sends a WhatsApp message from your own WhatsApp Business number through Meta's Cloud API: free text to people who wrote to you in the last 24 hours, or an approved template to start a conversation, with values filled in from earlier steps.",
+        details: "Sends a WhatsApp message from your own Business number through Meta's Cloud API: free text to people who wrote to you in the last 24 hours, or an approved template to start a conversation.",
         needs: "A WhatsApp Business phone number and access token from Meta, saved under Credentials. Meta may bill some messages.",
+    },
+    {
+        type: NodeType.SMS_MESSAGE, category: "chat", icon: "/logos/twilio.svg",
+        label: "Send SMS",
+        description: "Text a phone number, or every number in a list (Twilio)",
+        details: "Texts one number, or every customer in a Google Sheet when put inside a For each item step.",
+        needs: "A Twilio account and a sender number, saved under Credentials. Twilio bills each text.",
     },
     {
         type: NodeType.HTTP_REQUEST, category: "web", icon: GlobeIcon,
@@ -273,6 +281,20 @@ const NODES: NodeTypeOptions[] = [
         description: "Read the newest articles from feeds",
         details: "Reads RSS, Atom or JSON feeds each time the workflow runs and returns the newest articles, for a digest or an AI summary.",
         needs: "The address of a feed, or of a site that has one",
+    },
+    {
+        type: NodeType.SUPABASE, category: "data", icon: "/logos/supabase.svg",
+        label: "Supabase",
+        description: "Read, add, update or delete rows in your Supabase (Postgres) tables",
+        details: "Works with your own Supabase project: get rows with filters, add one row or a list, update or delete the rows that match, add or update by a unique column, or run a database function. Updating and deleting always need a filter.",
+        needs: "Your Supabase project's URL and an API key, saved under Credentials. Supabase has a free plan.",
+    },
+    {
+        type: NodeType.REDIS, category: "data", icon: "/logos/redis.svg",
+        label: "Redis",
+        description: "Save and read values, counters, lists and queues in Redis",
+        details: "Works with your own Redis: save a value that expires by itself, read it back, count, keep a queue or a list, store small records, find keys by a pattern, or publish a message. Handy for remembering what a workflow has already done.",
+        needs: "A Redis connection URL, saved under Credentials. Upstash and Redis Cloud both have a free plan.",
     },
     {
         type: NodeType.IF_ELSE, category: "flow", icon: SplitIcon,
@@ -331,6 +353,7 @@ const TONE: Record<Category, string> = {
     social: "text-rose-600 dark:text-rose-400",
     chat: "text-indigo-600 dark:text-indigo-400",
     web: "text-teal-700 dark:text-teal-400",
+    data: "text-emerald-700 dark:text-emerald-400",
     flow: "text-violet-600 dark:text-violet-400",
 }
 
@@ -428,7 +451,7 @@ export function NodeSelector({ open, onOpenChange, children }: NodeSelectorProps
                 <DialogTitle className="sr-only">Add a node</DialogTitle>
                 <DialogDescription className="sr-only">Search for a trigger or an action and add it to your workflow.</DialogDescription>
 
-                {/* min-w-0: the dialog is a grid, so without it a row of categories wider than the dialog widens everything inside. */}
+                {/* min-w-0: the dialog is a grid, so without it anything wider than the dialog (a long description, say) widens everything inside. */}
                 <CommandPrimitive value={active} onValueChange={setActive} filter={matchNode} loop className="flex min-w-0 flex-col">
                     {/* Search */}
                     <div className="flex items-center gap-3 border-b px-4">
@@ -443,8 +466,8 @@ export function NodeSelector({ open, onOpenChange, children }: NodeSelectorProps
                         <Kbd className="hidden sm:inline-flex">Esc</Kbd>
                     </div>
 
-                    {/* Categories */}
-                    <div className="flex gap-1.5 overflow-x-auto border-b px-3 py-2">
+                    {/* Categories: they wrap onto a second row when the dialog is too narrow for one, so nothing here ever scrolls sideways. */}
+                    <div className="flex flex-wrap gap-1 border-b px-3 py-2">
                         {[{ id: "all" as const, label: "All", icon: LayoutGridIcon }, ...CATEGORIES].map((item) => {
                             const selected = !search && category === item.id
                             const count = item.id === "all" ? NODES.length : NODES.filter((node) => node.category === item.id).length
@@ -454,7 +477,7 @@ export function NodeSelector({ open, onOpenChange, children }: NodeSelectorProps
                                     type="button"
                                     onClick={() => { setSearch(""); setCategory(item.id) }}
                                     className={cn(
-                                        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
+                                        "inline-flex h-8 items-center gap-1 rounded-full border px-2 text-sm whitespace-nowrap transition-colors",
                                         selected ? "border-primary/30 bg-primary/10 font-medium text-primary" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
                                     )}
                                 >
@@ -515,28 +538,37 @@ export function NodeSelector({ open, onOpenChange, children }: NodeSelectorProps
                         </CommandPrimitive.List>
 
                         {/* Preview of the highlighted node */}
-                        <aside className="hidden flex-col border-l bg-muted/30 p-5 md:flex">
+                        {/* The panel is a fixed height, so a long description scrolls inside it while what the node needs and the button stay in view. */}
+                        <aside className="hidden min-h-0 flex-col border-l bg-muted/30 md:flex">
                             {activeNode ? (
                                 <>
-                                    <NodeTile node={activeNode} size="lg" />
-                                    <p className="mt-4 text-lg font-semibold tracking-tight">{activeNode.label}</p>
-                                    <span className={cn("mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs font-medium ring-1 ring-border", TONE[activeNode.category])}>
-                                        {CATEGORIES.find((item) => item.id === activeNode.category)?.label}
-                                    </span>
-                                    <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{activeNode.details}</p>
-                                    <div className="mt-4 rounded-lg border bg-background/70 p-3">
-                                        <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">You will need</p>
-                                        <p className="mt-1.5 flex gap-2 text-sm">
-                                            <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-primary" />
-                                            {activeNode.needs}
-                                        </p>
+                                    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
+                                        <div className="flex items-center gap-3">
+                                            <NodeTile node={activeNode} size="lg" />
+                                            <div className="min-w-0">
+                                                <p className="text-lg leading-tight font-semibold tracking-tight">{activeNode.label}</p>
+                                                <span className={cn("mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs font-medium ring-1 ring-border", TONE[activeNode.category])}>
+                                                    {CATEGORIES.find((item) => item.id === activeNode.category)?.label}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{activeNode.details}</p>
                                     </div>
-                                    <Button className="mt-auto w-full" onClick={() => addNode(activeNode)} disabled={unavailable(activeNode)}>
-                                        <PlusIcon className="size-4" />Add to workflow
-                                    </Button>
+                                    <div className="shrink-0 space-y-4 p-5 pt-4">
+                                        <div className="rounded-lg border bg-background/70 p-3">
+                                            <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">You will need</p>
+                                            <p className="mt-1.5 flex gap-2 text-sm">
+                                                <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-primary" />
+                                                {activeNode.needs}
+                                            </p>
+                                        </div>
+                                        <Button className="w-full" onClick={() => addNode(activeNode)} disabled={unavailable(activeNode)}>
+                                            <PlusIcon className="size-4" />Add to workflow
+                                        </Button>
+                                    </div>
                                 </>
                             ) : (
-                                <p className="m-auto text-center text-sm text-muted-foreground">Highlight a node to see what it does.</p>
+                                <p className="m-auto p-5 text-center text-sm text-muted-foreground">Highlight a node to see what it does.</p>
                             )}
                         </aside>
                     </div>

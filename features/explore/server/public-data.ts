@@ -80,7 +80,21 @@ function scrub(value: unknown): unknown {
 const isVariableOnly = (value: unknown) => typeof value === "string" && /^\s*\{\{[^{}"']+\}\}\s*$/.test(value);
 
 /** Who a message step writes to: a phone number, or a Telegram chat. Both belong to the author (or to people the author knows). */
-const RECIPIENT_SETTING: Record<string, string> = { [NodeType.WHATSAPP_MESSAGE]: "to", [NodeType.TELEGRAM_MESSAGE]: "chatId" };
+const RECIPIENT_SETTING: Record<string, string> = { [NodeType.WHATSAPP_MESSAGE]: "to", [NodeType.SMS_MESSAGE]: "to", [NodeType.TELEGRAM_MESSAGE]: "chatId" };
+
+/**
+ * What the database steps say about the author's own data: the names of their tables, columns and keys, and the
+ * values they write. Kept only when it points at an earlier step ("{{item.id}}"), which is not anyone's data.
+ */
+const DATA_TEXT: Record<string, string[]> = {
+    [NodeType.SUPABASE]: ["table", "schema", "columns", "orderBy", "onConflict", "functionName", "valuesVariable"],
+    [NodeType.REDIS]: ["key", "value", "fieldNames", "fieldsVariable"],
+};
+/** The same, in lists: the filters and column values of a Supabase step, the fields of a Redis hash. */
+const DATA_LISTS: Record<string, string[]> = {
+    [NodeType.SUPABASE]: ["filters", "values"],
+    [NodeType.REDIS]: ["fields"],
+};
 
 /**
  * A step's settings as other people may see and fork them. The step's type is only needed for settings that
@@ -94,6 +108,13 @@ export function publicNodeData(data: unknown, type?: string): Record<string, unk
     // Kept only when it is a variable from an earlier step ("{{trigger.phone}}"), which is not anyone's number.
     const recipient = type ? RECIPIENT_SETTING[type] : undefined;
     if (recipient && typeof cleared[recipient] === "string" && !isVariableOnly(cleared[recipient])) cleared[recipient] = "";
+    // A database step's table, column and key names and the values it writes are the author's own data.
+    for (const key of (type && DATA_TEXT[type]) || []) {
+        if (typeof cleared[key] === "string" && !isVariableOnly(cleared[key])) cleared[key] = "";
+    }
+    for (const key of (type && DATA_LISTS[type]) || []) {
+        if (Array.isArray(cleared[key])) cleared[key] = [];
+    }
     return scrub(cleared) as Record<string, unknown>;
 }
 

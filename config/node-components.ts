@@ -35,8 +35,11 @@ import { DiscordMessageNode } from "@/features/executions/components/discord-mes
 import { SlackMessageNode } from "@/features/executions/components/slack-message/node";
 import { TelegramMessageNode } from "@/features/executions/components/telegram-message/node";
 import { WhatsAppMessageNode } from "@/features/executions/components/whatsapp-message/node";
+import { SmsMessageNode } from "@/features/executions/components/sms-message/node";
 import { ApifyNode } from "@/features/executions/components/apify/node";
 import { AssetsNode } from "@/features/executions/components/assets/node";
+import { SupabaseNode } from "@/features/executions/components/supabase/node";
+import { RedisNode } from "@/features/executions/components/redis/node";
 
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
@@ -67,8 +70,11 @@ export const nodeComponents = {
     [NodeType.SLACK_MESSAGE]: SlackMessageNode,
     [NodeType.TELEGRAM_MESSAGE]: TelegramMessageNode,
     [NodeType.WHATSAPP_MESSAGE]: WhatsAppMessageNode,
+    [NodeType.SMS_MESSAGE]: SmsMessageNode,
     [NodeType.APIFY]: ApifyNode,
     [NodeType.ASSETS]: AssetsNode,
+    [NodeType.SUPABASE]: SupabaseNode,
+    [NodeType.REDIS]: RedisNode,
     [NodeType.RSS_READ]: RssReadNode,
     [NodeType.RSS_TRIGGER]: RssTriggerNode,
     [NodeType.GMAIL_TRIGGER]: GmailTriggerNode,

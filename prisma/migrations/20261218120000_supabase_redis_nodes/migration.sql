@@ -1,0 +1,7 @@
+-- AlterEnum
+ALTER TYPE "CredentialType" ADD VALUE 'SUPABASE';
+ALTER TYPE "CredentialType" ADD VALUE 'REDIS';
+
+-- AlterEnum
+ALTER TYPE "NodeType" ADD VALUE 'SUPABASE';
+ALTER TYPE "NodeType" ADD VALUE 'REDIS';

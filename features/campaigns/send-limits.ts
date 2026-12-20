@@ -1,13 +1,14 @@
 /**
- * Rules that keep job emails from looking like spam: how many may go out, how far apart, and who
- * must not be emailed. Pure, so the campaign page quotes the same numbers that are enforced; the
- * records they are checked against are read in server/send-guard.ts.
+ * Rules that keep job emails from looking like spam: how many go to one company, how far apart they go out, and who
+ * must not be emailed. Pure, so the campaign page quotes the same numbers that are enforced; the records they are
+ * checked against are read in server/send-guard.ts.
+ *
+ * There is no daily cap of our own: how many emails go out in a day is up to the person. The only daily limit left is
+ * Gmail's (see `gmailLimitReason`), and the campaign page only counts what was sent today.
  */
 import { baseDomain, isUnnamedCompany, nameWords } from "@/features/executions/components/hr-email-finder/contacts";
 
 export const SEND_LIMITS = {
-    /** Job emails in any 24 hours. Gmail allows far more, but a personal address sending in bulk gets flagged. */
-    perDay: 30,
     /** Emails to one company... */
     perCompany: 2,
     /** ...in this many days. */
@@ -21,10 +22,16 @@ export const SEND_LIMITS = {
 export const DAY_MS = 86_400_000;
 export const TYPICAL_GAP_MINUTES = Math.round((SEND_LIMITS.gapMs + SEND_LIMITS.jitterMs / 2) / 60_000);
 
+/** How long this many emails take, one at a time at the usual gap: "about 40 minutes", "about 7 hours". */
+export const describeRun = (emails: number) => {
+    const minutes = emails * TYPICAL_GAP_MINUTES;
+    return minutes < 90 ? `about ${minutes} minutes` : `about ${Math.round(minutes / 60)} hours`;
+};
+
 export type Recipient = { email: string; company?: string };
 /** An email that was sent at `at`, or is waiting to be sent then. */
 export type PastSend = Recipient & { at: number };
-export type Block = { code: "blocked" | "address" | "company" | "daily"; reason: string };
+export type Block = { code: "blocked" | "address" | "company"; reason: string };
 
 // Anyone can have an address on these, so sharing one says nothing about the company.
 const PUBLIC_MAIL = new Set([
@@ -79,20 +86,40 @@ export function blockedBy(entries: string[], to: Recipient) {
 export const addressReason = (email: string) => `${email} was already emailed.`;
 const blockedReason = (entry: string) => `It matches "${entry}" on your Never email list.`;
 const companyReason = () => `This company already has ${SEND_LIMITS.perCompany} emails from you in ${SEND_LIMITS.companyDays} days.`;
-const dailyReason = () => `You've reached ${SEND_LIMITS.perDay} job emails in 24 hours. Try again tomorrow.`;
 
 /** Which rule a saved reason came from, or null. Matches any numbers, as the limits may have changed since it was saved. */
 export function reasonCode(reason: string): Block["code"] | null {
     if (/ on your Never email list\.$/.test(reason)) return "blocked";
     if (/ was already emailed\.$/.test(reason)) return "address";
     if (/^This company already has \d+ emails? from you in \d+ days\.$/.test(reason)) return "company";
-    if (/^You've reached \d+ job emails in 24 hours\./.test(reason)) return "daily";
     return null;
 }
 
+/** What an email was held with while the app still had a daily limit of its own. Nothing is held for it any more. */
+const RETIRED_DAILY_REASON = /^You've reached \d+ job emails in 24 hours\./;
+
 /**
- * The rules a person may decide to ignore for one email: contacting an address or company again. The daily limit
- * protects the whole account, and the Never email list is their own instruction, so neither can be skipped.
+ * A saved reason as it should be shown now. A draft held by the retired daily limit keeps those words in the database;
+ * they read as nothing, so the draft shows as an ordinary one that can be sent.
+ */
+export const currentReason = (reason?: string | null) => (!reason || RETIRED_DAILY_REASON.test(reason) ? "" : reason);
+
+/** Gmail's own words when the account has sent all that Google allows: "Rate Limit Exceeded", "User-rate limit exceeded", "Daily Limit Exceeded"… */
+const GMAIL_LIMIT_WORDS = /(?:daily|sending|user[- ]rate|rate)\s+limit|limit for sending|quota/i;
+
+/** Whether an error from Gmail says the account has reached the most it may send. */
+export const isGmailLimit = (message: string) => GMAIL_LIMIT_WORDS.test(message);
+
+/**
+ * What a held email says when Gmail stopped it. With no daily limit of the app's own, Google's is the only one: about
+ * 500 emails a day from a free Gmail account and 2,000 from Google Workspace, lifted again within 1 to 24 hours.
+ */
+export const gmailLimitReason = () =>
+    "Gmail's own sending limit was reached. Google allows about 500 emails a day from a free Gmail account and 2,000 from Google Workspace, and lifts it again within 1 to 24 hours. Send it again later.";
+
+/**
+ * The rules a person may decide to ignore for one email: contacting an address or company again. The Never email
+ * list is their own instruction, so it cannot be skipped.
  */
 export const OVERRIDABLE: readonly Block["code"][] = ["address", "company"];
 
@@ -105,7 +132,7 @@ export function canSendAnyway(reason: string) {
 /**
  * Why this email may not go out now, or null. `onceOnly` also refuses an address emailed before.
  * `anyway` is the person's choice to send past the repeat-contact rules (`OVERRIDABLE`): an address emailed
- * before, and the limit per company. The daily limit and the Never email list still hold.
+ * before, and the limit per company. The Never email list still holds.
  */
 export function checkSend(to: Recipient, history: PastSend[], doNotContact: string[], now: number, { onceOnly = false, anyway = false } = {}): Block | null {
     const entry = blockedBy(doNotContact, to);
@@ -117,9 +144,6 @@ export function checkSend(to: Recipient, history: PastSend[], doNotContact: stri
     const since = now - SEND_LIMITS.companyDays * DAY_MS;
     if (!anyway && history.filter((send) => send.at >= since && sameCompany(send, to)).length >= SEND_LIMITS.perCompany) {
         return { code: "company", reason: companyReason() };
-    }
-    if (history.filter((send) => send.at > now - DAY_MS).length >= SEND_LIMITS.perDay) {
-        return { code: "daily", reason: dailyReason() };
     }
     return null;
 }
@@ -150,10 +174,9 @@ const HELD: Record<Block["code"], string> = {
     blocked: "on your Never email list",
     address: "already emailed",
     company: `at the limit of ${SEND_LIMITS.perCompany} per company`,
-    daily: `over the daily limit of ${SEND_LIMITS.perDay}`,
 };
 
-/** Such as "2 already emailed, 1 over the daily limit of 30". */
+/** Such as "2 already emailed, 1 at the limit of 2 per company". */
 export const describeHeld = (held: Pick<Block, "code">[]) => (Object.keys(HELD) as Block["code"][])
     .map((code) => ({ code, count: held.filter((item) => item.code === code).length }))
     .filter(({ count }) => count)

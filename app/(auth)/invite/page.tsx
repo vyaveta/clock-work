@@ -1,6 +1,9 @@
 import { InviteForm } from "@/features/auth/components/invite-form"
 import { findInvite } from "@/features/admin/server/accounts"
 import { getSession } from "@/lib/auth-utils"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "You're invited" }
 
 type Props = {
   searchParams: Promise<{ token?: string | string[] }>

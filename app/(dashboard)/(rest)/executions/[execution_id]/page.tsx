@@ -14,6 +14,9 @@ import { SOCIAL_NODE_TYPES, asStoredPost } from "@/features/executions/component
 import { RunAlerts, skippedItemsOf } from "@/features/executions/components/history/run-alerts"
 import { StepTimeline } from "@/features/executions/components/history/step-timeline"
 import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, scopeLabel, stepAnchor, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Run" }
 
 type Props = { params: Promise<{ execution_id: string }> }
 

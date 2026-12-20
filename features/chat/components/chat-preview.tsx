@@ -31,7 +31,7 @@ function MediaBlock({ kind, tone }: { kind: string; tone: string }) {
 
 /** A message as it will look in the chat app: the sender, then the text with its variables marked. */
 export function ChatPreview({ service, name, avatar, text, media }: {
-    service: "discord" | "slack" | "telegram" | "whatsapp"
+    service: "discord" | "slack" | "telegram" | "whatsapp" | "sms"
     /** The sender's name, if it is changed here. */
     name?: string
     /** A link to the sender's picture, if it is changed here. */
@@ -63,6 +63,17 @@ export function ChatPreview({ service, name, avatar, text, media }: {
                     {media && <MediaBlock kind={media} tone="bg-[#f0f2f5] text-[#667781]" />}
                     {shown && <Filled text={shown} chip="bg-[#25d366]/20 text-[#0b6b38]" />}
                     <p className="mt-0.5 text-right text-[10px] text-[#667781]">9:41 AM</p>
+                </div>
+            </div>
+        )
+    }
+
+    if (service === "sms") {
+        return (
+            <div className="rounded-lg bg-[#f2f2f7] p-3 text-[13px] leading-snug text-[#1c1c1e]">
+                <p className="mb-1.5 text-center text-[10px] text-[#8e8e93]">Text message · Today 9:41 AM</p>
+                <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-[#e5e5ea] px-3 py-2">
+                    <Filled text={shown} chip="bg-[#007aff]/15 text-[#0a5fc4]" />
                 </div>
             </div>
         )

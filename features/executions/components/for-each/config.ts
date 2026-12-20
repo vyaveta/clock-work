@@ -86,6 +86,22 @@ export function forEachErrors(data: ForEachData): Partial<Record<ForEachField, s
 /** The first thing wrong with the settings, or undefined when the node can run. */
 export const forEachProblem = (data: ForEachData): string | undefined => Object.values(forEachErrors(data))[0]
 
+/** How far a running loop has got: items finished, how many it goes through (null while that isn't known), and how many of the finished ones failed. */
+export type LoopProgress = { done: number; total: number | null; failed: number }
+
+/** The line under a running loop on the canvas: "Item 12 of 87", "Item 12 of 87, 2 failed so far". The same words as the run console. */
+export function describeLoopProgress({ done, total, failed }: LoopProgress) {
+    const failures = failed ? `, ${failed.toLocaleString()} failed so far` : ""
+    if (total === null) return done ? `${done.toLocaleString()} item${done === 1 ? "" : "s"} done${failures}` : "Starting…"
+    // The item being worked on is the one after the last finished; the number never goes past the end.
+    return `Item ${Math.min(done + 1, Math.max(total, 1)).toLocaleString()} of ${total.toLocaleString()}${failures}`
+}
+
+/** How much of a running loop is finished, 0 to 1; undefined while the size of the list isn't known (or is empty). */
+export function loopFraction({ done, total }: LoopProgress) {
+    return total && total > 0 ? Math.min(1, Math.max(0, done / total)) : undefined
+}
+
 /** "{{googleSheet.rows}}" reads as "googleSheet.rows" on the canvas. */
 const plain = (value: string) => value.replace(/\{\{\s*([^}]+?)\s*\}\}/g, "$1").trim()
 

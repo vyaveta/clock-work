@@ -1,4 +1,5 @@
 import { nodeLabel } from "@/features/executions/node-labels"
+import { databaseNote } from "@/features/executions/lib/database-note"
 import { DECISION_LABELS, type ApprovalDecision } from "@/features/executions/components/approval/config"
 import { describeDelay, toDelayData } from "@/features/executions/components/delay/config"
 import { summarizeChanges } from "@/features/executions/components/modify/config"
@@ -100,11 +101,18 @@ function stepNote(step: Pick<RecordedStep, "nodeType" | "status" | "input" | "ou
     if (branch) return `Took the ${BRANCH_LABELS[branch] ?? branch} branch`
     // A Modify step records each change it made as its input (so removals show too, which its output can't).
     if (step.nodeType === "MODIFY" && step.status === "success") return summarizeChanges(step.input)
+    // A Supabase or Redis step records what it asked for before it ran, and the variable it added says how it went.
+    if ((step.nodeType === "SUPABASE" || step.nodeType === "REDIS") && step.status === "success") return databaseNote(step.nodeType, step.input, step.output)
     // A chat step records how many messages it was sent as, before sending.
     if (CHAT_SERVICES[step.nodeType] && step.status === "success") {
         const service = CHAT_SERVICES[step.nodeType]
         const parts = step.input && typeof step.input === "object" && "parts" in step.input ? step.input.parts : undefined
         return typeof parts === "number" && parts > 1 ? `Sent to ${service} in ${parts} messages` : `Sent to ${service}`
+    }
+    // A Send SMS step records how many parts the text is billed as, before sending.
+    if (step.nodeType === "SMS_MESSAGE" && step.status === "success") {
+        const parts = step.input && typeof step.input === "object" && "parts" in step.input ? step.input.parts : undefined
+        return typeof parts === "number" && parts > 1 ? `Sent as an SMS in ${parts} parts` : "Sent as an SMS"
     }
     // An Assets step records which asset it took, or which it deleted.
     if (step.nodeType === "ASSETS" && step.status === "success" && step.input && typeof step.input === "object") {

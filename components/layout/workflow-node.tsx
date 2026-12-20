@@ -16,9 +16,11 @@ interface WorkflowNodeProps {
     onSettings?: () => void
     name?: string
     description?: string
+    /** How much of its work a running step has finished, 0 to 1: a thin bar under its name. Left out for steps that can't tell. */
+    progress?: number
 }
 
-export default function WorkflowNode({ children, onRemove, onSettings, showToolbar = true, name, description: givenDescription }: WorkflowNodeProps) {
+export default function WorkflowNode({ children, onRemove, onSettings, showToolbar = true, name, description: givenDescription, progress }: WorkflowNodeProps) {
     const preview = useCanvasPreview()
     const description = preview && givenDescription === SET_UP_HINT ? "Not set up" : givenDescription
     return <>
@@ -46,7 +48,18 @@ export default function WorkflowNode({ children, onRemove, onSettings, showToolb
                     {description}
                 </p>
             )}
-            
+            {progress !== undefined && (
+                <div
+                    role="progressbar"
+                    aria-label={`${name ?? "Step"} progress`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(progress * 100)}
+                    className="mx-auto mt-1 h-1 w-28 overflow-hidden rounded-full bg-blue-600/15"
+                >
+                    <div className="h-full rounded-full bg-blue-600 transition-[width] duration-500 ease-out" style={{ width: `${Math.round(progress * 100)}%` }} />
+                </div>
+            )}
         </NodeToolbar>
     </>
 }

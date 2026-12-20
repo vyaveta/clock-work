@@ -249,6 +249,9 @@ enum CredentialType {
   APIFY
   TELEGRAM_BOT
   WHATSAPP
+  SUPABASE
+  REDIS
+  TWILIO
 }
 
 model WorkFlow {
@@ -516,6 +519,9 @@ enum NodeType {
   ASSETS
   TELEGRAM_MESSAGE
   WHATSAPP_MESSAGE
+  SUPABASE
+  REDIS
+  SMS_MESSAGE
 }
 
 model SheetTriggerRow {

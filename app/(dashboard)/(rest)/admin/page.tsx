@@ -3,6 +3,9 @@ import { AdminPanel } from "@/features/admin/components/admin-panel"
 import { isAdmin } from "@/lib/account-policy"
 import { requireAuth } from "@/lib/auth-utils"
 import { HydrateClient, prefetch, trpc } from "@/trpc/server"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Admin" }
 
 const Admin = async () => {
     const session = await requireAuth()

@@ -5,6 +5,9 @@ import { requireAuth } from "@/lib/auth-utils";
 import { HydrateClient } from "@/trpc/server";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Credential" }
 
 interface PageProps {
     params: Promise<{ credential_id: string }>;

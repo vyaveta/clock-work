@@ -1,6 +1,8 @@
+import type { Metadata, Viewport } from "next"
 import { Atkinson_Hyperlegible_Next, Geist, Geist_Mono, IBM_Plex_Sans, Inter, Plus_Jakarta_Sans } from "next/font/google"
 
 import "./globals.css"
+import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE, siteUrl } from "@/config/site"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils";
 import { preferencesScript } from "@/lib/preferences";
@@ -22,6 +24,44 @@ const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 })
+
+/*
+ * What browsers, search engines and chat apps show for the app. Pages add their own name in front
+ * ("Billing · Clock Work"); the rest comes from here. The tab icon, the home screen icon and the share
+ * image are the files next to this one (icon.svg, favicon.ico, apple-icon.png, opengraph-image.png and
+ * twitter-image.png), and manifest.ts describes the installed app. Documented in documentation/APP_METADATA.md.
+ */
+export const metadata: Metadata = {
+  metadataBase: siteUrl(),
+  applicationName: APP_NAME,
+  title: { default: `${APP_NAME} · ${APP_TAGLINE}`, template: `%s · ${APP_NAME}` },
+  description: APP_DESCRIPTION,
+  keywords: ["workflow automation", "no-code automation", "visual workflow builder", "AI workflows", "background jobs"],
+  category: "productivity",
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: `${APP_NAME} · ${APP_TAGLINE}`,
+    description: APP_DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_NAME} · ${APP_TAGLINE}`,
+    description: APP_DESCRIPTION,
+  },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+  // Stops phones turning numbers in tables and logs into phone links.
+  formatDetection: { telephone: false, email: false, address: false },
+}
+
+// The colour of the browser's own bar on phones: the page's background, light or dark.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f8f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#161814" },
+  ],
+}
 
 export default function RootLayout({
   children,

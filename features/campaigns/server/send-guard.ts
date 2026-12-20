@@ -49,26 +49,37 @@ export async function getContactedAddresses(userId: string) {
     return new Set(drafts.map((draft) => draft.contactEmail.toLowerCase()));
 }
 
-/** How much of today's allowance is used, and what is still waiting to go out. */
-export async function getSendBudget(userId: string) {
+/** How far back the page is told when emails went out: enough to cover a whole day in any time zone, daylight saving included. */
+const SENT_TIMES_WINDOW_MS = 2 * DAY_MS;
+/** The most send times sent to the page. Pacing keeps a campaign far below this (one email every 90 seconds or more). */
+export const MAX_SENT_TIMES = 3000;
+
+/**
+ * When job emails last went out, and what is still waiting to go out. The count of today's emails is not made here:
+ * a day starts at the person's own midnight and the server does not know their time zone, so the page counts the
+ * times itself.
+ */
+export async function getSendStatus(userId: string) {
     const now = Date.now();
     const [history, queued] = await Promise.all([
         getSendHistory(userId, now, { waiting: false }),
         (await getOutreachCollection()).find({ userId, status: { $in: ["queued", "sending"] }, sendAt: { $exists: true } }).toArray(),
     ]);
-    const sent = history.filter((send) => send.at > now - DAY_MS).length;
     const last = Math.max(0, ...queued.map((draft) => new Date(draft.sendAt!).getTime()));
     return {
-        sent,
-        /** How many more can be queued: those still waiting have their place already. */
-        left: Math.max(0, SEND_LIMITS.perDay - sent - queued.length),
+        /** Campaign emails and workflow emails to job contacts, newest first. */
+        sentTimes: history
+            .map((send) => send.at)
+            .filter((at) => Number.isFinite(at) && at > now - SENT_TIMES_WINDOW_MS)
+            .sort((a, b) => b - a)
+            .slice(0, MAX_SENT_TIMES),
         waiting: queued.length,
         /** Minutes until the last queued email is due. */
         minutes: queued.length ? Math.max(1, Math.ceil((last - now) / 60_000)) : 0,
     };
 }
 
-export type SendBudget = Awaited<ReturnType<typeof getSendBudget>>;
+export type SendStatus = Awaited<ReturnType<typeof getSendStatus>>;
 
 /**
  * Whether a domain can receive mail, so addresses that would bounce are not tried. Only a definite

@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { CredentialType, NodeType } from "@/lib/generated/prisma/enums";
 import { getOutreachCollection, outreachId, type OutreachDraft } from "@/lib/outreach";
 import { getCampaignJobs } from "@/features/executions/components/job-scraper/store";
+import { currentReason } from "../send-limits";
 import type { CampaignJob, ContactStatus, JobStage } from "../types";
 import { getCampaignProfile } from "./profile";
 
@@ -59,7 +60,7 @@ export async function getCampaignOverview(userId: string) {
         const id = String(job._id);
         const contacts = [...new Set((job.hrEmails ?? []).map((email) => email.toLowerCase()))].map((email) => {
             const draft = draftById.get(outreachId(userId, id, email));
-            return { email, status: (draft?.status ?? "new") as ContactStatus, error: draft?.error || undefined };
+            return { email, status: (draft?.status ?? "new") as ContactStatus, error: currentReason(draft?.error) || undefined };
         });
         return {
             id,

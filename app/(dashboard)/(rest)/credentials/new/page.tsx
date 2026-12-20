@@ -1,6 +1,9 @@
 import { CredentialForm } from "@/features/credentials/components/credential-form";
 import { isCredentialType } from "@/features/credentials/credential-types";
 import { requireAuth } from "@/lib/auth-utils";
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "New credential" }
 
 type Props = {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>;

@@ -7,6 +7,9 @@ import { getSentEmails } from "@/features/executions/server/sent-emails"
 import { hasEmailFilters, parseEmailFilters } from "@/features/executions/lib/email-filters"
 import { EmailFilters } from "@/features/executions/components/history/email-filters"
 import { SentEmailList } from "@/features/executions/components/history/sent-email-list"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Sent emails" }
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 

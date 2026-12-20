@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { canContact } from "@/features/campaigns/job-rules"
 import type { CampaignProfile } from "@/features/campaigns/profile"
-import { SEND_LIMITS, TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
+import { describeRun, SEND_LIMITS, TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
 import type { CampaignCredential, CampaignJob } from "@/features/campaigns/types"
 import { EmailSettingsDialog } from "./email-settings"
 
@@ -40,16 +40,21 @@ const pickModel = (provider: Provider, models: Model[]) => {
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
+/** Takes the person to the queue panel, which shows which of the emails are being written and how many are done. */
+function showQueue() {
+  const still = document.documentElement.dataset.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  document.getElementById("email-queue")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" })
+}
+
 /**
  * The bar under the table for the jobs that are ticked: choose the AI, then write drafts or write and send, or
  * delete them. The AI choices sit in one picker, so the bar stays a single row of actions.
  */
-export function ActionBar({ jobs, credentials, hasResume, profile, sendsLeft, onClear, onQueued, onDelete }: {
+export function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQueued, onDelete }: {
   jobs: CampaignJob[]
   credentials: CampaignCredential[]
   hasResume: boolean
   profile: CampaignProfile
-  sendsLeft: number
   onClear: () => void
   onQueued: () => void
   onDelete: () => void
@@ -109,8 +114,13 @@ export function ActionBar({ jobs, credentials, hasResume, profile, sendsLeft, on
       const left = [result.skipped ? `${result.skipped} already emailed` : "", result.heldSummary].filter(Boolean).join(", ")
       const leftOut = left ? ` Left out: ${left}.` : ""
       const spread = result.minutes && result.minutes > 1 ? ` The last one goes out in about ${result.minutes} min.` : ""
-      if (result.queued) toast.success(`${mode === "send" ? "Writing and sending" : "Writing drafts for"} ${result.queued} email${result.queued === 1 ? "" : "s"}.${spread}${leftOut}`)
-      else toast.warning(`Nothing to ${mode === "send" ? "send" : "write"}.${leftOut}`)
+      if (result.queued) {
+        toast.success(`${mode === "send" ? "Writing and sending" : "Writing drafts for"} ${result.queued} email${result.queued === 1 ? "" : "s"}.${spread}${leftOut}`, {
+          action: { label: "See progress", onClick: showQueue },
+        })
+      } else {
+        toast.warning(`Nothing to ${mode === "send" ? "send" : "write"}.${leftOut}`)
+      }
       onQueued()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not queue the emails.")
@@ -232,15 +242,11 @@ export function ActionBar({ jobs, credentials, hasResume, profile, sendsLeft, on
               {TYPICAL_GAP_MINUTES} minutes apart. You will not review them first. To check the wording first, use Write drafts.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {/* What the spam protection will leave out, before the user commits. */}
+          {/* How long it takes and what the spam protection will leave out, before the user commits. There is no daily cap of our own, so Gmail's is named. */}
           <p className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-            {emails > sendsLeft && (
-              <span className="mb-1 block font-medium text-foreground">
-                {sendsLeft ? `Only ${sendsLeft} can go today. The rest are left for another day.` : "Today's limit is used up, so nothing will be sent."}
-              </span>
-            )}
-            {sendsLeft} of {SEND_LIMITS.perDay} left for today. At most {SEND_LIMITS.perCompany} per company in {SEND_LIMITS.companyDays} days,
-            and addresses you already emailed are skipped.
+            {emails > 1 && <span className="mb-1 block font-medium text-foreground">Sending all {emails} takes {describeRun(emails)}.</span>}
+            At most {SEND_LIMITS.perCompany} per company in {SEND_LIMITS.companyDays} days, and addresses you already emailed are skipped.
+            Gmail itself allows about 500 emails a day from a free account and 2,000 from Google Workspace.
           </p>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>

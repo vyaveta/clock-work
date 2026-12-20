@@ -158,6 +158,9 @@ function deleteAt(root: WorkflowContext, parts: string[]): WorkflowContext {
     return remove(root, 0);
 }
 
+/** The two readers above, for other nodes that fill a typed-in value the same way (Supabase, Redis). */
+export { resolve as resolveTemplate, typed as readAsType };
+
 export type ModifyResult = {
     /** The data with every change made. Variables nothing touched are the very same values as before. */
     context: WorkflowContext;

@@ -82,6 +82,10 @@ export const executionsRouter = createTRPCRouter({
                     completedAt: step.completedAt ?? null,
                     error: step.error ?? null,
                     note: step.note ?? null,
+                    // For each: how far it has got, for the progress the loop's step shows on the canvas.
+                    loop: step.loop
+                        ? { total: step.loop.total, done: step.loop.items.length, failed: step.loop.items.filter((item) => item.status === "failed").length }
+                        : null,
                     email: step.email?.to ? { to: step.email.to, sent: step.email.sent === true } : null,
                     result: previewOutput(step.output),
                 })),

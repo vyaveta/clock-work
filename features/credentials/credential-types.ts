@@ -1,8 +1,11 @@
 import type { CredentialType } from "@/lib/generated/prisma/enums";
+import { TWILIO_AUTH_TOKEN_PATTERN, maskTwilioToken, shortSender } from "@/features/chat/sms";
 import { TELEGRAM_TOKEN_PATTERN, maskTelegramToken } from "@/features/chat/telegram";
 import { isWebhookType, maskWebhook, type WebhookCredentialType } from "@/features/chat/webhooks";
+import { maskRedisUrl, parseRedisUrl } from "@/features/databases/redis";
+import { SUPABASE_KEY_PATTERN } from "@/features/databases/supabase";
 
-export type CredentialCategory = "ai" | "social" | "chat" | "web";
+export type CredentialCategory = "ai" | "social" | "chat" | "web" | "data";
 
 type CredentialTypeInfo = {
     /** The service: "Groq". */
@@ -189,10 +192,48 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
         getUrl: "https://developers.facebook.com/apps",
         getLabel: "Meta for Developers",
     },
+    SUPABASE: {
+        label: "Supabase",
+        kind: "API key",
+        logo: "/logos/supabase.svg",
+        category: "data",
+        blurb: "Read and write your Supabase tables",
+        usedBy: "Used by Supabase steps. Supabase has a free plan. The project URL is saved beside the key.",
+        placeholder: "Paste the service role or secret key",
+        getUrl: "https://supabase.com/dashboard/project/_/settings/api-keys",
+        getLabel: "Supabase API keys",
+        // A loose check only: the older keys are long JWTs, the newer ones start with sb_secret_ or sb_publishable_.
+        looksRight: SUPABASE_KEY_PATTERN,
+    },
+    REDIS: {
+        label: "Redis",
+        kind: "Connection URL",
+        logo: "/logos/redis.svg",
+        category: "data",
+        blurb: "Keys, counters and lists",
+        usedBy: "Used by Redis steps. Upstash and Redis Cloud both have a free plan.",
+        // Checked as an address (parseRedisUrl), not by a loose shape.
+        placeholder: "rediss://default:password@host:6379",
+        getUrl: "https://console.upstash.com/redis",
+        getLabel: "Upstash console",
+    },
+    TWILIO: {
+        label: "Twilio",
+        kind: "Auth Token",
+        logo: "/logos/twilio.svg",
+        category: "chat",
+        blurb: "Send text messages (SMS)",
+        usedBy: "Used by Send SMS steps. Twilio bills your own account for each text, and Clock Work adds nothing.",
+        placeholder: "Paste the Auth Token from the Twilio Console",
+        getUrl: "https://console.twilio.com",
+        getLabel: "Twilio Console",
+        // A loose check only: a token that is not 32 letters and numbers gets a warning, not a refusal.
+        looksRight: TWILIO_AUTH_TOKEN_PATTERN,
+    },
 };
 
 /** Picker order: the keys most steps use first. */
-export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP", "LINKEDIN_APP", "DISCORD_WEBHOOK", "SLACK_WEBHOOK", "TELEGRAM_BOT", "WHATSAPP", "APIFY"];
+export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP", "LINKEDIN_APP", "DISCORD_WEBHOOK", "SLACK_WEBHOOK", "TELEGRAM_BOT", "WHATSAPP", "TWILIO", "APIFY", "SUPABASE", "REDIS"];
 
 /** A webhook address that a chat app made, not a key or an app. Posting through it is free. */
 export const isWebhookCredential = (type: CredentialType): type is WebhookCredentialType => isWebhookType(type);
@@ -203,11 +244,11 @@ export const isAppCredential = (type: CredentialType) => type === "META_APP" || 
 /** "a Groq", "an OpenRouter". NVIDIA is said "en-vidia". */
 export const withArticle = (label: string) => `${/^([AEIOU]|NVIDIA)/.test(label) ? "an" : "a"} ${label}`;
 
-export const CATEGORY_LABELS: Record<CredentialCategory, string> = { ai: "AI models", social: "Social", chat: "Chat apps", web: "Web scraping" };
+export const CATEGORY_LABELS: Record<CredentialCategory, string> = { ai: "AI models", social: "Social", chat: "Chat apps", web: "Web scraping", data: "Databases" };
 
-/** What a pasted secret is called in a sentence: a webhook, a token or a key. */
+/** What a pasted secret is called in a sentence: a webhook, a token, a connection or a key. */
 export const secretWord = (type: CredentialType) =>
-    isWebhookCredential(type) ? "webhook" : /token/i.test(CREDENTIAL_TYPES[type].kind) ? "token" : "key";
+    isWebhookCredential(type) ? "webhook" : type === "REDIS" ? "connection" : /token/i.test(CREDENTIAL_TYPES[type].kind) ? "token" : "key";
 
 /** What a credential's secret is, said inside a sentence: "API key", "webhook URL". Capitals that stand for something stay. */
 export const nounOf = (kind: string) => kind.split(" ").map((word) => word === word.toUpperCase() ? word : word.toLowerCase()).join(" ");
@@ -234,12 +275,23 @@ export type CredentialDetails = {
     /** WhatsApp: that number as Meta shows it ("+1 555 025 3483"), and the name it is registered under. Both are public on WhatsApp. */
     phone?: string;
     verifiedName?: string;
+    /** Supabase: the project's address (https://<ref>.supabase.co). Not secret: it is in every link to the project's API. */
+    projectUrl?: string;
+    /** Supabase: which kind of key was saved ("service_role", "anon", "secret", "publishable"), read from the key when it was saved. */
+    keyRole?: string;
+    /** Twilio: the account's SID (AC…). Not secret: it is in every address of Twilio's API. */
+    accountSid?: string;
+    /** Twilio: what texts are sent from: a phone number, a Messaging Service ID (MG…) or a sender name. Not secret. */
+    sender?: string;
+    /** Twilio: the account's name and its kind ("Trial" or "Full"), read from Twilio when the credential was saved. */
+    accountName?: string;
+    accountType?: string;
 };
 
 export const readDetails = (value: unknown): CredentialDetails => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return {};
     const details: CredentialDetails = {};
-    for (const key of ["hint", "appId", "appName", "configId", "accountId", "username", "phoneNumberId", "phone", "verifiedName"] as const) {
+    for (const key of ["hint", "appId", "appName", "configId", "accountId", "username", "phoneNumberId", "phone", "verifiedName", "projectUrl", "keyRole", "accountSid", "sender", "accountName", "accountType"] as const) {
         const field = (value as Record<string, unknown>)[key];
         if (typeof field === "string" && field) details[key] = field;
     }
@@ -248,13 +300,26 @@ export const readDetails = (value: unknown): CredentialDetails => {
 
 /** Enough of a key to recognise it, never enough to use it. */
 export const maskKey = (key: string) => {
-    const prefix = key.match(/^(sk-ant-|sk-or-v1-|sk-proj-|sk-|gsk_|nvapi-|apify_api_|AIza)/)?.[0] ?? key.slice(0, 3);
+    const prefix = key.match(/^(sk-ant-|sk-or-v1-|sk-proj-|sk-|sb_secret_|sb_publishable_|gsk_|nvapi-|apify_api_|AIza)/)?.[0] ?? key.slice(0, 3);
     return key.length >= prefix.length + 12 ? `${prefix}…${key.slice(-4)}` : "…";
+};
+
+/** What to show of a saved Redis connection URL: where it points, never the password. */
+const maskRedis = (url: string) => {
+    const parsed = parseRedisUrl(url);
+    return parsed.ok ? maskRedisUrl(parsed.target) : "…";
 };
 
 /** What to show of a saved secret: the start and end of a key, or a webhook's host and last letters. */
 export const hintFor = (type: CredentialType, secret: string) =>
-    isWebhookType(type) ? maskWebhook(secret) : type === "TELEGRAM_BOT" ? maskTelegramToken(secret) : maskKey(secret);
+    isWebhookType(type) ? maskWebhook(secret)
+        : type === "TELEGRAM_BOT" ? maskTelegramToken(secret)
+            : type === "REDIS" ? maskRedis(secret)
+                : type === "TWILIO" ? maskTwilioToken(secret)
+                    : maskKey(secret);
+
+/** A Supabase project's ref, the start of its address: "abcdefghijklmnopqrst". */
+const projectRef = (projectUrl: string) => projectUrl.replace(/^https:\/\//, "").split(".")[0];
 
 /** The short line that identifies a credential in lists and pickers. */
 export const describeCredential = (type: CredentialType, details: CredentialDetails) =>
@@ -266,7 +331,11 @@ export const describeCredential = (type: CredentialType, details: CredentialDeta
                 ? [details.username && `@${details.username}`, details.hint].filter(Boolean).join(" · ")
                 : type === "WHATSAPP"
                     ? [details.phone ?? details.verifiedName, details.hint].filter(Boolean).join(" · ")
-                    : details.hint ?? "";
+                    : type === "SUPABASE"
+                        ? [details.projectUrl && projectRef(details.projectUrl), details.hint].filter(Boolean).join(" · ")
+                        : type === "TWILIO"
+                            ? [details.sender && shortSender(details.sender), details.hint].filter(Boolean).join(" · ")
+                            : details.hint ?? "";
 
 /** LinkedIn Client IDs are short runs of letters and numbers. */
 export const LINKEDIN_CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,40}$/;

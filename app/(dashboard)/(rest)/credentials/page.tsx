@@ -6,6 +6,9 @@ import { HydrateClient } from "@/trpc/server";
 import type { SearchParams } from "nuqs/server";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Credentials" }
 
 type Props = {
     searchParams: Promise<SearchParams>;
