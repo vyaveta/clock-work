@@ -94,6 +94,13 @@ const NODES: NodeTypeOptions[] = [
         needs: "Edit access to the form, to add a small Apps Script",
     },
     {
+        type: NodeType.GITHUB_TRIGGER, category: "trigger", icon: "/logos/github.svg",
+        label: "GitHub",
+        description: "When something happens in a GitHub repository",
+        details: "Starts on a push, a new issue, a comment, a pull request opened or merged, a release or a star, through a webhook you add to the repository.",
+        needs: "A GitHub repository you can add a webhook to",
+    },
+    {
         type: NodeType.STRIPE_TRIGGER, category: "trigger", icon: "/logos/stripe.svg",
         label: "Stripe",
         description: "When a Stripe event occurs",
@@ -162,6 +169,13 @@ const NODES: NodeTypeOptions[] = [
         description: "Read, append, update or clear rows",
         details: "Works with rows in a Google Sheet: read them, add new ones, update or clear existing ones.",
         needs: "A Google account with access to the sheet",
+    },
+    {
+        type: NodeType.GOOGLE_DOCS, category: "google", icon: "/logos/googledocs.svg",
+        label: "Google Docs",
+        description: "Create or fill in documents, add text, find and replace, read",
+        details: "Makes a document for each customer from a template with placeholders, adds text to a document, replaces text in it, or reads its text.",
+        needs: "A connected Google account with Drive access",
     },
     {
         type: NodeType.GOOGLE_DRIVE, category: "google", icon: "/logos/googledrive.svg",
@@ -260,6 +274,13 @@ const NODES: NodeTypeOptions[] = [
         description: "Find jobs on LinkedIn, Internshala, Shine and more",
         details: "Searches public job listings for a role and location, and saves the matches for your job campaign.",
         needs: "Nothing to set up",
+    },
+    {
+        type: NodeType.GITHUB, category: "web", icon: "/logos/github.svg",
+        label: "GitHub",
+        description: "Issues, pull requests, files, releases and workflows",
+        details: "Creates and comments on issues, adds labels, assigns people, lists issues and pull requests, reads a file, publishes a release, starts a GitHub Actions workflow or stars a repository.",
+        needs: "A GitHub personal access token, saved under Credentials",
     },
     {
         type: NodeType.APIFY, category: "web", icon: ScanSearchIcon,

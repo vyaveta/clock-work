@@ -1,4 +1,5 @@
 import type { CredentialType } from "@/lib/generated/prisma/enums";
+import { GITHUB_TOKEN_PATTERN, maskGithubToken } from "@/features/github/config";
 import { TWILIO_AUTH_TOKEN_PATTERN, maskTwilioToken, shortSender } from "@/features/chat/sms";
 import { TELEGRAM_TOKEN_PATTERN, maskTelegramToken } from "@/features/chat/telegram";
 import { isWebhookType, maskWebhook, type WebhookCredentialType } from "@/features/chat/webhooks";
@@ -230,10 +231,23 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
         // A loose check only: a token that is not 32 letters and numbers gets a warning, not a refusal.
         looksRight: TWILIO_AUTH_TOKEN_PATTERN,
     },
+    GITHUB: {
+        label: "GitHub",
+        kind: "Personal access token",
+        logo: "/logos/github.svg",
+        category: "web",
+        blurb: "Issues, pull requests, files and releases",
+        usedBy: "Used by GitHub steps. GitHub charges nothing for it.",
+        placeholder: "github_pat_… or ghp_…",
+        getUrl: "https://github.com/settings/personal-access-tokens/new",
+        getLabel: "GitHub token settings",
+        // A loose check only: a token that does not look like one gets a warning, not a refusal.
+        looksRight: GITHUB_TOKEN_PATTERN,
+    },
 };
 
 /** Picker order: the keys most steps use first. */
-export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP", "LINKEDIN_APP", "DISCORD_WEBHOOK", "SLACK_WEBHOOK", "TELEGRAM_BOT", "WHATSAPP", "TWILIO", "APIFY", "SUPABASE", "REDIS"];
+export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP", "LINKEDIN_APP", "DISCORD_WEBHOOK", "SLACK_WEBHOOK", "TELEGRAM_BOT", "WHATSAPP", "TWILIO", "APIFY", "GITHUB", "SUPABASE", "REDIS"];
 
 /** A webhook address that a chat app made, not a key or an app. Posting through it is free. */
 export const isWebhookCredential = (type: CredentialType): type is WebhookCredentialType => isWebhookType(type);
@@ -316,7 +330,8 @@ export const hintFor = (type: CredentialType, secret: string) =>
         : type === "TELEGRAM_BOT" ? maskTelegramToken(secret)
             : type === "REDIS" ? maskRedis(secret)
                 : type === "TWILIO" ? maskTwilioToken(secret)
-                    : maskKey(secret);
+                    : type === "GITHUB" ? maskGithubToken(secret)
+                        : maskKey(secret);
 
 /** A Supabase project's ref, the start of its address: "abcdefghijklmnopqrst". */
 const projectRef = (projectUrl: string) => projectUrl.replace(/^https:\/\//, "").split(".")[0];
@@ -327,7 +342,7 @@ export const describeCredential = (type: CredentialType, details: CredentialDeta
         ? [details.appName, details.appId && `App ${details.appId}`].filter(Boolean).join(" · ")
         : type === "LINKEDIN_APP"
             ? details.appId ? `Client ID ${details.appId}` : ""
-            : type === "TELEGRAM_BOT"
+            : type === "TELEGRAM_BOT" || type === "GITHUB"
                 ? [details.username && `@${details.username}`, details.hint].filter(Boolean).join(" · ")
                 : type === "WHATSAPP"
                     ? [details.phone ?? details.verifiedName, details.hint].filter(Boolean).join(" · ")

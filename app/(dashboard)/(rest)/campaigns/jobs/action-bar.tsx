@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { Bot, ChevronDown, Pencil, Send, Sparkles, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
@@ -16,27 +16,12 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { canContact } from "@/features/campaigns/job-rules"
 import type { CampaignProfile } from "@/features/campaigns/profile"
 import { describeRun, SEND_LIMITS, TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
 import type { CampaignCredential, CampaignJob } from "@/features/campaigns/types"
 import { EmailSettingsDialog } from "./email-settings"
-
-type Provider = "gemini" | "groq"
-type Model = { id: string; displayName: string }
-
-const PROVIDERS: Record<Provider, string> = { gemini: "Gemini", groq: "Groq" }
-// A select item can't have an empty value, so the server's own key is named.
-const SERVER_KEY = "server"
-
-// Last model used per provider, else a capable general model, else the first listed.
-const pickModel = (provider: Provider, models: Model[]) => {
-  const saved = typeof window === "undefined" ? null : localStorage.getItem(`campaign-model-${provider}`)
-  const preferred = provider === "groq" ? /gpt-oss-120b|llama.*70b/ : /gemini-\d.*flash$/
-  return (models.find((option) => option.id === saved) ?? models.find((option) => preferred.test(option.id)) ?? models[0])?.id ?? ""
-}
+import { AiChoiceFields, PROVIDERS, useAiChoice } from "./use-ai-choice"
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
@@ -59,11 +44,9 @@ export function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQu
   onQueued: () => void
   onDelete: () => void
 }) {
-  const [provider, setProvider] = useState<Provider>(credentials[0]?.type === "GROQ" ? "groq" : "gemini")
-  const options = credentials.filter((credential) => credential.type === provider.toUpperCase())
-  const [credentialId, setCredentialId] = useState(options[0]?.id ?? "")
-  const [loaded, setLoaded] = useState<{ key: string; models: Model[]; error: string } | null>(null)
-  const [picked, setPicked] = useState<{ key: string; id: string } | null>(null)
+  // Models come from the chosen key; an empty credential uses the server key.
+  const ai = useAiChoice(credentials)
+  const { provider, model, credentialId, modelError } = ai
   const [busy, setBusy] = useState(false)
   const [confirmSend, setConfirmSend] = useState(false)
   const [settings, setSettings] = useState<"details" | "instructions" | null>(null)
@@ -72,37 +55,9 @@ export function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQu
   const emailable = jobs.filter(canContact)
   const emails = emailable.reduce((total, job) => total + job.contacts.filter((contact) => contact.status !== "sent").length, 0)
 
-  // Models come from the chosen key; an empty credential uses the server key. What was loaded is kept with the
-  // key it was loaded for, so after a change the old list is not shown while the new one is on its way.
-  const key = `${provider}:${credentialId}`
-  useEffect(() => {
-    const controller = new AbortController()
-    const query = credentialId ? `?credentialId=${encodeURIComponent(credentialId)}` : ""
-    fetch(`/api/${provider}/models${query}`, { signal: controller.signal })
-      .then(async (response) => {
-        const result = await response.json() as { models?: Model[]; error?: string }
-        if (!response.ok) throw new Error(result.error || "Could not load models.")
-        setLoaded({ key, models: result.models ?? [], error: "" })
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error && error.name !== "AbortError") setLoaded({ key, models: [], error: error.message })
-      })
-    return () => controller.abort()
-  }, [provider, credentialId, key])
-  const current = loaded?.key === key ? loaded : null
-  const models = current?.models ?? []
-  const modelError = current?.error ?? ""
-  // The model the person chose for this key if it is still listed, else the remembered or a capable default.
-  const model = picked?.key === key && models.some((option) => option.id === picked.id) ? picked.id : pickModel(provider, models)
-
-  const switchProvider = (next: Provider) => {
-    setProvider(next)
-    setCredentialId(credentials.find((credential) => credential.type === next.toUpperCase())?.id ?? "")
-  }
-
   const queue = async (mode: "prepare" | "send") => {
     setBusy(true)
-    localStorage.setItem(`campaign-model-${provider}`, model)
+    ai.remember()
     try {
       const response = await fetch("/api/campaign/outreach", {
         method: "POST",
@@ -132,8 +87,7 @@ export function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQu
 
   // Drafts need a name for the signature; the button below opens the form.
   const ready = !busy && Boolean(model) && Boolean(profile.name) && emailable.length > 0
-  const modelName = models.find((option) => option.id === model)?.displayName
-  const aiSummary = modelName ?? (modelError ? "Choose a key" : "Loading models…")
+  const aiSummary = ai.summary
 
   return (
     <div className="sticky bottom-4 z-10 mx-3 mb-3 rounded-xl border bg-background/95 shadow-lg backdrop-blur">
@@ -162,47 +116,7 @@ export function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQu
               </Button>
             </PopoverTrigger>
             <PopoverContent side="top" align="end" collisionPadding={12} className="w-80 max-w-[calc(100vw-1.5rem)] gap-4 p-4">
-              <div className="space-y-1.5">
-                <p className="text-sm font-medium">Provider</p>
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  size="sm"
-                  spacing={0}
-                  className="w-full"
-                  value={provider}
-                  onValueChange={(value) => value && switchProvider(value as Provider)}
-                  aria-label="AI provider"
-                >
-                  {(Object.keys(PROVIDERS) as Provider[]).map((id) => (
-                    <ToggleGroupItem key={id} value={id} className="flex-1">{PROVIDERS[id]}</ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="campaign-ai-key" className="text-sm font-medium">API key</label>
-                <Select value={credentialId || SERVER_KEY} onValueChange={(value) => setCredentialId(value === SERVER_KEY ? "" : value)}>
-                  <SelectTrigger id="campaign-ai-key" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper" className="max-w-[min(24rem,calc(100vw-2rem))]">
-                    {options.map((credential) => <SelectItem key={credential.id} value={credential.id}>{credential.name}</SelectItem>)}
-                    <SelectItem value={SERVER_KEY}>App key (server)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="campaign-ai-model" className="text-sm font-medium">Model</label>
-                <Select value={model || undefined} onValueChange={(id) => setPicked({ key, id })} disabled={!models.length}>
-                  <SelectTrigger id="campaign-ai-model" className="w-full">
-                    <SelectValue placeholder={modelError ? "Models unavailable" : "Loading models…"} />
-                  </SelectTrigger>
-                  <SelectContent position="popper" className="max-w-[min(24rem,calc(100vw-2rem))]">
-                    {models.map((option) => <SelectItem key={option.id} value={option.id}>{option.displayName}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                {modelError && <p className="text-xs text-destructive">{modelError}</p>}
-              </div>
+              <AiChoiceFields choice={ai} idPrefix="campaign-ai" />
               <p className="text-xs text-muted-foreground">The model is remembered for next time.</p>
             </PopoverContent>
           </Popover>

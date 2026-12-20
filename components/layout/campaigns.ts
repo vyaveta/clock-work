@@ -13,4 +13,5 @@ export const CAMPAIGNS: Campaign[] = [
 /** Names for pages inside a campaign, by path. */
 export const CAMPAIGN_PAGES: Record<string, string> = {
     "/campaigns/jobs/prepared": "Drafts to review",
+    "/campaigns/jobs/profile": "Career profile",
 }

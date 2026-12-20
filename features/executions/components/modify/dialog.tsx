@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react"
 import { createId } from "@paralleldrive/cuid2"
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon, VariableIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
@@ -128,8 +129,12 @@ export function ModifyDialog({ open, onOpenChange, value, onSave, variables }: {
             changes: form.changes.map((item) => {
                 const operand = actionInfo(item.action).operand
                 const exact = operand === "text" || operand === "find" || (operand === "typed" && (item.type === "auto" || item.type === "text"))
+                // "hidden" only explains an empty row in a shared copy; once the row has a value it has no use.
+                const row = { ...item }
+                delete row.hidden
                 return {
-                    ...item,
+                    ...row,
+                    ...(item.hidden && !item.value.trim() && operand !== "none" ? { hidden: true } : {}),
                     name: item.name.trim(),
                     value: operand === "none" ? "" : exact ? item.value : item.value.trim(),
                     replaceWith: operand === "find" ? item.replaceWith : "",
@@ -360,6 +365,20 @@ export function ModifyDialog({ open, onOpenChange, value, onSave, variables }: {
                                             <p className="text-xs text-muted-foreground">
                                                 {info.value === "remove" ? "Later steps can no longer use it. Nothing happens if it isn't there." : "Nothing else needed."}
                                             </p>
+                                        )}
+
+                                        {info.operand !== "none" && item.hidden && !item.value.trim() && (
+                                            <p className="text-xs text-muted-foreground">The author hid this value when sharing. Enter your own.</p>
+                                        )}
+                                        {info.operand !== "none" && (
+                                            <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                                                <Checkbox
+                                                    checked={!!item.shareValue}
+                                                    onCheckedChange={(checked) => update(item.id, { shareValue: checked === true })}
+                                                    aria-label={`Change ${index + 1}: safe to share`}
+                                                />
+                                                Safe to share. Show this value if the workflow is made public
+                                            </label>
                                         )}
 
                                         {rowError && <p className="text-xs text-destructive">{rowError}</p>}

@@ -34,7 +34,8 @@ export const CredentialType = {
   WHATSAPP: 'WHATSAPP',
   SUPABASE: 'SUPABASE',
   REDIS: 'REDIS',
-  TWILIO: 'TWILIO'
+  TWILIO: 'TWILIO',
+  GITHUB: 'GITHUB'
 } as const
 
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType]
@@ -94,7 +95,10 @@ export const NodeType = {
   WHATSAPP_MESSAGE: 'WHATSAPP_MESSAGE',
   SUPABASE: 'SUPABASE',
   REDIS: 'REDIS',
-  SMS_MESSAGE: 'SMS_MESSAGE'
+  SMS_MESSAGE: 'SMS_MESSAGE',
+  GOOGLE_DOCS: 'GOOGLE_DOCS',
+  GITHUB: 'GITHUB',
+  GITHUB_TRIGGER: 'GITHUB_TRIGGER'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

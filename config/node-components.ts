@@ -4,6 +4,9 @@ import { JobScraperNode } from "@/features/executions/components/job-scraper/nod
 import { HrEmailFinderNode } from "@/features/executions/components/hr-email-finder/node";
 import { GoogleFormTriggerNode } from "@/features/triggers/google-form-trigger/node";
 import { ManualTriggerNode } from "@/features/triggers/manual-trigger/node";
+import { GithubTriggerNode } from "@/features/triggers/github-trigger/node";
+import { GithubNode } from "@/features/executions/components/github/node";
+import { GoogleDocsNode } from "@/features/executions/components/google-docs/node";
 import { StripeTriggerNode } from "@/features/triggers/stripe-trigger/node";
 import { SchedulerNode } from "@/features/triggers/scheduler-trigger/node";
 import { NodeType } from "@/lib/generated/prisma/enums";
@@ -71,6 +74,9 @@ export const nodeComponents = {
     [NodeType.TELEGRAM_MESSAGE]: TelegramMessageNode,
     [NodeType.WHATSAPP_MESSAGE]: WhatsAppMessageNode,
     [NodeType.SMS_MESSAGE]: SmsMessageNode,
+    [NodeType.GITHUB]: GithubNode,
+    [NodeType.GITHUB_TRIGGER]: GithubTriggerNode,
+    [NodeType.GOOGLE_DOCS]: GoogleDocsNode,
     [NodeType.APIFY]: ApifyNode,
     [NodeType.ASSETS]: AssetsNode,
     [NodeType.SUPABASE]: SupabaseNode,

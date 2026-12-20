@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { KeySkills } from "@/features/people/components/key-skills"
 import { SOCIAL_ICONS } from "@/features/people/components/social-links"
 import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
@@ -367,6 +368,18 @@ function PublicProfileSection({ userId, profile }: { userId: string; profile: Pr
                     </p>
                 </div>
                 <Switch id="profile-public" checked={isPublic} onCheckedChange={setPublic} disabled={save.isPending} />
+            </div>
+
+            <div className="space-y-2 px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <p className="text-sm font-medium">Key skills</p>
+                    <Link href="/campaigns/jobs/profile?tab=details#skills" className="text-sm text-primary underline-offset-4 hover:underline">
+                        {profile.skills.length ? "Change in your career profile" : "Add in your career profile"}
+                    </Link>
+                </div>
+                {profile.skills.length
+                    ? <KeySkills skills={profile.skills} heading={false} />
+                    : <p className="text-sm text-muted-foreground">None yet. Add your skills in your career profile, or let the AI read your resume, and star the ones to show here.</p>}
             </div>
 
             <form onSubmit={submit} noValidate className="space-y-4 px-5 py-4">

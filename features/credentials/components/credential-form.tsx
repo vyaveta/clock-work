@@ -43,7 +43,7 @@ const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId", 
 
 /** Who checks a new key or address when it is saved, for the line under the box. */
 const CHECKED_BY: Partial<Record<CredentialType, string>> = {
-    WHATSAPP: "checks it with Meta", TELEGRAM_BOT: "checks it with Telegram", SUPABASE: "checks it with Supabase", REDIS: "connects to it", TWILIO: "checks it with Twilio",
+    WHATSAPP: "checks it with Meta", TELEGRAM_BOT: "checks it with Telegram", SUPABASE: "checks it with Supabase", REDIS: "connects to it", TWILIO: "checks it with Twilio", GITHUB: "checks it with GitHub",
 }
 
 /** "service role key", from what was saved with a Supabase credential. Nothing for a key whose kind is not known. */
@@ -378,6 +378,25 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                     <li>Copy the token and paste it here. Keep it private: anyone who has it can run Actors on your account.</li>
                 </ol>
                 <p className="text-xs text-muted-foreground">Runs are billed to your own Apify account. Its free plan includes some usage each month, and every Apify step can set a spending limit.</p>
+                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
+            </section>
+        )
+    }
+    if (type === "GITHUB") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting a GitHub token</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>{" "}
+                        and sign in.
+                    </li>
+                    <li>Choose the repositories the token may use, and give it the permissions the steps need: <span className="font-medium text-foreground">Issues</span>, <span className="font-medium text-foreground">Pull requests</span>, <span className="font-medium text-foreground">Contents</span> (read) or <span className="font-medium text-foreground">Actions</span> (write), as needed.</li>
+                    <li>Press <span className="font-medium text-foreground">Generate token</span>, copy it and paste it here. Keep it private: anyone who has it can act on those repositories.</li>
+                </ol>
                 <p className="text-xs text-muted-foreground">{info.usedBy}</p>
             </section>
         )

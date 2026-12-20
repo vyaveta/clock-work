@@ -3,6 +3,9 @@ import { NodeExecutor } from "../types";
 import { manualTriggerExecutor } from "@/features/triggers/manual-trigger/executor";
 import { httpRequestExecutor } from "../components/http-request/executor";
 import { googleFormTriggerExecutor } from "@/features/triggers/google-form-trigger/executor";
+import { githubTriggerExecutor } from "@/features/triggers/github-trigger/executor";
+import { githubExecutor } from "../components/github/executor";
+import { googleDocsExecutor } from "../components/google-docs/executor";
 import { stripeTriggerExecutor } from "@/features/triggers/stripe-trigger/executor";
 import { jobScraperExecutor } from "@/features/executions/components/job-scraper/executor";
 import { hrEmailFinderExecutor } from "@/features/executions/components/hr-email-finder/executor";
@@ -68,6 +71,9 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.TELEGRAM_MESSAGE]: telegramMessageExecutor as NodeExecutor,
     [NodeType.WHATSAPP_MESSAGE]: whatsappMessageExecutor as NodeExecutor,
     [NodeType.SMS_MESSAGE]: smsMessageExecutor as NodeExecutor,
+    [NodeType.GITHUB]: githubExecutor as NodeExecutor,
+    [NodeType.GITHUB_TRIGGER]: githubTriggerExecutor,
+    [NodeType.GOOGLE_DOCS]: googleDocsExecutor as NodeExecutor,
     [NodeType.APIFY]: apifyExecutor as NodeExecutor,
     [NodeType.ASSETS]: assetsExecutor as NodeExecutor,
     [NodeType.SUPABASE]: supabaseExecutor as NodeExecutor,

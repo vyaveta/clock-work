@@ -19,6 +19,8 @@ import { DISCORD_FIELDS, toDiscordData } from "@/features/executions/components/
 import { SLACK_FIELDS, toSlackData } from "@/features/executions/components/slack-message/config";
 import { TELEGRAM_FIELDS, toTelegramData } from "@/features/executions/components/telegram-message/config";
 import { WHATSAPP_FIELDS, toWhatsAppData } from "@/features/executions/components/whatsapp-message/config";
+import { GITHUB_FIELDS, GITHUB_TRIGGER_FIELDS, toGithubData } from "@/features/github/config";
+import { DOCS_OUTPUTS, toGoogleDocsData } from "@/features/executions/components/google-docs/config";
 import { SMS_FIELDS, toSmsData } from "@/features/executions/components/sms-message/config";
 import { APIFY_FIELDS, toApifyData } from "@/features/executions/components/apify/config";
 import { assetsFields, defaultVariableName, toAssetsData } from "@/features/executions/components/assets/config";
@@ -273,6 +275,18 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
         const varName = toSmsData(data).variableName || "sms";
         return SMS_FIELDS.map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
     },
+
+    [NodeType.GITHUB]: (data) => {
+        const config = toGithubData(data);
+        return GITHUB_FIELDS[config.operation].map(([path, description]) => ({ path: `${config.variableName || "github"}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
+
+    [NodeType.GOOGLE_DOCS]: (data) => {
+        const config = toGoogleDocsData(data);
+        return DOCS_OUTPUTS[config.operation].map(([path, description]) => ({ path: `${config.variableName || "doc"}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
+
+    [NodeType.GITHUB_TRIGGER]: () => GITHUB_TRIGGER_FIELDS.map(([path, description]) => ({ path: `github.${path}`, description, nodeId: "", nodeLabel: "" })),
 
     [NodeType.APIFY]: (data) => {
         const varName = toApifyData(data).variableName || "apify";

@@ -8,7 +8,9 @@ export type CampaignJob = {
     title: string;
     company: string;
     location: string;
+    /** A web address, or empty for a job added by hand without a link. */
     url: string;
+    /** The job board, or "manual" for a job the person added themselves (see manual-job.ts). */
     source: string;
     postedAt?: string;
     foundAt: string;

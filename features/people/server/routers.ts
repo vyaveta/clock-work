@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import z from "zod";
 import prisma from "@/lib/db";
+import { keySkillsForProfile } from "@/features/career/server/store";
 import { AUTHOR_SELECT, author, avatarUrl, isProfilePublic } from "@/features/explore/server/public-data";
 import { notifyFollow } from "@/features/notifications/server/service";
 import { socialLinksOf } from "@/features/profile/lib/public-profile";
@@ -38,7 +39,7 @@ export const peopleRouter = createTRPCRouter({
             const isPublic = isProfilePublic(user.profile);
             if (!isPublic && !isSelf) return { visible: false as const };
 
-            const [totals, followers, following, viewerFollows] = await Promise.all([
+            const [totals, followers, following, viewerFollows, skills] = await Promise.all([
                 prisma.workFlow.aggregate({
                     where: { userId: user.id, isPublic: true },
                     _count: { _all: true },
@@ -52,6 +53,8 @@ export const peopleRouter = createTRPCRouter({
                         where: { followerId_followingId: { followerId: viewerId, followingId: user.id } },
                         select: { followerId: true },
                     }),
+                // Only after the profile is known to be visible: a private profile never reaches this read.
+                keySkillsForProfile(user.id),
             ]);
             return {
                 visible: true as const,
@@ -64,6 +67,8 @@ export const peopleRouter = createTRPCRouter({
                     memberSince: user.createdAt,
                     bio: user.profile?.bio ?? null,
                     links: socialLinksOf(user.profile),
+                    /** The skills they starred in their career profile: the only part of it that is ever shown. */
+                    skills,
                 },
                 stats: {
                     workflows: totals._count._all,

@@ -17,12 +17,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { UploadFileButton } from "@/features/files/components/upload-file-button"
 import { canSendAnyway, TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
-import type { OutreachDraft } from "@/lib/outreach"
-
-type DraftAttachment = NonNullable<OutreachDraft["attachment"]>
+import { AttachmentPicker, type DraftAttachment } from "./attachment-picker"
 
 type Draft = {
   id: string
@@ -228,15 +224,20 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
                   }
                 />
                 <div className="min-w-0 flex-1">
-                  <a
-                    href={draft.jobUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold hover:text-primary hover:underline"
-                  >
-                    {draft.jobTitle}
-                    <ArrowUpRight className="ml-1 inline size-3.5" />
-                  </a>
+                  {/* A job added by hand may have no link. */}
+                  {draft.jobUrl ? (
+                    <a
+                      href={draft.jobUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold hover:text-primary hover:underline"
+                    >
+                      {draft.jobTitle}
+                      <ArrowUpRight className="ml-1 inline size-3.5" />
+                    </a>
+                  ) : (
+                    <p className="font-semibold">{draft.jobTitle}</p>
+                  )}
                   <p className="mt-1 text-sm text-muted-foreground">
                     {draft.company} <span aria-hidden="true">·</span>{" "}
                     {draft.contactEmail}
@@ -325,15 +326,19 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
                     <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       Source job
                     </p>
-                    <a
-                      href={draft.jobUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-1 inline-flex items-center gap-1 text-sm text-primary hover:underline"
-                    >
-                      View listing
-                      <ArrowUpRight className="size-3.5" />
-                    </a>
+                    {draft.jobUrl ? (
+                      <a
+                        href={draft.jobUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                      >
+                        View listing
+                        <ArrowUpRight className="size-3.5" />
+                      </a>
+                    ) : (
+                      <p className="mt-1 text-sm text-muted-foreground">Added by you, no link</p>
+                    )}
                   </div>
                   <AttachmentPicker
                     value={draft.attachment}
@@ -375,45 +380,6 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  )
-}
-
-/** Per email: the campaign resume, another uploaded file, or nothing. Saved with the draft. */
-function AttachmentPicker({ value, resumeName, onChange }: {
-  value: DraftAttachment
-  resumeName: string | null
-  onChange: (value: DraftAttachment) => void
-}) {
-  const [choosing, setChoosing] = useState(false)
-  const selected = choosing ? "file" : value.type
-
-  return (
-    <div className="space-y-2 rounded-xl border bg-background p-3">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Attachment</p>
-      <NativeSelect
-        aria-label="Attachment"
-        size="sm"
-        value={selected}
-        onChange={(event) => {
-          const next = event.target.value
-          setChoosing(next === "file" && value.type !== "file")
-          if (next === "resume" || next === "none") onChange({ type: next })
-        }}
-      >
-        <NativeSelectOption value="resume">{resumeName ? `My resume (${resumeName})` : "My resume (none uploaded)"}</NativeSelectOption>
-        <NativeSelectOption value="file">A different file</NativeSelectOption>
-        <NativeSelectOption value="none">No attachment</NativeSelectOption>
-      </NativeSelect>
-      {value.type === "file" && !choosing && <p className="truncate text-sm">{value.fileName}</p>}
-      {selected === "file" && (
-        <UploadFileButton
-          label={value.type === "file" ? "Choose another" : "Upload file"}
-          onUploaded={(file) => { setChoosing(false); onChange({ type: "file", fileId: file.id, fileName: file.name }) }}
-        />
-      )}
-      {selected === "resume" && !resumeName && <p className="text-xs text-destructive">Upload a resume on the campaign page, or pick another option.</p>}
-      <p className="text-xs leading-5 text-muted-foreground">Applies to this email only. Saved when you press Save edits or Send.</p>
     </div>
   )
 }

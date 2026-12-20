@@ -1,9 +1,15 @@
 import mongoose, { Schema, type Model } from "mongoose";
 import { connectMongoose } from "@/lib/mongoose";
-import type { JobFreshness } from "./types";
+import { MANUAL_SOURCE, MANUAL_WORKFLOW_ID } from "@/features/campaigns/manual-job";
+import type { JobFreshness, JobSource } from "./types";
 import type { JobListing } from "./scrape";
 
-export type MatchedJobDocument = JobListing & {
+export type MatchedJobDocument = Omit<JobListing, "source"> & {
+  /** A job board, or "manual" for a job the person added themselves (written by server/manual-jobs.ts). */
+  source: JobSource | typeof MANUAL_SOURCE;
+  /** For a job added by hand: the link the person gave (`url` is then only a unique key), what they asked of the email. */
+  link?: string;
+  notes?: string;
   userId: string;
   workflowId: string;
   searchTitle: string;
@@ -27,18 +33,25 @@ export type MatchedJobDocument = JobListing & {
   deletedAt?: Date;
 };
 
+/** A job added by hand may have no location: only the ones a job board found must. */
+function requiredUnlessManual(this: { source?: string }): boolean {
+  return this.source !== MANUAL_SOURCE;
+}
+
 const matchedJobSchema = new Schema<MatchedJobDocument>({
   userId: { type: String, required: true },
   workflowId: { type: String, required: true },
   searchTitle: { type: String, required: true },
-  searchLocation: { type: String, required: true },
+  searchLocation: { type: String, required: requiredUnlessManual },
   freshness: { type: String, enum: ["2days", "week", "all"], required: true },
   title: { type: String, required: true },
   description: { type: String },
   company: { type: String, required: true },
-  location: { type: String, required: true },
+  location: { type: String, required: requiredUnlessManual },
   url: { type: String, required: true },
-  source: { type: String, enum: ["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy", "indeed", "naukri"], required: true },
+  source: { type: String, enum: ["linkedin", "internshala", "shine", "remotive", "remoteok", "jobicy", "indeed", "naukri", MANUAL_SOURCE], required: true },
+  link: { type: String },
+  notes: { type: String },
   companyWebsite: { type: String },
   postedAt: { type: String },
   hrEmails: { type: [String], default: [] },
@@ -141,15 +154,17 @@ export async function getMatchedJobsWithHrEmails(userId: string, workflowId: str
     .exec();
 }
 
-/** Newest jobs first, for the campaign page. Deleted jobs are left out. One extra is fetched to tell if the list was cut. */
+/**
+ * Newest jobs first, for the campaign page: those the person's workflows found, and those they added by hand, which
+ * belong to no workflow. Deleted jobs are left out. One extra is fetched to tell if the list was cut.
+ */
 export async function getCampaignJobs(userId: string, workflowIds: string[], limit: number) {
-  if (workflowIds.length === 0) return { jobs: [], truncated: false };
   await connectMongoose();
   await MatchedJob.init();
-  const jobs = await MatchedJob.find({ userId, workflowId: { $in: workflowIds }, deletedAt: null })
+  const jobs = await MatchedJob.find({ userId, workflowId: { $in: [...workflowIds, MANUAL_WORKFLOW_ID] }, deletedAt: null })
     .sort({ lastSeenAt: -1 })
     .limit(limit + 1)
-    .select({ title: 1, company: 1, location: 1, url: 1, source: 1, postedAt: 1, hrEmails: 1, emailCheckStatus: 1, lastSeenAt: 1, workflowId: 1, emailSent: 1 })
+    .select({ title: 1, company: 1, location: 1, url: 1, link: 1, source: 1, postedAt: 1, hrEmails: 1, emailCheckStatus: 1, lastSeenAt: 1, workflowId: 1, emailSent: 1 })
     .lean()
     .exec();
   return { jobs: jobs.slice(0, limit), truncated: jobs.length > limit };

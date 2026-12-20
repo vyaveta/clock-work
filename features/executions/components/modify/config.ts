@@ -79,6 +79,13 @@ export type ModifyChange = {
     replaceWith: string
     /** How "Set to" and "Add an item" read the value. */
     type: ValueType
+    /**
+     * The author's choice to show this row's typed-in values when the workflow is shared in public. Off by
+     * default: a value typed here may be personal. A {{variable}} is always shown, it is not anyone's data.
+     */
+    shareValue?: boolean
+    /** Set on a shared copy where the author's value was hidden, so the dialog can say why the row is empty. */
+    hidden?: boolean
 }
 
 export type ModifyData = {
@@ -124,6 +131,9 @@ export function toModifyData(data: unknown): ModifyData {
                 value: text(change.value),
                 replaceWith: text(change.replaceWith),
                 type: VALUE_TYPES.some((type) => type.value === change.type) ? change.type as ValueType : "auto",
+                // Only a real `true` counts: anything else (missing, "yes", 1) keeps the value private.
+                ...(change.shareValue === true ? { shareValue: true } : {}),
+                ...(change.hidden === true ? { hidden: true } : {}),
             }
         })
     return { changes: changes.length ? changes : [blankChange("change-0")] }

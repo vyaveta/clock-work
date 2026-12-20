@@ -20,6 +20,7 @@ import { EXPLORE_GRID, ExploreLoading } from "@/features/explore/components/expl
 import { ExploreCard } from "@/features/explore/components/explore-card"
 import { EXPLORE_PAGE_SIZE } from "@/features/explore/params"
 import { FollowButton, FollowCounts } from "./follow-controls"
+import { KeySkills } from "./key-skills"
 import { SocialLinks } from "./social-links"
 
 type VisiblePerson = Extract<inferRouterOutputs<AppRouter>["people"]["get"], { visible: true }>
@@ -99,9 +100,10 @@ function PersonHeader({ profile }: { profile: VisiblePerson }) {
             <div className="px-5 pb-5">
                 <FollowCounts userId={person.id} followers={follows.followers} following={follows.following} />
             </div>
-            {(person.bio || person.links.length > 0) && (
+            {(person.bio || person.links.length > 0 || person.skills.length > 0) && (
                 <div className="space-y-3 px-5 pb-5">
                     {person.bio && <p className="max-w-2xl text-sm whitespace-pre-line">{person.bio}</p>}
+                    <KeySkills skills={person.skills} />
                     <SocialLinks links={person.links} />
                 </div>
             )}

@@ -21,6 +21,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { cn } from "@/lib/utils"
 import { jobCount } from "@/features/campaigns/job-cleanup"
 import { canSelect } from "@/features/campaigns/job-rules"
+import { MANUAL_LABEL, MANUAL_SOURCE } from "@/features/campaigns/manual-job"
 import type { CampaignCredential, CampaignJob, ContactStatus, JobStage } from "@/features/campaigns/types"
 import type { CampaignProfile } from "@/features/campaigns/profile"
 import { ActionBar } from "./action-bar"
@@ -62,6 +63,9 @@ const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sho
 const number = new Intl.NumberFormat("en-US")
 
 const PAGE_SIZES = [25, 50, 100]
+
+/** How a job board is named: the boards by their own names, the jobs the person typed in as theirs. */
+const sourceName = (source: string) => (source === MANUAL_SOURCE ? MANUAL_LABEL : source)
 
 /**
  * Page buttons to show: the first and last page, the current one and its neighbours.
@@ -284,7 +288,7 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
         </div>
         <NativeSelect aria-label="Job board" value={source} onChange={(event) => { setSource(event.target.value); refilter() }}>
           <NativeSelectOption value="all">All job boards</NativeSelectOption>
-          {sources.map((name) => <NativeSelectOption key={name} value={name}>{name}</NativeSelectOption>)}
+          {sources.map((name) => <NativeSelectOption key={name} value={name}>{sourceName(name)}</NativeSelectOption>)}
         </NativeSelect>
         <NativeSelect aria-label="Sort" value={sort} onChange={(event) => { setSort(event.target.value as "found" | "posted"); refilter() }}>
           <NativeSelectOption value="found">Newest found</NativeSelectOption>
@@ -355,14 +359,19 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
                     </div>
                   </TableCell>
                   <TableCell className="max-w-80 whitespace-normal">
-                    <a href={job.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-                      {job.title}<ArrowUpRight className="ml-0.5 inline size-3 text-muted-foreground" />
-                    </a>
+                    {/* A job added by hand may have no link. */}
+                    {job.url ? (
+                      <a href={job.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
+                        {job.title}<ArrowUpRight className="ml-0.5 inline size-3 text-muted-foreground" />
+                      </a>
+                    ) : (
+                      <p className="font-medium">{job.title}</p>
+                    )}
                     <p className="text-xs text-muted-foreground">
-                      {job.company} · {job.source}{job.postedAt ? ` · posted ${job.postedAt}` : ""}
+                      {job.company} · {sourceName(job.source)}{job.postedAt ? ` · posted ${job.postedAt}` : ""}
                     </p>
                   </TableCell>
-                  <TableCell className="hidden max-w-48 truncate text-sm text-muted-foreground md:table-cell">{job.location}</TableCell>
+                  <TableCell className="hidden max-w-48 truncate text-sm text-muted-foreground md:table-cell">{job.location || "—"}</TableCell>
                   <TableCell className="whitespace-normal">
                     {job.contacts.length ? (
                       <ul className="space-y-0.5">
@@ -396,7 +405,7 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
         <div className="px-6 py-14 text-center">
           <p className="font-medium">{jobs.length ? "No jobs match" : "No jobs yet"}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {jobs.length ? "Try another tab or a shorter search." : "Run a workflow with a Job Search node set to MongoDB, then come back."}
+            {jobs.length ? "Try another tab or a shorter search." : "Run a workflow with a Job Search node set to MongoDB, then come back. Or press Add a job above to type one in."}
           </p>
         </div>
       )}
