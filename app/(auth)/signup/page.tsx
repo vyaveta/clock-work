@@ -2,6 +2,9 @@ import SignupForm from "@/features/auth/components/signup-form"
 import { getRedirectErrorMessage } from "@/features/auth/lib/auth-error-message"
 import { getSignupStatus } from "@/lib/account-policy"
 import { requireUnauth } from "@/lib/auth-utils"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Create your account" }
 
 type Props = {
   searchParams: Promise<{ error?: string | string[] }>

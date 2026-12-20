@@ -13,7 +13,7 @@ import { extractResumeText } from "@/features/campaigns/server/resume-text";
 import { sendGmailMessage } from "@/features/executions/components/gmail-send/executor";
 import { getCampaignProfile } from "@/features/campaigns/server/profile";
 import { getDoNotContact, getSendHistory, hasMailServer } from "@/features/campaigns/server/send-guard";
-import { checkSend, SEND_LIMITS } from "@/features/campaigns/send-limits";
+import { checkSend, gmailLimitReason, isGmailLimit, SEND_LIMITS } from "@/features/campaigns/send-limits";
 import { buildSignature, cleanEmailBody, defaultInstructions } from "@/features/campaigns/profile";
 import { getUploadedFiles, type Attachment } from "@/features/files/server/store";
 import { inngest } from "./client";
@@ -26,8 +26,10 @@ type EventData = { id: string; userId: string; mode: "prepare" | "send"; reuseDr
 type Sent = { messageId: string; threadId?: string; attachments: string[] };
 /** One try at sending: it went, it has to wait for a gap, or it may not go. */
 type SendOutcome = { sent: Sent } | { waitUntil: number } | { held: string } | { stopped: true };
-// Each try that finds another email just sent waits for the next gap, so there are never more than a day's worth.
-const MAX_TURNS = SEND_LIMITS.perDay * 2;
+// A try that finds another email just sent waits until its own place in line (see attemptSend), so it takes a handful
+// of tries at most however many emails are queued. This only stops a loop that something unexpected keeps going; each
+// try is two steps, which keeps a run far below Inngest's limit on steps.
+const MAX_TURNS = 100;
 
 // Fixed rules; the user's own instructions decide tone and structure.
 const SYSTEM_PROMPT = [
@@ -58,6 +60,9 @@ export const processOutreach = inngest.createFunction(
     const mine = { ...self, status: { $in: ["queued" as const, "sending" as const] }, ...(data.queueId ? { queueId: data.queueId } : {}) };
     const setDraft = (changes: Partial<OutreachDraft>, filter: Filter<OutreachDraft> = mine) =>
       drafts.updateOne(filter, { $set: { ...changes, updatedAt: new Date() } });
+    // How far the writing has got is only shown on the campaign page, so failing to note it never fails the email.
+    const markPhase = (phase: "writing" | "written") =>
+      setDraft({ phase }).catch((error) => console.error("Could not note how far the email has got", error));
 
     try {
       // A banned account's queued emails are neither written nor sent.
@@ -116,6 +121,9 @@ export const processOutreach = inngest.createFunction(
       const email = reuse
         ? { subject: draft.subject!, body: draft.body! }
         : await step.run("write-email", async () => {
+          // The campaign page lists which email is being written right now. Runs of several emails take turns
+          // step by step, so this is noted here, where the AI is called, and not in an earlier step.
+          await markPhase("writing");
           const db = await getMongoDatabase();
           const job = await db.collection("matched_jobs").findOne({ _id: new ObjectId(draft.jobId), userId: data.userId });
           if (!job) throw new NonRetriableError("The job was removed.");
@@ -144,9 +152,12 @@ export const processOutreach = inngest.createFunction(
               resume: resumeText || "Not available. Keep the email general and do not invent experience.",
             }),
           });
-          return { subject: output.subject.trim(), body: `${cleanEmailBody(output.body)}
+          const written = { subject: output.subject.trim(), body: `${cleanEmailBody(output.body)}
 
 ${buildSignature(profile)}` };
+          // From here the campaign page counts it as written, before the step that stores it as a draft.
+          await markPhase("written");
+          return written;
         });
 
       if (!reuse) {
@@ -217,7 +228,19 @@ ${buildSignature(profile)}` };
           if (!resume) throw new NonRetriableError("Upload your resume before sending.");
           attachments = [{ fileName: resume.fileName, mimeType: resume.mimeType, content: new Uint8Array(resume.content) }];
         }
-        const result = await sendGmailMessage(data.userId, draft.contactEmail, email.subject, email.body, attachments);
+        let result: Awaited<ReturnType<typeof sendGmailMessage>>;
+        try {
+          result = await sendGmailMessage(data.userId, draft.contactEmail, email.subject, email.body, attachments);
+        } catch (error) {
+          // The app has no daily limit of its own, so Google's is the only one. When Gmail says it has been reached the
+          // email goes back to the drafts with that reason, to be sent again once Google lifts it.
+          if (error instanceof Error && isGmailLimit(error.message)) {
+            const reason = gmailLimitReason();
+            await setDraft({ status: "drafted", error: reason });
+            return { held: reason };
+          }
+          throw error;
+        }
         // Noted at once, so the next email sees it. A failure here must not send the message again.
         await setDraft({ sentAt: new Date(), gmailMessageId: result.messageId }, self)
           .catch((error) => console.error("Could not note the send time", error));

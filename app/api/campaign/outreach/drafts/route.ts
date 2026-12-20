@@ -16,7 +16,7 @@ export async function GET() {
  * Sends drafts the user reviewed; the saved subject and body are used as they are.
  *
  * `anyway` is the user's choice to send past the repeat-contact rules for these drafts: an address that was already
- * emailed, and the limit per company. The daily limit and the Never email list still hold, and so does the spacing.
+ * emailed, and the limit per company. The Never email list still holds, and so does the spacing.
  */
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });

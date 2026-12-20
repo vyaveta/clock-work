@@ -1,0 +1,20 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- Three stacked plates, the way Redis is usually drawn: bottom one first, so each plate covers the one below. -->
+<g>
+<path d="M4 38 32 50 60 38 60 44 32 56 4 44Z" fill="#A41E11"/>
+<path d="M4 38 32 26 60 38 32 50Z" fill="#DC382D"/>
+<path d="M32 50 60 38 60 44 32 56Z" fill="#8F1A0E"/>
+</g>
+<g>
+<path d="M4 28 32 40 60 28 60 34 32 46 4 34Z" fill="#A41E11"/>
+<path d="M4 28 32 16 60 28 32 40Z" fill="#E8483C"/>
+<path d="M32 40 60 28 60 34 32 46Z" fill="#8F1A0E"/>
+</g>
+<g>
+<path d="M4 18 32 30 60 18 60 24 32 36 4 24Z" fill="#A41E11"/>
+<path d="M4 18 32 6 60 18 32 30Z" fill="#FF5A4D"/>
+<path d="M32 30 60 18 60 24 32 36Z" fill="#8F1A0E"/>
+<path d="M32 11.5 44 17.5 32 23.5 20 17.5Z" fill="#FFFFFF" fill-opacity="0.92"/>
+<path d="M32 14.5 38 17.5 32 20.5 26 17.5Z" fill="#DC382D"/>
+</g>
+</svg>

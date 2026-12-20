@@ -83,7 +83,7 @@ function pageButtons(page: number, count: number) {
 const reduceMotion = () =>
   document.documentElement.dataset.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile, sendsLeft }: { jobs: CampaignJob[]; credentials: CampaignCredential[]; hasResume: boolean; profile: CampaignProfile; sendsLeft: number }) {
+export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }: { jobs: CampaignJob[]; credentials: CampaignCredential[]; hasResume: boolean; profile: CampaignProfile }) {
   const router = useRouter()
   const [tab, setTab] = useState("all")
   const [query, setQuery] = useState("")
@@ -450,7 +450,6 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile, 
           credentials={credentials}
           hasResume={hasResume}
           profile={profile}
-          sendsLeft={sendsLeft}
           onClear={() => setSelected(new Set())}
           onQueued={() => { setSelected(new Set()); router.refresh() }}
           onDelete={() => { setPendingDelete(selectedJobs); setConfirmOpen(true) }}

@@ -11,6 +11,9 @@ import { ExecutionFilters } from "@/features/executions/components/history/filte
 import { AutoRefresh, RelativeTime } from "@/features/executions/components/history/client-bits"
 import { StepDots } from "@/features/executions/components/history/step-dots"
 import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Executions" }
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 

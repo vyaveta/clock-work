@@ -3,12 +3,18 @@ import { ArrowUpRight, MailCheck, Workflow } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { requireAuth } from "@/lib/auth-utils"
 import { getCampaignOverview } from "@/features/campaigns/server/overview"
-import { getSendBudget } from "@/features/campaigns/server/send-guard"
+import { getEmailQueue } from "@/features/campaigns/server/queue"
+import { getSendStatus } from "@/features/campaigns/server/send-guard"
+import { emptyQueue } from "@/features/campaigns/queue"
 import type { CampaignCredential } from "@/features/campaigns/types"
 import { CampaignBoard } from "./campaign-board"
+import { EmailQueue } from "./email-queue"
 import { ResumeUpload } from "./resume-upload"
 import { ProfileCard } from "./email-settings"
 import { SendingStatus } from "./sending-status"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Job campaign" }
 
 function Stat({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
@@ -22,7 +28,15 @@ function Stat({ label, value, hint }: { label: string; value: number; hint: stri
 
 export default async function JobSearchCampaignPage() {
   const session = await requireAuth()
-  const [overview, budget] = await Promise.all([getCampaignOverview(session.user.id), getSendBudget(session.user.id)])
+  const [overview, sending, queue] = await Promise.all([
+    getCampaignOverview(session.user.id),
+    getSendStatus(session.user.id),
+    // An extra on this page, so a failure to read it must not take the whole page down.
+    getEmailQueue(session.user.id).catch((error) => {
+      console.error("Could not read the email queue", error)
+      return emptyQueue()
+    }),
+  ])
   const { jobs, workflows, resume, draftsWaiting } = overview
   const count = (...stages: string[]) => jobs.filter((job) => stages.includes(job.stage)).length
 
@@ -80,9 +94,11 @@ export default async function JobSearchCampaignPage() {
         </div>
       </section>
 
-      <SendingStatus budget={budget} />
+      <SendingStatus status={sending} />
 
-      <CampaignBoard jobs={jobs} credentials={overview.credentials as CampaignCredential[]} hasResume={Boolean(resume)} profile={overview.profile} sendsLeft={budget.left} />
+      <EmailQueue queue={queue} />
+
+      <CampaignBoard jobs={jobs} credentials={overview.credentials as CampaignCredential[]} hasResume={Boolean(resume)} profile={overview.profile} />
     </div>
   )
 }

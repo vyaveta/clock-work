@@ -3,8 +3,12 @@ import { ArrowLeft, ArrowUpRight, MailCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { requireAuth } from "@/lib/auth-utils"
 import { listOutreachDrafts } from "@/lib/outreach"
+import { currentReason } from "@/features/campaigns/send-limits"
 import prisma from "@/lib/db"
 import { PreparedMailList } from "./prepared-mail-list"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Review drafts" }
 
 export default async function PreparedMailsPage() {
   const session = await requireAuth()
@@ -25,7 +29,8 @@ export default async function PreparedMailsPage() {
       subject: draft.subject ?? "",
       body: draft.body ?? "",
       status: draft.status,
-      error: draft.error ?? "",
+      // A draft held back while the app still had a daily limit keeps those words in the database; they are not shown.
+      error: currentReason(draft.error),
       attachment: draft.attachment ?? { type: "resume" as const },
     }))
 

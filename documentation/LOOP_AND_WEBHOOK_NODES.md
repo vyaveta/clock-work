@@ -107,6 +107,10 @@ If the loop stops, its **On error** output runs (when connected), and `{{lastErr
 - **Gmail has its own sending limits** per day. A loop doesn't change them: a failure from Gmail fails that item.
 - Loops can be **nested**. Each inner loop counts its own items, and the step budget is shared.
 
+### On the canvas while it runs
+
+A running step of any kind has a **ring** that sweeps round its whole outline, however tall or short the card is. A running For each step also shows how far it has got: the line under its name reads **Item 12 of 87** (**Item 12 of 87, 2 failed so far** once an item has failed, **Starting…** until the run has read the list), and a thin **progress bar** along the bottom edge fills as items finish. The bar goes away the moment the step ends. The numbers come from the run the editor's console already follows, so they cost no extra request however many loops the canvas has; a read-only preview, which has no run to follow, shows the ring only. Code: `components/react-flow/node-status-indicator.tsx` (the ring), `features/executions/hooks/use-loop-progress.ts` and `features/executions/components/for-each/config.ts` (`describeLoopProgress`, `loopFraction`).
+
 ### In the execution history
 
 - The loop's step reads **"3 of 3 items finished"**, **"2 of 3 items finished, 1 failed and was skipped"** or **"Stopped at item 2 of 3"**. While it runs it reads "Item 4 of 12".

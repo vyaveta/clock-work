@@ -25,9 +25,20 @@ export type OutreachDraft = {
   queueId?: string;
   /**
    * Set when the person chose "Send anyway" for this queueing: the sender skips the repeat-contact rules (an
-   * address emailed before, the limit per company). The daily limit and the Never email list still apply.
+   * address emailed before, the limit per company). The Never email list still applies.
    */
   sendAnyway?: boolean;
+  /**
+   * What the queue panel on the campaign page reads. One `batchId` per press of Write drafts or Write & send, the
+   * `task` that press was for, when it was queued (`queuedAt`) and the place in line (`queueOrder`). `phase` is how
+   * far the writing has got: set to "waiting" when queued, "writing" as the AI starts, "written" when it is done.
+   * Drafts queued before these existed have none of them and are simply not shown in the panel.
+   */
+  batchId?: string;
+  task?: "prepare" | "send";
+  queuedAt?: Date;
+  queueOrder?: number;
+  phase?: "waiting" | "writing" | "written";
   subject?: string;
   body?: string;
   error?: string;

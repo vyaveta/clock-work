@@ -256,7 +256,7 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
               {draft.error && (
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-amber-500/10 px-4 py-2 text-sm text-amber-800 sm:px-5 dark:text-amber-300">
                   <p className="min-w-0 flex-1 basis-64">Not sent yet: {draft.error}</p>
-                  {/* Only for repeat contact: the daily limit and the Never email list can't be skipped. */}
+                  {/* Only for repeat contact: the Never email list can't be skipped. */}
                   {canSendAnyway(draft.error) && (
                     <Button
                       variant="outline"
@@ -357,8 +357,8 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
             </AlertDialogDescription>
           </AlertDialogHeader>
           <p className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-            It goes out in its turn, about {TYPICAL_GAP_MINUTES} minutes after the last email. The daily limit and your
-            Never email list still apply.
+            It goes out in its turn, about {TYPICAL_GAP_MINUTES} minutes after the last email. Your Never email list
+            still applies.
           </p>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>

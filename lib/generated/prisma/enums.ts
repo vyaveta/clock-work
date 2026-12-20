@@ -31,7 +31,10 @@ export const CredentialType = {
   SLACK_WEBHOOK: 'SLACK_WEBHOOK',
   APIFY: 'APIFY',
   TELEGRAM_BOT: 'TELEGRAM_BOT',
-  WHATSAPP: 'WHATSAPP'
+  WHATSAPP: 'WHATSAPP',
+  SUPABASE: 'SUPABASE',
+  REDIS: 'REDIS',
+  TWILIO: 'TWILIO'
 } as const
 
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType]
@@ -88,7 +91,10 @@ export const NodeType = {
   APIFY: 'APIFY',
   ASSETS: 'ASSETS',
   TELEGRAM_MESSAGE: 'TELEGRAM_MESSAGE',
-  WHATSAPP_MESSAGE: 'WHATSAPP_MESSAGE'
+  WHATSAPP_MESSAGE: 'WHATSAPP_MESSAGE',
+  SUPABASE: 'SUPABASE',
+  REDIS: 'REDIS',
+  SMS_MESSAGE: 'SMS_MESSAGE'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

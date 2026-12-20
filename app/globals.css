@@ -189,6 +189,41 @@
     scroll-behavior: auto !important;
 }
 
+/*
+ * The ring around a step that is running (components/react-flow/node-status-indicator.tsx). A bright arc goes
+ * round a faint ring. The arc is a square turning behind the step, big enough to cover a step of any shape
+ * (a tall one with two outputs, like For each), and the wrapper only lets the thin edge show. Its position is
+ * a fixed `translate`, and only `rotate` moves, so with "Reduce motion" on it stays a still ring in place.
+ */
+.node-ring-sweep {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    aspect-ratio: 1;
+    /* The wrapper is a size container: this is its width plus its height, which is more than its diagonal. */
+    width: calc(100cqw + 100cqh);
+    translate: -50% -50%;
+    background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        transparent 150deg,
+        rgb(37 99 235 / 0.25) 220deg,
+        rgb(37 99 235 / 0.95) 330deg,
+        rgb(125 190 255) 360deg
+    );
+    animation: node-ring-sweep 1.4s linear infinite;
+}
+.node-ring-glow {
+    animation: node-ring-glow 1.4s ease-in-out infinite;
+}
+@keyframes node-ring-sweep {
+    to { rotate: 360deg; }
+}
+@keyframes node-ring-glow {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.9; }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

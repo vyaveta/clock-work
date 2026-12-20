@@ -39,10 +39,12 @@ interface BaseExecutionNodeProps extends NodeProps {
     outputs?: NodeOutput[]
     /** The red "on error" output at the bottom. Off for nodes that can only fail on bad settings. */
     errorOutput?: boolean
+    /** How much of its work a running step has finished, 0 to 1 (For each). Shown as a thin bar while the step runs. */
+    progress?: number
 }
 
 export const BaseExecutionNode = memo(
-    ({ id, data, Icon, name, description, children, status = "initial", targetPosition, sourcePosition, onSettings, onDoubleClick, onExecutionError, refreshStatusToken, statusChannel, outputs, errorOutput = true }: BaseExecutionNodeProps) => {
+    ({ id, data, Icon, name, description, children, status = "initial", targetPosition, sourcePosition, onSettings, onDoubleClick, onExecutionError, refreshStatusToken, statusChannel, outputs, errorOutput = true, progress }: BaseExecutionNodeProps) => {
 
 
         const { setNodes, setEdges } = useReactFlow()
@@ -75,6 +77,8 @@ export const BaseExecutionNode = memo(
             <WorkflowNode
                 name={name}
                 description={description}
+                // The bar goes away the moment the step reports that it ended, even if the history hasn't caught up yet.
+                progress={nodeStatus === "success" || nodeStatus === "error" ? undefined : progress}
                 onSettings={onSettings}
                 onRemove={handleRemove}
             >

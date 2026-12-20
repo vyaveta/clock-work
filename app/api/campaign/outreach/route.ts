@@ -63,13 +63,16 @@ export async function POST(request: Request) {
     };
 
   const events = [];
-  for (const { email, job, sendAt } of plan.accepted) {
+  // One id for this press of the button, so the campaign page can list what it queued and how far each has got.
+  const batchId = crypto.randomUUID();
+  for (const [place, { email, job, sendAt }] of plan.accepted.entries()) {
     const id = outreachId(userId, String(job._id), email);
     const queueId = crypto.randomUUID();
     await drafts.updateOne({ _id: id }, {
       $set: {
         userId, jobId: String(job._id), contactEmail: email, jobTitle: job.title, company: job.company, jobUrl: job.url,
         provider, model, credentialId, status: "queued", queueId, error: "", updatedAt: new Date(now),
+        batchId, task: mode, queuedAt: new Date(now), queueOrder: place, phase: "waiting",
         ...(sendAt ? { sendAt: new Date(sendAt) } : {}),
       },
       // A queueing from here never carries an earlier "Send anyway": only the drafts page makes that choice.

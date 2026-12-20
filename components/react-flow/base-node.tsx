@@ -24,7 +24,7 @@ export function BaseNode({ className, status, ...props }: BaseNodeProps) {
         {props.children}
       {status === "error" && <XCircleIcon className="text-red-700 absolute right-0.5  bottom-0.5 size-2 stroke-3" />}
       {status === "success" && <CheckCircleIcon className="text-green-700 absolute right-0.5  bottom-0.5 size-2 stroke-3" />}
-      {status === "loading" && <Loader2Icon className="text-blue-700 absolute -right-0.5  -bottom-0.5 size-2 stroke-3 animate-spin" />}
+      {status === "loading" && <Loader2Icon className="text-blue-700 absolute right-0.5 bottom-0.5 size-2 stroke-3 animate-spin" />}
     </div>
   );
 }

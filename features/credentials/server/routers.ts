@@ -6,10 +6,16 @@ import { decrypt, encrypt } from "@/lib/encryption";
 import { CredentialType } from "@/lib/generated/prisma/enums";
 import { checkTelegramToken, findTelegramChats } from "@/features/chat/server/telegram";
 import { sendTestMessage } from "@/features/chat/server/test-message";
+import { checkTwilio } from "@/features/chat/server/twilio";
 import { checkWhatsAppToken } from "@/features/chat/server/whatsapp";
+import { TWILIO_ACCOUNT_SID_PATTERN, parseSender } from "@/features/chat/sms";
 import { TELEGRAM_TOKEN_PATTERN } from "@/features/chat/telegram";
 import { isWebhookType, maskWebhook, parseWebhookUrl } from "@/features/chat/webhooks";
 import { PHONE_NUMBER_ID_PATTERN } from "@/features/chat/whatsapp";
+import { maskRedisUrl, parseRedisUrl } from "@/features/databases/redis";
+import { checkRedis } from "@/features/databases/server/redis";
+import { checkSupabase } from "@/features/databases/server/supabase";
+import { KEY_CHARACTERS, parseProjectUrl, supabaseKeyRole } from "@/features/databases/supabase";
 import { checkToken } from "@/features/executions/components/apify/api";
 import { checkMetaApp } from "@/features/meta/server/graph";
 import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
@@ -41,6 +47,7 @@ const clientIdSchema = z.string().trim().regex(LINKEDIN_CLIENT_ID_PATTERN, "A Cl
 const botTokenSchema = z.string().trim().min(1, "Paste the bot token").regex(/^\S+$/, "Remove the spaces: paste just the token")
     .regex(TELEGRAM_TOKEN_PATTERN, "That does not look like a bot token. It is a number, a colon and about 35 letters and numbers: 123456789:AAH…");
 const phoneNumberIdSchema = z.string().trim().regex(PHONE_NUMBER_ID_PATTERN, "A phone number ID is a long number, like 106540352242922. It is not the phone number itself.");
+const accountSidSchema = z.string().trim().regex(TWILIO_ACCOUNT_SID_PATTERN, "An Account SID is AC followed by 32 letters and numbers. Copy it from the top of the Twilio Console.");
 
 const createInput = z.discriminatedUnion("type", [
     z.object({ type: z.enum(API_KEY_TYPES), name: nameSchema, value: secretSchema("Paste the API key") }),
@@ -60,6 +67,18 @@ const createInput = z.discriminatedUnion("type", [
     // Checked with Telegram and Meta when saved (see create). Telegram charges nothing for a bot; WhatsApp is billed by Meta to the person's own account.
     z.object({ type: z.literal(CredentialType.TELEGRAM_BOT), name: nameSchema, value: botTokenSchema }),
     z.object({ type: z.literal(CredentialType.WHATSAPP), name: nameSchema, phoneNumberId: phoneNumberIdSchema, value: secretSchema("Paste the access token") }),
+    // Checked with the project and with the Redis server when saved (see create). Both have free plans.
+    z.object({ type: z.literal(CredentialType.SUPABASE), name: nameSchema, projectUrl: z.string().trim().min(1, "Paste the project URL"), value: secretSchema("Paste the API key") }),
+    z.object({ type: z.literal(CredentialType.REDIS), name: nameSchema, value: z.string().trim().min(1, "Paste the connection URL") }),
+    // Checked with Twilio when saved (see create). Twilio bills the person's own account for each text.
+    z.object({
+        type: z.literal(CredentialType.TWILIO),
+        name: nameSchema,
+        accountSid: accountSidSchema,
+        // Read as a number, a Messaging Service ID or a sender name by parseSender, which can say which is wrong.
+        sender: z.string().trim().min(1, "Enter the number, Messaging Service ID or sender name the texts come from"),
+        value: secretSchema("Paste the Auth Token"),
+    }),
 ]);
 
 /**
@@ -104,6 +123,41 @@ async function verifyWhatsApp(token: string, phoneNumberId: string): Promise<Cre
     const check = await checkWhatsAppToken(token, phoneNumberId);
     if (!check.ok && check.definitive) throw fieldError(check.field, check.message);
     return check.ok ? { phone: check.phone ?? undefined, verifiedName: check.name ?? undefined } : {};
+}
+
+/**
+ * Checks a Supabase project URL and key with the project. Only an answer that says the key or the address is wrong
+ * stops it being saved: a paused project, say, can still be saved. Returns what to keep beside the key.
+ */
+async function verifySupabase(projectUrl: string, key: string): Promise<CredentialDetails> {
+    const parsed = parseProjectUrl(projectUrl);
+    if (!parsed.ok) throw fieldError("projectUrl", parsed.message);
+    if (!KEY_CHARACTERS.test(key)) throw fieldError("value", "The key has a character that can't be in a key. Copy it again from your project's API settings.");
+    const check = await checkSupabase(parsed.url, key);
+    if (!check.ok && check.definitive) throw fieldError(check.field, check.message);
+    const role = supabaseKeyRole(key);
+    return { projectUrl: parsed.url, keyRole: role === "unknown" ? undefined : role };
+}
+
+/** Connects to a Redis connection URL, so a wrong host, port or password is caught when it is saved and not on the first run. */
+async function verifyRedis(url: string): Promise<CredentialDetails> {
+    const parsed = parseRedisUrl(url);
+    if (!parsed.ok) throw fieldError("value", parsed.message);
+    const check = await checkRedis(url);
+    if (!check.ok) throw fieldError("value", check.message);
+    return { hint: maskRedisUrl(parsed.target) };
+}
+
+/**
+ * Checks a Twilio Account SID, Auth Token and sender with Twilio, so a mistyped one is caught when it is saved and not
+ * on the first text. Only an answer that says one of them is wrong stops it being saved. Returns what to keep beside the token.
+ */
+async function verifyTwilio(accountSid: string, token: string, senderText: string): Promise<CredentialDetails> {
+    const parsed = parseSender(senderText);
+    if (!parsed.ok) throw fieldError("sender", parsed.message);
+    const check = await checkTwilio(accountSid, token, parsed.sender);
+    if (!check.ok && check.definitive) throw fieldError(check.field, check.message);
+    return { accountSid, sender: parsed.sender.value, ...(check.ok ? { accountName: check.name ?? undefined, accountType: check.type ?? undefined } : {}) };
 }
 
 /** Checks a Meta app with Meta itself, so a mistyped ID or secret is caught here, not halfway through connecting. */
@@ -210,6 +264,31 @@ export const credentialsRouter = createTRPCRouter({
                 });
             }
 
+            if (input.type === CredentialType.SUPABASE) {
+                const found = await verifySupabase(input.projectUrl, input.value);
+                return prisma.credential.create({
+                    data: { name: input.name, type: input.type, value: encrypt(input.value), details: compact({ hint: maskKey(input.value), ...found }), userId },
+                    select: publicFields,
+                });
+            }
+
+            if (input.type === CredentialType.REDIS) {
+                // The whole URL is the secret: it holds the password. Only where it points is kept beside it.
+                const found = await verifyRedis(input.value);
+                return prisma.credential.create({
+                    data: { name: input.name, type: input.type, value: encrypt(input.value), details: compact(found), userId },
+                    select: publicFields,
+                });
+            }
+
+            if (input.type === CredentialType.TWILIO) {
+                const found = await verifyTwilio(input.accountSid, input.value, input.sender);
+                return prisma.credential.create({
+                    data: { name: input.name, type: input.type, value: encrypt(input.value), details: compact({ hint: hintFor(input.type, input.value), ...found }), userId },
+                    select: publicFields,
+                });
+            }
+
             // The AI keys and Cloudflare's token are saved as pasted, for every account: nothing here is paid.
             return prisma.credential.create({
                 data: {
@@ -248,6 +327,11 @@ export const credentialsRouter = createTRPCRouter({
             accountId: accountIdSchema.optional(),
             // WhatsApp: the business phone number messages are sent from.
             phoneNumberId: phoneNumberIdSchema.optional(),
+            // Supabase: the project the key belongs to (checked below).
+            projectUrl: z.string().trim().optional(),
+            // Twilio: the account the token belongs to, and what texts are sent from.
+            accountSid: accountSidSchema.optional(),
+            sender: z.string().trim().optional(),
         }))
         .mutation(async ({ ctx, input }) => {
             const userId = ctx.auth.user.id;
@@ -299,6 +383,52 @@ export const credentialsRouter = createTRPCRouter({
                     const found = await verifyWhatsApp(token, phoneNumberId);
                     if (secret) value = encrypt(secret);
                     details = compact({ hint: secret ? maskKey(secret) : saved.hint, phoneNumberId, ...found });
+                }
+            } else if (existing.type === CredentialType.SUPABASE) {
+                const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
+                const parsed = parseProjectUrl(input.projectUrl ?? saved.projectUrl ?? "");
+                if (!parsed.ok) throw fieldError("projectUrl", parsed.message);
+                if (secret || parsed.url !== saved.projectUrl) {
+                    // A new project address is checked with the saved key, so that is read back (it may predate the current encryption secret).
+                    let key = secret;
+                    if (!key) {
+                        try {
+                            key = decrypt(existing.value);
+                        } catch {
+                            throw fieldError("value", "The saved key could not be read. Paste the API key again.");
+                        }
+                    }
+                    const found = await verifySupabase(parsed.url, key);
+                    if (secret) value = encrypt(secret);
+                    details = compact({ hint: secret ? maskKey(secret) : saved.hint, ...found });
+                }
+            } else if (existing.type === CredentialType.REDIS) {
+                // Only a new URL changes anything: the name is kept apart.
+                if (input.value) {
+                    const found = await verifyRedis(input.value);
+                    value = encrypt(input.value);
+                    details = compact(found);
+                }
+            } else if (existing.type === CredentialType.TWILIO) {
+                const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
+                const accountSid = input.accountSid ?? saved.accountSid ?? "";
+                const parsed = parseSender(input.sender ?? saved.sender ?? "");
+                if (!parsed.ok) throw fieldError("sender", parsed.message);
+                if (secret || accountSid !== saved.accountSid || parsed.sender.value !== saved.sender) {
+                    // A token belongs to one account, so moving a credential to another account needs that account's token.
+                    if (!secret && accountSid !== saved.accountSid) throw fieldError("value", "Each account has its own Auth Token: paste this account's token too.");
+                    // A new sender is checked with the saved token, so that is read back (it may predate the current encryption secret).
+                    let token = secret;
+                    if (!token) {
+                        try {
+                            token = decrypt(existing.value);
+                        } catch {
+                            throw fieldError("value", "The saved Auth Token could not be read. Paste it again.");
+                        }
+                    }
+                    const found = await verifyTwilio(accountSid, token, parsed.sender.value);
+                    if (secret) value = encrypt(secret);
+                    details = compact({ hint: secret ? hintFor(existing.type, secret) : saved.hint, ...found });
                 }
             } else {
                 const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;

@@ -33,6 +33,16 @@ export const SpinnerLoadingIndicator = ({
   );
 };
 
+/**
+ * The ring around a step that is running: a bright arc going round a faint ring, over a soft glow. It sits in the
+ * same place as the green and red borders of a finished step (2px outside it, the step drawn over its inner half),
+ * so a step looks the same size whatever it is doing.
+ *
+ * The arc is a turning square behind the step, sized from the ring's own width and height (see .node-ring-sweep in
+ * globals.css), so it reaches every edge of a tall step too. It used to be sized from the step's width alone, which
+ * left the top and bottom of For each and If/Else bare, and it defined a global `@keyframes spin` that made every
+ * other spinner on the page jump while a step ran.
+ */
 export const BorderLoadingIndicator = ({
   children,
   className
@@ -42,27 +52,15 @@ export const BorderLoadingIndicator = ({
 }) => {
   return (
     <>
-      <div className="absolute -left-px -top-px h-[calc(100%+2px)] w-[calc(100%+2px)]">
-        <style>
-          {`
-        @keyframes spin {
-          from { transform: translate(-50%, -50%) rotate(0deg); }
-          to { transform: translate(-50%, -50%) rotate(360deg); }
-        }
-        .spinner {
-          animation: spin 2s linear infinite;
-          position: absolute;
-          left: 50%;
-          top: 50%;
-          width: 140%;
-          aspect-ratio: 1;
-          transform-origin: center;
-        }
-      `}
-        </style>
-        <div className={cn("absolute inset-0 overflow-hidden rounded-[9px]", className)}>
-          <div className="spinner rounded-full bg-[conic-gradient(from_0deg_at_50%_50%,rgb(42,67,233)_0deg,rgba(42,138,246,0)_360deg)]" />
-        </div>
+      <div
+        aria-hidden
+        className={cn("node-ring-glow pointer-events-none absolute -inset-0.5 rounded-lg shadow-[0_0_14px_2px_rgb(37_99_235/0.5)]", className)}
+      />
+      <div
+        aria-hidden
+        className={cn("pointer-events-none absolute -inset-0.5 overflow-hidden rounded-lg bg-blue-600/25 [container-type:size]", className)}
+      >
+        <div className="node-ring-sweep" />
       </div>
       {children}
     </>

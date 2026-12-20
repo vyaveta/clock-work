@@ -34,8 +34,11 @@ import { discordMessageExecutor } from "../components/discord-message/executor";
 import { slackMessageExecutor } from "../components/slack-message/executor";
 import { telegramMessageExecutor } from "../components/telegram-message/executor";
 import { whatsappMessageExecutor } from "../components/whatsapp-message/executor";
+import { smsMessageExecutor } from "../components/sms-message/executor";
 import { apifyExecutor } from "../components/apify/executor";
 import { assetsExecutor } from "../components/assets/executor";
+import { supabaseExecutor } from "../components/supabase/executor";
+import { redisExecutor } from "../components/redis/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
@@ -64,8 +67,11 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.SLACK_MESSAGE]: slackMessageExecutor as NodeExecutor,
     [NodeType.TELEGRAM_MESSAGE]: telegramMessageExecutor as NodeExecutor,
     [NodeType.WHATSAPP_MESSAGE]: whatsappMessageExecutor as NodeExecutor,
+    [NodeType.SMS_MESSAGE]: smsMessageExecutor as NodeExecutor,
     [NodeType.APIFY]: apifyExecutor as NodeExecutor,
     [NodeType.ASSETS]: assetsExecutor as NodeExecutor,
+    [NodeType.SUPABASE]: supabaseExecutor as NodeExecutor,
+    [NodeType.REDIS]: redisExecutor as NodeExecutor,
     [NodeType.RSS_READ]: rssReadExecutor as NodeExecutor,
     [NodeType.RSS_TRIGGER]: rssTriggerExecutor,
     [NodeType.GMAIL_TRIGGER]: gmailTriggerExecutor,

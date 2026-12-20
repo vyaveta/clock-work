@@ -16,9 +16,12 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { CredentialType } from "@/lib/generated/prisma/enums"
 import { cn } from "@/lib/utils"
+import { TWILIO_ACCOUNT_SID_PATTERN, parseSender, shortSender } from "@/features/chat/sms"
 import { TELEGRAM_TOKEN_PATTERN } from "@/features/chat/telegram"
 import { parseWebhookUrl } from "@/features/chat/webhooks"
 import { PHONE_NUMBER_ID_PATTERN } from "@/features/chat/whatsapp"
+import { REDIS_URL_EXAMPLE, parseRedisUrl } from "@/features/databases/redis"
+import { KEY_CHARACTERS, KEY_ROLE_LABELS, PROJECT_URL_EXAMPLE, hasFullAccess, parseProjectUrl, supabaseKeyRole, type SupabaseKeyRole } from "@/features/databases/supabase"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
 import { CopyRedirectUri, DEVELOPMENT_MODE_NOTE, MetaSetupSteps } from "@/features/meta/components/meta-setup"
 import { LINKEDIN_CALLBACK_PATH, LinkedInSetupSteps, SIGN_IN_LIMIT_NOTE } from "@/features/linkedin/components/linkedin-setup"
@@ -30,16 +33,27 @@ import { useCreateCredential, useSendTestMessage, useSuspenseCredential, useUpda
 import { CredentialTile } from "./credential-logo"
 import { DeleteCredentialDialog } from "./delete-credential-dialog"
 
-type FormValues = { name: string; type: CredentialType; value: string; appId: string; appSecret: string; configId: string; accountId: string; phoneNumberId: string }
+type FormValues = {
+    name: string; type: CredentialType; value: string; appId: string; appSecret: string; configId: string; accountId: string; phoneNumberId: string; projectUrl: string
+    accountSid: string; sender: string
+}
 type SavedCredential = ReturnType<typeof useSuspenseCredential>["data"]
 
-const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId", "phoneNumberId"] as const
+const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId", "phoneNumberId", "projectUrl", "accountSid", "sender"] as const
+
+/** Who checks a new key or address when it is saved, for the line under the box. */
+const CHECKED_BY: Partial<Record<CredentialType, string>> = {
+    WHATSAPP: "checks it with Meta", TELEGRAM_BOT: "checks it with Telegram", SUPABASE: "checks it with Supabase", REDIS: "connects to it", TWILIO: "checks it with Twilio",
+}
+
+/** "service role key", from what was saved with a Supabase credential. Nothing for a key whose kind is not known. */
+const keyRoleLabel = (role?: string) => role && role !== "unknown" && Object.hasOwn(KEY_ROLE_LABELS, role) ? KEY_ROLE_LABELS[role as SupabaseKeyRole] : undefined
 
 /** The name used when the name box is left empty. */
 const defaultName = (type: CredentialType) => isAppCredential(type) ? CREDENTIAL_TYPES[type].label : `${CREDENTIAL_TYPES[type].label} ${secretWord(type)}`
 
 /** Field rules for both new and saved credentials. `saved` is the credential being edited. */
-const schemaFor = (saved: { appId?: string } | null) => z.object({
+const schemaFor = (saved: { appId?: string; projectUrl?: string; accountSid?: string } | null) => z.object({
     name: z.string().trim().max(80, "Use 80 characters or fewer"),
     type: z.enum(CredentialType),
     value: z.string().trim(),
@@ -48,6 +62,9 @@ const schemaFor = (saved: { appId?: string } | null) => z.object({
     configId: z.string().trim(),
     accountId: z.string().trim(),
     phoneNumberId: z.string().trim(),
+    projectUrl: z.string().trim(),
+    accountSid: z.string().trim(),
+    sender: z.string().trim(),
 }).superRefine((values, ctx) => {
     const issue = (path: (typeof FIELDS)[number], message: string) => ctx.addIssue({ code: "custom", path: [path], message })
     if (values.type === "META_APP") {
@@ -67,7 +84,18 @@ const schemaFor = (saved: { appId?: string } | null) => z.object({
             // A saved webhook stays when the box is left empty. A pasted one has to be an address of its own service.
             const pasted = values.value ? parseWebhookUrl(values.type, values.value) : null
             if (pasted && !pasted.ok) issue("value", pasted.message)
+        } else if (values.type === "REDIS") {
+            // A pasted connection has to be a redis:// or rediss:// address of a server out on the internet.
+            const pasted = values.value ? parseRedisUrl(values.value) : null
+            if (pasted && !pasted.ok) issue("value", pasted.message)
         } else if (/\s/.test(values.value)) issue("value", "Remove the spaces: paste just the key")
+        if (values.type === "SUPABASE") {
+            const project = parseProjectUrl(values.projectUrl)
+            if (!project.ok) issue("projectUrl", project.message)
+            // A key belongs to one project, so moving a credential to another project needs that project's key.
+            else if (saved && !values.value && project.url !== saved.projectUrl) issue("value", "Each project has its own keys: paste this project's key too")
+            if (values.value && !/\s/.test(values.value) && !KEY_CHARACTERS.test(values.value)) issue("value", "That has characters an API key never has. Paste just the key.")
+        }
         if (values.type === "CLOUDFLARE" && !CLOUDFLARE_ACCOUNT_ID_PATTERN.test(values.accountId)) {
             issue("accountId", values.accountId ? "An account ID is 32 letters and numbers" : "Paste the account ID")
         }
@@ -77,6 +105,16 @@ const schemaFor = (saved: { appId?: string } | null) => z.object({
         }
         if (values.type === "WHATSAPP" && !PHONE_NUMBER_ID_PATTERN.test(values.phoneNumberId)) {
             issue("phoneNumberId", values.phoneNumberId ? "A phone number ID is a long number, like 106540352242922. It is not the phone number itself." : "Paste the phone number ID")
+        }
+        if (values.type === "TWILIO") {
+            if (!TWILIO_ACCOUNT_SID_PATTERN.test(values.accountSid)) {
+                issue("accountSid", values.accountSid ? "An Account SID is AC followed by 32 letters and numbers" : "Paste the Account SID")
+            } else if (saved && !values.value && values.accountSid !== saved.accountSid) {
+                // A token belongs to one account, so moving a credential to another account needs that account's token.
+                issue("value", "Each account has its own Auth Token: paste this account's token too")
+            }
+            const sender = parseSender(values.sender)
+            if (!sender.ok) issue("sender", sender.message)
         }
     }
 })
@@ -282,6 +320,48 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
             </section>
         )
     }
+    if (type === "TWILIO") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting a Twilio account for texts</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>{" "}
+                        and sign up. A free trial comes with some credit.
+                    </li>
+                    <li>On the Console&apos;s home page, copy the <span className="font-medium text-foreground">Account SID</span> and the <span className="font-medium text-foreground">Auth Token</span> (press Show) and paste them here.</li>
+                    <li>
+                        Get a sender: under <span className="font-medium text-foreground">Phone Numbers &gt; Manage &gt; Buy a number</span>, choose a number that can send SMS (a trial account gets one free) and paste it as <span className="font-medium text-foreground">Send from</span>.
+                        A <span className="font-medium text-foreground">Messaging Service</span> ID (it starts with MG) works too, and so does a sender name where your country allows one.
+                    </li>
+                </ol>
+                <p className="text-xs text-muted-foreground">
+                    A trial account can only text numbers you have verified in the Console, and starts every text with a line saying so. Upgrading the account lifts both.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                    Some countries want a sender registered before texts get through: the United States needs{" "}
+                    <a href="https://www.twilio.com/docs/messaging/compliance/a2p-10dlc" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                        A2P 10DLC<ArrowUpRightIcon className="size-3" />
+                    </a>{" "}
+                    for ordinary numbers, and India needs{" "}
+                    <a href="https://www.twilio.com/en-us/guidelines/in/sms" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                        DLT registration<ArrowUpRightIcon className="size-3" />
+                    </a>
+                    . Only text people who agreed to hear from you.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                    Twilio bills your own account for each part of each text, and Clock Work adds nothing.{" "}
+                    <a href="https://www.twilio.com/en-us/sms/pricing" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                        SMS pricing<ArrowUpRightIcon className="size-3" />
+                    </a>
+                </p>
+                <p className="text-xs text-muted-foreground">Anyone with the Auth Token can use your account, so keep it private. You can change it in the Console, and then paste the new one here.</p>
+            </section>
+        )
+    }
     if (type === "APIFY") {
         return (
             <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
@@ -299,6 +379,49 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 </ol>
                 <p className="text-xs text-muted-foreground">Runs are billed to your own Apify account. Its free plan includes some usage each month, and every Apify step can set a spending limit.</p>
                 <p className="text-xs text-muted-foreground">{info.usedBy}</p>
+            </section>
+        )
+    }
+    if (type === "SUPABASE") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Connecting a Supabase project</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>{" "}
+                        and choose your project. A free project is enough.
+                    </li>
+                    <li>Copy a <span className="font-medium text-foreground">secret key</span> (it starts with <span className="font-mono text-foreground">sb_secret_</span>), or the older <span className="font-medium text-foreground">service_role</span> key under Legacy API keys, and paste it here.</li>
+                    <li>Paste the <span className="font-medium text-foreground">project URL</span>, like <span className="font-mono break-all text-foreground">{PROJECT_URL_EXAMPLE}</span>. The project&apos;s dashboard link from your browser&apos;s address bar works too.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">
+                    A secret or service_role key skips row-level security, so keep it private: anyone who has it can read and change every table.
+                    A publishable (anon) key is safer, but it only reaches the rows your row-level security rules allow.
+                </p>
+                <p className="text-xs text-muted-foreground">{info.usedBy} Clock Work checks the project and key with Supabase when you save.</p>
+            </section>
+        )
+    }
+    if (type === "REDIS") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting a Redis connection URL</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Make a free database with a Redis service, for example{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>{" "}
+                        or Redis Cloud.
+                    </li>
+                    <li>Open the database and copy its <span className="font-medium text-foreground">connection URL</span>. It looks like <span className="font-mono break-all text-foreground">{REDIS_URL_EXAMPLE}</span> and holds the password.</li>
+                    <li>If your service needs an encrypted connection (Upstash does) and the URL starts with <span className="font-mono text-foreground">redis://</span>, change that to <span className="font-mono text-foreground">rediss://</span> with two s.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">Clock Work connects from its own servers, so the database has to be reachable over the internet. Addresses that only exist on your own computer or network, like localhost, are refused.</p>
+                <p className="text-xs text-muted-foreground">Keep the URL private: anyone who has it can read and change everything in the database. {info.usedBy} Clock Work connects to it when you save.</p>
             </section>
         )
     }
@@ -357,8 +480,34 @@ function TypeFields({ form, type, saved }: {
     saved: SavedCredential | null
 }) {
     const info = CREDENTIAL_TYPES[type]
-    const [value, appId, appSecret, configId] = useWatch({ control: form.control, name: ["value", "appId", "appSecret", "configId"] })
+    const [value, appId, appSecret, configId, projectUrl, accountSid] = useWatch({ control: form.control, name: ["value", "appId", "appSecret", "configId", "projectUrl", "accountSid"] })
     const [advanced, setAdvanced] = useState(Boolean(configId))
+
+    // A Supabase credential moved to another project needs that project's key: say so under the address.
+    const typedProject = type === "SUPABASE" ? parseProjectUrl(projectUrl) : null
+    const projectChanged = Boolean(saved && typedProject && typedProject.ok && typedProject.url !== saved.details.projectUrl)
+    // The same for a Twilio credential moved to another account: the saved token belongs to the old one.
+    const accountMoved = Boolean(saved && type === "TWILIO" && TWILIO_ACCOUNT_SID_PATTERN.test(accountSid.trim()) && accountSid.trim() !== saved.details.accountSid)
+
+    /** The line under the key box: a warning when it looks wrong or is only a public key, otherwise what the key is for. */
+    const keyNote = () => {
+        const typed = value.trim()
+        if (typed && info.looksRight && !info.looksRight.test(typed)) {
+            if (type === "TELEGRAM_BOT") return <Hint>This does not look like a bot token: a number, a colon, then about 35 letters and numbers. Check that you copied all of it.</Hint>
+            if (type === "SUPABASE") return <Hint>This does not look like a Supabase API key. New ones start with sb_secret_ or sb_publishable_, older ones are a long code in three parts joined by dots. Check that you copied all of it.</Hint>
+            if (type === "TWILIO") return <Hint>An Auth Token is 32 letters and numbers. Check that you copied all of it, and that it is not the Account SID (which starts with AC).</Hint>
+            return <Hint>This does not look like {withArticle(info.label)} key{info.placeholder ? ` (they start with ${info.placeholder.replace("...", "")})` : ""}. Check that you copied all of it.</Hint>
+        }
+        if (type === "SUPABASE") {
+            const role = typed ? supabaseKeyRole(typed) : saved?.details.keyRole as SupabaseKeyRole | undefined
+            if (role === "anon" || role === "publishable") {
+                return <Hint>This is a public key. It only reaches the rows your row-level security rules allow, so adding or changing rows usually fails. For writes, use a secret or service role key.</Hint>
+            }
+            if (typed && role && hasFullAccess(role)) return <FieldDescription>A {KEY_ROLE_LABELS[role]}: it skips row-level security, so keep it private.</FieldDescription>
+        }
+        const checkedBy = CHECKED_BY[type]
+        return <FieldDescription>{saved ? "Paste a new one only to replace the saved one." : checkedBy ? `${info.usedBy} Clock Work ${checkedBy} when you save.` : info.usedBy}</FieldDescription>
+    }
 
     if (type === "LINKEDIN_APP") {
         const changed = Boolean(saved) && appId.trim() !== saved?.details.appId
@@ -420,6 +569,43 @@ function TypeFields({ form, type, saved }: {
                         </Field>
                     )} />
                 )}
+                {type === "TWILIO" && (
+                    <>
+                        <Controller name="accountSid" control={form.control} render={({ field, fieldState }) => (
+                            <Field data-invalid={fieldState.invalid}>
+                                <FieldLabel htmlFor="credential-account-sid">Account SID</FieldLabel>
+                                <Input {...field} id="credential-account-sid" autoComplete="off" spellCheck={false} className="font-mono" placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" aria-invalid={fieldState.invalid} />
+                                {fieldState.invalid
+                                    ? <FieldError errors={[fieldState.error]} />
+                                    : accountMoved
+                                        ? <Hint>A token belongs to one account, so paste this account&apos;s Auth Token as well.</Hint>
+                                        : <FieldDescription>Shown at the top of the Twilio Console. It starts with AC and is not secret.</FieldDescription>}
+                            </Field>
+                        )} />
+                        <Controller name="sender" control={form.control} render={({ field, fieldState }) => (
+                            <Field data-invalid={fieldState.invalid}>
+                                <FieldLabel htmlFor="credential-sender">Send from</FieldLabel>
+                                <Input {...field} id="credential-sender" autoComplete="off" spellCheck={false} className="font-mono" placeholder="+14155552671" aria-invalid={fieldState.invalid} />
+                                {fieldState.invalid
+                                    ? <FieldError errors={[fieldState.error]} />
+                                    : <FieldDescription>A Twilio number with its country code, a Messaging Service ID (MG…), or a sender name of up to 11 letters where your country allows one. Clock Work checks it with Twilio when you save.</FieldDescription>}
+                            </Field>
+                        )} />
+                    </>
+                )}
+                {type === "SUPABASE" && (
+                    <Controller name="projectUrl" control={form.control} render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <FieldLabel htmlFor="credential-project-url">Project URL</FieldLabel>
+                            <Input {...field} id="credential-project-url" inputMode="url" autoComplete="off" spellCheck={false} className="font-mono" placeholder={PROJECT_URL_EXAMPLE} aria-invalid={fieldState.invalid} />
+                            {fieldState.invalid
+                                ? <FieldError errors={[fieldState.error]} />
+                                : projectChanged
+                                    ? <Hint>A key belongs to one project, so paste this project&apos;s key as well.</Hint>
+                                    : <FieldDescription>From your project&apos;s settings, or its dashboard link in your browser&apos;s address bar. It is not secret.</FieldDescription>}
+                        </Field>
+                    )} />
+                )}
                 <Controller name="value" control={form.control} render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor="credential-value">{info.kind}</FieldLabel>
@@ -427,15 +613,9 @@ function TypeFields({ form, type, saved }: {
                             {...field}
                             id="credential-value"
                             invalid={fieldState.invalid}
-                            placeholder={saved ? `Leave empty to keep ${saved.details.hint ?? `the saved ${secretWord(type)}`}` : info.placeholder}
+                            placeholder={saved ? (projectChanged ? "Paste this project's key" : accountMoved ? "Paste this account's Auth Token" : `Leave empty to keep ${saved.details.hint ?? `the saved ${secretWord(type)}`}`) : info.placeholder}
                         />
-                        {fieldState.invalid
-                            ? <FieldError errors={[fieldState.error]} />
-                            : value.trim() && info.looksRight && !info.looksRight.test(value.trim())
-                                ? type === "TELEGRAM_BOT"
-                                    ? <Hint>This does not look like a bot token: a number, a colon, then about 35 letters and numbers. Check that you copied all of it.</Hint>
-                                    : <Hint>This does not look like {withArticle(info.label)} key{info.placeholder ? ` (they start with ${info.placeholder.replace("...", "")})` : ""}. Check that you copied all of it.</Hint>
-                                : <FieldDescription>{saved ? "Paste a new one only to replace the saved one." : type === "WHATSAPP" ? `${info.usedBy} Clock Work checks it with Meta when you save.` : type === "TELEGRAM_BOT" ? `${info.usedBy} Clock Work checks it with Telegram when you save.` : info.usedBy}</FieldDescription>}
+                        {fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : keyNote()}
                     </Field>
                 )} />
             </>
@@ -543,7 +723,7 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
 
     const form = useForm<FormValues>({
         resolver: zodResolver(schemaFor(null)),
-        defaultValues: { name: "", type: initialType ?? CredentialType.GEMINI, value: "", appId: "", appSecret: "", configId: "", accountId: "", phoneNumberId: "" },
+        defaultValues: { name: "", type: initialType ?? CredentialType.GEMINI, value: "", appId: "", appSecret: "", configId: "", accountId: "", phoneNumberId: "", projectUrl: "", accountSid: "", sender: "" },
     })
     const type = useWatch({ control: form.control, name: "type" })
 
@@ -557,7 +737,11 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
                     ? { type: values.type, name, value: values.value.trim(), accountId: values.accountId.trim() }
                     : values.type === "WHATSAPP"
                         ? { type: values.type, name, value: values.value.trim(), phoneNumberId: values.phoneNumberId.trim() }
-                        : { type: values.type, name, value: values.value.trim() }
+                        : values.type === "SUPABASE"
+                            ? { type: values.type, name, value: values.value.trim(), projectUrl: values.projectUrl.trim() }
+                            : values.type === "TWILIO"
+                                ? { type: values.type, name, value: values.value.trim(), accountSid: values.accountSid.trim(), sender: values.sender.trim() }
+                                : { type: values.type, name, value: values.value.trim() }
         createCredential.mutate(input, {
             onSuccess: (created) => fromStep ? setSavedName(created.name) : router.push("/credentials"),
             onError: (error) => showServerError(form, error),
@@ -633,7 +817,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
     const steps = credential.workflows.reduce((total, workflow) => total + workflow.steps, 0)
 
     const form = useForm<FormValues>({
-        resolver: zodResolver(schemaFor({ appId: credential.details.appId })),
+        resolver: zodResolver(schemaFor({ appId: credential.details.appId, projectUrl: credential.details.projectUrl, accountSid: credential.details.accountSid })),
         defaultValues: {
             name: credential.name,
             type: credential.type,
@@ -643,6 +827,9 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
             configId: credential.details.configId ?? "",
             accountId: credential.details.accountId ?? "",
             phoneNumberId: credential.details.phoneNumberId ?? "",
+            projectUrl: credential.details.projectUrl ?? "",
+            accountSid: credential.details.accountSid ?? "",
+            sender: credential.details.sender ?? "",
         },
     })
 
@@ -656,6 +843,9 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                 value: values.value.trim() || undefined,
                 accountId: credential.type === "CLOUDFLARE" ? values.accountId.trim() : undefined,
                 phoneNumberId: credential.type === "WHATSAPP" ? values.phoneNumberId.trim() : undefined,
+                projectUrl: credential.type === "SUPABASE" ? values.projectUrl.trim() : undefined,
+                accountSid: credential.type === "TWILIO" ? values.accountSid.trim() : undefined,
+                sender: credential.type === "TWILIO" ? values.sender.trim() : undefined,
             }
         updateCredential.mutate(input, { onError: (error) => showServerError(form, error) })
     }
@@ -665,9 +855,14 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
         credential.details.appName && { text: credential.details.appName, mono: false },
         credential.details.appId && { text: `${credential.type === "LINKEDIN_APP" ? "Client ID" : "App ID"} ${credential.details.appId}`, mono: true },
         credential.details.accountId && { text: `Account ${credential.details.accountId}`, mono: true },
+        credential.details.accountName && { text: credential.details.accountName, mono: false },
+        credential.details.accountType && { text: `${credential.details.accountType} account`, mono: false },
+        credential.details.sender && { text: shortSender(credential.details.sender), mono: true },
         credential.details.username && { text: `@${credential.details.username}`, mono: false },
         credential.details.verifiedName && { text: credential.details.verifiedName, mono: false },
         credential.details.phone && { text: credential.details.phone, mono: true },
+        credential.details.projectUrl && { text: credential.details.projectUrl.replace(/^https:\/\//, "").split(".")[0], mono: true },
+        keyRoleLabel(credential.details.keyRole) && { text: keyRoleLabel(credential.details.keyRole) as string, mono: false },
         credential.details.hint && { text: credential.details.hint, mono: true },
     ].filter((item) => !!item)
 
