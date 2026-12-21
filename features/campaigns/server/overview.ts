@@ -1,9 +1,10 @@
 import "server-only";
 import prisma from "@/lib/db";
 import { CredentialType, NodeType } from "@/lib/generated/prisma/enums";
-import { getOutreachCollection, outreachId, type OutreachDraft } from "@/lib/outreach";
+import { getOutreachCollection, type OutreachDraft } from "@/lib/outreach";
 import { getCampaignJobs } from "@/features/executions/components/job-scraper/store";
 import { listingLink, MANUAL_LABEL, MANUAL_SOURCE } from "../manual-job";
+import { addressesOf, groupByJob } from "../recipients";
 import { currentReason } from "../send-limits";
 import type { CampaignJob, ContactStatus, JobStage } from "../types";
 import { getCampaignProfile } from "./profile";
@@ -43,24 +44,34 @@ export async function getCampaignOverview(userId: string) {
         getCampaignProfile(userId),
     ]);
 
-    // Drafts and sends live in their own collection, keyed by user, job and address.
+    // Drafts and sends live in their own collection, keyed by user and job. A job has one draft, for the address it goes to.
     const outreach = await getOutreachCollection();
-    const [drafts, draftsWaiting] = await Promise.all([
+    const [drafts, waiting] = await Promise.all([
         jobs.length
             ? outreach
                 .find({ userId, jobId: { $in: jobs.map((job) => String(job._id)) } })
-                .project<Pick<OutreachDraft, "_id" | "status" | "error">>({ status: 1, error: 1 })
+                .project<Pick<OutreachDraft, "_id" | "jobId" | "contactEmail" | "status" | "error" | "updatedAt">>({ jobId: 1, contactEmail: 1, status: 1, error: 1, updatedAt: 1 })
                 .toArray()
             : [],
         // All of them, also the drafts of jobs that were deleted: those stay on the Review drafts page.
-        outreach.countDocuments({ userId, status: "drafted" }),
+        outreach
+            .find({ userId, status: "drafted" })
+            .project<Pick<OutreachDraft, "_id" | "jobId">>({ jobId: 1 })
+            .toArray(),
     ]);
-    const draftById = new Map(drafts.map((draft) => [draft._id, draft]));
+    // Drafts written before a job had one draft (one per address) show as one card there, so they count as one.
+    const draftsWaiting = groupByJob(waiting).length;
+    // The address a draft goes to is the one it shows against. Of two drafts for one address, the later one counts.
+    const draftFor = new Map(
+        [...drafts]
+            .sort((a, b) => new Date(a.updatedAt ?? 0).getTime() - new Date(b.updatedAt ?? 0).getTime())
+            .map((draft) => [`${draft.jobId}:${String(draft.contactEmail ?? "").trim().toLowerCase()}`, draft]),
+    );
 
     const campaignJobs: CampaignJob[] = jobs.map((job) => {
         const id = String(job._id);
-        const contacts = [...new Set((job.hrEmails ?? []).map((email) => email.toLowerCase()))].map((email) => {
-            const draft = draftById.get(outreachId(userId, id, email));
+        const contacts = addressesOf(job.hrEmails).map((email) => {
+            const draft = draftFor.get(`${id}:${email}`);
             return { email, status: (draft?.status ?? "new") as ContactStatus, error: currentReason(draft?.error) || undefined };
         });
         return {

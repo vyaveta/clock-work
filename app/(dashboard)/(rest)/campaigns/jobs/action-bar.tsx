@@ -52,8 +52,9 @@ export function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQu
   const [settings, setSettings] = useState<"details" | "instructions" | null>(null)
 
   // Ticked jobs that can't be emailed (no address found, or already emailed) can still be deleted.
+  // A job gets one email, even when it stores several HR addresses (you pick which on Review drafts).
   const emailable = jobs.filter(canContact)
-  const emails = emailable.reduce((total, job) => total + job.contacts.filter((contact) => contact.status !== "sent").length, 0)
+  const emails = emailable.length
 
   const queue = async (mode: "prepare" | "send") => {
     setBusy(true)
@@ -159,7 +160,7 @@ export function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQu
           {/* How long it takes and what the spam protection will leave out, before the user commits. There is no daily cap of our own, so Gmail's is named. */}
           <p className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
             {emails > 1 && <span className="mb-1 block font-medium text-foreground">Sending all {emails} takes {describeRun(emails)}.</span>}
-            At most {SEND_LIMITS.perCompany} per company in {SEND_LIMITS.companyDays} days, and addresses you already emailed are skipped.
+            A job with several HR emails gets one, to the first address that may be emailed. At most {SEND_LIMITS.perCompany} per company in {SEND_LIMITS.companyDays} days, and addresses you already emailed are skipped.
             Gmail itself allows about 500 emails a day from a free account and 2,000 from Google Workspace.
           </p>
           <AlertDialogFooter>

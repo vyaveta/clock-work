@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { parseAiChoice } from "@/features/campaigns/ai-choice";
 import { QueueError, queueOutreach } from "@/features/campaigns/server/queue-outreach";
 
-/** Queues one background task per job and HR address: write a draft, or write and send. */
+/** Queues one background task per job: write a draft, or write and send. A job with several HR addresses gets one email. */
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });

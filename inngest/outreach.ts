@@ -15,6 +15,7 @@ import { getCampaignProfile } from "@/features/campaigns/server/profile";
 import { getDoNotContact, getSendHistory, hasMailServer } from "@/features/campaigns/server/send-guard";
 import { checkSend, gmailLimitReason, isGmailLimit, SEND_LIMITS } from "@/features/campaigns/send-limits";
 import { buildSignature, cleanEmailBody, defaultInstructions } from "@/features/campaigns/profile";
+import { addressesOf } from "@/features/campaigns/recipients";
 import { MANUAL_LIMITS, MANUAL_SOURCE, NO_TITLE } from "@/features/campaigns/manual-job";
 import { getUploadedFiles, type Attachment } from "@/features/files/server/store";
 import { inngest } from "./client";
@@ -42,6 +43,12 @@ const SYSTEM_PROMPT = [
   "Follow the candidate's instructions for tone, length and structure.",
 ].join(" ");
 
+/**
+ * What the writer is told about the recipient when the job stores several HR addresses: the email goes to one of them,
+ * chosen later on Review drafts, so it is written for the hiring team and names no one.
+ */
+const SEVERAL_RECIPIENTS = "The hiring team. This email may go to any of several people there, so greet the hiring team and do not name a person.";
+
 async function getApiKey(draft: Pick<OutreachDraft, "provider" | "credentialId" | "userId">) {
   const type = draft.provider === "gemini" ? "GEMINI" : "GROQ";
   const key = draft.credentialId
@@ -51,7 +58,7 @@ async function getApiKey(draft: Pick<OutreachDraft, "provider" | "credentialId" 
   return key;
 }
 
-/** One task per job and HR address, so a single failure never stops the rest. */
+/** One task per job (one email, to one of its HR addresses), so a single failure never stops the rest. */
 export const processOutreach = inngest.createFunction(
   { id: "process-job-outreach", name: "Job campaign: write or send one email", triggers: { event: "campaign/outreach.process" }, concurrency: { limit: 1, key: "event.data.userId" }, retries: 2 },
   async ({ event, step, runId }) => {
@@ -162,7 +169,7 @@ export const processOutreach = inngest.createFunction(
                   description: String(job.description ?? "").slice(0, MANUAL_LIMITS.description) || "Not available",
                 }
                 : { title: job.title, company: job.company, location: job.location, description: String(job.description ?? "").slice(0, 4000) || "Not available" },
-              recipient: draft.contactEmail,
+              recipient: addressesOf(job.hrEmails).length > 1 ? SEVERAL_RECIPIENTS : draft.contactEmail,
               resume: resumeText || "Not available. Keep the email general and do not invent experience.",
             }),
           });
