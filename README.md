@@ -113,6 +113,21 @@ A job can store several HR emails, for example a post that names two recruiters.
 - **The writer:** when the job stores several addresses, the AI is told to greet the hiring team and not to name a person, because the email may go to any of them.
 - **Where it comes from:** the addresses are read from the job (`hrEmails` in `matched_jobs`) when the page opens, so nothing new is stored. The draft keeps the address it goes to (`contactEmail`) and the picker offers the job's others. The rules are in [`features/campaigns/recipients.ts`](./features/campaigns/recipients.ts), the send limits per job (`planJobSends`) in [`features/campaigns/send-limits.ts`](./features/campaigns/send-limits.ts), the queueing in [`features/campaigns/server/queue-outreach.ts`](./features/campaigns/server/queue-outreach.ts), the cards in [`features/campaigns/server/review.ts`](./features/campaigns/server/review.ts), the draft route in [`app/api/campaign/outreach/drafts/[id]/route.ts`](./app/api/campaign/outreach/drafts/[id]/route.ts) and the picker in [`app/(dashboard)/(rest)/campaigns/jobs/prepared/recipient-picker.tsx`](./app/(dashboard)/(rest)/campaigns/jobs/prepared/recipient-picker.tsx). No database change is needed.
 
+## Privacy Policy and Terms of Service
+
+Two public pages, readable without signing in, for the Google Cloud Console "OAuth consent screen" and for your users:
+
+| Console field | Address |
+|---|---|
+| Application privacy policy link | `<your app URL>/privacy` |
+| Application terms of service link | `<your app URL>/terms` |
+| Application home page | `<your app URL>` |
+
+- **Set one thing for production:** `NEXT_PUBLIC_CONTACT_EMAIL`, an address people can write to about privacy and the terms. Without it the pages only point to the in-app Feedback page, which needs a sign-in, and Google wants a way to reach you. Also add your domain under "Authorised domains" in the console.
+- **Where the text is:** [`app/privacy/page.tsx`](./app/privacy/page.tsx) and [`app/terms/page.tsx`](./app/terms/page.tsx), the shared frame in [`components/legal/legal-page.tsx`](./components/legal/legal-page.tsx), and the date and contact in [`config/legal.ts`](./config/legal.ts). Change `LEGAL_UPDATED` whenever the text changes.
+- **Links:** the sign-in and sign-up pages say "By continuing you agree to…", and the sidebar footer has Privacy and Terms links.
+- **Keep it true:** the Google section of the privacy page lists each permission the app asks for (`gmail.send`, `gmail.readonly`, `spreadsheets`, `drive` and `drive.file`, `calendar.events`, `calendar.calendarlist.readonly`) and the Limited Use statement. If you add a Google scope in [`scope.ts`](./features/executions/components/google-sheets/scope.ts), add it there and in the console's scope list too. The text is a plain-language draft, not legal advice: have it checked, and confirm that India as the governing law and 16 as the minimum age suit you.
+
 ## Job campaign: search, filter and delete drafts
 
 **Review drafts** has a search box and filter buttons above the list, so you can find drafts and then send or delete many at once.
