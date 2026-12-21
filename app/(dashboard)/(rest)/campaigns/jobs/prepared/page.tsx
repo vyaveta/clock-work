@@ -2,8 +2,7 @@ import Link from "next/link"
 import { ArrowLeft, ArrowUpRight, MailCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { requireAuth } from "@/lib/auth-utils"
-import { listOutreachDrafts } from "@/lib/outreach"
-import { currentReason } from "@/features/campaigns/send-limits"
+import { getReviewDrafts } from "@/features/campaigns/server/review"
 import prisma from "@/lib/db"
 import { PreparedMailList } from "./prepared-mail-list"
 import type { Metadata } from "next"
@@ -12,27 +11,11 @@ export const metadata: Metadata = { title: "Review drafts" }
 
 export default async function PreparedMailsPage() {
   const session = await requireAuth()
-  const [drafts, resume] = await Promise.all([
-    listOutreachDrafts(session.user.id),
+  // One card per job: a job with several HR addresses has one email, and its card lets you pick who gets it.
+  const [editable, resume] = await Promise.all([
+    getReviewDrafts(session.user.id),
     prisma.resumeAsset.findUnique({ where: { userId: session.user.id }, select: { fileName: true } }),
   ])
-  const editable = drafts
-    .filter((draft) => draft.status === "drafted")
-    .map((draft) => ({
-      id: draft._id,
-      jobTitle: draft.jobTitle,
-      company: draft.company,
-      contactEmail: draft.contactEmail,
-      jobUrl: draft.jobUrl,
-      provider: draft.provider,
-      model: draft.model,
-      subject: draft.subject ?? "",
-      body: draft.body ?? "",
-      status: draft.status,
-      // A draft held back while the app still had a daily limit keeps those words in the database; they are not shown.
-      error: currentReason(draft.error),
-      attachment: draft.attachment ?? { type: "resume" as const },
-    }))
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">

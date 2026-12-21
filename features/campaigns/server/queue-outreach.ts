@@ -4,7 +4,8 @@ import prisma from "@/lib/db";
 import { getMongoDatabase } from "@/lib/mongodb";
 import { inngest } from "@/inngest/client";
 import { getOutreachCollection, outreachId } from "@/lib/outreach";
-import { blockedBy, describeHeld, planSends, type Block } from "../send-limits";
+import { addressesOf, preferFirst, recipientPool } from "../recipients";
+import { blockedBy, describeHeld, planJobSends, type Block } from "../send-limits";
 import { listingLink } from "../manual-job";
 import { getCampaignProfile } from "./profile";
 import { getContactedAddresses, getDoNotContact, getSendHistory } from "./send-guard";
@@ -24,10 +25,10 @@ export type QueueRequest = {
   /** It comes from the browser, so it is checked: it must be the person's own credential for this provider. */
   credentialId?: unknown;
   /**
-   * Write the draft even for an address that was emailed for another job. Only for a draft: sending is still refused
-   * by the send rules, and the person can choose to send anyway from the draft. Used for a job the person added by
-   * hand, where silently doing nothing would leave them stuck. An email of this very job that is queued, being sent
-   * or sent is still left alone: writing it again would undo that.
+   * Write the draft even when every address of the job was emailed for another job. Only for a draft: sending is
+   * still refused by the send rules, and the person can choose to send anyway from the draft. Used for a job the
+   * person added by hand, where silently doing nothing would leave them stuck. An email of this very job that is
+   * queued, being sent or sent is still left alone: writing it again would undo that.
    */
   includeEmailed?: boolean;
 };
@@ -53,16 +54,37 @@ export async function resolveQueue(userId: string, request: QueueRequest): Promi
   return { ...rest, credentialId };
 }
 
-/** The emails of these jobs that are queued, being sent or sent: the ids of their drafts. */
-async function settledDraftIds(userId: string, jobIds: string[]) {
+/** The jobs that already have an email queued, being sent or sent. */
+async function settledJobIds(userId: string, jobIds: string[]) {
   const found = await (await getOutreachCollection())
     .find({ userId, jobId: { $in: jobIds }, $or: [{ status: { $in: ["queued", "sending", "sent"] } }, { sentAt: { $exists: true } }] })
-    .project<{ _id: string }>({ _id: 1 })
+    .project<{ jobId: string }>({ jobId: 1 })
     .toArray();
-  return new Set(found.map((draft) => draft._id));
+  return new Set(found.map((draft) => draft.jobId));
 }
 
-/** Queues one background task per job and HR address: write a draft, or write and send. */
+/**
+ * The address each of these jobs' unsent drafts goes to now (a draft that is written or failed, never one that reached
+ * Gmail), by job id. When a job has several, the latest. Writing the email again keeps the one the person chose.
+ */
+async function chosenAddresses(userId: string, jobIds: string[]) {
+  const unsent = await (await getOutreachCollection())
+    .find({ userId, jobId: { $in: jobIds }, status: { $in: ["drafted", "failed"] }, sentAt: { $exists: false } })
+    .project<{ jobId: string; contactEmail?: string; updatedAt?: Date }>({ jobId: 1, contactEmail: 1, updatedAt: 1 })
+    .toArray();
+  const chosen = new Map<string, string>();
+  for (const draft of [...unsent].sort((a, b) => new Date(a.updatedAt ?? 0).getTime() - new Date(b.updatedAt ?? 0).getTime())) {
+    const email = String(draft.contactEmail ?? "").trim().toLowerCase();
+    if (email) chosen.set(draft.jobId, email);
+  }
+  return chosen;
+}
+
+/**
+ * Queues one background task per job: write a draft, or write and send. A job may store several HR addresses, but it
+ * gets one email. It goes to the first address that may be emailed (or the one the person chose for an earlier draft of
+ * it), and on Review drafts the person can pick another of the job's addresses (see recipients.ts).
+ */
 export async function runQueue(userId: string, { jobIds, provider, model, mode, credentialId, includeEmailed = false }: ResolvedQueue) {
   const db = await getMongoDatabase();
   // A job deleted from the list (in another tab, say) is not emailed.
@@ -72,37 +94,63 @@ export async function runQueue(userId: string, { jobIds, provider, model, mode, 
   const drafts = await getOutreachCollection();
   // Never email the same address twice, even for a different job at the same company.
   const contacted = await getContactedAddresses(userId);
-  // A draft for an address emailed for another job is only written when asked for (see `includeEmailed`).
+  // A job that already has an email queued, being sent or sent gets no second one, whatever its other addresses.
+  const settled = await settledJobIds(userId, jobs.map((job) => String(job._id)));
+  const chosen = await chosenAddresses(userId, jobs.map((job) => String(job._id)));
+  // A draft is written even when all of a job's addresses were emailed for another job only when asked for (see `includeEmailed`).
   const writeEmailed = includeEmailed && mode === "prepare";
-  const settled = writeEmailed ? await settledDraftIds(userId, jobs.map((job) => String(job._id))) : new Set<string>();
-  const candidates = [];
-  const seen = new Set<string>();
-  let skipped = 0;
-  for (const job of jobs) {
-    for (const email of [...new Set((job.hrEmails as string[]).map((value) => value.toLowerCase()))]) {
-      const emailed = writeEmailed ? settled.has(outreachId(userId, String(job._id), email)) : contacted.has(email);
-      // An address twice in one request is written once.
-      if (emailed || seen.has(email)) { skipped++; continue; }
-      seen.add(email);
-      candidates.push({ email, company: job.company as string, job });
-    }
-  }
-
   const now = Date.now();
   const doNotContact = await getDoNotContact(userId);
-  // Writing a draft sends nothing, so only the "Never email" list applies to it; the limits apply when sending.
-  const plan: { accepted: ((typeof candidates)[number] & { sendAt?: number })[]; held: Pick<Block, "code">[] } = mode === "send"
-    ? planSends(candidates, await getSendHistory(userId, now), doNotContact, now)
-    : {
-      accepted: candidates.filter((candidate) => !blockedBy(doNotContact, candidate)),
-      held: candidates.filter((candidate) => blockedBy(doNotContact, candidate)).map(() => ({ code: "blocked" as const })),
-    };
+
+  const candidates: { job: (typeof jobs)[number]; company: string; emails: string[] }[] = [];
+  let skipped = 0;
+  const held: Pick<Block, "code">[] = [];
+  for (const job of jobs) {
+    const emails = addressesOf(job.hrEmails);
+    if (!emails.length) continue;
+    if (settled.has(String(job._id))) { skipped++; continue; }
+    const company = String(job.company ?? "");
+    const found = recipientPool(emails, {
+      isBlocked: (email) => Boolean(blockedBy(doNotContact, { email, company })),
+      isEmailed: (email) => contacted.has(email),
+      includeEmailed: writeEmailed,
+    });
+    if ("left" in found) {
+      if (found.left === "held") held.push({ code: "blocked" });
+      else skipped++;
+      continue;
+    }
+    candidates.push({ job, company, emails: preferFirst(found.pool, chosen.get(String(job._id))) });
+  }
+
+  let accepted: ((typeof candidates)[number] & { email: string; sendAt?: number })[];
+  if (mode === "send") {
+    const plan = planJobSends(candidates, await getSendHistory(userId, now), doNotContact, now);
+    accepted = plan.accepted;
+    const took = new Set(plan.accepted.map((item) => item.email));
+    for (const item of plan.held) {
+      // A job whose every address was taken by an earlier job of this same press is skipped, as one whose addresses were all emailed is.
+      if (item.code === "address" && item.emails.every((email) => took.has(email))) skipped++;
+      else held.push(item);
+    }
+  } else {
+    // Writing a draft sends nothing, so only the "Never email" list applies to it; the limits apply when sending.
+    // An address twice in one request is written once: the next of the job's addresses is used.
+    accepted = [];
+    const taken = new Set<string>();
+    for (const candidate of candidates) {
+      const email = candidate.emails.find((address) => !taken.has(address));
+      if (email === undefined) { skipped++; continue; }
+      taken.add(email);
+      accepted.push({ ...candidate, email });
+    }
+  }
 
   const events = [];
   const draftIds: string[] = [];
   // One id for this press of the button, so the campaign page can list what it queued and how far each has got.
   const batchId = crypto.randomUUID();
-  for (const [place, { email, job, sendAt }] of plan.accepted.entries()) {
+  for (const [place, { email, job, sendAt }] of accepted.entries()) {
     const id = outreachId(userId, String(job._id), email);
     const queueId = crypto.randomUUID();
     await drafts.updateOne({ _id: id }, {
@@ -116,16 +164,19 @@ export async function runQueue(userId: string, { jobIds, provider, model, mode, 
       $unset: { sendAnyway: "", ...(sendAt ? {} : { sendAt: "" }) },
       $setOnInsert: { createdAt: new Date(now) },
     }, { upsert: true });
+    // One unsent draft per job: those written earlier for the job's other addresses give way to this one. A draft that
+    // reached Gmail (it has a `sentAt`) is a record of a real email and is never removed.
+    await drafts.deleteMany({ userId, jobId: String(job._id), _id: { $ne: id }, status: { $in: ["drafted", "failed"] }, sentAt: { $exists: false } });
     events.push({ name: "campaign/outreach.process", data: { id, userId, mode, queueId } });
     draftIds.push(id);
   }
   if (events.length) await inngest.send(events);
-  const last = plan.accepted.at(-1)?.sendAt;
+  const last = accepted.at(-1)?.sendAt;
   return {
     queued: events.length,
     skipped,
-    held: plan.held.length,
-    heldSummary: describeHeld(plan.held),
+    held: held.length,
+    heldSummary: describeHeld(held),
     /** Minutes until the last one is due, so the page can say how long it takes. */
     minutes: last ? Math.ceil((last - now) / 60_000) : 0,
     /** The ids of the drafts that were queued, for a page that follows one. */

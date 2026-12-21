@@ -6,6 +6,11 @@ export type OutreachDraft = {
   _id: string;
   userId: string;
   jobId: string;
+  /**
+   * The address this email goes to. A job stores several HR addresses but gets one email (one draft), so this is the
+   * one it goes to now: the first usable address when it was queued, or the one the person picked on Review drafts.
+   * The `_id` is made from the address the draft was first queued for and does not change when this does.
+   */
   contactEmail: string;
   jobTitle: string;
   company: string;

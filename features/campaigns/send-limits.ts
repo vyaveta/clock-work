@@ -170,6 +170,37 @@ export function planSends<T extends Recipient>(recipients: T[], history: PastSen
     return { accepted, held };
 }
 
+/**
+ * `planSends` for jobs that each have several addresses and get one email: for every job, the first of its addresses
+ * (in the order given, best first) that may be emailed, with its send time. A job none of whose addresses may be
+ * emailed is held, for the reason that stopped its first address.
+ */
+export function planJobSends<T extends { company?: string; emails: string[] }>(jobs: T[], history: PastSend[], doNotContact: string[], now: number, random = Math.random) {
+    const sends = [...history];
+    const accepted: (T & { email: string; sendAt: number })[] = [];
+    const held: (T & Block)[] = [];
+    for (const job of jobs) {
+        let first: Block | null = null;
+        let email: string | undefined;
+        for (const candidate of job.emails) {
+            const block = checkSend({ email: candidate, company: job.company }, sends, doNotContact, now, { onceOnly: true });
+            if (!block) {
+                email = candidate;
+                break;
+            }
+            first ??= block;
+        }
+        if (email === undefined) {
+            if (first) held.push({ ...job, ...first });
+            continue;
+        }
+        const sendAt = nextTurn(Math.max(0, ...sends.map((send) => send.at)), now, random);
+        accepted.push({ ...job, email, sendAt });
+        sends.push({ email, company: job.company, at: sendAt });
+    }
+    return { accepted, held };
+}
+
 const HELD: Record<Block["code"], string> = {
     blocked: "on your Never email list",
     address: "already emailed",

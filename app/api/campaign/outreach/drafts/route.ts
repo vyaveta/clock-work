@@ -4,6 +4,7 @@ import { inngest } from "@/inngest/client";
 import { getOutreachCollection, listOutreachDrafts } from "@/lib/outreach";
 import { getContactedAddresses, getDoNotContact, getSendHistory } from "@/features/campaigns/server/send-guard";
 import { addressReason, describeHeld, planSends } from "@/features/campaigns/send-limits";
+import { MAX_DELETE } from "@/features/campaigns/draft-filter";
 
 export async function GET() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -64,4 +65,20 @@ export async function POST(request: Request) {
     heldSummary: describeHeld(held),
     minutes: last ? Math.ceil((last - now) / 60_000) : 0,
   });
+}
+
+/**
+ * Deletes drafts the user chose on Review drafts. Only unsent drafts waiting for review are removed: a draft that is
+ * queued, sending or sent is a real email and stays. The job itself is untouched, so it can be written again.
+ */
+export async function DELETE(request: Request) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const body = await request.json().catch(() => ({})) as { ids?: unknown };
+  const ids = body.ids;
+  if (!Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === "string" && id)) return Response.json({ error: "Select drafts to delete." }, { status: 400 });
+  if (ids.length > MAX_DELETE) return Response.json({ error: `Delete at most ${MAX_DELETE} drafts at a time.` }, { status: 400 });
+  const collection = await getOutreachCollection();
+  const result = await collection.deleteMany({ _id: { $in: ids as string[] }, userId: session.user.id, status: "drafted", sentAt: { $exists: false } });
+  return Response.json({ deleted: result.deletedCount });
 }

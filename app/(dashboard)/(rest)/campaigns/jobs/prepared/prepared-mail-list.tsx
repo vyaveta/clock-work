@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowUpRight, MailCheck, Send, Save } from "lucide-react"
+import { ArrowUpRight, MailCheck, Search, Send, Save, Trash2, X } from "lucide-react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,13 +18,20 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { canSendAnyway, TYPICAL_GAP_MINUTES } from "@/features/campaigns/send-limits"
+import { actOn, DRAFT_STATES, filterDrafts, type DraftState } from "@/features/campaigns/draft-filter"
 import { AttachmentPicker, type DraftAttachment } from "./attachment-picker"
+import { RecipientPicker } from "./recipient-picker"
 
 type Draft = {
   id: string
   jobTitle: string
   company: string
+  /** The address it goes to now. */
   contactEmail: string
+  /** Every HR address of the job it can go to; more than one means the person picks. */
+  choices: string[]
+  /** Those of them that were already emailed. */
+  emailed: string[]
   jobUrl: string
   provider: string
   model: string
@@ -44,8 +51,21 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
   const [busy, setBusy] = useState(false)
   // The draft the person is deciding to send anyway, past a repeat-contact warning.
   const [anywayDraft, setAnywayDraft] = useState<Draft | null>(null)
-  const allSelected =
-    values.length > 0 && values.every((draft) => selected.includes(draft.id))
+  const [query, setQuery] = useState("")
+  const [state, setState] = useState<DraftState>("all")
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  // What the search and the filter show. Selecting, sending and deleting only ever act on these, so a draft that is
+  // hidden is never sent or removed by accident.
+  const shown = filterDrafts(values, query, state)
+  const chosen = actOn(selected, shown)
+  const filtered = query.trim() !== "" || state !== "all"
+  const allSelected = shown.length > 0 && shown.every((draft) => selected.includes(draft.id))
+
+  const refine = (nextQuery: string, nextState: DraftState) => {
+    setQuery(nextQuery)
+    setState(nextState)
+    setSelected((ids) => actOn(ids, filterDrafts(values, nextQuery, nextState)))
+  }
 
   const setAttachment = (id: string, attachment: DraftAttachment) =>
     setValues((items) => items.map((item) => (item.id === id ? { ...item, attachment } : item)))
@@ -55,13 +75,19 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
       items.map((item) => (item.id === id ? { ...item, [key]: value } : item))
     )
 
+  // A reason it was held back is about the address it had, so a new address starts without one.
+  const choose = (id: string, contactEmail: string) =>
+    setValues((items) =>
+      items.map((item) => (item.id === id && item.contactEmail !== contactEmail ? { ...item, contactEmail, error: "" } : item))
+    )
+
   const save = async (draft: Draft) => {
     const response = await fetch(
       "/api/campaign/outreach/drafts/" + encodeURIComponent(draft.id),
       {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject: draft.subject, body: draft.body, attachment: draft.attachment }),
+        body: JSON.stringify({ subject: draft.subject, body: draft.body, attachment: draft.attachment, contactEmail: draft.contactEmail }),
       }
     )
     const result = (await response.json()) as { error?: string }
@@ -121,6 +147,31 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
     }
   }
 
+  const remove = async (ids: string[]) => {
+    setBusy(true)
+    setMessage("")
+    try {
+      const response = await fetch("/api/campaign/outreach/drafts", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      })
+      const result = (await response.json().catch(() => ({}))) as { deleted?: number; error?: string }
+      if (!response.ok) throw new Error(result.error || "Could not delete the drafts.")
+      const gone = new Set(ids)
+      setValues((items) => items.filter((item) => !gone.has(item.id)))
+      setSelected((current) => current.filter((id) => !gone.has(id)))
+      const count = result.deleted ?? 0
+      setMessage(`Deleted ${count} draft${count === 1 ? "" : "s"}. The job${count === 1 ? "" : "s"} can be written again from the job table.`)
+      router.refresh()
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not delete the drafts.")
+    } finally {
+      setBusy(false)
+      setConfirmDelete(false)
+    }
+  }
+
   if (!values.length) {
     return (
       <div className="rounded-2xl border border-dashed px-6 py-14 text-center">
@@ -148,16 +199,16 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
             checked={allSelected}
             onChange={(event) =>
               setSelected(
-                event.target.checked ? values.map((draft) => draft.id) : []
+                event.target.checked ? shown.map((draft) => draft.id) : []
               )
             }
             className="size-4 accent-primary"
           />
           <div>
             <p className="text-sm font-semibold">
-              {selected.length} selected{" "}
+              {chosen.length} selected{" "}
               <span className="font-normal text-muted-foreground">
-                of {values.length} drafts
+                of {filtered ? `${shown.length} shown (${values.length} drafts)` : `${values.length} drafts`}
               </span>
             </p>
             <p className="text-xs text-muted-foreground">
@@ -166,7 +217,7 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {selected.length > 0 && (
+          {chosen.length > 0 && (
             <Button
               variant="ghost"
               size="sm"
@@ -177,8 +228,17 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
             </Button>
           )}
           <Button
-            disabled={!selected.length || busy}
-            onClick={() => void queue(selected)}
+            variant="outline"
+            className="text-destructive hover:text-destructive"
+            disabled={!chosen.length || busy}
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 className="size-4" />
+            Delete selected
+          </Button>
+          <Button
+            disabled={!chosen.length || busy}
+            onClick={() => void queue(chosen)}
           >
             {busy ? (
               <MailCheck className="size-4 animate-pulse" />
@@ -190,17 +250,59 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-56 flex-1 basis-64">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="Search drafts"
+            value={query}
+            onChange={(event) => refine(event.target.value, state)}
+            placeholder="Search job, company, email"
+            className="bg-background pl-9"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show drafts">
+          {DRAFT_STATES.map((option) => (
+            <Button
+              key={option.value}
+              size="sm"
+              variant={state === option.value ? "default" : "outline"}
+              aria-pressed={state === option.value}
+              onClick={() => refine(query, option.value)}
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
+        {filtered && (
+          <Button variant="ghost" size="sm" onClick={() => refine("", "all")}>
+            <X className="size-4" />
+            Clear filters
+          </Button>
+        )}
+      </div>
+
       {message && (
         <p
-          role={message.startsWith("Queued ") ? "status" : "alert"}
+          role={message.startsWith("Queued ") || message.startsWith("Deleted ") ? "status" : "alert"}
           className="rounded-xl border bg-muted/30 px-4 py-3 text-sm"
         >
           {message}
         </p>
       )}
 
+      {!shown.length && (
+        <p role="status" className="rounded-2xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
+          No drafts match{query.trim() ? ` "${query.trim()}"` : ""}.{" "}
+          <button type="button" className="text-primary underline" onClick={() => refine("", "all")}>
+            Clear filters
+          </button>
+        </p>
+      )}
+
       <div className="space-y-4">
-        {values.map((draft) => {
+        {shown.map((draft) => {
           const isSelected = selected.includes(draft.id)
 
           return (
@@ -314,14 +416,25 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
                 </div>
 
                 <aside className="space-y-4 border-t bg-muted/15 p-4 sm:p-5 lg:border-t-0 lg:border-l">
-                  <div>
-                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      Recipient
-                    </p>
-                    <p className="mt-1 text-sm font-medium break-all">
-                      {draft.contactEmail}
-                    </p>
-                  </div>
+                  {/* A job can store several HR addresses but gets one email: the person picks who gets it. */}
+                  {draft.choices.length > 1 ? (
+                    <RecipientPicker
+                      choices={draft.choices}
+                      value={draft.contactEmail}
+                      emailed={draft.emailed}
+                      disabled={busy}
+                      onChange={(email) => choose(draft.id, email)}
+                    />
+                  ) : (
+                    <div>
+                      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        Recipient
+                      </p>
+                      <p className="mt-1 text-sm font-medium break-all">
+                        {draft.contactEmail}
+                      </p>
+                    </div>
+                  )}
                   <div>
                     <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       Source job
@@ -351,6 +464,32 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
           )
         })}
       </div>
+
+      <AlertDialog open={confirmDelete} onOpenChange={(open) => !open && !busy && setConfirmDelete(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {chosen.length} draft{chosen.length === 1 ? "" : "s"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              The written email{chosen.length === 1 ? " is" : "s are"} removed from this list, with any changes you made.
+              Nothing is sent. The job{chosen.length === 1 ? "" : "s"} stay{chosen.length === 1 ? "s" : ""} in your table, so you can write {chosen.length === 1 ? "it" : "them"} again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Keep them</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              onClick={(event) => {
+                event.preventDefault()
+                void remove(chosen)
+              }}
+            >
+              {busy ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={anywayDraft !== null} onOpenChange={(open) => !open && !busy && setAnywayDraft(null)}>
         <AlertDialogContent>

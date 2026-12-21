@@ -27,6 +27,7 @@ import type { CampaignCredential } from "@/features/campaigns/types"
 import { cn } from "@/lib/utils"
 import { EmailSettingsDialog } from "./email-settings"
 import { AttachmentPicker, type DraftAttachment } from "./prepared/attachment-picker"
+import { RecipientPicker } from "./prepared/recipient-picker"
 import { AiChoiceFields, PROVIDERS, useAiChoice } from "./use-ai-choice"
 
 type Form = Record<ManualJobField, string>
@@ -34,7 +35,16 @@ const BLANK: Form = { company: "", emails: "", description: "", title: "", link:
 
 type Phase = "form" | "writing" | "failed" | "late" | "review" | "done"
 type Stage = "waiting" | "writing" | "written"
-type Mail = { to: string; subject: string; body: string; attachment: DraftAttachment; written: { subject: string; body: string; attachment: DraftAttachment } }
+/** `choices`: every HR address of the job it can go to (several means the person picks); `emailed`: those already emailed. */
+type Mail = {
+  to: string
+  choices: string[]
+  emailed: string[]
+  subject: string
+  body: string
+  attachment: DraftAttachment
+  written: { to: string; subject: string; body: string; attachment: DraftAttachment }
+}
 type Settings = "details" | "instructions"
 
 /** How often the page asks whether the email is written, and how long it keeps asking before it says so. */
@@ -141,7 +151,7 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
   const [held, setHeld] = useState("")
   const [confirm, setConfirm] = useState<"anyway" | "rewrite" | null>(null)
   const [minutes, setMinutes] = useState(0)
-  // How many more addresses were given: each gets its own email, which waits on Review drafts.
+  // How many more addresses were given. There is one email: the person picks which address it goes to.
   const [others, setOthers] = useState(0)
   const fields = useRef<Partial<Record<ManualJobField, HTMLElement | null>>>({})
   // The note under the form or the email (why it was held, or what went wrong): on a short window it is below the fold.
@@ -152,7 +162,7 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
 
   const typed = Object.values(form).some((value) => value.trim()) && JSON.stringify(form) !== savedForm
   const edited = mail
-    ? mail.subject !== mail.written.subject || mail.body !== mail.written.body || JSON.stringify(mail.attachment) !== JSON.stringify(mail.written.attachment)
+    ? mail.to !== mail.written.to || mail.subject !== mail.written.subject || mail.body !== mail.written.body || JSON.stringify(mail.attachment) !== JSON.stringify(mail.written.attachment)
     : false
   useEffect(() => {
     onGuard(
@@ -182,7 +192,7 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
       try {
         const response = await fetch(`/api/campaign/outreach/drafts/${encodeURIComponent(draftId)}`, { signal: controller.signal, cache: "no-store" })
         const result = await response.json().catch(() => ({})) as {
-          status?: string; phase?: Stage | null; subject?: string; body?: string; error?: string; contactEmail?: string; attachment?: DraftAttachment
+          status?: string; phase?: Stage | null; subject?: string; body?: string; error?: string; contactEmail?: string; choices?: string[]; emailed?: string[]; attachment?: DraftAttachment
         }
         if (response.status === 404) {
           setWriteError("The email is gone. It was probably stopped from the campaign page.")
@@ -193,7 +203,9 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
           const subject = result.subject ?? ""
           const body = result.body ?? ""
           const attachment = result.attachment ?? { type: "resume" }
-          setMail({ to: result.contactEmail ?? "", subject, body, attachment, written: { subject, body, attachment } })
+          const to = result.contactEmail ?? ""
+          const choices = result.choices?.length ? result.choices : to ? [to] : []
+          setMail({ to, choices, emailed: result.emailed ?? [], subject, body, attachment, written: { to, subject, body, attachment } })
           setPhase("review")
           router.refresh()
           return
@@ -257,7 +269,7 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
         return
       }
       setDraftId(result.draftIds[0])
-      setOthers(result.draftIds.length - 1)
+      setOthers(checked.job.emails.length - 1)
       setStage("waiting")
       setSlow(false)
       setPhase("writing")
@@ -301,7 +313,7 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
     }
   }
 
-  const save = () => call("/api/campaign/outreach/drafts/" + encodeURIComponent(draftId), "PATCH", { subject: mail!.subject, body: mail!.body, attachment: mail!.attachment }, "Could not save the email.")
+  const save = () => call("/api/campaign/outreach/drafts/" + encodeURIComponent(draftId), "PATCH", { subject: mail!.subject, body: mail!.body, attachment: mail!.attachment, contactEmail: mail!.to }, "Could not save the email.")
 
   const saveForLater = async () => {
     if (!mail) return
@@ -578,6 +590,17 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
       {phase === "review" && mail && (
         <>
           <div className="space-y-4">
+            {/* The job stores several addresses but gets one email: the person picks who gets it. */}
+            {mail.choices.length > 1 && (
+              <RecipientPicker
+                choices={mail.choices}
+                value={mail.to}
+                emailed={mail.emailed}
+                disabled={busy !== null}
+                saveLabel="Save for later"
+                onChange={(to) => setMail({ ...mail, to })}
+              />
+            )}
             <label className="block space-y-1.5 text-sm font-medium">
               Subject
               <Input value={mail.subject} onChange={(event) => setMail({ ...mail, subject: event.target.value })} placeholder="Subject line" />
@@ -587,7 +610,6 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
               <Textarea value={mail.body} onChange={(event) => setMail({ ...mail, body: event.target.value })} className="max-h-[40dvh] min-h-56 overflow-y-auto leading-6" />
             </label>
             <AttachmentPicker value={mail.attachment} resumeName={resumeName} onChange={(attachment) => setMail({ ...mail, attachment })} saveLabel="Save for later" />
-            <OthersNote others={others} />
 
             {(held || message) && (
               <div ref={note} className="scroll-mb-24 space-y-3">
@@ -674,12 +696,12 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
   )
 }
 
-/** When several addresses were given: this email is for the first, the others are written too and wait on Review drafts. */
+/** When several addresses were given: there is one email, and the person picks which of them it goes to when they read it. */
 function OthersNote({ others }: { others: number }) {
   if (!others) return null
   return (
     <p className="max-w-md text-xs text-muted-foreground">
-      You gave {others + 1} addresses. Each gets its own email. {others === 1 ? "The other one is written too and waits" : `The other ${others} are written too and wait`} on Review drafts.
+      You gave {others + 1} addresses. One email is written, and you pick which address it goes to when you read it.
     </p>
   )
 }
