@@ -281,6 +281,11 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
                 <SidebarFooter className="border-t border-sidebar-border">
                     <ExecutionMeter signedIn onNavigate={close} />
                     <NavUser user={user} isAdmin={isAdmin} />
+                    <p className="px-2 text-[11px] text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
+                        <Link href="/privacy" className="hover:underline">Privacy</Link>
+                        {" · "}
+                        <Link href="/terms" className="hover:underline">Terms</Link>
+                    </p>
                 </SidebarFooter>
             )}
             <SidebarRail />

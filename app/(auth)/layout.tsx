@@ -10,6 +10,11 @@ const layout = ({children}: {children: React.ReactNode}) => {
           <Image src="/logos/full-logo.svg" alt="clock-work" width={120} height={50} />
         </Link>
         {children}
+        <p className="text-balance text-center text-xs text-muted-foreground">
+          By continuing you agree to our{" "}
+          <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">Terms of Service</Link> and{" "}
+          <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">Privacy Policy</Link>.
+        </p>
       </div>
     </div>
   )
