@@ -40,6 +40,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { MusicButton } from "@/features/music/components/music-button"
 import { useTRPC } from "@/trpc/client"
 import { duration, shortDay } from "../lib/dates"
 import { orderedTopics, topicNumbers } from "../lib/roadmap"
@@ -55,6 +56,7 @@ import { NotesTab } from "./notes-tab"
 import { QuizTab } from "./quiz-tab"
 import { DIFFICULTY_LABEL, STATUS_LABEL, StatusIcon } from "./status"
 import { saving, type Keep } from "./use-plan"
+import { dropVideo } from "./video-session"
 import { VideosTab } from "./videos-tab"
 
 export const PANELS = [
@@ -248,7 +250,7 @@ function TopicPanel({
               }}
             />
           </TabsContent>
-          {/* Not kept mounted: a video stops when you look elsewhere. */}
+          {/* Not kept mounted: a video that is playing moves to the mini player when you look elsewhere. */}
           <TabsContent value="videos">
             <VideosTab
               plan={plan}
@@ -261,8 +263,7 @@ function TopicPanel({
                 ) ?? []
               }
               search={videoSearch}
-              today={today}
-              keep={keep}
+              onClose={onClose}
             />
           </TabsContent>
           <TabsContent
@@ -336,6 +337,7 @@ function TopicPanel({
             </Button>
           )}
           <LogTime plan={plan} topic={topic} today={today} keep={keep} />
+          <MusicButton />
           <span className="ml-auto flex items-center gap-1">
             {topic.status !== "done" && (
               <BreakDown
@@ -478,6 +480,10 @@ function Remove({
       saving(keep, "Could not remove the topic")
     )
   )
+  const removed = () => {
+    dropVideo(plan.id, topic.id)
+    onClose()
+  }
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -502,7 +508,7 @@ function Remove({
             onClick={() =>
               remove.mutate(
                 { planId: plan.id, topicId: topic.id },
-                { onSuccess: onClose }
+                { onSuccess: removed }
               )
             }
           >

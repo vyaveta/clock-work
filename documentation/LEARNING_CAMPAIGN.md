@@ -1,6 +1,6 @@
 # Learning campaign
 
-**Campaigns → Learning** turns any subject into a plan: modules and topics in the order to learn them, a lesson, quiz and tutor for each topic, YouTube videos that carry on where you stopped, targets with dates, and an optional Notion database that stays in step with it.
+**Campaigns → Learning** turns any subject into a plan: modules and topics in the order to learn them, a lesson, quiz and tutor for each topic, YouTube videos that carry on where you stopped (in a [mini player](#mini-player) if you like), [music to study to](#focus-music), targets with dates, and an optional Notion database that stays in step with it.
 
 No environment variable and no new package is needed, and plans are kept in MongoDB, beside the job campaign's data. The one thing to set up is for [searching YouTube](#searching-youtube) inside the app: a database migration and a key of your own.
 
@@ -64,6 +64,17 @@ Videos play inside the app with YouTube's own player. A video whose owner does n
 
 Progress is sent every ten seconds, on pause, and when the player is closed. Removing a video, or its topic, forgets what was watched of it; study time already logged stays.
 
+### Mini player
+
+A video can carry on in a small box in the corner while you use the rest of the app, the workflow editor included.
+
+- **Mini player** under the video sends it there and closes the topic. Leaving the page, the topic or its Videos tab while a video is playing does the same; a paused video is simply closed.
+- Drag the box by its title bar, or focus the bar and use the arrow keys. It stays where you leave it.
+- **↗** opens its lesson and puts the video back in the page. **×** closes it.
+- Progress is saved as usual. Another lesson's videos leave the box alone until you press **Watch this one**.
+
+The box is 200 pixels high and on screen whenever the video plays, as YouTube's rules require. It does not survive reloading the page or signing out. In browsers that cannot move a playing frame (Safari, and older Chrome, Edge and Firefox) the video loads again at the same place each time it moves between the page and the box.
+
 ### Searching YouTube
 
 1. Once per installation, add the YouTube credential type to the database: `npx prisma migrate deploy`.
@@ -71,6 +82,23 @@ Progress is sent every ten seconds, on pause, and when the player is closed. Rem
 3. Save it under **Credentials → YouTube**. The key is checked with YouTube as you save it.
 
 It is free and needs no billing account. The daily quota allows about 100 searches, and each person uses their own key. A Gemini key from Google AI Studio does not work for this. The key is used only by the server, and the newest one saved is used.
+
+---
+
+## Focus music
+
+**Focus music**, in the bottom corner of the Learning pages, is free and needs no key.
+
+- **Stations:** Lo-fi beats, Calm, Classical and Rain. **Search** finds other free audio (piano, jazz, ocean…).
+- Once a track is chosen, a small player goes with you to every page of the app until you close it. Drag it wherever you like. In an open topic, **Music** in the bottom bar plays and pauses it.
+- One sound at a time: the music pauses while a video plays and comes back afterwards, unless you paused it yourself.
+- It never starts by itself. The station, shuffle and volume are remembered in the browser.
+
+**Where it comes from.** [Wikimedia Commons](https://commons.wikimedia.org), whose files may be played from another site if each licence is followed. The licences used are Creative Commons (some require credit, which the player shows with a link to the file) and public domain. The stations are a fixed list in `features/music/lib/stations.ts`; if a file is removed from Commons, the player moves on to the next track. Search results are whatever people have uploaded, so their quality varies.
+
+Free To Use (freetouse.com) was not used: its free licence covers videos and other content on social platforms, and a web app needs their paid plan.
+
+The browser fetches music and searches straight from Wikimedia, so Wikimedia sees the visitor's IP address and search words. Say so in the privacy page if it lists third parties.
 
 ---
 
@@ -122,6 +150,8 @@ Disconnecting leaves the database in Notion. Connecting again makes a new one.
 - `app/(dashboard)/(rest)/campaigns/learning/`: the two pages.
 - `app/api/campaign/learning/`: the requests that call an AI or Notion, and `watch`, which saves video progress. Everything else is the `learning` tRPC router.
 - `features/youtube/`: reading YouTube links, and asking YouTube about videos.
+- `features/media/`: what carries on across pages (the corner video and the music, placed in the dashboard layout) and dragging.
+- `features/music/`: the stations, searching Commons and the music player.
 - MongoDB collections: `learning_plans`, `learning_content` (lessons and quizzes), `learning_videos` (saved videos and what was watched) and `learning_activity` (minutes per day).
 
-Tests: `npm run test:learning`.
+Tests: `npm run test:learning` and `npm run test:media`.

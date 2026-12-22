@@ -1,0 +1,147 @@
+"use client"
+
+import { useState } from "react"
+import { usePathname } from "next/navigation"
+import {
+  ChevronDownIcon,
+  GripVerticalIcon,
+  HeadphonesIcon,
+  PauseIcon,
+  PlayIcon,
+  SkipForwardIcon,
+  XIcon,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { useFocusTimer } from "@/features/learning/components/focus-timer"
+import { useDraggable } from "@/features/media/components/use-draggable"
+import { cn } from "@/lib/utils"
+import { MusicPanel } from "./music-panel"
+import { skip, stopMusic, toggleMusic, useMusic } from "./music-player"
+
+const SEEN = "music-seen"
+
+/**
+ * The music in its corner. It is offered on the learning pages, and once something is chosen it follows you around
+ * the app until closed. For browser-only rendering.
+ */
+export function MusicDock() {
+  const music = useMusic()
+  const pathname = usePathname()
+  const { timer } = useFocusTimer()
+  const [open, setOpen] = useState(false)
+  const [seen, setSeen] = useState(() => localStorage.getItem(SEEN) === "yes")
+  // The focus timer's own pill sits in the same corner on its plan's page.
+  const pill = timer && pathname === `/campaigns/learning/${timer.planId}`
+  const { style, box, handle } = useDraggable(
+    "music-box",
+    { right: 16, bottom: 16 },
+    pill ? 100 : 0
+  )
+  const track = music.index >= 0 ? music.queue[music.index] : undefined
+
+  if (!track && !open && !pathname.startsWith("/campaigns/learning"))
+    return null
+
+  const show = () => {
+    setOpen(true)
+    setSeen(true)
+    localStorage.setItem(SEEN, "yes")
+  }
+
+  return (
+    <div ref={box} className="fixed z-40" style={style}>
+      {open ? (
+        <div
+          role="region"
+          aria-label="Focus music"
+          className="w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-2xl"
+        >
+          <div
+            {...handle}
+            aria-label="Move the music player: drag, or use the arrow keys"
+            className="flex cursor-grab touch-none items-center gap-2 border-b py-1.5 pr-2 pl-3 select-none active:cursor-grabbing"
+          >
+            <HeadphonesIcon className="size-4 text-primary" />
+            <p className="flex-1 text-sm font-semibold">Focus music</p>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label="Make the music player smaller"
+              onClick={() => setOpen(false)}
+            >
+              <ChevronDownIcon />
+            </Button>
+          </div>
+          <div className="max-h-[calc(100vh-7rem)] overflow-y-auto">
+            <MusicPanel music={music} />
+          </div>
+        </div>
+      ) : track ? (
+        <div className="flex items-center gap-0.5 rounded-full border bg-popover py-1 pr-1 pl-1 text-popover-foreground shadow-lg">
+          <div
+            {...handle}
+            aria-label="Move the music player: drag, or use the arrow keys"
+            className="cursor-grab touch-none rounded-full p-1 active:cursor-grabbing"
+          >
+            <GripVerticalIcon className="size-4 text-muted-foreground" />
+          </div>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={music.playing ? "Pause the music" : "Play the music"}
+            onClick={toggleMusic}
+          >
+            {music.playing ? <PauseIcon /> : <PlayIcon />}
+          </Button>
+          <button
+            type="button"
+            onClick={show}
+            title="Open the music player"
+            className="w-36 min-w-0 px-1 text-left"
+          >
+            <span className="block truncate text-xs font-medium">
+              {track.title}
+            </span>
+            <span className="block truncate text-[11px] text-muted-foreground">
+              {track.artist}
+            </span>
+          </button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Next track"
+            onClick={() => skip(1)}
+          >
+            <SkipForwardIcon />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Close the music"
+            onClick={stopMusic}
+          >
+            <XIcon />
+          </Button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={show}
+          className={cn(
+            "flex items-center gap-2 rounded-full border bg-popover py-2.5 pr-4 pl-3.5 text-sm font-medium text-popover-foreground shadow-lg transition-colors hover:border-primary/60",
+            !seen && "border-primary/60 ring-4 ring-primary/20"
+          )}
+        >
+          <HeadphonesIcon className="size-4 text-primary" />
+          Focus music
+          {!seen && (
+            <span aria-hidden className="relative flex size-2">
+              <span className="absolute inline-flex size-full rounded-full bg-primary opacity-75 motion-safe:animate-ping" />
+              <span className="relative inline-flex size-2 rounded-full bg-primary" />
+            </span>
+          )}
+        </button>
+      )}
+    </div>
+  )
+}
