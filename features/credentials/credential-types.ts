@@ -6,6 +6,7 @@ import { isWebhookType, maskWebhook, type WebhookCredentialType } from "@/featur
 import { maskRedisUrl, parseRedisUrl } from "@/features/databases/redis";
 import { SUPABASE_KEY_PATTERN } from "@/features/databases/supabase";
 import { NOTION_TOKEN_PATTERN, maskNotionToken } from "@/features/executions/components/notion/config";
+import { YOUTUBE_KEY_PATTERN } from "@/features/youtube/config";
 
 export type CredentialCategory = "ai" | "social" | "chat" | "web" | "data";
 
@@ -258,10 +259,22 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
         // A loose check only: a token that does not look like one gets a warning, not a refusal.
         looksRight: NOTION_TOKEN_PATTERN,
     },
+    YOUTUBE: {
+        label: "YouTube",
+        kind: "API key",
+        logo: null,
+        category: "social",
+        blurb: "Find videos to learn from",
+        usedBy: "Used by the Learning campaign to search for videos. It is free, about 100 searches a day.",
+        placeholder: "AIza...",
+        getUrl: "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+        getLabel: "Google Cloud's YouTube Data API page",
+        looksRight: YOUTUBE_KEY_PATTERN,
+    },
 };
 
 /** Picker order: the keys most steps use first. */
-export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP", "LINKEDIN_APP", "DISCORD_WEBHOOK", "SLACK_WEBHOOK", "TELEGRAM_BOT", "WHATSAPP", "TWILIO", "APIFY", "GITHUB", "SUPABASE", "REDIS", "NOTION"];
+export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP", "LINKEDIN_APP", "DISCORD_WEBHOOK", "SLACK_WEBHOOK", "TELEGRAM_BOT", "WHATSAPP", "TWILIO", "APIFY", "GITHUB", "SUPABASE", "REDIS", "NOTION", "YOUTUBE"];
 
 /** A webhook address that a chat app made, not a key or an app. Posting through it is free. */
 export const isWebhookCredential = (type: CredentialType): type is WebhookCredentialType => isWebhookType(type);

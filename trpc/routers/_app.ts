@@ -15,6 +15,7 @@ import { billingRouter } from "@/features/billing/server/routers"
 import { notificationsRouter } from "@/features/notifications/server/routers"
 import { announcementsRouter } from "@/features/notifications/server/admin-routers"
 import { codeRouter } from "@/features/executions/server/code-router"
+import { learningRouter } from "@/features/learning/server/routers"
 
 export const appRouter = createTRPCRouter({
   workflows: workflowsRouter,
@@ -32,6 +33,7 @@ export const appRouter = createTRPCRouter({
   notifications: notificationsRouter,
   announcements: announcementsRouter,
   code: codeRouter,
+  learning: learningRouter,
 })
 
 // export type definition of API

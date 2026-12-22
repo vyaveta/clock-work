@@ -1,4 +1,4 @@
-import { BriefcaseBusinessIcon, type LucideIcon } from "lucide-react"
+import { BriefcaseBusinessIcon, GraduationCapIcon, type LucideIcon } from "lucide-react"
 
 export type Campaign = { title: string; url: string; icon: LucideIcon }
 
@@ -8,6 +8,7 @@ export type Campaign = { title: string; url: string; icon: LucideIcon }
  */
 export const CAMPAIGNS: Campaign[] = [
     { title: "Job Search", url: "/campaigns/jobs", icon: BriefcaseBusinessIcon },
+    { title: "Learning", url: "/campaigns/learning", icon: GraduationCapIcon },
 ]
 
 /** Names for pages inside a campaign, by path. */

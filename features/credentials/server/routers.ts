@@ -21,6 +21,7 @@ import { checkNotionToken } from "@/features/executions/components/notion/client
 import { maskGithubToken } from "@/features/github/config";
 import { checkGithubToken } from "@/features/github/server/api";
 import { checkMetaApp } from "@/features/meta/server/graph";
+import { checkYoutubeKey } from "@/features/youtube/server/api";
 import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
 import {
     CLOUDFLARE_ACCOUNT_ID_PATTERN, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, hintFor, isAppCredential, maskKey, readDetails,
@@ -71,6 +72,8 @@ const createInput = z.discriminatedUnion("type", [
     z.object({ type: z.literal(CredentialType.GITHUB), name: nameSchema, value: secretSchema("Paste the token") }),
     // Checked with Notion when saved (see create): the check only asks whose token it is.
     z.object({ type: z.literal(CredentialType.NOTION), name: nameSchema, value: secretSchema("Paste the token") }),
+    // Checked with YouTube when saved (see create): the check uses 1 unit of the free daily quota.
+    z.object({ type: z.literal(CredentialType.YOUTUBE), name: nameSchema, value: secretSchema("Paste the API key") }),
     // Checked with Telegram and Meta when saved (see create). Telegram charges nothing for a bot; WhatsApp is billed by Meta to the person's own account.
     z.object({ type: z.literal(CredentialType.TELEGRAM_BOT), name: nameSchema, value: botTokenSchema }),
     z.object({ type: z.literal(CredentialType.WHATSAPP), name: nameSchema, phoneNumberId: phoneNumberIdSchema, value: secretSchema("Paste the access token") }),
@@ -123,6 +126,12 @@ async function verifyGithubToken(token: string): Promise<CredentialDetails> {
     const check = await checkGithubToken(token);
     if (!check.ok && check.definitive) throw fieldError("value", check.message);
     return check.ok ? { username: check.login || undefined } : {};
+}
+
+/** The same for a YouTube key, so a Gemini key or a project without the API turned on is caught when it is saved. */
+async function verifyYoutubeKey(key: string) {
+    const check = await checkYoutubeKey(key);
+    if (!check.ok && check.definitive) throw fieldError("value", check.message);
 }
 
 /** The same for a Notion integration token. What is kept beside it is the workspace's name, so two can be told apart. */
@@ -280,6 +289,15 @@ export const credentialsRouter = createTRPCRouter({
                 const found = await verifyNotionToken(token);
                 return prisma.credential.create({
                     data: { name: input.name, type: input.type, value: encrypt(token), details: compact({ hint: hintFor(input.type, token), ...found }), userId },
+                    select: publicFields,
+                });
+            }
+
+            if (input.type === CredentialType.YOUTUBE) {
+                const key = checkedSecret(input.type, input.value);
+                await verifyYoutubeKey(key);
+                return prisma.credential.create({
+                    data: { name: input.name, type: input.type, value: encrypt(key), details: compact({ hint: maskKey(key) }), userId },
                     select: publicFields,
                 });
             }
@@ -475,6 +493,7 @@ export const credentialsRouter = createTRPCRouter({
             } else {
                 const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
                 if (secret && existing.type === CredentialType.APIFY) await verifyApifyToken(secret);
+                if (secret && existing.type === CredentialType.YOUTUBE) await verifyYoutubeKey(secret);
                 const github = secret && existing.type === CredentialType.GITHUB ? await verifyGithubToken(secret) : undefined;
                 const notion = secret && existing.type === CredentialType.NOTION ? await verifyNotionToken(secret) : undefined;
                 if (secret) value = encrypt(secret);

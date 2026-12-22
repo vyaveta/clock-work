@@ -37,7 +37,7 @@ const SECTIONS: Record<string, Crumb> = {
 }
 
 /** Names of what a page shows, from data it has already loaded. */
-type Names = { credential?: string; workflow?: string; person?: string }
+type Names = { credential?: string; workflow?: string; person?: string; plan?: string }
 
 /** The trail for a path, ending with the page you're on. */
 function trailFor([section, second, third]: string[], names: Names): Crumb[] {
@@ -61,7 +61,8 @@ function trailFor([section, second, third]: string[], names: Names): Crumb[] {
             const campaign = CAMPAIGNS.find((item) => item.url === `/campaigns/${second}`)
             if (!campaign) return [root]
             const crumb = { label: campaign.title, href: campaign.url }
-            const page = third ? CAMPAIGN_PAGES[`${campaign.url}/${third}`] : undefined
+            // A learning plan's page is named after the plan.
+            const page = third ? (CAMPAIGN_PAGES[`${campaign.url}/${third}`] ?? names.plan) : undefined
             return page ? [root, crumb, { label: page }] : [root, crumb]
         }
         default:
@@ -89,14 +90,17 @@ export function AppBreadcrumbs() {
     const credentialId = parts[0] === "credentials" && parts[1] && parts[1] !== "new" ? parts[1] : ""
     const publicId = parts[0] === "explore" && parts[1] ? parts[1] : ""
     const userId = parts[0] === "people" && parts[1] ? parts[1] : ""
+    const planId = parts[0] === "campaigns" && parts[1] === "learning" && parts[2] ? parts[2] : ""
     // Each page has already loaded what it shows, so these only read what's there and never fetch.
     const credential = useCached(credentialId ? trpc.credentials.getOne.queryKey({ id: credentialId }) : null)
     const workflow = useCached(publicId ? trpc.explore.get.queryKey({ publicId }) : null)
     const person = useCached(userId ? trpc.people.get.queryKey({ userId }) : null)
+    const plan = useCached(planId ? trpc.learning.get.queryKey({ planId }) : null)
     const trail = trailFor(parts, {
         credential: credential?.name,
         workflow: workflow?.name,
         person: person ? (person.visible ? person.person.name : "Private profile") : undefined,
+        plan: planId ? (plan?.title ?? "Plan") : undefined,
     })
     if (!trail.length) return null
 

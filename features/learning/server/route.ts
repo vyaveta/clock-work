@@ -1,0 +1,41 @@
+import "server-only"
+import { headers } from "next/headers"
+import type z from "zod"
+import { auth } from "@/lib/auth"
+import { LearningError } from "./errors"
+
+/** A POST handler of the learning campaign: signed in, the body checked, and problems answered in plain words. */
+export function learningRoute<S extends z.ZodType>(
+  schema: S,
+  handle: (userId: string, input: z.infer<S>) => Promise<unknown>
+) {
+  return async (request: Request) => {
+    const session = await auth.api.getSession({ headers: await headers() })
+    if (!session)
+      return Response.json({ error: "Sign in first." }, { status: 401 })
+
+    const parsed = schema.safeParse(await request.json().catch(() => null))
+    if (!parsed.success)
+      return Response.json(
+        { error: parsed.error.issues[0]?.message ?? "Check what you entered." },
+        { status: 400 }
+      )
+
+    try {
+      return Response.json(
+        await handle(session.user.id, parsed.data as z.infer<S>)
+      )
+    } catch (error) {
+      if (error instanceof LearningError)
+        return Response.json({ error: error.message }, { status: error.status })
+      console.error(
+        "A learning request failed",
+        error instanceof Error ? error.name : "Error"
+      )
+      return Response.json(
+        { error: "Something went wrong. Try again." },
+        { status: 500 }
+      )
+    }
+  }
+}

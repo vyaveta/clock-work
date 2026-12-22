@@ -36,7 +36,8 @@ export const CredentialType = {
   REDIS: 'REDIS',
   TWILIO: 'TWILIO',
   GITHUB: 'GITHUB',
-  NOTION: 'NOTION'
+  NOTION: 'NOTION',
+  YOUTUBE: 'YOUTUBE'
 } as const
 
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType]
