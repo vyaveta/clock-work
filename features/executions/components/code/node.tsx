@@ -6,7 +6,7 @@ import { SquareCodeIcon } from "lucide-react"
 import { BaseExecutionNode } from "@/features/executions/components/base-execution-node"
 import { parseName } from "@/features/executions/components/modify/config"
 import { getUpstreamVariables, type VariableInfo } from "@/lib/workflow-variables"
-import { DEFAULT_CODE_VARIABLE, codeProblem, toCodeData, type CodeData } from "./config"
+import { DEFAULT_CODE_VARIABLE, codeProblem, neverReturns, toCodeData, type CodeData } from "./config"
 import { CodeDialog } from "./dialog"
 
 /** A result name no earlier step uses, so that a second Code step doesn't overwrite the first. */
@@ -38,7 +38,10 @@ export const CodeNode = memo((props: NodeProps<Node<Partial<CodeData>>>) => {
             <BaseExecutionNode
                 {...props}
                 name="Code"
-                description={config.hidden && !config.code ? "Code kept private by its author" : codeProblem(config) ? "Double-click to write code" : `Returns {{${config.variableName}}}`}
+                description={config.hidden && !config.code ? "Code kept private by its author"
+                    : codeProblem(config) ? "Double-click to write code"
+                        : neverReturns(config.code) ? "No return: this will fail"
+                            : `Returns {{${config.variableName}}}`}
                 Icon={SquareCodeIcon}
                 onSettings={() => setOpen(true)}
                 onDoubleClick={() => setOpen(true)}

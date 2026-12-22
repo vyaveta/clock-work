@@ -44,6 +44,15 @@ export function codeProblem(data: CodeData): string | undefined {
     return variableProblem(data.variableName)
 }
 
+/**
+ * Whether the code is certain to return nothing, which always fails the step: there is no `return` outside comment
+ * lines. It only warns, before a run. A `return` elsewhere (inside a callback, say) is for the run to judge.
+ */
+export function neverReturns(code: string): boolean {
+    const written = code.replace(/^\s*\/\*[\s\S]*?\*\//gm, "").replace(/^\s*\/\/.*$/gm, "")
+    return Boolean(code.trim()) && !/\breturn\b/.test(written)
+}
+
 export const codeErrorText = (error: { message: string; line?: number }) =>
     error.line ? `line ${error.line}: ${error.message}` : error.message
 

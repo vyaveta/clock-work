@@ -20,6 +20,9 @@ import { googleSheetsChannel } from "@/inngest/channels/google-sheets";
  */
 export const NODE_STATUS_EVENT = "clockwork:node-status";
 
+/** Fired on `window` when the editor's latest run turns out to be cancelled, e.g. stopped with "Stop run". */
+export const RUN_CANCELLED_EVENT = "clockwork:run-cancelled";
+
 export type SupportedChannel =
   | ReturnType<typeof googleSheetsChannel>
   | ReturnType<typeof httpRequestChannel>
@@ -110,12 +113,23 @@ export function useNodeStatus({
     if (latest) window.dispatchEvent(new CustomEvent(NODE_STATUS_EVENT, { detail: { nodeId } }));
   }, [latest, nodeId]);
 
+  // A cancelled run's step never reports how it ended, so its spinner would turn until the next run.
+  const [dropped, setDropped] = useState<StatusMessage>();
+  useEffect(() => {
+    const drop = () => {
+      if (latest?.data?.status === "loading") setDropped(latest);
+    };
+    window.addEventListener(RUN_CANCELLED_EVENT, drop);
+    return () => window.removeEventListener(RUN_CANCELLED_EVENT, drop);
+  }, [latest]);
+  const shown = latest && latest === dropped ? undefined : latest;
+
   return {
-    status: toNodeStatus(latest, runStatus),
+    status: toNodeStatus(shown, runStatus),
     connectionStatus,
     // optional: expose last error for this node
     error: (() => {
-      const data = latest?.data;
+      const data = shown?.data;
       if (data?.status === "error") return data.error ?? "Workflow node failed";
       if (data?.status === "loading" && runStatus === "failed") {
         return "The workflow run failed before this node reported completion";

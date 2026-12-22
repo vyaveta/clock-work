@@ -16,11 +16,13 @@ interface WorkflowNodeProps {
     onSettings?: () => void
     name?: string
     description?: string
+    /** Why the step failed in the latest run. Shown in place of the description. */
+    problem?: string
     /** How much of its work a running step has finished, 0 to 1: a thin bar under its name. Left out for steps that can't tell. */
     progress?: number
 }
 
-export default function WorkflowNode({ children, onRemove, onSettings, showToolbar = true, name, description: givenDescription, progress }: WorkflowNodeProps) {
+export default function WorkflowNode({ children, onRemove, onSettings, showToolbar = true, name, description: givenDescription, problem, progress }: WorkflowNodeProps) {
     const preview = useCanvasPreview()
     const description = preview && givenDescription === SET_UP_HINT ? "Not set up" : givenDescription
     return <>
@@ -43,7 +45,11 @@ export default function WorkflowNode({ children, onRemove, onSettings, showToolb
             {name && (
                 <p className="text-sm font-medium">{name}</p>
             )}
-            {description && (
+            {problem ? (
+                <p title={problem} className="line-clamp-4 text-xs break-words text-destructive">
+                    {problem}
+                </p>
+            ) : description && (
                 <p className="text-muted-foreground truncate text-sm">
                     {description}
                 </p>

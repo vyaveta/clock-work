@@ -11,7 +11,7 @@ import { AddNodeButton } from "./add-node-button"
 import { useSetAtom } from "jotai"
 import { editorAtom, editorDirtyAtom } from "@/store/atoms"
 import { NodeType } from "@/lib/generated/prisma/enums"
-import ExecuteWorkflowButton from "./execute-workflow-button"
+import { RunControls } from "./run-controls"
 import { useTheme } from "next-themes"
 import { usePreferences } from "@/features/settings/hooks/use-preferences"
 import { graphKey } from "@/features/editor/lib/graph-key"
@@ -100,13 +100,9 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
                     <Panel position="top-right">
                         <AddNodeButton />
                     </Panel>
-                    {
-                        manualTrigger && (
-                            <Panel position="bottom-center" className=''>
-                                <ExecuteWorkflowButton workflow_id={workflowId} trigger_node_id={manualTrigger.id} />
-                            </Panel>
-                        )
-                    }
+                    <Panel position="bottom-center">
+                        <RunControls workflowId={workflowId} manualTriggerId={manualTrigger?.id} />
+                    </Panel>
                 </ReactFlow>
             </div>
             <ExecutionConsole workflowId={workflowId} />

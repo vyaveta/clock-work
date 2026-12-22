@@ -77,6 +77,7 @@ export const BaseExecutionNode = memo(
             <WorkflowNode
                 name={name}
                 description={description}
+                problem={nodeStatus === "error" ? error ?? undefined : undefined}
                 // The bar goes away the moment the step reports that it ended, even if the history hasn't caught up yet.
                 progress={nodeStatus === "success" || nodeStatus === "error" ? undefined : progress}
                 onSettings={onSettings}

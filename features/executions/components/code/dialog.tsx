@@ -15,7 +15,7 @@ import { AsideTitle, NodeDialog } from "@/features/executions/components/shared/
 import { parseName } from "@/features/executions/components/modify/config"
 import { useTRPC } from "@/trpc/client"
 import type { VariableInfo } from "@/lib/workflow-variables"
-import { MAX_CODE_CHARS, codeErrorText, codeProblem, jsPath, sampleInput, variableProblem, type CodeData } from "./config"
+import { MAX_CODE_CHARS, codeErrorText, codeProblem, jsPath, neverReturns, sampleInput, variableProblem, type CodeData } from "./config"
 
 const PLACEHOLDER = `// Everything from the earlier steps is in "input".
 // Return what the later steps should use. For example:
@@ -163,6 +163,11 @@ export function CodeDialog({ open, onOpenChange, value, onSave, variables }: {
                     className={CODE_FIELD}
                 />
                 {errors.code && <p className="text-xs text-destructive">{errors.code}</p>}
+                {neverReturns(form.code) && (
+                    <Note tone="warning" icon={TriangleAlertIcon}>
+                        Nothing is returned yet, so this step will fail. End the code with <code className="font-mono">return …</code>, for example <code className="font-mono">return input</code>.
+                    </Note>
+                )}
                 {value.hidden && !form.code && <Note>The author of the workflow you copied kept this code private. Write your own.</Note>}
                 <VariableChips
                     variables={readable}

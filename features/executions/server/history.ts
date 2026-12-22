@@ -263,26 +263,46 @@ export async function recordItem(executionId: string | null, item: { scope: stri
     return completedAt.getTime();
 }
 
+/**
+ * Whether the run was stopped from the app, so nothing more of it may start. Stopping also tells Inngest to cancel
+ * the run (stop.ts); this is what still holds if that call didn't get through. A read that fails answers no: a
+ * hiccup here must not end a run that nobody stopped.
+ */
+export async function isStopped(executionId: string | null) {
+    if (!executionId) return false;
+    const execution = await safely("check whether a run was stopped", () =>
+        prisma.execution.findUnique({ where: { id: executionId }, select: { status: true } }));
+    return execution?.status === ExecutionStatus.CANCELLED;
+}
+
+/**
+ * Ends a run's history. Only a run that is still going is ended, so one stopped from the app stays cancelled even
+ * if it reaches its own finish afterwards. True when this call ended it, false when there was nothing left to end,
+ * null when the write failed.
+ */
 export function finishExecution(runId: string, result: { status: ExecutionStatus; error?: string; errorNodeId?: string }) {
     return safely("finish an execution", async () => {
         const execution = await prisma.execution.findUnique({
             where: { inngestRunId: runId },
             select: { id: true, userId: true, workflowId: true, title: true, source: true },
         });
-        if (!execution) return null;
-        await prisma.$transaction([
-            prisma.execution.update({
-                where: { id: execution.id },
+        if (!execution) return false;
+        const ended = await prisma.$transaction(async (tx) => {
+            const { count } = await tx.execution.updateMany({
+                where: { id: execution.id, status: ExecutionStatus.RUNNING },
                 data: { status: result.status, error: result.error ?? null, errorNodeId: result.errorNodeId ?? null, completedAt: new Date() },
-            }),
+            });
+            if (!count) return false;
             // A step still "running" when its run ended never finished.
-            prisma.executionStep.updateMany({
+            await tx.executionStep.updateMany({
                 where: { executionId: execution.id, status: "running" },
                 data: { status: result.status === ExecutionStatus.CANCELLED ? "cancelled" : "failed", error: result.error, completedAt: new Date() },
-            }),
+            });
             // Nobody can answer an Approval request once its run has ended.
-            prisma.approval.updateMany({ where: { executionId: execution.id, status: "PENDING" }, data: { status: "CANCELLED", decidedAt: new Date() } }),
-        ]);
+            await tx.approval.updateMany({ where: { executionId: execution.id, status: "PENDING" }, data: { status: "CANCELLED", decidedAt: new Date() } });
+            return true;
+        });
+        if (!ended) return false;
         // Every way a run ends comes through here, so this is the one place its owner is told. Only a workflow's
         // own runs are news (a campaign email task is not), and the notification never throws or fails the run.
         if (execution.source === "workflow") {
@@ -296,6 +316,6 @@ export function finishExecution(runId: string, result: { status: ExecutionStatus
                 error: result.error,
             });
         }
-        return execution.id;
+        return true;
     });
 }

@@ -13,6 +13,7 @@ import { PostCard } from "@/features/executions/components/history/post-card"
 import { SOCIAL_NODE_TYPES, asStoredPost } from "@/features/executions/components/history/post-data"
 import { RunAlerts, skippedItemsOf } from "@/features/executions/components/history/run-alerts"
 import { StepTimeline } from "@/features/executions/components/history/step-timeline"
+import { StopRunButton } from "@/features/executions/components/history/stop-run-button"
 import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, scopeLabel, stepAnchor, triggerText, type RunStatus } from "@/features/executions/components/history/meta"
 import type { Metadata } from "next"
 
@@ -103,11 +104,15 @@ export default async function ExecutionPage({ params }: Props) {
                         </p>
                     </div>
                 </div>
-                {execution.workflow && (
-                    <Button variant="outline" asChild>
-                        <Link href={`/workflows/${execution.workflow.id}`}>Open workflow<ArrowUpRightIcon className="size-4" /></Link>
-                    </Button>
-                )}
+                <div className="flex items-center gap-2">
+                    {/* The page refreshes itself while the run is going, so it shows the stop a moment later. */}
+                    {running && execution.source === "workflow" && <StopRunButton runId={execution.id} />}
+                    {execution.workflow && (
+                        <Button variant="outline" asChild>
+                            <Link href={`/workflows/${execution.workflow.id}`}>Open workflow<ArrowUpRightIcon className="size-4" /></Link>
+                        </Button>
+                    )}
+                </div>
             </header>
 
             <RunAlerts status={status} error={execution.error} failedNode={failedNode} failedSteps={failedSteps} skippedItems={skippedItemsOf(steps)} />

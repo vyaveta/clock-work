@@ -65,6 +65,8 @@ Dates use the **server's time zone**: your own computer's when you run the app l
 
 A mistake in the code fails the step with the reason and the line, for example `Code: line 3: TypeError: cannot read property 'value' of undefined`. The step is not retried, because the same code would fail the same way. It has the red **On error** output: the next step there can read `{{lastError.message}}`. Without it the run fails. In a **For each** loop set to **Skip it and carry on**, only that item is skipped.
 
+While you watch a run in the editor, the reason also shows in red under the node, and if the run fails a message names the step. Code with no `return` at all is warned about before you run it, both under the code box and under the node.
+
 ## In a loop, and during a run
 
 Inside **For each**, the code runs once for each item, with that item in `input` (for example `input.customer`), and the results are collected in `{{loop.results}}`.
