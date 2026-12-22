@@ -6,6 +6,7 @@ import { healPlan } from "@/lib/billing"
 import { triggerText } from "@/features/executions/components/history/meta"
 import { buildTimeline, previewOutput } from "@/features/executions/lib/timeline"
 import { getExecutionDetail, getLatestWorkflowRun, getWorkflowRuns, type ExecutionDetail } from "./queries"
+import { stopRun } from "./stop"
 
 /**
  * Run history for the workflow editor: its run list, one run in full, and the newest run for
@@ -60,6 +61,15 @@ export const executionsRouter = createTRPCRouter({
             const execution = await getExecutionDetail(ctx.auth.user.id, input.id)
             if (!execution) throw new TRPCError({ code: "NOT_FOUND", message: "This run doesn't exist, or it isn't yours." })
             return { ...runSummary(execution), steps: buildTimeline(execution) }
+        }),
+
+    /** Stops a run that is still going. The step it is in the middle of can't be cut off; nothing after it starts. */
+    stop: protectedProcedure
+        .input(z.object({ id: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+            const outcome = await stopRun(ctx.auth.user.id, input.id)
+            if (!outcome) throw new TRPCError({ code: "NOT_FOUND", message: "This run doesn't exist, or it isn't yours." })
+            return outcome
         }),
 
     /**

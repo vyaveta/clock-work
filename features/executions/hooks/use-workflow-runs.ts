@@ -1,9 +1,10 @@
 "use client"
 
 import { useCallback, useEffect } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { inferRouterOutputs } from "@trpc/server"
 import { useAtom, useSetAtom } from "jotai"
+import { toast } from "sonner"
 import { useTRPC } from "@/trpc/client"
 import type { AppRouter } from "@/trpc/routers/_app"
 import { runRequestedAtom } from "@/store/atoms"
@@ -100,6 +101,20 @@ export function useExpectRun(workflowId: string) {
             void queryClient.invalidateQueries(trpc.executions.pathFilter())
         }
     }, [queryClient, setRequested, trpc, workflowId])
+}
+
+/** Stops a run that is going, then reads the history again, whether or not that worked. */
+export function useStopRun() {
+    const trpc = useTRPC()
+    const queryClient = useQueryClient()
+    return useMutation(trpc.executions.stop.mutationOptions({
+        onSuccess: ({ stopped }) => {
+            if (stopped) toast.success("Run stopped", { description: "No more steps will start. The one it was on may still finish." })
+            else toast.info("That run had already ended.")
+        },
+        onError: (error) => toast.error(error.message),
+        onSettled: () => queryClient.invalidateQueries(trpc.executions.pathFilter()),
+    }))
 }
 
 /** The latest runs of a workflow, for the run history panel. Fresh each time the panel opens. */

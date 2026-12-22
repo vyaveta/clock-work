@@ -4,9 +4,9 @@ import prisma from "@/lib/db";
 import { topologicalSort } from "./utils";
 import { NodeType } from "@/lib/generated/prisma/enums";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
-import { RunStoppedError } from "@/features/executions/lib/run-stopped";
+import { RunCancelledError, RunStoppedError } from "@/features/executions/lib/run-stopped";
 import { ERROR_OUTPUT } from "@/lib/workflow-variables";
-import { contextChanges, finishExecution, finishStep, noteLoopStart, recordItem, recordSkippedRun, startStep, startWorkflowExecution, type ItemStepResult, type NodeReport } from "@/features/executions/server/history";
+import { contextChanges, finishExecution, finishStep, isStopped, noteLoopStart, recordItem, recordSkippedRun, startStep, startWorkflowExecution, type ItemStepResult, type NodeReport } from "@/features/executions/server/history";
 import { ExecutionLimitError } from "@/lib/execution-limits";
 import { nodeLabel } from "@/features/executions/node-labels";
 import { ExecutionStatus } from "@/lib/generated/prisma/enums";
@@ -203,13 +203,22 @@ export const executeWorkflow = inngest.createFunction(
             const executor = getExecutor(node.type as NodeType)
             // On the main path each node is recorded as it starts and as it ends. In a loop the item's nodes are recorded together.
             if (!frame.records) {
-                await frame.step.run(`history-step-start-${node.id}`, () => startStep(executionId, {
-                    nodeId: node.id,
-                    nodeType: node.type,
-                    label: nodeLabel(node.type),
-                    position: sortedNodes.indexOf(node),
-                    settings: node.data,
-                }))
+                // Also where a run stopped from the app finds out: no step starts after that.
+                const stopped = await frame.step.run(`history-step-start-${node.id}`, async () => {
+                    if (await isStopped(executionId)) return true
+                    await startStep(executionId, {
+                        nodeId: node.id,
+                        nodeType: node.type,
+                        label: nodeLabel(node.type),
+                        position: sortedNodes.indexOf(node),
+                        settings: node.data,
+                    })
+                    return false
+                })
+                if (stopped === true) {
+                    const error = new RunCancelledError("The run was stopped.")
+                    return { ok: false, error, message: error.message }
+                }
             }
             // Executors describe what they used (resolved prompt, email sent) through report().
             let report: NodeReport = {}
@@ -234,6 +243,8 @@ export const executeWorkflow = inngest.createFunction(
                     iterate: node.type === NodeType.FOR_EACH ? runLoop(frame, node, nodeContext) : undefined,
                 })
             } catch (error) {
+                // A For each found the run stopped. The history is closed already, so nothing is recorded.
+                if (error instanceof RunCancelledError) return { ok: false, error, message: error.message }
                 failure = { error, message: error instanceof Error ? error.message : String(error) }
             }
 
@@ -363,9 +374,16 @@ export const executeWorkflow = inngest.createFunction(
                 }
 
                 const result = await walk({ step: itemStep, scope, records }, body, entry, itemContext)
+                // A loop inside this one found the run stopped.
+                if (!result.ok && result.error instanceof RunCancelledError) throw result.error
 
                 // What the item's steps did goes to the history in one step, not two per node.
-                itemStart = await itemStep.run("history", () => recordItem(executionId, { scope, startedAt: itemStart, steps: records }))
+                const recorded = await itemStep.run("history", async () => {
+                    const at = await recordItem(executionId, { scope, startedAt: itemStart, steps: records })
+                    return await isStopped(executionId) ? "stopped" as const : at
+                })
+                if (recorded === "stopped") throw new RunCancelledError("The run was stopped.")
+                itemStart = recorded
 
                 if (result.ok) {
                     outcome.succeeded += 1
@@ -403,6 +421,8 @@ export const executeWorkflow = inngest.createFunction(
                 context,
             )
             if (!main.ok) {
+                // Stopped from the app: that closed the history, and there is nothing to retry or report.
+                if (main.error instanceof RunCancelledError) return { workflowId, stopped: true }
                 failedNodeId = main.node.id
                 throw main.error
             }

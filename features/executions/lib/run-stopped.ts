@@ -6,3 +6,6 @@ import { NonRetriableError } from "inngest";
  * `step.run`, because an error from inside a step comes back from Inngest as a plain one.
  */
 export class RunStoppedError extends NonRetriableError {}
+
+/** The run was stopped from the app. It ends quietly: stopping it has already closed its history. */
+export class RunCancelledError extends RunStoppedError {}

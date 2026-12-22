@@ -8,6 +8,7 @@ Clock Work is a visual workflow automation app. Build workflows in a node editor
 - Start workflows manually or from scheduled, Google Forms, and Stripe events.
 - Use steps such as HTTP requests, AI model prompts, job scraping, HR email lookup, and Gmail sending.
 - Run connected steps in order with Inngest and review workflow executions.
+- **Stop run** ends a run you started by mistake, from the canvas, the run history or the run's page. No further step starts; the step it was already on may still finish, so an email that was being sent can still go out.
 - Pause a run until you, or someone you email a link to, [approves or rejects](./documentation/APPROVAL_NODE.md) the next step.
 - Post a message to a [Discord or Slack](./documentation/DISCORD_AND_SLACK_NODES.md) channel through a free webhook, once or for each item of a list, without pinging anyone by accident.
 - Send a message, picture, file or video from your own Telegram bot, or a WhatsApp text, template, picture or document through Meta's Cloud API, with the [Telegram and WhatsApp nodes](./documentation/TELEGRAM_AND_WHATSAPP_NODES.md).

@@ -14,6 +14,7 @@ import { NodeIcon, RUN_STATUS, StatusBadge, formatDuration, type RunStatus } fro
 import { RunAlerts, skippedItemsOf } from "@/features/executions/components/history/run-alerts"
 import { StepDots } from "@/features/executions/components/history/step-dots"
 import { StepTimeline } from "@/features/executions/components/history/step-timeline"
+import { StopRunButton } from "@/features/executions/components/history/stop-run-button"
 import { useRunDetail, useRunInProgress, useWorkflowRuns, type WorkflowRunItem } from "@/features/executions/hooks/use-workflow-runs"
 import { runHistoryAtom } from "@/store/atoms"
 
@@ -187,6 +188,7 @@ function RunView({ id, onBack }: { id: string; onBack: () => void }) {
                             {duration && <><span aria-hidden>·</span><span>took {duration}</span></>}
                             {run.emailCount > 0 && <><span aria-hidden>·</span><span className="text-primary">{plural(run.emailCount, "email")} sent</span></>}
                         </SheetDescription>
+                        {status === "RUNNING" && <StopRunButton runId={id} size="sm" className="w-fit" />}
                     </>
                 ) : (
                     <>

@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 import { CopyButton, RelativeTime, useNow } from "@/features/executions/components/history/client-bits"
 import { NodeIcon, formatDuration } from "@/features/executions/components/history/meta"
 import { useLiveRun, useLiveRunUpdates, type LiveRun, type LiveStep } from "@/features/executions/hooks/use-workflow-runs"
+import { RUN_CANCELLED_EVENT } from "@/features/executions/hooks/use-node-status"
 import { usePreferences } from "@/features/settings/hooks/use-preferences"
 import { editorAtom, runHistoryAtom } from "@/store/atoms"
 
@@ -116,9 +117,41 @@ function buildLines(run: LiveRun): Line[] {
         const said = run.steps.some((step) => step.status === "failed" && step.error === run.error)
         lines.push({ key: "run:end", at: runEnd, tone: "error", text: took ? `Run failed after ${took}` : "Run failed", details: run.error && !said ? [run.error] : undefined })
     } else {
-        lines.push({ key: "run:end", at: runEnd, tone: "stop", text: "Run cancelled" })
+        lines.push({ key: "run:end", at: runEnd, tone: "stop", text: "Run cancelled", details: run.error ? [run.error] : undefined })
     }
     return lines
+}
+
+/** The step that stopped a failed run, when known. */
+const failedStep = (run: LiveRun) =>
+    run.steps.find((step) => step.nodeId === run.errorNodeId) ?? run.steps.filter((step) => step.status === "failed").at(-1)
+
+/** Steps that already show a toast of their own when they fail (see their node.tsx). */
+const TOASTS_ITSELF = new Set(["JOB_SCRAPER", "HR_EMAIL_FINDER"])
+
+/**
+ * Passes on what has just happened to the latest run: why it failed, as a toast that can't be missed, since the
+ * console is often closed; and to the canvas that it was cancelled, so no step is left spinning.
+ */
+function useRunNews(run: LiveRun | null | undefined) {
+    const last = useRef<{ id?: string; status?: string }>(undefined)
+    useEffect(() => {
+        if (run === undefined) return
+        const before = last.current
+        last.current = { id: run?.id, status: run?.status }
+        // A newer run has taken over, so what went wrong with the one before is old news.
+        if (before?.id && before.id !== run?.id) toast.dismiss(`run-failed-${before.id}`)
+        if (run?.status === "CANCELLED") window.dispatchEvent(new Event(RUN_CANCELLED_EVENT))
+        // A run that had already ended when the editor opened is history, not news.
+        if (run?.status !== "FAILED" || !before || (before.id === run.id && before.status !== "RUNNING")) return
+        const step = failedStep(run)
+        if (step && TOASTS_ITSELF.has(step.nodeType)) return
+        toast.error(step ? `Run failed at ${step.label}` : "Run failed", {
+            id: `run-failed-${run.id}`,
+            description: run.error ?? step?.error ?? undefined,
+            duration: 12_000,
+        })
+    }, [run])
 }
 
 const clock = (at: number | null) =>
@@ -162,7 +195,7 @@ function Summary({ run, starting }: { run: LiveRun | null | undefined; starting:
     if (!run) return <span className="text-muted-foreground">No runs yet</span>
 
     if (run.status === "FAILED") {
-        const failed = run.steps.find((step) => step.nodeId === run.errorNodeId) ?? run.steps.filter((step) => step.status === "failed").at(-1)
+        const failed = failedStep(run)
         return (
             <span className="flex min-w-0 items-center gap-2">
                 <XIcon className="size-3.5 shrink-0 text-destructive" />
@@ -188,6 +221,7 @@ export function ExecutionConsole({ workflowId }: { workflowId: string }) {
     const [room, setRoom] = useState<number | null>(null)
     const { run, isPending, isError, starting } = useLiveRun(workflowId)
     useLiveRunUpdates()
+    useRunNews(run)
     const editor = useAtomValue(editorAtom)
     const setRunHistory = useSetAtom(runHistoryAtom)
     const { reduceMotion } = usePreferences()
