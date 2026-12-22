@@ -8,3 +8,9 @@ procs:
     shell: "npm run dev"
     autostart: true
     stop: "SIGTERM"
+
+  # The Job Scraper's browser worker (documentation/JOB_SCRAPER.md).
+  scraper:
+    shell: "npm run scraper:dev"
+    autostart: true
+    stop: "SIGTERM"

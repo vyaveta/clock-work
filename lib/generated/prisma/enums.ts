@@ -98,7 +98,8 @@ export const NodeType = {
   SMS_MESSAGE: 'SMS_MESSAGE',
   GOOGLE_DOCS: 'GOOGLE_DOCS',
   GITHUB: 'GITHUB',
-  GITHUB_TRIGGER: 'GITHUB_TRIGGER'
+  GITHUB_TRIGGER: 'GITHUB_TRIGGER',
+  CODE: 'CODE'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

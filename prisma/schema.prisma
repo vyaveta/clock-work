@@ -526,6 +526,7 @@ enum NodeType {
   GOOGLE_DOCS
   GITHUB
   GITHUB_TRIGGER
+  CODE
 }
 
 model SheetTriggerRow {

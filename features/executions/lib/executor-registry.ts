@@ -26,6 +26,7 @@ import { delayExecutor } from "../components/delay/executor";
 import { ifElseExecutor } from "../components/if-else/executor";
 import { forEachExecutor } from "../components/for-each/executor";
 import { modifyExecutor } from "../components/modify/executor";
+import { codeExecutor } from "../components/code/executor";
 import { webhookTriggerExecutor } from "@/features/triggers/webhook-trigger/executor";
 import { anthropicExecutor, cloudflareExecutor, nvidiaExecutor, openAiExecutor, openRouterExecutor } from "../components/ai-prompt/executor";
 import { googleDriveExecutor } from "../components/google-drive/executor";
@@ -85,6 +86,7 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.IF_ELSE]: ifElseExecutor as NodeExecutor,
     [NodeType.FOR_EACH]: forEachExecutor as NodeExecutor,
     [NodeType.MODIFY]: modifyExecutor as NodeExecutor,
+    [NodeType.CODE]: codeExecutor as NodeExecutor,
     [NodeType.APPROVAL]: approvalExecutor,
     [NodeType.WEBHOOK_TRIGGER]: webhookTriggerExecutor,
     [NodeType.OPENAI]: openAiExecutor as NodeExecutor,

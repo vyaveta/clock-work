@@ -7,7 +7,7 @@ import { useReactFlow } from "@xyflow/react"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import {
     BriefcaseBusinessIcon, CalendarClockIcon, CheckCircle2Icon, CloudIcon, CornerDownLeftIcon, CpuIcon, DatabaseIcon, GlobeIcon, FolderOpenIcon, HourglassIcon, LayoutGridIcon,
-    MailSearchIcon, MegaphoneIcon, MessageSquareIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, ScanSearchIcon, SearchIcon, SparklesIcon, SplitIcon, UserCheckIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
+    MailSearchIcon, MegaphoneIcon, MessageSquareIcon, MousePointerIcon, PlayIcon, PlusIcon, RepeatIcon, RouteIcon, ScanSearchIcon, SearchIcon, SparklesIcon, SplitIcon, SquareCodeIcon, UserCheckIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { NodeType } from "@/lib/generated/prisma/enums"
@@ -337,6 +337,13 @@ const NODES: NodeTypeOptions[] = [
         description: "Set, edit or remove variables: join text, count, build a list",
         details: "Adds variables to the data, or changes the ones you already have, one change after another: set a value, join or clean up text, do sums, add to a list, or remove a variable. The steps after it can use the new values.",
         needs: "Nothing to set up",
+    },
+    {
+        type: NodeType.CODE, category: "flow", icon: SquareCodeIcon,
+        label: "Code",
+        description: "Run your own JavaScript: filter, reshape, calculate",
+        details: "Write a little JavaScript that reads the data from the earlier steps and returns what the later steps should use: filter rows, reshape lists, work out sums and dates. It runs in a sandbox with no internet access or packages, and stops after 2 seconds.",
+        needs: "A few lines of JavaScript",
     },
     {
         type: NodeType.DELAY, category: "flow", icon: HourglassIcon,

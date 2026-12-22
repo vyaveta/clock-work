@@ -1,7 +1,7 @@
 import Image from "next/image"
 import {
     BanIcon, BriefcaseBusinessIcon, CalendarClockIcon, CheckIcon, CircleDashedIcon, CloudIcon, CpuIcon, GlobeIcon, FolderOpenIcon, HourglassIcon, LoaderIcon,
-    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, RepeatIcon, RouteIcon, ScanSearchIcon, SendIcon, SplitIcon, UserCheckIcon, VariableIcon, WebhookIcon, XIcon, ZapIcon, type LucideIcon,
+    MailSearchIcon, MousePointerIcon, PenLineIcon, PlayIcon, RepeatIcon, RouteIcon, ScanSearchIcon, SendIcon, SplitIcon, SquareCodeIcon, UserCheckIcon, VariableIcon, WebhookIcon, XIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -89,6 +89,7 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     IF_ELSE: SplitIcon,
     FOR_EACH: RepeatIcon,
     MODIFY: VariableIcon,
+    CODE: SquareCodeIcon,
     APPROVAL: UserCheckIcon,
     WEBHOOK_TRIGGER: WebhookIcon,
     CAMPAIGN: BriefcaseBusinessIcon,

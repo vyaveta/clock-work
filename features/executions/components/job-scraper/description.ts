@@ -3,6 +3,7 @@
  * site's robots.txt allows automated visits. LinkedIn's does not, so its listings keep only what the search shows.
  */
 import * as cheerio from "cheerio";
+import { boardHosts } from "./catalog";
 import type { JobSource } from "./types";
 
 const userAgent = "Mozilla/5.0 (compatible; ClockworkJobSearch/1.0)";
@@ -69,12 +70,17 @@ const isPosting = (entry: unknown) => {
   return type === "JobPosting" || (Array.isArray(type) && type.includes("JobPosting"));
 };
 
-/** The description on a listing's page: the structured data boards publish for search engines, else their own markup. */
-export function readJobPageDescription(html: string) {
-  const $ = cheerio.load(html);
-  for (const script of $("script[type='application/ld+json']").toArray()) {
+/** Internshala, Indeed, LinkedIn and Naukri markup, for pages without structured data. */
+export const descriptionMarkup = ".internship_details, #jobDescriptionText, .show-more-less-html__markup, [class*='dang-inner-html']";
+
+/**
+ * The description on a listing's page: the structured data boards publish for search engines, else their own markup.
+ * `scripts` is the text of the page's ld+json scripts, `markup` the inner HTML of its first description element.
+ */
+export function descriptionFromPage({ scripts, markup }: { scripts: string[]; markup: string }) {
+  for (const script of scripts) {
     try {
-      const parsed: unknown = JSON.parse($(script).text());
+      const parsed: unknown = JSON.parse(script);
       for (const entry of [(parsed as { "@graph"?: unknown } | null)?.["@graph"] ?? parsed].flat()) {
         const description = (entry as { description?: unknown } | null)?.description;
         if (!isPosting(entry) || typeof description !== "string") continue;
@@ -85,9 +91,7 @@ export function readJobPageDescription(html: string) {
       // Ignore malformed structured data.
     }
   }
-  // Internshala, Indeed, LinkedIn and Naukri markup, for pages without structured data.
-  const markup = $(".internship_details, #jobDescriptionText, .show-more-less-html__markup, [class*='dang-inner-html']").first();
-  const text = markup.length ? htmlToText(markup.html() ?? "") : "";
+  const text = markup ? htmlToText(markup) : "";
   return text.length >= 40 ? text : undefined;
 }
 
@@ -165,19 +169,15 @@ function rulesFor(origin: string, fetcher: typeof fetch) {
   return entry.rules;
 }
 
-// Boards whose listing pages hold the full description. Remote boards send it with their results.
-const pageHosts: Partial<Record<JobSource, RegExp>> = {
-  linkedin: /(?:^|\.)linkedin\.com$/i,
-  internshala: /(?:^|\.)internshala\.com$/i,
-  shine: /(?:^|\.)shine\.com$/i,
-  indeed: /(?:^|\.)indeed\.com$/i,
-  naukri: /(?:^|\.)naukri\.com$/i,
-};
+/** Whether the site's robots.txt lets this app open the page. */
+export async function allowedByRobots(url: URL, fetcher: typeof fetch = fetch) {
+  return robotsAllow(await rulesFor(url.origin, fetcher), url.pathname + url.search);
+}
 
 const listingPage = (job: { url: string; source: JobSource }) => {
   try {
     const url = new URL(job.url);
-    return url.protocol === "https:" && pageHosts[job.source]?.test(url.hostname) ? url : undefined;
+    return url.protocol === "https:" && boardHosts[job.source]?.test(url.hostname) ? url : undefined;
   } catch {
     return undefined;
   }
@@ -202,7 +202,7 @@ export async function planDescriptions(jobs: Array<{ url: string; source: JobSou
   for (const job of jobs) {
     const url = listingPage(job);
     if (!url) continue;
-    if (!robotsAllow(await rulesFor(url.origin, fetcher), url.pathname + url.search)) {
+    if (!await allowedByRobots(url, fetcher)) {
       refused.set(job.source, (refused.get(job.source) ?? 0) + 1);
       continue;
     }
@@ -224,43 +224,3 @@ export type DescriptionBatch = {
   /** Sites that refused or limited requests; later batches in the run leave them alone. */
   limited: string[];
 };
-
-const pause = 1_500;
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** Reads listing pages: sites side by side, but one page at a time on each with a pause between, stopping on a site that pushes back. */
-export async function fetchDescriptions(urls: string[], skipHosts: string[] = [], fetcher: typeof fetch = fetch): Promise<DescriptionBatch> {
-  const byHost = new Map<string, string[]>();
-  for (const value of urls) {
-    const host = new URL(value).hostname;
-    if (!skipHosts.includes(host)) byHost.set(host, [...(byHost.get(host) ?? []), value]);
-  }
-  const descriptions: Record<string, string> = {};
-  const limited: string[] = [];
-  await Promise.all([...byHost].map(async ([host, pages]) => {
-    for (const [index, page] of pages.entries()) {
-      if (index > 0) await sleep(pause);
-      try {
-        const response = await fetcher(page, {
-          headers: { "user-agent": userAgent, accept: "text/html,application/xhtml+xml", "accept-language": "en-US,en;q=0.9" },
-          signal: AbortSignal.timeout(15_000),
-        });
-        if ([403, 429, 999].includes(response.status)) {
-          await response.body?.cancel();
-          limited.push(host);
-          return;
-        }
-        // A listing that moved to another site, or to a sign-in page, has no description to read.
-        if (!response.ok || new URL(response.url || page).hostname !== host) {
-          await response.body?.cancel();
-          continue;
-        }
-        const text = readJobPageDescription(await response.text());
-        if (text) descriptions[page] = text;
-      } catch {
-        // A page that does not load is skipped; a later run tries again.
-      }
-    }
-  }));
-  return { descriptions, limited };
-}
