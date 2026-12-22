@@ -2,10 +2,13 @@ import { NonRetriableError } from "inngest";
 import type { NodeExecutor } from "@/features/executions/types";
 import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { inngest } from "@/inngest/client";
+import { RunStoppedError } from "@/features/executions/lib/run-stopped";
+import { WAIT_STEP } from "@/inngest/step-scope";
 import { normalizeJobSources, searchInApp, searchPlace } from "./scrape";
 import { boardNames, needsBrowser, type InAppSource } from "./catalog";
 import { mergeOutcomes } from "./merge";
-import { readOnWorker, searchOnWorker } from "./worker-client";
+import { WAIT_HOURS, readOnWorker, searchOnWorker, type Patience } from "./worker-client";
+import { alertComputerOff, smsAlertOf, whyStopped } from "./alerts";
 import type { JobFreshness } from "./types";
 import { getDescribedJobUrls, upsertMatchedJobs } from "./store";
 import prisma from "@/lib/db";
@@ -25,6 +28,12 @@ type JobScraperData = {
   freshness?: JobFreshness;
   /** Read each new listing's page for its full description. On unless turned off. */
   descriptions?: boolean;
+  /** A run started by a trigger waits for the job search computer when it is off. On unless turned off. */
+  waitForComputer?: boolean;
+  /** Also send a text when the computer is off, through the owner's Twilio account. */
+  smsAlert?: boolean;
+  smsCredentialId?: string;
+  smsTo?: string;
 };
 
 // Listing pages asked of the worker at a time.
@@ -44,7 +53,7 @@ function descriptionNote(read: number, plan: DescriptionPlan & { saved: number }
   return parts.join(" ");
 }
 
-export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, nodeId, context, step, workflowId }) => {
+export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, nodeId, context, step, workflowId, executionId, scope, unattended }) => {
   const channel = httpRequestChannel({ name: nodeId });
   const title = data.title?.trim();
   if (!title) {
@@ -65,8 +74,27 @@ export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, n
     const inApp = appSources.length
       ? await step.run(`job-scraper-search-${nodeId}`, () => searchInApp(title, location, appSources, freshness))
       : [];
+    // A run a trigger started waits for the job search computer and says so; a run from the Run button just reports it.
+    let alertNote = "";
+    let told = false;
+    const patience: Patience | undefined = unattended && {
+      until: data.waitForComputer === false ? 0 : unattended.since + WAIT_HOURS * 3_600_000,
+      tell: async (stage) => {
+        // At most one text a run (when it starts waiting, else when it goes on without), and one for a For each loop.
+        const sms = !told && (!scope || scope.endsWith(":1")) ? smsAlertOf(data) : undefined;
+        told = true;
+        const problem = await step.run(`job-scraper-${WAIT_STEP}-alert-${stage}-${nodeId}`, () => alertComputerOff({
+          workflowId, nodeId, executionId, stage, hours: WAIT_HOURS, sms,
+        }));
+        if (problem) alertNote = problem;
+      },
+      resume: async () => {
+        const reason = await step.run(`job-scraper-${WAIT_STEP}-resume-${nodeId}`, () => whyStopped(workflowId));
+        if (reason) throw new RunStoppedError(`Job search: ${reason}`);
+      },
+    };
     const fromWorker = browserSources.length
-      ? await searchOnWorker(step, nodeId, { title, location: searchPlace(location), freshness, sources: browserSources })
+      ? await searchOnWorker(step, nodeId, { title, location: searchPlace(location), freshness, sources: browserSources }, patience)
       : [];
     const result = mergeOutcomes(sources, [...inApp, ...fromWorker]);
     const ownerId = sheets ? undefined : await step.run(`job-scraper-owner-${nodeId}`, async () => {
@@ -154,6 +182,7 @@ export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, n
         summary: result.sources.map((report) => `${boardNames[report.source]} ${report.found}${report.note ? ` (${report.note})` : ""}`).join(" · "),
         descriptions: jobs.filter((job) => job.description).length,
         descriptionsNote,
+        alertNote,
         sources: result.sources,
         sourceErrors: result.errors,
       },

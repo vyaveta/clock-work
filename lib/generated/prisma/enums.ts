@@ -48,7 +48,8 @@ export const NotificationType = {
   RUN_FAILED: 'RUN_FAILED',
   RUN_SUCCEEDED: 'RUN_SUCCEEDED',
   LIMIT_REACHED: 'LIMIT_REACHED',
-  ANNOUNCEMENT: 'ANNOUNCEMENT'
+  ANNOUNCEMENT: 'ANNOUNCEMENT',
+  JOB_SEARCH_WAITING: 'JOB_SEARCH_WAITING'
 } as const
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]

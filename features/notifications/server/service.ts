@@ -251,6 +251,46 @@ export function notifyRunFinished(input: {
     });
 }
 
+/**
+ * Tells a workflow's owner, and the admins whose computer it is, that the job search computer is off. While
+ * the owner's notification is unread, the next one about the same workflow joins it. Admins hear it at most
+ * once a day, without the name of someone else's workflow.
+ */
+export function notifyJobSearchComputer(input: {
+    userId: string;
+    adminIds: string[];
+    workflowId: string;
+    workflowName: string;
+    executionId: string | null;
+    /** Names this occurrence, so a repeated step never notifies twice. */
+    runKey: string;
+    detail: string;
+}) {
+    const type = NotificationType.JOB_SEARCH_WAITING;
+    const tell = (draft: Pick<Draft, "userId" | "dedupeKey" | "merge" | "fields">) => attempt("job search", () => deliver({
+        type,
+        ...draft,
+        text: (count) => renderNotification({
+            ...BLANK,
+            type,
+            count,
+            subject: draft.fields.subject ?? null,
+            detail: draft.fields.detail ?? null,
+            executionId: draft.fields.executionId ?? null,
+        }),
+    }));
+    const day = new Date().toISOString().slice(0, 10);
+    return Promise.all([
+        tell({
+            userId: input.userId,
+            dedupeKey: `job-wait:${input.runKey}`,
+            merge: true,
+            fields: { workflowId: input.workflowId, subject: input.workflowName, executionId: input.executionId, detail: input.detail },
+        }),
+        ...input.adminIds.map((userId) => tell({ userId, dedupeKey: `job-wait-admin:${day}`, fields: { detail: "Someone else's job search needs it." } })),
+    ]);
+}
+
 /** What the notification says about a limit. Written once, when it happens, so it doesn't count down hours that are gone by the time it is read. */
 export function limitDetail(hit: LimitHit) {
     if (hit.limit === 0) return "Running workflows is switched off for your account.";

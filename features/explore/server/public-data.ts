@@ -14,6 +14,8 @@ import { publicInputText } from "@/features/executions/components/apify/mask";
 const ACCOUNT_SETTINGS: Record<string, unknown> = {
     // A saved credential (AI keys, a Meta app).
     credentialId: "",
+    // The Twilio account a job search texts through.
+    smsCredentialId: "",
     // The Facebook Page or Instagram account a post step publishes to.
     pageId: "",
     pageName: "",
@@ -80,7 +82,7 @@ function scrub(value: unknown): unknown {
 const isVariableOnly = (value: unknown) => typeof value === "string" && /^\s*\{\{[^{}"']+\}\}\s*$/.test(value);
 
 /** Who a message step writes to: a phone number, or a Telegram chat. Both belong to the author (or to people the author knows). */
-const RECIPIENT_SETTING: Record<string, string> = { [NodeType.WHATSAPP_MESSAGE]: "to", [NodeType.SMS_MESSAGE]: "to", [NodeType.TELEGRAM_MESSAGE]: "chatId" };
+const RECIPIENT_SETTING: Record<string, string> = { [NodeType.WHATSAPP_MESSAGE]: "to", [NodeType.SMS_MESSAGE]: "to", [NodeType.TELEGRAM_MESSAGE]: "chatId", [NodeType.JOB_SCRAPER]: "smsTo" };
 
 /**
  * What the database steps say about the author's own data: the names of their tables, columns and keys, and the
