@@ -230,6 +230,7 @@ To email yourself the jobs instead, add a **For each** step with items `{{apify.
 Needs a connected Google account (**Credentials**, Google) that can edit the sheet.
 
 - The **first row** of the tab names the columns. If the tab is empty, the field names become the first row. If the tab does not exist, it is **made**.
+- New rows go **right below the last row under those names**, starting in column A. Notes or leftover cells elsewhere in the tab do not change where they go, and are not written over.
 - **Columns** (optional, comma separated) chooses the fields to write and their order. Empty means every field that holds plain text, a number or yes/no, up to 26. Lists and objects are written as JSON text.
 - When the tab already has a first row, **its columns decide**: an item's fields that have no column are left out, and the step's result says which.
 - **Skip rows already in the sheet** skips an item when that field's column already holds its value, also within one run.

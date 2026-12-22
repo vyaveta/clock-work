@@ -1,4 +1,6 @@
 /** Minimal Google Sheets v4 operations. Row 1 of the sheet is treated as the header row. */
+import { appendAnchor, insertRows, lastTableRow, tableColumns } from "./insert-rows";
+
 export type SheetsOperation = "read" | "append" | "update" | "append_or_update" | "clear";
 
 export type SheetsRequest = {
@@ -65,7 +67,8 @@ export async function runSheetsOperation(request: SheetsRequest, fetcher: typeof
 
     if (columns.length === 0) throw new Error("Add at least one column to write.");
 
-    const values = operation === "append" ? await getValues(`${sheet}!1:1`) : await getValues(sheet);
+    // The whole tab: a new row goes below the table, so where the table ends has to be known.
+    const values = await getValues(sheet);
     const header = (values[0] ?? []).map(String);
     const indexOf = (name: string) => {
         const index = header.indexOf(name);
@@ -98,9 +101,18 @@ export async function runSheetsOperation(request: SheetsRequest, fetcher: typeof
     // null leaves a cell untouched.
     const row: (string | null)[] = header.map(() => null);
     mapped.forEach(({ index, value }) => { row[index] = value; });
+    // Right below the table, not where Google's own `append` would find to put it (see insert-rows.ts).
+    const after = lastTableRow(values, tableColumns(header));
+    if (!parseValues) {
+        await insertRows({ call, spreadsheetId, sheetName: request.sheetName }, { after, rows: [row] });
+        return { updated: false, appended: true, updatedRange: `${sheet}!A${after + 1}:${columnLetter(header.length - 1)}${after + 1}` };
+    }
+    // Only `append` reads typed values (dates, formulas) into new rows, so it is pointed at the table itself.
+    const anchor = appendAnchor(values, after, mapped.map(({ index }) => index));
+    const at = `${sheet}!${columnLetter(anchor.column)}${anchor.row}`;
     const result = await call<{ updates?: { updatedRange?: string } }>(
-        `${base}/${encodeURIComponent(sheet)}:append?valueInputOption=${inputOption}&insertDataOption=INSERT_ROWS`,
-        { values: [row] },
+        `${base}/${encodeURIComponent(at)}:append?valueInputOption=${inputOption}&insertDataOption=INSERT_ROWS`,
+        { values: [row.slice(anchor.column)] },
     );
     return { updated: false, appended: true, updatedRange: result.updates?.updatedRange };
 }

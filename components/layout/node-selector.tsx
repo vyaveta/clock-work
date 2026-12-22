@@ -318,6 +318,13 @@ const NODES: NodeTypeOptions[] = [
         needs: "A Redis connection URL, saved under Credentials. Upstash and Redis Cloud both have a free plan.",
     },
     {
+        type: NodeType.NOTION, category: "data", icon: "/logos/notion.svg",
+        label: "Notion",
+        description: "Add, find, read and update pages and database items",
+        details: "Works with your own Notion workspace: add a page or a database item, query a database with filters and an order, read a page with its text, change its properties, add text to it, or search. It reaches only what you share with your integration.",
+        needs: "A Notion integration token, saved under Credentials",
+    },
+    {
         type: NodeType.IF_ELSE, category: "flow", icon: SplitIcon,
         label: "If/Else",
         description: "Take one branch if a condition is true, another if not",

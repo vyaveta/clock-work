@@ -44,6 +44,7 @@ const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId", 
 /** Who checks a new key or address when it is saved, for the line under the box. */
 const CHECKED_BY: Partial<Record<CredentialType, string>> = {
     WHATSAPP: "checks it with Meta", TELEGRAM_BOT: "checks it with Telegram", SUPABASE: "checks it with Supabase", REDIS: "connects to it", TWILIO: "checks it with Twilio", GITHUB: "checks it with GitHub",
+    NOTION: "checks it with Notion",
 }
 
 /** "service role key", from what was saved with a Supabase credential. Nothing for a key whose kind is not known. */
@@ -397,6 +398,28 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                     <li>Choose the repositories the token may use, and give it the permissions the steps need: <span className="font-medium text-foreground">Issues</span>, <span className="font-medium text-foreground">Pull requests</span>, <span className="font-medium text-foreground">Contents</span> (read) or <span className="font-medium text-foreground">Actions</span> (write), as needed.</li>
                     <li>Press <span className="font-medium text-foreground">Generate token</span>, copy it and paste it here. Keep it private: anyone who has it can act on those repositories.</li>
                 </ol>
+                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
+            </section>
+        )
+    }
+    if (type === "NOTION") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting a Notion integration token</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>{" "}
+                        and press <span className="font-medium text-foreground">New connection</span>{" "}
+                        (Notion&apos;s name for an integration). You need to be an owner of the workspace.
+                    </li>
+                    <li>Choose <span className="font-medium text-foreground">API token</span> as the authentication method and create it.</li>
+                    <li>On its <span className="font-medium text-foreground">Configuration</span> tab, allow what your steps need: <span className="font-medium text-foreground">Read content</span>, <span className="font-medium text-foreground">Insert content</span> and <span className="font-medium text-foreground">Update content</span>. Copy the <span className="font-medium text-foreground">API token</span> from the same tab and paste it here.</li>
+                    <li>In Notion, open each page or database the steps will use, choose <span className="font-medium text-foreground">••• → Connections</span> and add your integration. Pages inside it are included.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">The integration can only reach what you share with it. Keep the token private: anyone who has it can use those pages.</p>
                 <p className="text-xs text-muted-foreground">{info.usedBy}</p>
             </section>
         )

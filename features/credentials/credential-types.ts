@@ -5,6 +5,7 @@ import { TELEGRAM_TOKEN_PATTERN, maskTelegramToken } from "@/features/chat/teleg
 import { isWebhookType, maskWebhook, type WebhookCredentialType } from "@/features/chat/webhooks";
 import { maskRedisUrl, parseRedisUrl } from "@/features/databases/redis";
 import { SUPABASE_KEY_PATTERN } from "@/features/databases/supabase";
+import { NOTION_TOKEN_PATTERN, maskNotionToken } from "@/features/executions/components/notion/config";
 
 export type CredentialCategory = "ai" | "social" | "chat" | "web" | "data";
 
@@ -244,10 +245,23 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
         // A loose check only: a token that does not look like one gets a warning, not a refusal.
         looksRight: GITHUB_TOKEN_PATTERN,
     },
+    NOTION: {
+        label: "Notion",
+        kind: "Integration token",
+        logo: "/logos/notion.svg",
+        category: "data",
+        blurb: "Pages and databases",
+        usedBy: "Used by Notion steps. A free Notion workspace works.",
+        placeholder: "ntn_…",
+        getUrl: "https://app.notion.com/developers/connections",
+        getLabel: "Notion's developer portal",
+        // A loose check only: a token that does not look like one gets a warning, not a refusal.
+        looksRight: NOTION_TOKEN_PATTERN,
+    },
 };
 
 /** Picker order: the keys most steps use first. */
-export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP", "LINKEDIN_APP", "DISCORD_WEBHOOK", "SLACK_WEBHOOK", "TELEGRAM_BOT", "WHATSAPP", "TWILIO", "APIFY", "GITHUB", "SUPABASE", "REDIS"];
+export const CREDENTIAL_TYPE_ORDER: CredentialType[] = ["GEMINI", "GROQ", "OPENROUTER", "CLOUDFLARE", "NVIDIA", "OPENAI", "ANTHROPIC", "META_APP", "LINKEDIN_APP", "DISCORD_WEBHOOK", "SLACK_WEBHOOK", "TELEGRAM_BOT", "WHATSAPP", "TWILIO", "APIFY", "GITHUB", "SUPABASE", "REDIS", "NOTION"];
 
 /** A webhook address that a chat app made, not a key or an app. Posting through it is free. */
 export const isWebhookCredential = (type: CredentialType): type is WebhookCredentialType => isWebhookType(type);
@@ -297,7 +311,8 @@ export type CredentialDetails = {
     accountSid?: string;
     /** Twilio: what texts are sent from: a phone number, a Messaging Service ID (MG…) or a sender name. Not secret. */
     sender?: string;
-    /** Twilio: the account's name and its kind ("Trial" or "Full"), read from Twilio when the credential was saved. */
+    /** Twilio: the account's name and its kind ("Trial" or "Full"), read from Twilio when the credential was saved.
+     *  Notion: the workspace's name, read from Notion the same way. */
     accountName?: string;
     accountType?: string;
 };
@@ -331,7 +346,8 @@ export const hintFor = (type: CredentialType, secret: string) =>
             : type === "REDIS" ? maskRedis(secret)
                 : type === "TWILIO" ? maskTwilioToken(secret)
                     : type === "GITHUB" ? maskGithubToken(secret)
-                        : maskKey(secret);
+                        : type === "NOTION" ? maskNotionToken(secret)
+                            : maskKey(secret);
 
 /** A Supabase project's ref, the start of its address: "abcdefghijklmnopqrst". */
 const projectRef = (projectUrl: string) => projectUrl.replace(/^https:\/\//, "").split(".")[0];
@@ -350,7 +366,9 @@ export const describeCredential = (type: CredentialType, details: CredentialDeta
                         ? [details.projectUrl && projectRef(details.projectUrl), details.hint].filter(Boolean).join(" · ")
                         : type === "TWILIO"
                             ? [details.sender && shortSender(details.sender), details.hint].filter(Boolean).join(" · ")
-                            : details.hint ?? "";
+                            : type === "NOTION"
+                                ? [details.accountName, details.hint].filter(Boolean).join(" · ")
+                                : details.hint ?? "";
 
 /** LinkedIn Client IDs are short runs of letters and numbers. */
 export const LINKEDIN_CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,40}$/;
