@@ -1,274 +1,128 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { ExternalLinkIcon, RepeatIcon, XIcon } from "lucide-react"
+import { useLayoutEffect, useRef } from "react"
+import {
+  ExternalLinkIcon,
+  PictureInPicture2Icon,
+  PlayIcon,
+  RepeatIcon,
+  XIcon,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { watchUrl } from "@/features/youtube/config"
+import { thumbnailUrl, watchUrl } from "@/features/youtube/config"
+import { timecode } from "../lib/video"
+import type { TopicVideo } from "../types"
 import {
-  addRanges,
-  playedBetween,
-  resumeAt,
-  timecode,
-  type Range,
-} from "../lib/video"
-import type { LearningPlan, TopicVideo, WatchReport } from "../types"
-import { sendWatch } from "./api"
-import { useFocusTimer } from "./focus-timer"
-import {
-  PLAYER_STATE,
-  loadYouTube,
-  playerProblem,
-  type YouTubePlayer,
-} from "./youtube-api"
+  leavePage,
+  minimiseVideo,
+  playInPage,
+  seekVideo,
+  setVideoLoop,
+  setVideoSpeed,
+  showInPage,
+  useVideoState,
+  videoKey,
+  videoTime,
+} from "./video-session"
 
-const LOOK_EVERY_MS = 250
-const SEND_EVERY_MS = 10_000
 /** Slower than normal is what practising an instrument or a language needs. */
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5]
 
-/** The part being repeated, in seconds. */
-type Loop = { from?: number; to?: number }
-
-export type VideoSaved = (video: TopicVideo, plan: LearningPlan | null) => void
-
 /**
- * A saved video, played here. It carries on from where it stopped, and reports what was actually played: skipping
- * ahead does not count. The last report is sent as the player goes away.
+ * Where a saved video is watched on the page. The player itself belongs to the app (video-session.ts), so it can
+ * carry on in a corner when this goes away. This gives it a place and its controls.
  */
 export function VideoPlayer({
   planId,
   video,
-  today,
-  onPlay,
-  onSaved,
+  picked,
+  onPlayHere,
+  onMinimise,
 }: {
   planId: string
   video: TopicVideo
-  today: string
-  onPlay: () => void
-  onSaved: VideoSaved
+  /** It was chosen, not just the one offered first: it may take over from a video playing in the corner. */
+  picked: boolean
+  onPlayHere: () => void
+  /** Called after the video has gone to the corner. */
+  onMinimise: () => void
 }) {
-  // What the video was like when it was opened. Later reports must not restart the player.
-  const [opened] = useState(() => ({ ...video, startAt: resumeAt(video) }))
-  const [ready, setReady] = useState(false)
-  const [played, setPlayed] = useState(false)
-  const [problem, setProblem] = useState("")
-  const [speed, setSpeed] = useState(1)
-  const [loop, setLoop] = useState<Loop>({})
-  const { timer } = useFocusTimer()
-
-  const box = useRef<HTMLDivElement>(null)
-  const player = useRef<YouTubePlayer | null>(null)
-  const latest = useRef({ today, timing: false, loop, onPlay, onSaved })
-  useEffect(() => {
-    const timing = Boolean(timer?.startedAt)
-    latest.current = { today, timing, loop, onPlay, onSaved }
+  const state = useVideoState()
+  const area = useRef<HTMLDivElement>(null)
+  const key = videoKey(planId, video)
+  const latest = useRef(video)
+  useLayoutEffect(() => {
+    latest.current = video
   })
 
-  // A layout effect, so the player can still be asked where it is while it is being taken down.
+  // A layout effect, so the frame is moved out before the page takes this area away.
   useLayoutEffect(() => {
-    const container = box.current!
-    const { topicId, videoId, round } = opened
-    let gone = false
-    let made: YouTubePlayer | null = null
-    // What the next report will say, and what the last look at the player saw.
-    let ranges: Range[] = []
-    let seconds = 0
-    let position = opened.position
-    let duration = opened.duration
-    let unsent = false
-    let started = false
-    let last: { time: number; at: number } | null = null
-    let sentAt = 0
-    let repeatedAt = 0
+    const node = area.current!
+    return () => leavePage(node)
+  }, [])
+  useLayoutEffect(() => {
+    showInPage(area.current!, planId, latest.current, picked)
+  }, [planId, key, picked])
 
-    const look = () => {
-      if (!made || !last) return
-      const now = { time: made.getCurrentTime(), at: Date.now() }
-      if (!Number.isFinite(now.time)) return
-      const rate = made.getPlaybackRate() || 1
-      const range = playedBetween(last, now, rate)
-      duration = made.getDuration() || duration
-      if (range) {
-        ranges = addRanges(ranges, [range])
-        // Not while the focus timer runs: it is counting this time already.
-        if (!latest.current.timing)
-          seconds += Math.min(
-            (now.at - last.at) / 1000,
-            (range[1] - range[0]) / rate
-          )
-        unsent = true
-      }
-      position = now.time
-      last = now
-    }
-
-    // A jump made while paused is not announced, so a player at rest is asked where it is.
-    const rest = () => {
-      if (!made || !started || last) return
-      const time = made.getCurrentTime()
-      if (Number.isFinite(time) && Math.abs(time - position) > 1) {
-        position = time
-        unsent = true
-      }
-    }
-
-    const send = () => {
-      const { today } = latest.current
-      if (!unsent || !today) return
-      const report: WatchReport = {
-        planId,
-        topicId,
-        videoId,
-        round,
-        position,
-        duration,
-        ranges,
-        seconds: Math.min(seconds, 600),
-        today,
-      }
-      ranges = []
-      seconds = 0
-      unsent = false
-      sentAt = Date.now()
-      sendWatch(report).then(
-        (saved) => saved && latest.current.onSaved(saved.video, saved.plan),
-        () => {
-          // Not delivered: it goes with the next one.
-          ranges = addRanges(ranges, report.ranges)
-          seconds += report.seconds
-          unsent = true
-        }
-      )
-    }
-
-    const changed = (state: number) => {
-      if (!made) return
-      if (state === PLAYER_STATE.playing) {
-        last = { time: made.getCurrentTime(), at: Date.now() }
-        position = last.time
-        duration = made.getDuration() || duration
-        if (!started) {
-          started = true
-          unsent = true
-          sentAt = Date.now()
-          setPlayed(true)
-          latest.current.onPlay()
-        }
-        return
-      }
-      look()
-      last = null
-      const { paused, ended } = PLAYER_STATE
-      if (!started || (state !== paused && state !== ended)) return
-      position = state === ended ? duration : made.getCurrentTime()
-      unsent = true
-      send()
-      const { from } = latest.current.loop
-      if (state === ended && from !== undefined) {
-        made.seekTo(from, true)
-        made.playVideo()
-      }
-    }
-
-    const interval = window.setInterval(() => {
-      if (!made) return
-      if (!last) {
-        rest()
-        if (Date.now() - sentAt >= SEND_EVERY_MS) send()
-        return
-      }
-      look()
-      const { from, to } = latest.current.loop
-      // The place reported lags a moment behind a jump, so a jump is not asked for twice.
-      if (
-        from !== undefined &&
-        to !== undefined &&
-        position >= to &&
-        Date.now() - repeatedAt > 1000
-      ) {
-        repeatedAt = Date.now()
-        made.seekTo(from, true)
-      }
-      if (Date.now() - sentAt >= SEND_EVERY_MS) send()
-    }, LOOK_EVERY_MS)
-
-    const hidden = () => {
-      if (document.visibilityState !== "hidden") return
-      look()
-      rest()
-      send()
-    }
-    document.addEventListener("visibilitychange", hidden)
-
-    // YouTube swaps this element for its frame, so it is made here and not by React.
-    const element = document.createElement("div")
-    container.append(element)
-    loadYouTube().then(
-      (YT) => {
-        if (gone) return
-        made = new YT.Player(element, {
-          videoId,
-          host: "https://www.youtube-nocookie.com",
-          width: "100%",
-          height: "100%",
-          playerVars: {
-            start: opened.startAt,
-            rel: 0,
-            playsinline: 1,
-            origin: window.location.origin,
-          },
-          events: {
-            onReady: () => {
-              if (gone) return
-              player.current = made
-              setReady(true)
-            },
-            onStateChange: (event) => changed(event.data),
-            onPlaybackRateChange: (event) => setSpeed(event.data),
-            onError: (event) => setProblem(playerProblem(event.data)),
-          },
-        })
-      },
-      () => {
-        if (!gone)
-          setProblem(
-            "The YouTube player could not load. An ad blocker may be stopping it."
-          )
-      }
-    )
-
-    return () => {
-      gone = true
-      window.clearInterval(interval)
-      document.removeEventListener("visibilitychange", hidden)
-      look()
-      rest()
-      send()
-      player.current = null
-      try {
-        made?.destroy()
-      } catch {
-        // Not ready yet: taking the frame out below is enough.
-      }
-      container.replaceChildren()
-    }
-  }, [planId, opened])
-
-  const at = () => player.current?.getCurrentTime() ?? 0
+  const held = state.open?.key === key
+  const here = held && state.docked
+  const inCorner = held && !state.docked
+  // This area has no player: another video is in the corner, or that one was closed while this waited.
+  const without = !held && !(state.open && state.docked)
+  const another = without && state.open !== null
+  const ready = here && state.ready
+  const problem = here ? state.problem : ""
+  const { loop } = state
+  const startAt = here ? (state.open?.startAt ?? 0) : 0
 
   return (
     <div className="space-y-2">
       <div className="relative aspect-video min-h-52 w-full overflow-hidden rounded-lg bg-black">
-        <div ref={box} className="size-full [&>iframe]:size-full" />
-        {!ready && !problem && <Skeleton className="absolute inset-0" />}
+        <div ref={area} className="size-full" />
+        {!inCorner && !without && !ready && !problem && (
+          <Skeleton className="absolute inset-0" />
+        )}
+        {(inCorner || without) && (
+          <div className="absolute inset-0">
+            {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail, shown as it is */}
+            <img
+              src={thumbnailUrl(video.videoId)}
+              alt=""
+              className="size-full object-cover opacity-40"
+            />
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-white">
+              {(inCorner || another) && (
+                <p>
+                  {inCorner
+                    ? "Playing in the mini player."
+                    : "Another video is in the mini player."}
+                </p>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  onPlayHere()
+                  playInPage(area.current!, planId, video)
+                }}
+              >
+                <PlayIcon />
+                {inCorner
+                  ? "Bring it here"
+                  : another
+                    ? "Watch this one"
+                    : "Watch this video"}
+              </Button>
+            </div>
+          </div>
+        )}
         {problem && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black p-4 text-center text-sm text-white">
             <p>{problem}</p>
             <Button size="sm" variant="secondary" asChild>
               <a
-                href={watchUrl(opened.videoId, opened.startAt)}
+                href={watchUrl(video.videoId, startAt)}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -280,14 +134,14 @@ export function VideoPlayer({
         )}
       </div>
 
-      {opened.startAt > 0 && !played && (
+      {startAt > 0 && !state.played && (
         <p className="text-xs text-muted-foreground">
-          Carries on from {timecode(opened.startAt)}.{" "}
+          Carries on from {timecode(startAt)}.{" "}
           <button
             type="button"
             className="underline underline-offset-2"
             disabled={!ready}
-            onClick={() => player.current?.seekTo(0, true)}
+            onClick={() => seekVideo(0)}
           >
             Play from the start
           </button>
@@ -304,10 +158,10 @@ export function VideoPlayer({
             <Button
               key={value}
               size="xs"
-              variant={speed === value ? "secondary" : "ghost"}
-              aria-pressed={speed === value}
+              variant={here && state.speed === value ? "secondary" : "ghost"}
+              aria-pressed={here && state.speed === value}
               disabled={!ready}
-              onClick={() => player.current?.setPlaybackRate(value)}
+              onClick={() => setVideoSpeed(value)}
             >
               {value}×
             </Button>
@@ -320,38 +174,53 @@ export function VideoPlayer({
             size="xs"
             variant="outline"
             disabled={!ready}
-            onClick={() => setLoop({ from: Math.floor(at()) })}
+            onClick={() => setVideoLoop({ from: Math.floor(videoTime()) })}
           >
-            {loop.from === undefined
+            {!here || loop.from === undefined
               ? "Start here"
               : `From ${timecode(loop.from)}`}
           </Button>
           <Button
             size="xs"
             variant="outline"
-            disabled={loop.from === undefined}
+            disabled={!ready || loop.from === undefined}
             onClick={() => {
-              const to = Math.ceil(at())
-              setLoop((old) =>
-                old.from !== undefined && to > old.from + 1
-                  ? { ...old, to }
-                  : old
-              )
+              const to = Math.ceil(videoTime())
+              if (loop.from !== undefined && to > loop.from + 1)
+                setVideoLoop({ ...loop, to })
             }}
           >
-            {loop.to === undefined ? "End here" : `To ${timecode(loop.to)}`}
+            {!here || loop.to === undefined
+              ? "End here"
+              : `To ${timecode(loop.to)}`}
           </Button>
-          {loop.from !== undefined && (
+          {here && loop.from !== undefined && (
             <Button
               size="icon-xs"
               variant="ghost"
               aria-label="Stop repeating"
-              onClick={() => setLoop({})}
+              onClick={() => setVideoLoop({})}
             >
               <XIcon />
             </Button>
           )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!ready}
+          onClick={() => {
+            minimiseVideo()
+            onMinimise()
+          }}
+        >
+          <PictureInPicture2Icon />
+          Mini player
+        </Button>
+        <span>Keeps playing in a corner while you use other pages.</span>
       </div>
     </div>
   )

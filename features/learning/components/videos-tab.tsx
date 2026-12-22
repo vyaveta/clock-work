@@ -32,8 +32,8 @@ import { useTRPC } from "@/trpc/client"
 import { timecode, unfinished, watchedPercent } from "../lib/video"
 import type { LearningPlan, Topic, TopicVideo } from "../types"
 import { Meter } from "./figures"
-import type { Keep } from "./use-plan"
-import { VideoPlayer, type VideoSaved } from "./video-player"
+import { VideoPlayer } from "./video-player"
+import { dropVideo, useVideoState, videoKey } from "./video-session"
 import { VideoThumb } from "./video-thumb"
 
 /** The video to show when none was picked: the one being watched, else the next one to watch. */
@@ -57,8 +57,7 @@ export function VideosTab({
   onVideo,
   suggestions,
   search,
-  today,
-  keep,
+  onClose,
 }: {
   plan: LearningPlan
   topic: Topic
@@ -68,8 +67,8 @@ export function VideosTab({
   suggestions: string[]
   /** What to search for straight away, when it was picked on the lesson. */
   search: string
-  today: string
-  keep: Keep
+  /** Closes the panel, once the video has gone to the mini player. */
+  onClose: () => void
 }) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
@@ -89,6 +88,18 @@ export function VideosTab({
     if (shown) top.current?.scrollIntoView({ block: "start" })
   }, [shown])
 
+  // A video played here counts as picked: finishing it must not swap another into its place.
+  const player = useVideoState()
+  const playingHere = Boolean(
+    current &&
+    player.played &&
+    player.docked &&
+    player.open?.key === videoKey(plan.id, current)
+  )
+  useEffect(() => {
+    if (playingHere && shown && shown !== videoId) onVideo(shown)
+  }, [playingHere, shown, videoId, onVideo])
+
   /** Shows a newer copy of one video, adding it when it is new. */
   const put = (video: TopicVideo) =>
     queryClient.setQueryData(key, (old) => {
@@ -99,11 +110,6 @@ export function VideosTab({
         ? old.map((item) => (same(item) ? video : item))
         : [...old, video]
     })
-
-  const saved: VideoSaved = (video, next) => {
-    put(video)
-    if (next) keep(next)
-  }
 
   const failed = (title: string) => (error: { message: string }) => {
     toast.error(title, { description: error.message })
@@ -127,6 +133,7 @@ export function VideosTab({
   const remove = useMutation(
     trpc.learning.removeVideo.mutationOptions({
       onSuccess: (_, gone) => {
+        dropVideo(gone.planId, gone.topicId, gone.videoId)
         queryClient.setQueryData(key, (old) =>
           old?.filter(
             (item) =>
@@ -167,12 +174,11 @@ export function VideosTab({
       {current && ids && (
         <section className="space-y-3">
           <VideoPlayer
-            key={`${current.videoId}:${current.round}`}
             planId={plan.id}
             video={current}
-            today={today}
-            onPlay={() => onVideo(current.videoId)}
-            onSaved={saved}
+            picked={current.videoId === videoId}
+            onPlayHere={() => onVideo(current.videoId)}
+            onMinimise={onClose}
           />
           <div>
             <h3 className="text-sm font-semibold">{current.title}</h3>

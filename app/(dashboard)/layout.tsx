@@ -1,6 +1,7 @@
 import { cookies } from "next/headers"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { MediaDock } from "@/features/media/components/media-dock"
 import { isAdmin } from "@/lib/account-policy"
 import { getSession } from "@/lib/auth-utils"
 
@@ -18,6 +19,8 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
             <SidebarInset className="bg-accent/20">
                 {children}
             </SidebarInset>
+            {/* Outside the pages, so a video or music carries on while they change. */}
+            <MediaDock />
         </SidebarProvider>
     )
 }

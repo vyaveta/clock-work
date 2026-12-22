@@ -36,8 +36,6 @@ declare global {
   }
 }
 
-export const PLAYER_STATE = { ended: 0, playing: 1, paused: 2 } as const
-
 export function playerProblem(code: number) {
   if (code === 101 || code === 150)
     return "The owner of this video does not let it play outside YouTube."

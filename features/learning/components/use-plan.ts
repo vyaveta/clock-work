@@ -1,7 +1,11 @@
 "use client"
 
 import { useCallback } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
 import { toast } from "sonner"
 import { useTRPC } from "@/trpc/client"
 import type { LearningPlan } from "../types"
@@ -17,18 +21,25 @@ export function usePlan(initial: LearningPlan) {
     )
   )
   const keep = useCallback(
-    (next: LearningPlan) => {
-      // Answers can arrive out of order: an older copy never replaces a newer one.
-      queryClient.setQueryData(
-        trpc.learning.get.queryKey({ planId: next.id }),
-        (old) => (old && old.version > next.version ? old : next)
-      )
-      void queryClient.invalidateQueries(trpc.learning.activity.queryFilter())
-      void queryClient.invalidateQueries(trpc.learning.list.queryFilter())
-    },
+    (next: LearningPlan) => keepPlan(queryClient, trpc, next),
     [queryClient, trpc]
   )
   return { plan, keep }
+}
+
+/** Puts a newer copy of a plan everywhere it is shown. */
+export function keepPlan(
+  queryClient: QueryClient,
+  trpc: ReturnType<typeof useTRPC>,
+  next: LearningPlan
+) {
+  // Answers can arrive out of order: an older copy never replaces a newer one.
+  queryClient.setQueryData(
+    trpc.learning.get.queryKey({ planId: next.id }),
+    (old) => (old && old.version > next.version ? old : next)
+  )
+  void queryClient.invalidateQueries(trpc.learning.activity.queryFilter())
+  void queryClient.invalidateQueries(trpc.learning.list.queryFilter())
 }
 
 export type Keep = (plan: LearningPlan) => void

@@ -19,7 +19,8 @@
     "test:scraper": "node --conditions=react-server --import tsx --test \"features/executions/components/job-scraper/**/*.test.ts\" \"worker/**/*.test.ts\"",
     "test:sheets": "node --conditions=react-server --import tsx --test \"features/executions/components/google-sheets/**/*.test.ts\" \"features/executions/components/apify/**/*.test.ts\"",
     "test:notion": "node --conditions=react-server --import tsx --test \"features/executions/components/notion/**/*.test.ts\"",
-    "test:learning": "node --conditions=react-server --import tsx --test \"features/learning/**/*.test.ts\""
+    "test:learning": "node --conditions=react-server --import tsx --test \"features/learning/**/*.test.ts\"",
+    "test:media": "node --conditions=react-server --import tsx --test \"features/media/**/*.test.ts\" \"features/music/**/*.test.ts\""
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.58",

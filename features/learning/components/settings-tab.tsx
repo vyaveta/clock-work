@@ -43,6 +43,7 @@ import { AiPicker, useLearningAi } from "./ai-picker"
 import { learningPost } from "./api"
 import { Panel } from "./figures"
 import { saving, type Keep } from "./use-plan"
+import { dropVideo } from "./video-session"
 
 type Props = {
   plan: LearningPlan
@@ -453,6 +454,7 @@ function PlanPanel({ plan, keep }: Props) {
   const remove = useMutation(
     trpc.learning.delete.mutationOptions({
       onSuccess: () => {
+        dropVideo(plan.id)
         void queryClient.invalidateQueries(trpc.learning.list.queryFilter())
         toast.success("Plan deleted")
         router.push("/campaigns/learning")
