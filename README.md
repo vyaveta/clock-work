@@ -12,6 +12,7 @@ Clock Work is a visual workflow automation app. Build workflows in a node editor
 - Post a message to a [Discord or Slack](./documentation/DISCORD_AND_SLACK_NODES.md) channel through a free webhook, once or for each item of a list, without pinging anyone by accident.
 - Send a message, picture, file or video from your own Telegram bot, or a WhatsApp text, template, picture or document through Meta's Cloud API, with the [Telegram and WhatsApp nodes](./documentation/TELEGRAM_AND_WHATSAPP_NODES.md).
 - Start workflows from GitHub, and act on repositories, with the [GitHub trigger and node](./documentation/GITHUB_NODES.md): issues, pull requests, files, releases and Actions, with your own token.
+- Filter, reshape and calculate with a few lines of your own JavaScript in the [Code node](./documentation/CODE_NODE.md). It runs free on your own server, in a sandbox with no internet, files or credentials.
 - Create documents from a template for every customer with the [Google Docs node](./documentation/GOOGLE_DOCS_NODE.md), through your existing Google connection.
 - Text people from a workflow with the [Send SMS node](./documentation/SMS_NODE.md), through your own Twilio account: one number, or every customer in a Google Sheet by putting it inside a For each step. Twilio bills each text to your account, and nothing is added.
 - Scrape websites, jobs and listings with an [Apify](./documentation/ASSETS_AND_APIFY_NODES.md#apify) Actor on your own Apify account, and keep the items in a workflow or a Google Sheet.
@@ -197,6 +198,8 @@ Requirements: Node.js, npm, and a PostgreSQL database.
 
    The app is available at [http://localhost:3000](http://localhost:3000). Alternatively, run `npm run dev` and `npm run inngest:dev` in separate terminals.
 
+   The Job search step reads some sites with a browser: run `npm run scraper:install` once. `dev:all` then starts its worker too (or run `npm run scraper:dev`). See [the Job Scraper guide](./documentation/JOB_SCRAPER.md).
+
 ## Documentation
 
 The guides are in [`documentation/`](./documentation). Put new ones there too.
@@ -210,6 +213,8 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 | [Delay and If/Else nodes](./documentation/DELAY_AND_IF_ELSE_NODES.md) | Waiting and branching. |
 | [For each and Webhook trigger](./documentation/LOOP_AND_WEBHOOK_NODES.md) | Repeating steps per item, and starting a workflow over HTTP. |
 | [Modify node](./documentation/MODIFY_NODE.md) | Adding and changing variables. |
+| [Code node](./documentation/CODE_NODE.md) | Running your own JavaScript: what it can read and return, what it can't do, limits, sharing, how the sandbox works and the one migration to run. |
+| [Job Scraper](./documentation/JOB_SCRAPER.md) | Where each job source is searched, the browser worker you run on your computer, its browser settings and limits, and which sites block automated visits. |
 | [LinkedIn node](./documentation/LINKEDIN_NODE.md) | Posting to your own LinkedIn profile. |
 | [Approval node](./documentation/APPROVAL_NODE.md) | Pausing a run until someone approves or rejects it. |
 | [Discord and Slack nodes](./documentation/DISCORD_AND_SLACK_NODES.md) | Posting a message in a channel through a webhook. |

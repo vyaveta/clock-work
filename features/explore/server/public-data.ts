@@ -156,6 +156,15 @@ export function publicNodeData(data: unknown, type?: string): Record<string, unk
         // Anything that isn't a list of rows is dropped rather than shown as it is.
         cleared.changes = Array.isArray(cleared.changes) ? publicModifyChanges(cleared.changes) : [];
     }
+    // Code can hold anything its author typed, keys and phone numbers included: hidden unless they ticked to share it.
+    // Only a real `true` counts, as for a Modify row. `hidden` lets the dialog say why the box is empty.
+    if (type === NodeType.CODE) {
+        delete cleared.hidden;
+        if (cleared.shareCode !== true && cleared.code !== undefined) {
+            if (typeof cleared.code !== "string" || cleared.code.trim()) cleared.hidden = true;
+            cleared.code = "";
+        }
+    }
     return scrub(cleared) as Record<string, unknown>;
 }
 
@@ -168,7 +177,8 @@ export function forkNodeData(type: string, data: unknown) {
     const settings = publicNodeData(data, type);
     if (type === NodeType.GMAIL_TRIGGER) delete settings.interval;
     // The author's "safe to share" tick is theirs: a fork starts with every row private again, so what the
-    // new owner types is not shared the day they publish their own copy.
+    // new owner types is not shared the day they publish their own copy. The same for a Code step's tick.
+    if (type === NodeType.CODE) delete settings.shareCode;
     if (type === NodeType.MODIFY && Array.isArray(settings.changes)) {
         settings.changes = settings.changes.map((item) => {
             if (!item || typeof item !== "object") return item;

@@ -44,6 +44,7 @@ export const NODE_LABELS: Record<string, string> = {
     IF_ELSE: "If/Else",
     FOR_EACH: "For each item",
     MODIFY: "Modify",
+    CODE: "Code",
     APPROVAL: "Approval",
     CAMPAIGN: "Job campaign",
     CAMPAIGN_WRITE: "Write email with AI",

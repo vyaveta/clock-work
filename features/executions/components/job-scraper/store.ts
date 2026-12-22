@@ -2,7 +2,7 @@ import mongoose, { Schema, type Model } from "mongoose";
 import { connectMongoose } from "@/lib/mongoose";
 import { MANUAL_SOURCE, MANUAL_WORKFLOW_ID } from "@/features/campaigns/manual-job";
 import type { JobFreshness, JobSource } from "./types";
-import type { JobListing } from "./scrape";
+import type { JobListing } from "./listing";
 
 export type MatchedJobDocument = Omit<JobListing, "source"> & {
   /** A job board, or "manual" for a job the person added themselves (written by server/manual-jobs.ts). */

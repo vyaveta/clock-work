@@ -2,14 +2,17 @@ import { NonRetriableError } from "inngest";
 import type { NodeExecutor } from "@/features/executions/types";
 import { httpRequestChannel } from "@/inngest/channels/http-request";
 import { inngest } from "@/inngest/client";
-import { boardNames, normalizeJobSources, scrapeJobs } from "./scrape";
+import { normalizeJobSources, searchInApp, searchPlace } from "./scrape";
+import { boardNames, needsBrowser, type InAppSource } from "./catalog";
+import { mergeOutcomes } from "./merge";
+import { readOnWorker, searchOnWorker } from "./worker-client";
 import type { JobFreshness } from "./types";
 import { getDescribedJobUrls, upsertMatchedJobs } from "./store";
 import prisma from "@/lib/db";
 import { addJobsToSheet, describedSheetUrls } from "./job-sheet";
 import { getJobDedupeKey } from "./matching";
 import { getJobSheetTarget } from "./sheet-target";
-import { fetchDescriptions, planDescriptions, type DescriptionPlan } from "./description";
+import { planDescriptions, type DescriptionPlan } from "./description";
 
 type JobScraperData = {
   storage?: "mongodb" | "sheets";
@@ -24,18 +27,19 @@ type JobScraperData = {
   descriptions?: boolean;
 };
 
-// Listing pages read per step, so a step stays well inside a request's time limit.
+// Listing pages asked of the worker at a time.
 const pagesPerStep = 10;
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** What happened to descriptions on this run, in a sentence or two. */
-function descriptionNote(read: number, plan: DescriptionPlan & { saved: number }, limited: string[]) {
+function descriptionNote(read: number, plan: DescriptionPlan & { saved: number }, limited: string[], stopped: boolean) {
   const parts = [`Descriptions: ${read} read on this run${plan.saved ? `, ${plan.saved} saved earlier` : ""}.`];
   for (const { source, count } of plan.refused) {
     parts.push(`${boardNames[source]} does not allow automated visits to its job pages (robots.txt), so ${plural(count, "listing")} from it ${count === 1 ? "has" : "have"} none.`);
   }
-  if (limited.length) parts.push(`${limited.map((host) => host.replace(/^www\./, "")).join(" and ")} limited requests, so the rest are tried on the next run.`);
+  if (stopped) parts.push("The job search worker stopped answering, so the rest are tried on the next run.");
+  else if (limited.length) parts.push(`${limited.map((host) => host.replace(/^www\./, "")).join(" and ")} limited requests, so the rest are tried on the next run.`);
   else if (plan.waiting) parts.push(`${plural(plan.waiting, "more listing")} ${plan.waiting === 1 ? "is" : "are"} left for the next run.`);
   return parts.join(" ");
 }
@@ -55,7 +59,16 @@ export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, n
   await step.realtime.publish(`status-loading-${nodeId}`, channel.status, { nodeId, status: "loading" });
   try {
     const location = data.location?.trim() || "Anywhere";
-    const result = await step.run(`job-scraper-${nodeId}`, () => scrapeJobs(title, location, sources, freshness));
+    // Sources that need no browser are searched here, the rest by the worker on your computer.
+    const appSources = sources.filter((source): source is InAppSource => !needsBrowser(source));
+    const browserSources = sources.filter(needsBrowser);
+    const inApp = appSources.length
+      ? await step.run(`job-scraper-search-${nodeId}`, () => searchInApp(title, location, appSources, freshness))
+      : [];
+    const fromWorker = browserSources.length
+      ? await searchOnWorker(step, nodeId, { title, location: searchPlace(location), freshness, sources: browserSources })
+      : [];
+    const result = mergeOutcomes(sources, [...inApp, ...fromWorker]);
     const ownerId = sheets ? undefined : await step.run(`job-scraper-owner-${nodeId}`, async () => {
       const workflow = await prisma.workFlow.findUnique({ where: { id: workflowId }, select: { userId: true } });
       if (!workflow) throw new NonRetriableError("MongoDB save failed: The workflow owner could not be found");
@@ -76,15 +89,16 @@ export const jobScraperExecutor: NodeExecutor<JobScraperData> = async ({ data, n
       });
       const descriptions: Record<string, string> = {};
       let limited: string[] = [];
-      for (let start = 0; start < plan.queue.length; start += pagesPerStep) {
-        const pages = plan.queue.slice(start, start + pagesPerStep);
-        const skip = limited;
-        const batch = await step.run(`job-scraper-descriptions-${nodeId}-${start / pagesPerStep}`, () => fetchDescriptions(pages, skip));
-        Object.assign(descriptions, batch.descriptions);
-        limited = [...new Set([...limited, ...batch.limited])];
+      let stopped = false;
+      for (let start = 0; start < plan.queue.length && !stopped; start += pagesPerStep) {
+        const urls = plan.queue.slice(start, start + pagesPerStep);
+        const batch = await readOnWorker(step, nodeId, start / pagesPerStep, { urls, skipHosts: limited });
+        stopped = !batch;
+        Object.assign(descriptions, batch?.descriptions);
+        limited = [...new Set([...limited, ...batch?.limited ?? []])];
       }
       jobs = result.jobs.map((job) => descriptions[job.url] ? { ...job, description: descriptions[job.url] } : job);
-      descriptionsNote = descriptionNote(Object.keys(descriptions).length + result.jobs.filter((job) => job.description).length, plan, limited);
+      descriptionsNote = descriptionNote(Object.keys(descriptions).length + result.jobs.filter((job) => job.description).length, plan, limited, stopped);
     }
 
     let persistence: { inserted: number; updated: number };

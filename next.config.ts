@@ -26,6 +26,14 @@ const nextConfig: NextConfig = {
     ]
   },
   allowedDevOrigins:  ['interartistic-clement-superadorn.ngrok-free.dev'],
+  // The Code node's worker file and the engine it loads are read from disk while running, so the build can't
+  // tell that they are needed. Without this they are missing on the deployed server (documentation/CODE_NODE.md).
+  outputFileTracingIncludes: Object.fromEntries(["/api/inngest", "/api/trpc/**/*"].map((route) => [route, [
+    "./features/executions/components/code/sandbox-worker.mjs",
+    "./node_modules/quickjs-emscripten-core/**/*",
+    "./node_modules/@jitl/quickjs-singlefile-mjs-release-sync/**/*",
+    "./node_modules/@jitl/quickjs-ffi-types/**/*",
+  ]])),
 }
 
 export default withSentryConfig(nextConfig, {

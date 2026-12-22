@@ -26,7 +26,8 @@ import { RssTriggerNode } from "@/features/triggers/rss-trigger/node";
 import { DelayNode } from "@/features/executions/components/delay/node";
 import { IfElseNode } from "@/features/executions/components/if-else/node";
 import { ForEachNode } from "@/features/executions/components/for-each/node";
-import { ModifyNode } from "@/features/executions/components/modify/node";
+import { ModifyNode } from "@/features/executions/components/modify/node"
+import { CodeNode } from "@/features/executions/components/code/node";
 import { WebhookTriggerNode } from "@/features/triggers/webhook-trigger/node";
 import { AnthropicNode, CloudflareNode, NvidiaNode, OpenAiNode, OpenRouterNode } from "@/features/executions/components/ai-prompt/node";
 import { GoogleDriveNode } from "@/features/executions/components/google-drive/node";
@@ -88,6 +89,7 @@ export const nodeComponents = {
     [NodeType.IF_ELSE]: IfElseNode,
     [NodeType.FOR_EACH]: ForEachNode,
     [NodeType.MODIFY]: ModifyNode,
+    [NodeType.CODE]: CodeNode,
     [NodeType.APPROVAL]: ApprovalNode,
     [NodeType.WEBHOOK_TRIGGER]: WebhookTriggerNode,
 } as const satisfies NodeTypes

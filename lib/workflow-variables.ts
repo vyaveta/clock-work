@@ -11,6 +11,7 @@ import { ARTICLE_FIELDS } from "@/features/rss/config";
 import { DEFAULT_ITEM_NAME, DONE_OUTPUT, EACH_OUTPUT } from "@/features/executions/components/for-each/config";
 import { WEBHOOK_FIELDS, WEBHOOK_VARIABLE } from "@/features/triggers/webhook-trigger/config";
 import { nameProblem, toModifyData } from "@/features/executions/components/modify/config";
+import { codeProblem, toCodeData } from "@/features/executions/components/code/config";
 import { DRIVE_OUTPUTS, toGoogleDriveData } from "@/features/executions/components/google-drive/config";
 import { CALENDAR_OUTPUTS, toGoogleCalendarData } from "@/features/executions/components/google-calendar/config";
 import { MEET_OUTPUTS, toGoogleMeetData } from "@/features/executions/components/google-meet/config";
@@ -88,11 +89,19 @@ const modifyOutput = (data: Record<string, unknown>): VariableInfo[] => {
     return variables;
 };
 
+const codeOutput = (data: Record<string, unknown>): VariableInfo[] => {
+    const config = toCodeData(data);
+    // Without code, or a usable name, the node cannot run, so there is nothing to reference yet.
+    return codeProblem(config) ? [] : [{ path: config.variableName, description: "What a Code step returned", nodeId: "", nodeLabel: "" }];
+};
+
 // Static schema: node type → variables it contributes to context
 const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs?: ReadonlySet<string>) => VariableInfo[]> = {
     [NodeType.FOR_EACH]: forEachOutput,
 
     [NodeType.MODIFY]: modifyOutput,
+
+    [NodeType.CODE]: codeOutput,
 
     [NodeType.APPROVAL]: (data) => {
         const varName = toApprovalData(data).variableName || "approval";
