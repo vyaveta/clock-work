@@ -1,0 +1,5 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- A plain lettermark drawn for this app: a page with an N on it. White behind, so it reads on light and dark. -->
+<rect x="6" y="6" width="52" height="52" rx="10" fill="#FFFFFF" stroke="#111111" stroke-width="4"/>
+<path d="M19 46V18h7.5l12.5 18.5V18h6v28h-7.5L25 27.500V46Z" fill="#111111"/>
+</svg>

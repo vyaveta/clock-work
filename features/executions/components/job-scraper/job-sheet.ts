@@ -1,5 +1,7 @@
 /** Job tracker stored in a Google Sheet. Values are always written RAW so scraped text cannot become a formula. */
 
+import { insertRows } from "../google-sheets/insert-rows";
+
 export const JOB_COLUMNS = [
     "job_id", "company", "title", "location", "source", "job_url", "apply_url",
     "company_website", "hr_email", "email_type", "email_source", "status", "notes", "sent_at",
@@ -15,7 +17,8 @@ const columnLetter = (index: number): string =>
 
 const client = ({ accessToken, spreadsheetId, sheetName }: SheetTarget, fetcher: typeof fetch) => {
     const sheet = `'${sheetName.replace(/'/g, "''")}'`;
-    const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values`;
+    const book = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}`;
+    const base = `${book}/values`;
     const call = async <T>(url: string, body?: unknown): Promise<T> => {
         const response = await fetcher(url, {
             method: body ? "POST" : "GET",
@@ -39,13 +42,10 @@ const client = ({ accessToken, spreadsheetId, sheetName }: SheetTarget, fetcher:
 
     return {
         missingTab,
-        createTab: () => call(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}:batchUpdate`, {
+        createTab: () => call(`${book}:batchUpdate`, {
             requests: [{ addSheet: { properties: { title: sheetName } } }],
         }),
-        writeHeader: (header: string[]) => call(`${base}:batchUpdate`, {
-            valueInputOption: "RAW",
-            data: [{ range: `${sheet}!A1`, values: [header] }],
-        }),
+        insertRows: (options: Parameters<typeof insertRows>[1]) => insertRows({ call, spreadsheetId, sheetName }, options),
         async read() {
             const values = (await call<{ values?: unknown[][] }>(`${base}/${encodeURIComponent(sheet)}`)).values ?? [];
             const header = (values[0] ?? []).map((cell) => String(cell).trim());
@@ -55,7 +55,6 @@ const client = ({ accessToken, spreadsheetId, sheetName }: SheetTarget, fetcher:
             })) as SheetRow[];
             return { header, rows };
         },
-        append: (rows: string[][]) => call(`${base}/${encodeURIComponent(sheet)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { values: rows }),
         updateRows,
         updateCells: (header: string[], rowNumber: string, changes: Record<string, string>) => updateRows(header, [{ rowNumber, changes }]),
     };
@@ -71,7 +70,11 @@ export async function addJobsToSheet(target: SheetTarget, jobs: NewJobRow[], fet
         await sheet.createTab();
         return { header: [] as string[], rows: [] as SheetRow[] };
     });
-    const header: string[] = existingHeader.length ? existingHeader : [...JOB_COLUMNS];
+    // Row 1 with nothing in it means the columns are not there yet, whatever may be further down.
+    const hasHeader = existingHeader.some(Boolean);
+    const header: string[] = hasHeader ? existingHeader : [...JOB_COLUMNS];
+    // Names already in row 1 are left alone: only what comes after them is written.
+    const namedColumns = hasHeader ? existingHeader.length : 0;
     const missing = ["job_id", "company", "title"].filter((name) => !header.includes(name));
     if (missing.length) throw new Error(`Row 1 of the sheet is missing: ${missing.join(", ")}. Use an empty tab to have the columns created.`);
 
@@ -85,15 +88,12 @@ export async function addJobsToSheet(target: SheetTarget, jobs: NewJobRow[], fet
     });
 
     // Trackers made before a column existed get it added at the end.
-    const added = existingHeader.length ? ["posted_at", "found_at", "description"].filter((name) => !header.includes(name)) : [];
-    if (added.length) {
-        header.push(...added);
-        await sheet.writeHeader(header);
-    }
+    if (hasHeader) header.push(...["posted_at", "found_at", "description"].filter((name) => !header.includes(name)));
 
     const values = fresh.map((job) => header.map((name) => String((job as Record<string, string | undefined>)[name] ?? "")));
-    if (!existingHeader.length) values.unshift(header);
-    if (values.length) await sheet.append(values);
+    // New jobs go right below the last job. Notes or leftovers further down are not jobs, and move down.
+    const lastJob = [...rows].reverse().find((row) => [row.job_id, row.job_url, row.company, row.title].some((cell) => cell?.trim()));
+    await sheet.insertRows({ after: lastJob ? Number(lastJob.row_number) : 1, rows: values, names: header.slice(namedColumns), namesFrom: namedColumns });
 
     // Rows saved before their description could be read get it now. Descriptions already there are left alone.
     const byKey = new Map<string, SheetRow>();

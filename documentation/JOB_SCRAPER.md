@@ -97,6 +97,8 @@ With **Save full job descriptions** on, the worker opens each new listing's page
 
 Duplicates and deletion work as before. A job is known by its link, and the same title, company and city on two boards is kept once. A deleted job stays deleted, because its link is built the same way as before and saving never clears `deletedAt`.
 
+In a Google Sheet, row 1 holds the column names and new jobs go right below the last job, starting in column A. Rows are inserted for them, so notes or leftover cells further down move down instead of being written over, and do not change where the jobs go. (Google's own `append` is not used: it writes after the last block of data it finds anywhere in the tab.)
+
 ## Changing or adding a source
 
 Each source is one module in [`features/executions/components/job-scraper/boards/`](../features/executions/components/job-scraper/boards) with the same shape (`types.ts`): `initialize`, `searchJobs`, `extractJobs`, `normalizeJob`, `select` and `close`. A site's addresses and selectors live only there.

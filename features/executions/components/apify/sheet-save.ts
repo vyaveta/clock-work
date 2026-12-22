@@ -1,4 +1,5 @@
 import "server-only";
+import { insertRows, lastTableRow, tableColumns } from "../google-sheets/insert-rows";
 import { MAX_SHEET_COLUMNS } from "./config";
 
 /**
@@ -65,9 +66,6 @@ export function plainFields(items: Record<string, unknown>[], max = MAX_SHEET_CO
     }
     return [...found];
 }
-
-const columnLetter = (index: number): string =>
-    (index >= 26 ? columnLetter(Math.floor(index / 26) - 1) : "") + String.fromCharCode(65 + (index % 26));
 
 /** What Google answered when it refused. */
 class SheetsCallError extends Error {
@@ -136,21 +134,21 @@ export async function saveItemsToSheet(request: SheetSaveRequest, fetcher: typeo
 }
 
 async function save(request: SheetSaveRequest, fetcher: typeof fetch): Promise<SheetSaveResult> {
-    const { sheet, book, base, call, getValues } = client(request, fetcher);
+    const { sheet, book, call, getValues } = client(request, fetcher);
 
     // A tab that is not there yet is made, like the job tracker does.
     let createdTab = false;
-    let first: unknown[][];
+    let values: unknown[][];
     try {
-        first = await getValues(`${sheet}!1:1`);
+        values = await getValues(sheet);
     } catch (error) {
         if (!isMissingTab(error)) throw error;
         await call(`${book}:batchUpdate`, { requests: [{ addSheet: { properties: { title: request.sheetName } } }] });
         createdTab = true;
-        first = [];
+        values = [];
     }
 
-    const header = (first[0] ?? []).map((cell) => String(cell ?? "").trim());
+    const header = (values[0] ?? []).map((cell) => String(cell ?? "").trim());
     const hasHeader = header.some(Boolean);
     const wanted = request.columns.length ? request.columns : plainFields(request.items);
 
@@ -174,8 +172,7 @@ async function save(request: SheetSaveRequest, fetcher: typeof fetch): Promise<S
                 ? `The sheet has no column named "${request.uniqueBy}" in its first row, so rows that are already there can't be told apart.`
                 : `The items have no field called "${request.uniqueBy}" to tell rows apart. Check its name, or leave "Skip rows already in the sheet" empty.`);
         }
-        const letter = columnLetter(at);
-        const known = new Set(hasHeader ? (await getValues(`${sheet}!${letter}:${letter}`)).slice(1).map((row) => String(row[0] ?? "")) : []);
+        const known = new Set(hasHeader ? values.slice(1).map((row) => String(row[at] ?? "")) : []);
         items = items.filter((item) => {
             const text = String(cellOf(item[request.uniqueBy]));
             // An item without the value can't be judged: it is added.
@@ -191,11 +188,11 @@ async function save(request: SheetSaveRequest, fetcher: typeof fetch): Promise<S
     if (!rows.length) return { added: 0, skipped, wroteHeader: false, createdTab, columns: columns.filter(Boolean), leftOut };
 
     const writeHeader = !hasHeader;
+    // Right below the table, not where Google's own `append` would find to put them (see insert-rows.ts).
+    const after = hasHeader ? lastTableRow(values, tableColumns(header)) : 1;
+    const target = { call, spreadsheetId: request.spreadsheetId, sheetName: request.sheetName };
     for (let start = 0; start < rows.length; start += CHUNK) {
-        const chunk = rows.slice(start, start + CHUNK);
-        await call(`${base}/${encodeURIComponent(sheet)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
-            values: start === 0 && writeHeader ? [columns, ...chunk] : chunk,
-        });
+        await insertRows(target, { after: after + start, rows: rows.slice(start, start + CHUNK), names: start === 0 && writeHeader ? columns : [] });
     }
     return { added: rows.length, skipped, wroteHeader: writeHeader, createdTab, columns: columns.filter(Boolean), leftOut };
 }

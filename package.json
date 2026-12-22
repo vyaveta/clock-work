@@ -16,7 +16,9 @@
     "scraper": "tsx worker/scraper.ts",
     "scraper:dev": "tsx worker/scraper.ts --dev",
     "scraper:install": "playwright-core install chromium --no-shell",
-    "test:scraper": "node --conditions=react-server --import tsx --test \"features/executions/components/job-scraper/**/*.test.ts\" \"worker/**/*.test.ts\""
+    "test:scraper": "node --conditions=react-server --import tsx --test \"features/executions/components/job-scraper/**/*.test.ts\" \"worker/**/*.test.ts\"",
+    "test:sheets": "node --conditions=react-server --import tsx --test \"features/executions/components/google-sheets/**/*.test.ts\" \"features/executions/components/apify/**/*.test.ts\"",
+    "test:notion": "node --conditions=react-server --import tsx --test \"features/executions/components/notion/**/*.test.ts\""
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.58",

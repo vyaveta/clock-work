@@ -85,6 +85,7 @@ const NODE_ICONS: Record<string, LucideIcon | string> = {
     ASSETS: FolderOpenIcon,
     SUPABASE: "/logos/supabase.svg",
     REDIS: "/logos/redis.svg",
+    NOTION: "/logos/notion.svg",
     DELAY: HourglassIcon,
     IF_ELSE: SplitIcon,
     FOR_EACH: RepeatIcon,

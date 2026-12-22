@@ -43,6 +43,7 @@ import { apifyExecutor } from "../components/apify/executor";
 import { assetsExecutor } from "../components/assets/executor";
 import { supabaseExecutor } from "../components/supabase/executor";
 import { redisExecutor } from "../components/redis/executor";
+import { notionExecutor } from "../components/notion/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
@@ -79,6 +80,7 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.ASSETS]: assetsExecutor as NodeExecutor,
     [NodeType.SUPABASE]: supabaseExecutor as NodeExecutor,
     [NodeType.REDIS]: redisExecutor as NodeExecutor,
+    [NodeType.NOTION]: notionExecutor as NodeExecutor,
     [NodeType.RSS_READ]: rssReadExecutor as NodeExecutor,
     [NodeType.RSS_TRIGGER]: rssTriggerExecutor,
     [NodeType.GMAIL_TRIGGER]: gmailTriggerExecutor,

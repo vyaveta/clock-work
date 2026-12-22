@@ -27,6 +27,7 @@ import { APIFY_FIELDS, toApifyData } from "@/features/executions/components/apif
 import { assetsFields, defaultVariableName, toAssetsData } from "@/features/executions/components/assets/config";
 import { supabaseFields, toSupabaseData } from "@/features/executions/components/supabase/config";
 import { redisFields, toRedisData } from "@/features/executions/components/redis/config";
+import { notionFields, toNotionData } from "@/features/executions/components/notion/config";
 import { GMAIL_FIELDS } from "@/features/triggers/gmail-trigger/config";
 
 /** Handle id of a node's "on error" output; the run follows it when the node fails. */
@@ -318,6 +319,12 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
         const config = toRedisData(data);
         const varName = config.variableName || "redis";
         return redisFields(config.action).map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
+
+    [NodeType.NOTION]: (data) => {
+        const config = toNotionData(data);
+        const varName = config.variableName || "notion";
+        return notionFields(config).map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
     },
 
     [NodeType.RSS_TRIGGER]: (data) => {

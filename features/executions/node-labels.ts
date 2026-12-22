@@ -39,6 +39,7 @@ export const NODE_LABELS: Record<string, string> = {
     ASSETS: "Assets",
     SUPABASE: "Supabase",
     REDIS: "Redis",
+    NOTION: "Notion",
     RSS_READ: "RSS Read",
     DELAY: "Delay",
     IF_ELSE: "If/Else",

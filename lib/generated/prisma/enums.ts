@@ -35,7 +35,8 @@ export const CredentialType = {
   SUPABASE: 'SUPABASE',
   REDIS: 'REDIS',
   TWILIO: 'TWILIO',
-  GITHUB: 'GITHUB'
+  GITHUB: 'GITHUB',
+  NOTION: 'NOTION'
 } as const
 
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType]
@@ -99,7 +100,8 @@ export const NodeType = {
   GOOGLE_DOCS: 'GOOGLE_DOCS',
   GITHUB: 'GITHUB',
   GITHUB_TRIGGER: 'GITHUB_TRIGGER',
-  CODE: 'CODE'
+  CODE: 'CODE',
+  NOTION: 'NOTION'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

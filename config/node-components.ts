@@ -44,6 +44,7 @@ import { ApifyNode } from "@/features/executions/components/apify/node";
 import { AssetsNode } from "@/features/executions/components/assets/node";
 import { SupabaseNode } from "@/features/executions/components/supabase/node";
 import { RedisNode } from "@/features/executions/components/redis/node";
+import { NotionNode } from "@/features/executions/components/notion/node";
 
 export const nodeComponents = {
     [NodeType.INITIAL]: InitialNode,
@@ -82,6 +83,7 @@ export const nodeComponents = {
     [NodeType.ASSETS]: AssetsNode,
     [NodeType.SUPABASE]: SupabaseNode,
     [NodeType.REDIS]: RedisNode,
+    [NodeType.NOTION]: NotionNode,
     [NodeType.RSS_READ]: RssReadNode,
     [NodeType.RSS_TRIGGER]: RssTriggerNode,
     [NodeType.GMAIL_TRIGGER]: GmailTriggerNode,

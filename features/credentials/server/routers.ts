@@ -17,6 +17,7 @@ import { checkRedis } from "@/features/databases/server/redis";
 import { checkSupabase } from "@/features/databases/server/supabase";
 import { KEY_CHARACTERS, parseProjectUrl, supabaseKeyRole } from "@/features/databases/supabase";
 import { checkToken } from "@/features/executions/components/apify/api";
+import { checkNotionToken } from "@/features/executions/components/notion/client";
 import { maskGithubToken } from "@/features/github/config";
 import { checkGithubToken } from "@/features/github/server/api";
 import { checkMetaApp } from "@/features/meta/server/graph";
@@ -68,6 +69,8 @@ const createInput = z.discriminatedUnion("type", [
     z.object({ type: z.literal(CredentialType.APIFY), name: nameSchema, value: secretSchema("Paste the API token") }),
     // Checked with GitHub when saved (see create). GitHub charges nothing for a token.
     z.object({ type: z.literal(CredentialType.GITHUB), name: nameSchema, value: secretSchema("Paste the token") }),
+    // Checked with Notion when saved (see create): the check only asks whose token it is.
+    z.object({ type: z.literal(CredentialType.NOTION), name: nameSchema, value: secretSchema("Paste the token") }),
     // Checked with Telegram and Meta when saved (see create). Telegram charges nothing for a bot; WhatsApp is billed by Meta to the person's own account.
     z.object({ type: z.literal(CredentialType.TELEGRAM_BOT), name: nameSchema, value: botTokenSchema }),
     z.object({ type: z.literal(CredentialType.WHATSAPP), name: nameSchema, phoneNumberId: phoneNumberIdSchema, value: secretSchema("Paste the access token") }),
@@ -120,6 +123,13 @@ async function verifyGithubToken(token: string): Promise<CredentialDetails> {
     const check = await checkGithubToken(token);
     if (!check.ok && check.definitive) throw fieldError("value", check.message);
     return check.ok ? { username: check.login || undefined } : {};
+}
+
+/** The same for a Notion integration token. What is kept beside it is the workspace's name, so two can be told apart. */
+async function verifyNotionToken(token: string): Promise<CredentialDetails> {
+    const check = await checkNotionToken(token);
+    if (!check.ok && check.definitive) throw fieldError("value", check.message);
+    return check.ok ? { accountName: check.workspace || undefined } : {};
 }
 
 /**
@@ -261,6 +271,15 @@ export const credentialsRouter = createTRPCRouter({
                 const found = await verifyGithubToken(token);
                 return prisma.credential.create({
                     data: { name: input.name, type: input.type, value: encrypt(token), details: compact({ hint: maskGithubToken(token), ...found }), userId },
+                    select: publicFields,
+                });
+            }
+
+            if (input.type === CredentialType.NOTION) {
+                const token = checkedSecret(input.type, input.value);
+                const found = await verifyNotionToken(token);
+                return prisma.credential.create({
+                    data: { name: input.name, type: input.type, value: encrypt(token), details: compact({ hint: hintFor(input.type, token), ...found }), userId },
                     select: publicFields,
                 });
             }
@@ -457,10 +476,19 @@ export const credentialsRouter = createTRPCRouter({
                 const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
                 if (secret && existing.type === CredentialType.APIFY) await verifyApifyToken(secret);
                 const github = secret && existing.type === CredentialType.GITHUB ? await verifyGithubToken(secret) : undefined;
+                const notion = secret && existing.type === CredentialType.NOTION ? await verifyNotionToken(secret) : undefined;
                 if (secret) value = encrypt(secret);
                 const hint = secret ? hintFor(existing.type, secret) : saved.hint;
                 const accountId = existing.type === CredentialType.CLOUDFLARE ? input.accountId ?? saved.accountId : undefined;
-                if (secret || accountId !== saved.accountId) details = compact({ hint, accountId, ...(existing.type === CredentialType.GITHUB ? { username: github?.username ?? saved.username } : {}) });
+                if (secret || accountId !== saved.accountId) {
+                    details = compact({
+                        hint,
+                        accountId,
+                        ...(existing.type === CredentialType.GITHUB ? { username: github?.username ?? saved.username } : {}),
+                        // A new token may belong to another workspace, so the saved name is not carried over.
+                        ...(existing.type === CredentialType.NOTION ? { accountName: notion?.accountName } : {}),
+                    });
+                }
             }
 
             return prisma.$transaction(async (tx) => {

@@ -253,6 +253,7 @@ enum CredentialType {
   REDIS
   TWILIO
   GITHUB
+  NOTION
 }
 
 model WorkFlow {
@@ -527,6 +528,7 @@ enum NodeType {
   GITHUB
   GITHUB_TRIGGER
   CODE
+  NOTION
 }
 
 model SheetTriggerRow {

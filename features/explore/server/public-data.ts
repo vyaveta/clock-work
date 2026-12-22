@@ -93,11 +93,14 @@ const DATA_TEXT: Record<string, string[]> = {
     [NodeType.GOOGLE_DOCS]: ["title", "content"],
     // A repository, issue, file or tag is the author own, and so is what they write about it.
     [NodeType.GITHUB]: ["repo", "issueNumber", "title", "body", "labels", "assignees", "path", "ref", "tag", "workflow"],
+    // A page or database is the author's own (its link holds its name), and so is what they write and look for.
+    [NodeType.NOTION]: ["database", "dataSource", "page", "title", "content", "query", "sortBy"],
 };
-/** The same, in lists: the filters and column values of a Supabase step, the fields of a Redis hash. */
+/** The same, in lists: the filters and column values of a Supabase step, the fields of a Redis hash, a Notion step's properties and filters. */
 const DATA_LISTS: Record<string, string[]> = {
     [NodeType.SUPABASE]: ["filters", "values"],
     [NodeType.REDIS]: ["fields"],
+    [NodeType.NOTION]: ["properties", "filters"],
 };
 
 /**
