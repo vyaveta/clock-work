@@ -1,0 +1,127 @@
+# Learning campaign
+
+**Campaigns → Learning** turns any subject into a plan: modules and topics in the order to learn them, a lesson, quiz and tutor for each topic, YouTube videos that carry on where you stopped, targets with dates, and an optional Notion database that stays in step with it.
+
+No environment variable and no new package is needed, and plans are kept in MongoDB, beside the job campaign's data. The one thing to set up is for [searching YouTube](#searching-youtube) inside the app: a database migration and a key of your own.
+
+---
+
+## Make a plan
+
+Press **New plan** and type what you want to learn. The rest has defaults:
+
+| Field | What it does |
+| --- | --- |
+| Level | Beginner, Intermediate or Advanced |
+| Depth | About 15, 30 or 50 topics |
+| Hours a week | Sets the daily goal and the module dates |
+| Finish by | Optional. Module dates are spread up to it |
+| Goal, what you already know | Optional. The AI shapes the plan around them |
+| AI | The service, key and model that write everything for this plan |
+
+The AI returns modules, and for each topic a time estimate, a difficulty and the topics it builds on. A plan holds up to 14 modules and 120 topics, and one person up to 30 plans.
+
+## What a plan has
+
+- **Roadmap:** the whole plan as a map, modules down the middle and topics on both sides. A lock means a topic builds on something not finished yet; it can still be opened.
+- **Syllabus:** every topic as a list, with search and filters. Tick topics off here, or add your own.
+- **Today:** the daily goal, the week's hours, the streak, reviews due and what comes next.
+- **Progress:** time by week and by day, when you will finish, milestones and achievements.
+- **Settings:** Notion, targets, a calendar file, the AI, rename and delete.
+
+Opening a topic shows:
+
+| Tab | What it does |
+| --- | --- |
+| Learn | A lesson written when first asked for and then kept: key points, an example, practice, pitfalls and searches to run |
+| Videos | YouTube videos saved to the topic, played here (see [Videos](#videos)) |
+| Quiz | Five questions. 80% or more passes |
+| Explain it | Explain the topic in your own words; the AI says what is missing |
+| Ask a tutor | A short chat about this topic. It is not saved |
+| Notes | Your own notes, saved as you type |
+
+Below them are **Focus** (a timer that keeps running until you log it), **Add time**, **Too hard? Split it** (adds smaller topics to learn first) and remove.
+
+**Reviews.** A finished topic comes back after 1 day, then 3, 7, 16, 35 and 90 days while you still remember it. Forgetting starts again at 1 day. A quiz taken on a topic that is due counts as its review.
+
+**Calendar.** **Download .ics** gives a file with a daily study block and a reminder, plus a day for each module that is not finished. Import it into Google Calendar, Outlook or Apple Calendar. It does not update itself: download it again after changing targets.
+
+---
+
+## Videos
+
+Open a topic's **Videos** tab to add up to 20 videos to it. There are two ways:
+
+- **Paste a link** of any YouTube video (watch, youtu.be, Shorts or live). Nothing to set up.
+- **Search**, with your own key (below). A lesson's video suggestions open here. Without a key the same button searches on youtube.com, to copy a link from.
+
+Videos play inside the app with YouTube's own player. A video whose owner does not allow that is refused when you add it.
+
+- **Carrying on.** Opening a video starts where you left it, on any device. **Continue watching** on the Today tab lists the unfinished ones.
+- **What counts as watched** is what was actually played: jumping ahead counts nothing. With 90% played a video is marked watched; you can also mark it yourself, or **Start over** to clear it.
+- **Study time.** Each full minute of watching is added to the topic and to the day, and marks the topic as being learned. While the focus timer runs, only the timer counts.
+- **Practice.** Slow a video down to 0.5× or 0.75×, or **Repeat a part**: press **Start here** and **End here** as it plays. The repeated part lasts until you close the video.
+
+Progress is sent every ten seconds, on pause, and when the player is closed. Removing a video, or its topic, forgets what was watched of it; study time already logged stays.
+
+### Searching YouTube
+
+1. Once per installation, add the YouTube credential type to the database: `npx prisma migrate deploy`.
+2. In Google Cloud, turn on **YouTube Data API v3** for a project and create an **API key** (it starts with `AIza`).
+3. Save it under **Credentials → YouTube**. The key is checked with YouTube as you save it.
+
+It is free and needs no billing account. The daily quota allows about 100 searches, and each person uses their own key. A Gemini key from Google AI Studio does not work for this. The key is used only by the server, and the newest one saved is used.
+
+---
+
+## AI and cost
+
+| Service | Key | Cost |
+| --- | --- | --- |
+| Gemini | The app's, or yours | The app's key offers only the free-tier models |
+| Groq | The app's, or yours | Free tier. A large plan may be too long for a small model |
+| OpenRouter | Yours | Free models only |
+| NVIDIA, Cloudflare | Yours | Free allowance |
+| OpenAI, Anthropic | Yours | **Paid**: each request is billed to your account |
+
+Gemini starts on 3.1 Flash-Lite. A request is given 60 seconds, which a larger or busy model may not make; if one does not answer, choose another under **Settings** (or on the new-plan form).
+
+Saved keys come from **Credentials**, as they do for workflow steps. Lessons and quizzes are saved, so reading them again costs no further request. AI can be wrong: check anything that matters.
+
+---
+
+## Notion
+
+### Set up once
+
+1. Make a Notion integration and save its token as a **Notion** credential (the steps are in [NOTION_NODE.md](NOTION_NODE.md)). It needs **Read content**, **Insert content** and **Update content**.
+2. In Notion, open the page the plan should go in, press **•••**, then **Connections**, and add the integration.
+3. In the plan's **Settings**, choose the credential, paste the page's link and press **Connect and sync**.
+
+A database is made inside that page with one row per topic: **Topic**, **Status**, **Module**, **Order**, **Minutes**, **Studied**, **Difficulty**, **Next review**, **Target date**, **Notes** and **Topic ID**. A topic's lesson is written into its row's page.
+
+### What goes which way
+
+- Status, notes, time studied and review dates are sent as you change them in the app (this can be switched off).
+- New topics and new target dates go at the next sync, and changes made in Notion come in then: press **Sync now**.
+- **Status** and **Notes** go both ways. If both sides changed one since the last sync, the later change wins.
+- A row added in Notion with a title becomes a topic, in the module named in its **Module** column, or under "Added in Notion".
+- The other columns are written by the app.
+- A topic's title and module are not overwritten in Notion, and renaming a row there does not rename the topic.
+- A row deleted in Notion is made again at the next sync. To drop a topic, remove it in the app.
+- A renamed or deleted column is left alone, and the app's data is never emptied because of it. For **Status**, **Notes** and **Topic ID** the sync also says so.
+- A large plan syncs in batches of 20 rows.
+
+Disconnecting leaves the database in Notion. Connecting again makes a new one.
+
+---
+
+## Where it lives
+
+- `features/learning/`: the types, the planning rules (`lib/`), the server (`server/`) and the screens (`components/`).
+- `app/(dashboard)/(rest)/campaigns/learning/`: the two pages.
+- `app/api/campaign/learning/`: the requests that call an AI or Notion, and `watch`, which saves video progress. Everything else is the `learning` tRPC router.
+- `features/youtube/`: reading YouTube links, and asking YouTube about videos.
+- MongoDB collections: `learning_plans`, `learning_content` (lessons and quizzes), `learning_videos` (saved videos and what was watched) and `learning_activity` (minutes per day).
+
+Tests: `npm run test:learning`.

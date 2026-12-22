@@ -254,6 +254,7 @@ enum CredentialType {
   TWILIO
   GITHUB
   NOTION
+  YOUTUBE
 }
 
 model WorkFlow {

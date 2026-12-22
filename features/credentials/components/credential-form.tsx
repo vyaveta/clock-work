@@ -44,7 +44,7 @@ const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId", 
 /** Who checks a new key or address when it is saved, for the line under the box. */
 const CHECKED_BY: Partial<Record<CredentialType, string>> = {
     WHATSAPP: "checks it with Meta", TELEGRAM_BOT: "checks it with Telegram", SUPABASE: "checks it with Supabase", REDIS: "connects to it", TWILIO: "checks it with Twilio", GITHUB: "checks it with GitHub",
-    NOTION: "checks it with Notion",
+    NOTION: "checks it with Notion", YOUTUBE: "checks it with YouTube",
 }
 
 /** "service role key", from what was saved with a Supabase credential. Nothing for a key whose kind is not known. */
@@ -420,6 +420,26 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                     <li>In Notion, open each page or database the steps will use, choose <span className="font-medium text-foreground">••• → Connections</span> and add your integration. Pages inside it are included.</li>
                 </ol>
                 <p className="text-xs text-muted-foreground">The integration can only reach what you share with it. Keep the token private: anyone who has it can use those pages.</p>
+                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
+            </section>
+        )
+    }
+    if (type === "YOUTUBE") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting a YouTube API key</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
+                        </a>
+                        , choose or make a project, and press <span className="font-medium text-foreground">Enable</span>.
+                    </li>
+                    <li>Go to <span className="font-medium text-foreground">APIs &amp; Services &gt; Credentials</span>, press <span className="font-medium text-foreground">Create credentials</span> and choose <span className="font-medium text-foreground">API key</span>.</li>
+                    <li>Copy the key (it starts with <span className="font-mono text-foreground">AIza</span>) and paste it here. If you restrict it, allow <span className="font-medium text-foreground">YouTube Data API v3</span> and add no website or IP restriction: the app calls YouTube from its server.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">It is free and needs no billing account: the daily quota covers about 100 searches. A Gemini key from Google AI Studio does not work here.</p>
                 <p className="text-xs text-muted-foreground">{info.usedBy}</p>
             </section>
         )

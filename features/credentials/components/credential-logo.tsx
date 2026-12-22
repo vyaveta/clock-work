@@ -1,11 +1,11 @@
 import Image from "next/image";
-import { CloudIcon, CpuIcon, KeyIcon, RouteIcon, ScanSearchIcon, ZapIcon, type LucideIcon } from "lucide-react";
+import { CloudIcon, CpuIcon, KeyIcon, RouteIcon, ScanSearchIcon, TvMinimalPlayIcon, ZapIcon, type LucideIcon } from "lucide-react";
 import type { CredentialType } from "@/lib/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 import { CREDENTIAL_TYPES } from "../credential-types";
 
 // Services with no logo file use the same icon as their step.
-const ICONS: Partial<Record<CredentialType, LucideIcon>> = { GROQ: ZapIcon, OPENROUTER: RouteIcon, CLOUDFLARE: CloudIcon, NVIDIA: CpuIcon, APIFY: ScanSearchIcon };
+const ICONS: Partial<Record<CredentialType, LucideIcon>> = { GROQ: ZapIcon, OPENROUTER: RouteIcon, CLOUDFLARE: CloudIcon, NVIDIA: CpuIcon, APIFY: ScanSearchIcon, YOUTUBE: TvMinimalPlayIcon };
 
 export const CredentialLogo = ({ type, className }: { type: CredentialType; className?: string }) => {
     const { logo, label } = CREDENTIAL_TYPES[type];

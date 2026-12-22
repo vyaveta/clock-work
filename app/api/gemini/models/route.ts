@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveModelsApiKey } from "@/features/credentials/server/resolve-models-api-key";
+import { GEMINI_FREE_TIER } from "@/features/executions/components/gemini/free-tier";
 
 type GeminiModel = {
   name?: string;
@@ -13,15 +14,6 @@ type GeminiModelPage = {
   models?: GeminiModel[];
   nextPageToken?: string;
 };
-
-// Google does not expose free-tier eligibility in the Models API response.
-// Keep this allowlist aligned with Google's published Gemini API pricing page.
-const freeTierModelIds = new Set([
-  "gemini-3.6-flash",
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-2.5-flash-lite",
-]);
 
 // Gemini 2.0 Flash and Flash-Lite have shut down. Gemini 2.5 Flash is
 // excluded for API projects where Google does not provision it.
@@ -67,7 +59,7 @@ export async function GET(request: Request) {
 
         const searchText = `${id} ${model.displayName ?? ""} ${model.description ?? ""}`.toLowerCase();
         const badges = ["Text"];
-        const freeTier = freeTierModelIds.has(id);
+        const freeTier = GEMINI_FREE_TIER.has(id);
         if (freeTier) badges.push("Free");
         if (model.thinking) badges.push("Thinking");
         if (/\b(image generation|image-generation)\b/.test(searchText) || /(?:^|[-_])image(?:$|[-_])/.test(id)) {
