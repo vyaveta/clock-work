@@ -7,9 +7,13 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { ResultVariable, Section, Segmented, VARIABLE_NAME_HINT, isVariableName } from "../shared/fields";
+import { normalizeSmsNumber } from "@/features/chat/sms";
+import { CredentialSelect } from "@/features/credentials/components/credential-select";
+import { ResultVariable, Section, Segmented, ToggleRow, VARIABLE_NAME_HINT, isVariableName } from "../shared/fields";
 import { NodeDialog } from "../shared/node-dialog";
+import { boardNames, needsBrowser } from "./catalog";
 import { StorageFields, toStorageSettings, type StorageSettings } from "./storage-fields";
+import type { JobSource } from "./types";
 
 const schema = z.object({
   title: z.string().trim().min(2, "Enter the job title to search for"),
@@ -21,9 +25,24 @@ const schema = z.object({
   storage: z.enum(["mongodb", "sheets"]),
   spreadsheet: z.string().trim(),
   sheetName: z.string().trim(),
+  waitForComputer: z.boolean(),
+  smsAlert: z.boolean(),
+  smsCredentialId: z.string(),
+  smsTo: z.string().trim(),
 }).refine((values) => values.storage !== "sheets" || (values.spreadsheet && values.sheetName), {
   path: ["spreadsheet"], message: "Paste the spreadsheet's link and choose a tab",
+}).refine((values) => !asksForText(values) || values.smsCredentialId, {
+  path: ["smsCredentialId"], message: "Choose the Twilio account to text through",
+}).refine((values) => !asksForText(values) || normalizeSmsNumber(values.smsTo), {
+  path: ["smsTo"], message: "Write your number with its country code, like +91 98765 43210",
 });
+
+const listNames = new Intl.ListFormat("en-GB", { type: "conjunction" });
+
+/** A text is only asked for when a board that needs the computer is chosen and the switch is on. */
+function asksForText(values: { sources: readonly JobSource[]; smsAlert: boolean }) {
+  return values.smsAlert && values.sources.some(needsBrowser);
+}
 
 export type JobScraperForm = z.infer<typeof schema>;
 type Source = JobScraperForm["sources"][number];
@@ -76,7 +95,7 @@ async function suggestRoleFromPdf(file: File): Promise<string | undefined> {
   return commonRoles.find((role) => text.includes(role.toLowerCase()));
 }
 
-type Errors = Partial<Record<"title" | "sources" | "spreadsheet" | "variableName", string>>;
+type Errors = Partial<Record<"title" | "sources" | "spreadsheet" | "variableName" | "smsCredentialId" | "smsTo", string>>;
 
 export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }: Props) {
   const [title, setTitle] = useState("");
@@ -86,6 +105,10 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
   const [freshness, setFreshness] = useState<JobScraperForm["freshness"]>("week");
   const [descriptions, setDescriptions] = useState(true);
   const [storage, setStorage] = useState<StorageSettings>(toStorageSettings());
+  const [waitForComputer, setWaitForComputer] = useState(true);
+  const [smsAlert, setSmsAlert] = useState(false);
+  const [smsCredentialId, setSmsCredentialId] = useState("");
+  const [smsTo, setSmsTo] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [resume, setResume] = useState<{ state: "reading" | "done" | "none" | "error"; name: string; role?: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -103,6 +126,10 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
       setFreshness(defaultValues?.freshness ?? "week");
       setDescriptions(defaultValues?.descriptions ?? true);
       setStorage(toStorageSettings(defaultValues));
+      setWaitForComputer(defaultValues?.waitForComputer ?? true);
+      setSmsAlert(defaultValues?.smsAlert ?? false);
+      setSmsCredentialId(defaultValues?.smsCredentialId ?? "");
+      setSmsTo(defaultValues?.smsTo ?? "");
       setErrors({});
       setResume(null);
     }
@@ -112,7 +139,7 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = schema.safeParse({ title, location: location.trim(), variableName, sources, freshness, descriptions, ...storage });
+    const result = schema.safeParse({ title, location: location.trim(), variableName, sources, freshness, descriptions, waitForComputer, smsAlert, smsCredentialId, smsTo, ...storage });
     if (!result.success) {
       const fieldErrors = result.error.flatten().fieldErrors;
       setErrors({
@@ -120,6 +147,8 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
         variableName: fieldErrors.variableName?.[0],
         sources: fieldErrors.sources?.[0],
         spreadsheet: fieldErrors.spreadsheet?.[0],
+        smsCredentialId: fieldErrors.smsCredentialId?.[0],
+        smsTo: fieldErrors.smsTo?.[0],
       });
       return;
     }
@@ -150,6 +179,9 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
       setResume({ state: "none", name: file.name });
     }
   };
+
+  // The chosen boards that the job search computer reads with its browser.
+  const computerBoards = sources.filter(needsBrowser).map((source) => boardNames[source]);
 
   const suggestions = commonRoles.filter((role) => !title.trim() || role.toLowerCase().includes(title.trim().toLowerCase())).slice(0, 6);
   const recommended = sources.length === defaultSources.length && defaultSources.every((source) => sources.includes(source));
@@ -252,6 +284,43 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
         </div>
         {errors.sources && <FieldError>{errors.sources}</FieldError>}
       </Section>
+
+      {computerBoards.length > 0 && (
+        <Section
+          title="If the job search computer is off"
+          description={`${listNames.format(computerBoards)} ${computerBoards.length === 1 ? "is" : "are"} searched by that computer's browser. This is for runs a schedule or trigger starts.`}
+        >
+          <Segmented
+            label="If the job search computer is off"
+            value={waitForComputer ? "wait" : "skip"}
+            onChange={(next) => setWaitForComputer(next === "wait")}
+            options={[{ value: "wait", label: "Wait for it" }, { value: "skip", label: "Skip those boards" }]}
+          />
+          <p className="text-xs text-muted-foreground">
+            {waitForComputer ? "The run waits up to 12 hours and searches once it is back." : "The run carries on at once with the other boards."}{" "}
+            You get a notification either way, and a push if that is on in Settings.
+          </p>
+          <ToggleRow checked={smsAlert} onChange={(next) => { setSmsAlert(next); clear("smsCredentialId"); clear("smsTo"); }} title="Text me too">
+            Sent through your Twilio account, which bills each text. One at most for each run, and none while the last notification is unread.
+          </ToggleRow>
+          {smsAlert && (
+            <>
+              <CredentialSelect
+                type="TWILIO"
+                enabled={open}
+                value={smsCredentialId}
+                onChange={(next) => { setSmsCredentialId(next); clear("smsCredentialId"); }}
+                error={errors.smsCredentialId ? { message: errors.smsCredentialId } : undefined}
+              />
+              <Field data-invalid={!!errors.smsTo}>
+                <FieldLabel htmlFor="job-sms-to">Your phone number</FieldLabel>
+                <Input id="job-sms-to" className="font-mono" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" value={smsTo} aria-invalid={!!errors.smsTo} onChange={(event) => { setSmsTo(event.target.value); clear("smsTo"); }} />
+                {errors.smsTo && <FieldError>{errors.smsTo}</FieldError>}
+              </Field>
+            </>
+          )}
+        </Section>
+      )}
 
       <Section title="Posted within">
         <Segmented

@@ -227,6 +227,8 @@ export const executeWorkflow = inngest.createFunction(
                     workflowId,
                     executionId,
                     scope: frame.scope,
+                    // A trigger hands the run its data; the Run button hands none. So nobody is watching this one.
+                    unattended: event.data.initialData ? { since: event.ts ?? 0 } : undefined,
                     report: (details) => { report = { ...report, ...details } },
                     selectOutput: (output) => { choice.output = output },
                     iterate: node.type === NodeType.FOR_EACH ? runLoop(frame, node, nodeContext) : undefined,
@@ -353,6 +355,7 @@ export const executeWorkflow = inngest.createFunction(
                 const records: ItemStepResult[] = []
                 const stepsBefore = meter.total
                 const publishesBefore = meter.publishes
+                const waitsBefore = meter.waits
                 const itemContext: WorkflowContext = {
                     ...loopContext,
                     [itemName]: item,
@@ -381,7 +384,8 @@ export const executeWorkflow = inngest.createFunction(
 
                 // One run can only hold so many steps. Better to stop now, with a clear reason, than to
                 // be cut off in the middle of the list. The first item's status messages aren't counted: later items have none.
-                perItem = Math.max(perItem, meter.total - stepsBefore - (index === 0 ? meter.publishes - publishesBefore : 0))
+                // Steps spent waiting (for the job search computer) aren't what an item normally takes either.
+                perItem = Math.max(perItem, meter.total - stepsBefore - (meter.waits - waitsBefore) - (index === 0 ? meter.publishes - publishesBefore : 0))
                 const left = total - number
                 const projected = meter.total + left * perItem + STEP_RESERVE
                 if (left > 0 && projected > STEP_LIMIT) throw tooManySteps(total, projected, perItem, number)

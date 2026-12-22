@@ -45,6 +45,11 @@ export interface NodeExecutorParams<TData = Record<string, unknown>>{
     executionId?: string | null,
     /** "" on the main path; in a For each loop, which item this is (see ExecutionStep.scope). */
     scope?: string,
+    /**
+     * Set when a trigger started the run rather than someone pressing Run: nobody is watching, so a step may
+     * wait for something. `since` is when the run was asked for (milliseconds since 1970).
+     */
+    unattended?: { since: number },
     /** Tells the execution history what the node used (resolved prompt, email sent, ...). */
     report?: (details: NodeReport) => void,
     /**

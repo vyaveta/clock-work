@@ -13,7 +13,12 @@ export class StepMeter {
     total = 0;
     /** Of those, status messages for the editor. Not essential, so a loop leaves them out after its first item. */
     publishes = 0;
+    /** Of those, steps spent waiting for something outside the run. A loop doesn't expect every item to wait. */
+    waits = 0;
 }
+
+/** A step whose id holds this is one of the waiting ones: the job search waiting for its computer. */
+export const WAIT_STEP = "wait-for-computer";
 
 type ScopeOptions = {
     /** Put in front of every step id. */
@@ -35,6 +40,7 @@ export function scopeStep(step: StepTools, { prefix = "", quiet = false, meter }
             // step.fetch takes no id, so there is nothing to prefix. It still is a step, so it is counted.
             if (property === "fetch" && typeof value === "function") {
                 return (...args: unknown[]) => {
+                    // Not counted as waiting: it has no id.
                     if (meter) meter.total += 1;
                     return Reflect.apply(value as Tool, object, args);
                 };
@@ -45,11 +51,12 @@ export function scopeStep(step: StepTools, { prefix = "", quiet = false, meter }
                 return (...args: unknown[]) => {
                     // Status messages are left out, but they resolve with their data like the real thing.
                     if (quiet && name === "realtime.publish") return Promise.resolve(args[2]);
+                    const [id, ...rest] = args;
                     if (meter) {
                         meter.total += 1;
                         if (name === "realtime.publish") meter.publishes += 1;
+                        if (typeof id === "string" && id.includes(WAIT_STEP)) meter.waits += 1;
                     }
-                    const [id, ...rest] = args;
                     const scoped = !prefix ? id
                         : typeof id === "string" ? `${prefix}${id}`
                             : id && typeof id === "object" && "id" in id && typeof id.id === "string" ? { ...id, id: `${prefix}${id.id}` }

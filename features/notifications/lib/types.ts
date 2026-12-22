@@ -42,6 +42,11 @@ export const NOTIFICATION_TYPES: Record<NotificationType, Entry> = {
         description: "Your schedules and triggers are paused because you used up your daily or monthly runs.",
         defaults: { inApp: true, push: true },
     },
+    JOB_SEARCH_WAITING: {
+        label: "Job search computer off",
+        description: "A scheduled or triggered job search can't reach the computer that searches some job boards.",
+        defaults: { inApp: true, push: true },
+    },
     ANNOUNCEMENT: {
         label: "What's new",
         description: "News about new features from the Clock Work team. It only appears in your notifications, never as a pop-up.",
@@ -52,7 +57,7 @@ export const NOTIFICATION_TYPES: Record<NotificationType, Entry> = {
 /** How Settings groups the types, in the order they are shown. */
 export const NOTIFICATION_GROUPS: readonly { id: string; label: string; types: readonly NotificationType[] }[] = [
     { id: "people", label: "People", types: [NotificationType.FOLLOW, NotificationType.STAR] },
-    { id: "runs", label: "Your workflows", types: [NotificationType.RUN_FAILED, NotificationType.RUN_SUCCEEDED, NotificationType.LIMIT_REACHED] },
+    { id: "runs", label: "Your workflows", types: [NotificationType.RUN_FAILED, NotificationType.RUN_SUCCEEDED, NotificationType.LIMIT_REACHED, NotificationType.JOB_SEARCH_WAITING] },
     { id: "news", label: "Clock Work", types: [NotificationType.ANNOUNCEMENT] },
 ]
 

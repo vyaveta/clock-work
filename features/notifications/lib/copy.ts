@@ -71,6 +71,12 @@ export function renderNotification(input: RenderInput): Rendered {
                 body: input.detail ? clip(input.detail, 200) : null,
                 href: "/billing",
             }
+        case NotificationType.JOB_SEARCH_WAITING:
+            return {
+                title: input.subject ? `${quoted(input.subject)}: the job search computer is off` : "The job search computer is off",
+                body: input.detail ? clip(input.detail, 200) : null,
+                href: input.executionId ? runLink(input.executionId) : null,
+            }
         case NotificationType.ANNOUNCEMENT:
             return {
                 title: input.announcement?.title ?? "What's new",

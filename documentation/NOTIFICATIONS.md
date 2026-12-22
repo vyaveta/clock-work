@@ -25,6 +25,7 @@ People can **follow** each other from their profiles. Clock Work tells you when 
 | **Failed runs** | A run of one of your workflows fails. | In the app and push |
 | **Finished runs** | A run of one of your workflows finishes without a problem. | **Off.** A workflow on a schedule would fill your list, so you opt in. |
 | **Run limit reached** | Your schedules and triggers are paused because you used up your daily or monthly runs. Once for each day or month. | In the app and push |
+| **Job search computer off** | A scheduled or triggered job search can't reach the computer that searches some job boards: when it starts waiting, and if it goes on without it. While unread, later ones about the same workflow join it. Admins are told too, at most once a day. See [the job scraper](JOB_SCRAPER.md#when-it-is-not-running). | In the app and push |
 | **What's new** | News from the Clock Work team about new features. | In the app and push |
 
 Runs mean runs of your workflows. Job-search campaign emails are not runs of a workflow, and a run you cancelled is not news.
@@ -148,10 +149,10 @@ Push needs a pair of **VAPID keys**, which tell push services who is sending. It
 
 | File | What it holds |
 | --- | --- |
-| `features/notifications/lib/types.ts` | The six kinds, their wording, their defaults and groups, and how "push needs the list" is applied. Shared by Settings and the server, so what Settings shows is what the server does |
+| `features/notifications/lib/types.ts` | The seven kinds, their wording, their defaults and groups, and how "push needs the list" is applied. Shared by Settings and the server, so what Settings shows is what the server does |
 | `features/notifications/lib/copy.ts` | What each notification says, from what was recorded. The list and the push read the same |
 | `features/notifications/lib/link.ts`, `endpoint.ts`, `constants.ts` | The link rule, the push-address rule, and the numbers |
-| `features/notifications/server/service.ts` | `notifyFollow`, `notifyStar`, `notifyRunFinished`, `notifyLimitReached` |
+| `features/notifications/server/service.ts` | `notifyFollow`, `notifyStar`, `notifyRunFinished`, `notifyLimitReached`, `notifyJobSearchComputer` |
 | `features/notifications/server/push.ts` | VAPID settings, `sendPush`, `sendPushToUser` |
 | `features/notifications/server/after.ts` | Runs work after the response |
 | `features/notifications/server/routers.ts` | `notifications`: `list`, `unreadCount`, `markRead`, `markAllRead`, `dismiss`, `settings`, `setSetting`, `pushStatus`, `subscribe`, `unsubscribe`, `sendTest` |

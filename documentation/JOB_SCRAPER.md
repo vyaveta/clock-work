@@ -36,11 +36,10 @@ npm run scraper:install
 
 `scraper:install` downloads Playwright's Chromium (about 320 MB).
 
-**For the deployed app**, create `.env.scraper` in the project folder (git ignores it) with the same two Inngest keys your Vercel app uses. The worker reads this file only, not `.env`.
+**For the deployed app**, create `.env.scraper` in the project folder (git ignores it) with the signing key of the Inngest environment your Vercel app uses (Inngest dashboard → **Manage → Signing Key**). The worker reads this file only, not `.env`, and needs no other key.
 
 ```text
 INNGEST_SIGNING_KEY=signkey-prod-...
-INNGEST_EVENT_KEY=...
 ```
 
 Then start it and leave it running. `Ctrl+C` finishes what it is doing and stops.
@@ -57,9 +56,20 @@ npm run scraper:dev
 
 ### When it is not running
 
-The step still finishes. LinkedIn and the remote boards are searched as usual, and each of the other sources says it *needs the job search worker, which is not running*. The step waits up to a minute to find that out.
+The step finds out within a minute. What it does then depends on how the run was started. LinkedIn and the remote boards are searched either way.
 
-This affects scheduled runs and other people's runs too. Every user's browser searches go through your computer and your internet connection while the worker runs.
+**A run from the Run button** finishes at once, and each of the other sources says it *needs the job search worker, which is not running*.
+
+**A run a trigger started** (a schedule, a webhook and so on) waits for the worker, unless the step is set to **Skip those boards**:
+
+- It looks again every 10 minutes for an hour, then every half hour, until 12 hours after the run was asked for. It sleeps in between, so waiting uses no server time. A full wait adds about 60 steps to the run.
+- When the worker answers, the run searches and carries on. If the workflow was deleted or its owner banned meanwhile, it stops there.
+- If the worker does not come back, those sources say it *did not come back in time*, and the run carries on without them.
+- A schedule that runs more often than the computer is off has several runs waiting, and they all search when it is back.
+
+**Being told.** The workflow's owner gets a notification when a triggered run starts waiting or goes on without the worker, and a push if **Job search computer off** has Push on in **Settings → Notifications**. Admins, whose computer it is, get one too, at most once a day. With **Text me too** on, the step also sends a text through the owner's Twilio account: at most one a run, and none while that workflow's notification is unread. (With the notification switched off in the app there is nothing to read, so each such run sends one.)
+
+Every user's browser searches go through your computer and your internet connection while the worker runs.
 
 ## Browser settings
 
