@@ -76,6 +76,8 @@ export type Screen = {
   title: string
   /** A window, menu or list that is open over the page. Nothing behind it can be used. */
   over: { title: string; text: string } | null
+  /** The window has the settings of a step. An AI learns which there are, and not how they are set. */
+  settings?: boolean
   controls: Control[]
   /** What the page says is wrong, such as "Write a title." under a field. */
   problems: string[]
@@ -133,6 +135,8 @@ const LEADS = [
 ]
 
 /** The same name, whatever its capitals, quotes and dots are: "Execution limits…" is "execution limits". */
+const joined = (text: string) => tidy(text).replace(/[\s-]/g, "")
+
 const tidy = (text: string) =>
   text
     .toLowerCase()
@@ -193,6 +197,13 @@ const oneOf = <C extends Control>(
       : null
 }
 
+/** To press "save", where a field and a list begin with "Save" as well: the only button of them is meant. */
+export function toPress<C extends Control>(match: Match<C>): Match<C> {
+  if ("item" in match || match.exact) return match
+  const buttons = match.between.filter(({ kind }) => kind === "button")
+  return buttons.length === 1 ? { item: buttons[0], exact: false } : match
+}
+
 /** What someone calls a thing on the screen, without what it is: "the send button" is "send", and a button. */
 export function readTarget(said: Word[]): { words: Word[]; kinds?: Kind[] } {
   const words = trimWords(said, LEADS)
@@ -234,6 +245,9 @@ export function findControl<C extends Control>(
     ({ name }) => tidy(name) === wanted || tidy(shorter(name)) === wanted
   )
   if (same.length) return oneOf(same, true)
+  // "Linked in", for "LinkedIn".
+  const run = controls.filter(({ name }) => joined(name) === joined(said))
+  if (run.length) return oneOf(run, true)
 
   const { words, kinds } = readTarget(readWords(said))
   if (!words.length) return null
@@ -386,7 +400,9 @@ function stateOf({
             ? "filled in"
             : "empty"),
     kind === "file" && "only they can pick a file",
-    (kind === "switch" || kind === "tick box") && (on ? "on" : "off"),
+    (kind === "switch" || kind === "tick box") &&
+      on !== undefined &&
+      (on ? "on" : "off"),
     (((kind === "tab" || kind === "link") && on) || open) && "open now",
     (kind === "choice" || kind === "button") && on && "chosen",
     kind === "list" && value && `now ${quote(value, 40)}`,
@@ -429,12 +445,20 @@ function together(controls: Control[]): Control[] {
  * it can't use anyway.
  */
 export function screenText(
-  { title, over, controls, problems }: Screen,
+  { title, over, settings, controls, problems }: Screen,
   shown: (control: Control) => boolean = () => true
 ): string {
-  const usable = controls.filter(
-    (control) => !control.frame && !inList(control) && shown(control)
-  )
+  const usable = controls
+    .filter((control) => !control.frame && !inList(control) && shown(control))
+    .map((control) =>
+      settings
+        ? {
+            ...control,
+            value: undefined,
+            on: control.kind === "tab" ? control.on : undefined,
+          }
+        : control
+    )
   const told = together(usable.filter((control) => !control.personal))
   const labels = labelsOf(told)
   const lines = GROUPS.flatMap(([name, kinds, most]) => {
@@ -455,6 +479,9 @@ export function screenText(
     over &&
       `A window is open over it, and only what is in it can be used: ${quote(over.title || "no title")}. ${cut(withoutEmails(over.text), 400)}`.trim(),
     ...lines,
+    settings &&
+      usable.some(({ kind }) => kind === "switch" || kind === "tick box") &&
+      "You aren't told which of these are on. Set each one that matters to on or off: one that already is stays that way.",
     personal > 0 &&
       `There ${personal === 1 ? "is 1" : `are ${personal}`} more with names or details you don't get to see, like those of people. If they name one, use the name they say.`,
     problems.length > 0 &&

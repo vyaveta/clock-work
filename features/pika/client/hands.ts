@@ -14,6 +14,7 @@ import {
   lookText,
   optionNamed,
   SENDS,
+  toPress,
   type Kind,
 } from "../lib/screen"
 import {
@@ -250,7 +251,8 @@ async function doPress(said: string, around: Around): Promise<Outcome> {
   const { watch, asked, openPage } = around
   const screen = readScreen()
   const sends = SENDS.test(said) ? sendingButton(screen.controls) : undefined
-  const named = findControl(said, screen.controls)
+  const match = findControl(said, screen.controls)
+  const named = match && toPress(match)
   const found = named ?? (sends ? { item: sends, exact: true } : null)
   if (!found?.exact) {
     if (/^close\b/i.test(said)) {
@@ -402,7 +404,8 @@ async function doFillIn(
   const on = /^(on|yes|true|check|tick|enable)/i.test(text)
   if (turns ? Boolean(control.on) === on : isSetTo(control, text))
     return {
-      say: `${quoted(label)} is already ${turns ? (on ? "on" : "off") : `set to ${text}`}.`,
+      // An AI isn't told how a step was set.
+      say: `${quoted(label)} is ${screen.settings && asked.reader ? "" : "already "}${turns ? (on ? "on" : "off") : `set to ${text}`}.`,
     }
   if (care === "ask") {
     const question = turns

@@ -26,8 +26,10 @@ const nextConfig: NextConfig = {
     ]
   },
   allowedDevOrigins:  ['interartistic-clement-superadorn.ngrok-free.dev'],
-  // The Code node's worker file and the engine it loads are read from disk while running, so the build can't
-  // tell that they are needed. Without this they are missing on the deployed server (documentation/CODE_NODE.md).
+  // The JavaScript engine of the Code node stays out of the bundle. Minified, it is a file Node can't read, and
+  // every Code step fails in a production build, though not in development (documentation/CODE_NODE.md).
+  serverExternalPackages: ["quickjs-emscripten-core", "@jitl/quickjs-singlefile-mjs-release-sync"],
+  // So it is read from disk while running. This makes sure its files are on the deployed server.
   outputFileTracingIncludes: Object.fromEntries(["/api/inngest", "/api/trpc/**/*"].map((route) => [route, [
     "./features/executions/components/code/sandbox-worker.mjs",
     "./node_modules/quickjs-emscripten-core/**/*",

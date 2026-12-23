@@ -21,7 +21,17 @@ import {
   type Control,
   type Kind,
 } from "../screen"
-import { matches, rawOf, readWords, textOf, wholeOf, type Word } from "../text"
+import {
+  COMMA,
+  matches,
+  rawOf,
+  readWords,
+  splitList,
+  textOf,
+  trimWords,
+  wholeOf,
+  type Word,
+} from "../text"
 import { bare } from "../words"
 
 /** One way to read a sentence as something to do on a page. */
@@ -349,6 +359,107 @@ export function foldable(words: Word[], scene: Scene): Understanding | null {
         `“${item.name.replace(/^toggle\s+/i, "")}” is already ${opening ? "open" : "closed"}.`
       )
     : act({ do: "press", with: { name: label } })
+}
+
+const TICK = "(select|choose|pick|tick|check|keep|use|enable|turn on|switch on)"
+const UNTICK =
+  "(untick|uncheck|deselect|unselect|disable|turn off|switch off|remove|clear)"
+const REST =
+  "(all|all of)? (the|my)? (other|others|rest|remaining|everything else|every other) {what}?"
+const AND = "(and|then|and then|but)?"
+/** Around the names in "only select linkedin". */
+const ROUND = [
+  ..."i want only just select choose pick tick check keep use enable have".split(
+    " "
+  ),
+  ...["turn on", "switch on", "the", "and", "then"],
+]
+const AFTER = "only alone selected ticked checked and then but on".split(" ")
+
+/**
+ * Several to tick, like the job boards of a job search: "only select LinkedIn and untick the others", "untick Shine and
+ * Remotive", "tick all job boards".
+ */
+export function ticking(words: Word[], scene: Scene): Understanding | null {
+  const boxes = (scene.screen?.().controls ?? []).filter(
+    ({ kind, frame, off }) => kind === "tick box" && !frame && !off
+  )
+  if (boxes.length < 2) return null
+  const saving = matches(
+    words,
+    "{first} (and|then|and then) (save|save it|save that|save this|save changes)"
+  )?.first
+  if (saving) {
+    const first = ticking(saving, scene)
+    return first?.kind === "do"
+      ? {
+          ...first,
+          steps: [...first.steps, { do: "press", with: { name: "save" } }],
+        }
+      : null
+  }
+
+  /** The boxes with these names, if every one of them is there. */
+  const named = (names: Word[]): Control[] | null => {
+    const parts = splitList(trimWords(names, ROUND, AFTER), "and", COMMA)
+    const found = parts.map((part) => {
+      const match = findControl(nameOf(part), boxes)
+      if (!match || !("item" in match)) return null
+      // "Remote", for "Remote OK".
+      const { item, exact } = match
+      return exact ||
+        textOf(readWords(item.name)).startsWith(`${textOf(part)} `)
+        ? item
+        : null
+    })
+    const all = found.filter((box) => box !== null)
+    return all.length && all.length === found.length ? all : null
+  }
+  const labels = labelsOf(boxes)
+  const turn = (wanted: Control[], on: boolean): Step[] =>
+    wanted
+      .filter((box) => Boolean(box.on) !== on)
+      .map((box) => ({
+        do: "fill_in",
+        with: { field: labels[boxes.indexOf(box)], text: on ? "on" : "off" },
+      }))
+  const done = (steps: Step[]): Understanding =>
+    steps.length
+      ? { kind: "do", steps, sure: SURE }
+      : say("It is already set like that.")
+
+  const only =
+    matches(
+      words,
+      `${UNTICK} {all} (except|except for|but|apart from|besides|other than) {names}`,
+      `{names} ${AND} ${UNTICK} ${REST}`,
+      `${UNTICK} ${REST} (and|then|and then|but) {names}`,
+      `(only|just) ${TICK}? {names}`,
+      `${TICK} (only|just) {names}`,
+      `${TICK} {names} only`
+    )?.names ?? null
+  if (only) {
+    const chosen = named(only)
+    // The others are those in the same part of the page.
+    const place = chosen?.[0].within
+    if (!chosen || !place || chosen.some(({ within }) => within !== place))
+      return null
+    const others = boxes.filter(
+      (box) => box.within === place && !chosen.includes(box)
+    )
+    // The ones to keep first: at least one may have to be on.
+    return done([...turn(chosen, true), ...turn(others, false)])
+  }
+
+  const off = matches(words, `${UNTICK} {names}`)?.names
+  const names = off ?? matches(words, `${TICK} {names}`)?.names
+  if (!names) return null
+  if (/^(all|everything|every)\b/.test(textOf(names))) {
+    const one = boxes.every(({ within }) => within === boxes[0].within)
+    return one ? done(turn(boxes, !off)) : null
+  }
+  const chosen = named(names)
+  return chosen && done(turn(chosen, !off))
 }
 
 const setting = (kind: Kind, name: string): Control => ({

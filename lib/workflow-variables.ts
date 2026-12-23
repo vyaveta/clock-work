@@ -25,6 +25,7 @@ import { DOCS_OUTPUTS, toGoogleDocsData } from "@/features/executions/components
 import { SMS_FIELDS, toSmsData } from "@/features/executions/components/sms-message/config";
 import { APIFY_FIELDS, toApifyData } from "@/features/executions/components/apify/config";
 import { assetsFields, defaultVariableName, toAssetsData } from "@/features/executions/components/assets/config";
+import { DEFAULT_VARIABLE as CARD_VARIABLE, IMAGE_CARD_FIELDS, toImageCardData } from "@/features/executions/components/image-card/config";
 import { supabaseFields, toSupabaseData } from "@/features/executions/components/supabase/config";
 import { redisFields, toRedisData } from "@/features/executions/components/redis/config";
 import { notionFields, toNotionData } from "@/features/executions/components/notion/config";
@@ -308,6 +309,11 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
         const config = toAssetsData(data);
         const varName = config.variableName || defaultVariableName(config.action, config.kind);
         return assetsFields(config).map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
+    },
+
+    [NodeType.IMAGE_CARD]: (data) => {
+        const varName = toImageCardData(data).variableName || CARD_VARIABLE;
+        return IMAGE_CARD_FIELDS.map(([path, description]) => ({ path: `${varName}.${path}`, description, nodeId: "", nodeLabel: "" }));
     },
 
     [NodeType.SUPABASE]: (data) => {

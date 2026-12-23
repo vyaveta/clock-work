@@ -125,6 +125,11 @@ function stepNote(step: Pick<RecordedStep, "nodeType" | "status" | "input" | "ou
         const asset = typeof input.asset === "string" ? input.asset : typeof input.picture === "string" ? input.picture : undefined
         if (asset) return `Picked “${asset}”${input.restarted === true ? ", starting over" : ""}`
     }
+    // An Image card step records which card it drew, before drawing it.
+    if (step.nodeType === "IMAGE_CARD" && step.status === "success" && step.input && typeof step.input === "object") {
+        const { card, size } = step.input as Record<string, unknown>
+        if (typeof card === "string") return `Drew a ${card.toLowerCase()} card${typeof size === "string" ? `, ${size}` : ""}`
+    }
     // An Apify step records how many items it got back.
     if (step.nodeType === "APIFY" && step.status === "success" && step.input && typeof step.input === "object") {
         const items = "items" in step.input ? step.input.items : undefined

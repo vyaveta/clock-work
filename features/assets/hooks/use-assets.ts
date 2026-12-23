@@ -3,10 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTRPC } from "@/trpc/client";
 import { kindOfFile } from "../lib/kinds";
+import { LINKS_PER_CHECK } from "../lib/links";
 import { MAX_DOCUMENT_BYTES, megabytes } from "../lib/limits";
 import { prepareImage } from "../lib/prepare-image";
 import { prepareVideo } from "../lib/prepare-video";
 import { uploadVideo } from "../lib/upload";
+import type { CheckedLink } from "../types";
 
 /** The signed-in person's assets and folders. Fetched again on open: another tab may have changed them. */
 export const useAssets = (enabled = true) => {
@@ -93,6 +95,49 @@ export const useDeleteFolder = () => {
         onError: (error) => toast.error("Could not delete the folder", { description: error.message }),
     }));
 };
+
+/** Which of an Assets step's links to the person's own storage its runs have used. */
+export const useLinkUses = (nodeId: string, enabled = true) => {
+    const trpc = useTRPC();
+    return useQuery(trpc.assets.linkUses.queryOptions({ nodeId }, { enabled, staleTime: 0 }));
+};
+
+export const useResetLinkUses = () => {
+    const queryClient = useQueryClient();
+    const trpc = useTRPC();
+    return useMutation(trpc.assets.resetLinkUses.mutationOptions({
+        onSuccess: async (data) => {
+            await queryClient.invalidateQueries(trpc.assets.linkUses.pathFilter());
+            toast.success(data.reset ? "Every link counts as not used again" : "No link was used yet");
+        },
+        onError: (error) => toast.error("Could not change them", { description: error.message }),
+    }));
+};
+
+/** Looks at the files behind links, a few at a time. A link that is being looked at is in `results` with null. */
+export function useCheckLinks() {
+    const trpc = useTRPC();
+    const { mutateAsync } = useMutation(trpc.assets.checkLinks.mutationOptions());
+    const [results, setResults] = useState<Record<string, CheckedLink | null>>({});
+    const [checking, setChecking] = useState(false);
+
+    const check = async (links: string[]) => {
+        setChecking(true);
+        setResults(Object.fromEntries(links.map((link) => [link, null])));
+        try {
+            for (let at = 0; at < links.length; at += LINKS_PER_CHECK) {
+                const found = await mutateAsync({ links: links.slice(at, at + LINKS_PER_CHECK) });
+                setResults((current) => ({ ...current, ...Object.fromEntries(found.map((result) => [result.link, result])) }));
+            }
+        } catch (error) {
+            toast.error("Could not check the links", { description: error instanceof Error ? error.message : undefined });
+            setResults((current) => Object.fromEntries(Object.entries(current).filter(([, result]) => result !== null)));
+        } finally {
+            setChecking(false);
+        }
+    };
+    return { results, checking, check };
+}
 
 type Added = { added: number; failed: { name: string; message: string }[] };
 

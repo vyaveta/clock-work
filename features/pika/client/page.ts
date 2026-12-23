@@ -221,7 +221,8 @@ function nameOf(element: HTMLElement, kind: Kind): string {
   if (NAMED_FROM_OUTSIDE.has(kind))
     return firstSentence(
       (label && wordsOn(label)) ||
-        (kind === "choice" && wordsOn(element)) ||
+        // A list shows what it is set to. The others can have their name on them, like a card to tick.
+        (kind !== "list" && !isField(element) && wordsOn(element)) ||
         title ||
         (isField(element) && squeeze(element.placeholder)) ||
         before(element) ||
@@ -574,14 +575,10 @@ export function readScreen(): Seen {
   placeAll(controls)
   // On a phone the sidebar is a window over the page, and then it is what there is to press.
   if (over) for (const control of controls) control.frame = false
-  if (inStepSettings(over))
-    for (const control of controls) {
-      delete control.value
-      if (control.kind !== "tab") delete control.on
-    }
   return {
     title: pageTitle(),
     over: over && aboutWindow(over),
+    settings: inStepSettings(over),
     controls,
     problems: problemsNow(),
   }

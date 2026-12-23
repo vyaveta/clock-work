@@ -92,7 +92,7 @@ The code runs in [QuickJS](https://bellard.org/quickjs/), a small JavaScript eng
 ## Setting it up
 
 1. Apply the migration, which adds `CODE` to the node types: `npx prisma migrate deploy` (`20261222120000_code_node`).
-2. Nothing else to configure. On a serverless host, the worker file and the QuickJS packages have to be deployed with the two routes that run code; `outputFileTracingIncludes` in `next.config.ts` does that. **After your first deployment, run a test in a Code node once** to confirm it.
+2. Nothing else to configure. `next.config.ts` already has the two settings this node needs. `serverExternalPackages` keeps QuickJS out of the app's bundle: minified, it is a file Node can't read, and every Code step would fail in a production build, though not in development. `outputFileTracingIncludes` makes sure its files are deployed with the two routes that run code. **After your first deployment, run a test in a Code node once** to confirm it.
 
 Each run uses your server's computing time, which counts against your hosting plan's limits.
 

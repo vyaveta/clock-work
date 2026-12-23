@@ -2,13 +2,13 @@
 
 Two steps, and one fix:
 
-- **Assets** keeps your **pictures, short videos and documents** (a resume, for example) in Clock Work, in **folders**. A workflow step **picks** one, so a schedule can post a new picture or video to Instagram every day without you uploading anything. The same step can **delete** an asset, for example once it has been posted.
+- **Assets** keeps your **pictures, short videos and documents** (a resume, for example) in Clock Work, in **folders**. A workflow step **picks** one, so a schedule can post a new picture or video to Instagram every day without you uploading anything. It can also pick from files you keep **in your own storage or database**, by their links: nothing is uploaded to Clock Work then (see [Your own storage](#your-own-storage)). The same step can **delete** an asset, for example once it has been posted.
 - **Apify** runs a **scraper** (an Apify *Actor*) on the internet, waits for it, and gives the next steps what it found as a **list** (jobs, places, search results, web pages). It can also add the list to a Google Sheet.
 - **Fix:** a JPEG you upload in an Instagram, Facebook or LinkedIn step now shows in the post preview. See [The preview fix](#the-preview-fix).
 
 Both steps are in the node picker with the usual input, output and red **On error** output. Assets is in the **Social** group of the node picker, and Apify is in **Web & data**.
 
-Nothing here needs a paid service from Clock Work. Assets uses the database the app already has. Apify runs on **your own Apify account**, which has a free plan; the token is saved under **Credentials**, and nothing goes in `.env`.
+Nothing here needs a paid service from Clock Work. The Assets page uses the database the app already has, and files in your own storage use none of it. Apify runs on **your own Apify account**, which has a free plan; the token is saved under **Credentials**, and nothing goes in `.env`.
 
 > **Renamed.** Assets was called *Image storage*, and the sidebar page was *Images*. Everything you saved keeps working: workflows that used the Image storage step now show it as **Assets**, set to pick a picture exactly as before, and your pictures are on the **Assets** page.
 
@@ -75,11 +75,12 @@ The first setting is **What to do**.
 
 | Setting | What it does |
 | --- | --- |
+| **Where it is kept** | **Assets page** (the settings below), or **My own storage** (see [Your own storage](#your-own-storage)). |
 | **What to pick** | **Pictures**, **Videos**, **Documents**, or **Any asset**. |
 | **Which one** | **Next unused**: the first one, in the order you added them, that no run has used yet. Every run moves on to the next. **Random**: any one, chosen at random each time. **One chosen**: always the same one, which you pick from your assets. |
 | **Pick from** | **Every folder**, or one folder. Not for *One chosen*. |
 | **When everything has been used, start over** | Only for *Next unused*. Off (default): the step stops with a message. On: it goes back to the one used longest ago, and `restarted` is `true`. |
-| **Only assets Instagram accepts** | On by default, for pictures and videos picked as *Next unused* or *Random*. Files Instagram would turn down are skipped, so a post does not fail on the file. Switch it off when the asset goes somewhere else. Not for documents. |
+| **Only assets Instagram accepts** | On by default, for pictures and videos picked as *Next unused* or *Random*. Files Instagram would turn down are skipped, so a post does not fail on the file. Switch it off when the asset goes somewhere else, or to an [Image card](./IMAGE_CARD_NODE.md#your-own-pictures-in-a-shape-instagram-takes) step first, which turns any picture into one Instagram takes. Not for documents. |
 | **Count it as used** | For *Random* and *One chosen*. On by default. *Next unused* always counts, because it could not move on otherwise. |
 | **Save the result as** | `image`, `video`, `document` or `asset`, by what you pick. You can change it. |
 
@@ -131,6 +132,68 @@ The step can also **delete** an asset, for example once a post has gone out, or 
 
 **Example: post a picture and clear it away.** Schedule trigger, **Assets** (*Next unused* pictures, saved as `image`), **Instagram** (`{{image.url}}`), then another **Assets** step set to **Delete an asset**, **The asset from an earlier step**, with `{{image.id}}`. Each run posts one picture and removes it. If you would rather keep the pictures, leave the Delete step out: used pictures are only marked as used.
 
+### Your own storage
+
+Set **Where it is kept** to **My own storage** to use files that stay where they are: in a bucket, a shared folder, on your website, or in your own database as a column of links. You give the step links, and **Clock Work keeps no copy**, so the limits of the Assets page (150 files, 150 MB) don't apply.
+
+1. In the **Assets** step, choose **Pick an asset** and **My own storage**.
+2. Under **Links to your files**, paste one link per line. For a caption, write it after a `|` sign:
+
+   ```
+   https://my-storage.com/beach.jpg | A sunny day at the beach
+   https://my-storage.com/sunset.jpg
+   ```
+
+3. Press **Check links**. It opens every link the way a run will, and shows what each file is, its size, and whether Instagram takes it, or why the link doesn't work.
+4. Choose **Next unused** or **Random**, as on the Assets page. The steps after it use `{{image.url}}` and `{{image.caption}}` as before.
+
+**Which links work.** Any link that opens the file for everyone, without signing in:
+
+| Where the file is | Which link to use |
+| --- | --- |
+| Your website, Amazon S3, Cloudflare R2, Supabase Storage, Cloudinary and other storage | The public address of the file itself. In a bucket, that means the bucket or the file has to be public. |
+| Google Drive | The **share link**, with sharing set to **Anyone with the link**. |
+| Dropbox | The **share link** of the file, not of its folder. |
+| GitHub | The page of the file in a public repository, or its raw link. |
+
+Drive, Dropbox and GitHub links open a page around the file, so the step turns them into the address of the file itself. **Google Photos** can't be used: it gives pictures no address of their own.
+
+A **signed** link to a private file works for as long as the storage says. It is best made by an earlier step in the same run. A file that gets a new signature every time still counts as the same file.
+
+#### From your own database
+
+A link can be a variable from an earlier step, such as a **Supabase**, **Notion** or **Google Sheet** step:
+
+- **One row:** `{{supabase.row.image_url}} | {{supabase.row.caption}}`. The step uses that file, every time. Use this when your database decides what is next, for example the first row that is not posted yet.
+- **All rows:** `{{supabase.rows}}`. Every row gives one file. With **Next unused** the step takes the first row, from the top, whose file it has not used yet, so sort them oldest first and a new row waits its turn.
+
+**Which column of a row is used.** First one named like what the step picks (`image`, `photo`, `picture`, `image_url`, or `video`, or `document`, `file`), then a link that ends like a file (`.jpg`, `.mp4`), then a column named `url` or `link`. Thumbnails and previews come last. A column named `caption` becomes the caption, unless you wrote one after the `|`. A row whose file column is empty is left out. To be sure, give one row's column, as in the first case above.
+
+**Example: post from your own table.** **Schedule** trigger, **Supabase** *Get rows* from your `pictures` table (oldest first, and **How many rows** set higher than the 100 it brings back by itself), **Assets** with `{{supabase.rows}}` and *Next unused*, then **Instagram** with `{{image.url}}` and `{{image.caption}}`. Adding a picture to your table is all it takes to post it.
+
+#### How it differs from the Assets page
+
+| | Assets page | Your own storage |
+| --- | --- | --- |
+| **What Clock Work keeps** | The file | Your links, in the step's settings, and for *Next unused* a fingerprint of each used link |
+| **"Used" is counted** | Per file, for all your workflows | Per step: two workflows can go through the same links |
+| **To start again** | **Mark all as not used** on the page | **Mark all as not used** in the step |
+| **One file, or one row** | **One chosen**, and it can be counted | Always used, and not counted |
+| **Delete an asset** | Yes | No: Clock Work can't erase anything in your storage |
+| **`url`** | A link that works for 8 days | Your own link, for as long as it works |
+| **`id`, `folder`** | Filled in | Empty |
+| **`durationSeconds`, `expiresAt`** | Filled in | Nothing: a file is not downloaded, so a video's length is not known |
+| **Needs `NEXT_PUBLIC_APP_URL`** | Yes | No. Instagram downloads from your storage, so this also works while Clock Work runs on your own computer |
+
+#### Rules and limits
+
+- **A link that doesn't work is passed over** and the next one is tried, up to 40 in a run. It stays unused, so it comes up again once it is repaired. The run history names each one and says why.
+- Up to **100 links** in the box, or **1,000** from a variable. A link can be 2,048 characters long, a caption 2,200.
+- Only the **start** of a file is read (256 KB) to see what it is. It is not downloaded and not kept.
+- Links are opened through the same guard as the app's other downloads: never an address inside the server's own network.
+- The pictures shown under the box are loaded by your browser straight from your storage.
+- A public copy of a workflow **clears the links**, unless the box holds only variables.
+
 ### Links to an asset
 
 An asset is private. For a service on the internet to download it, the step makes a **link that opens that one asset and nothing else**:
@@ -155,13 +218,19 @@ The pick and the "used" mark happen in **one step of the run**. A retry or a rep
 | --- | --- |
 | "You have no pictures yet" (or videos, documents, or "in the folder …") | Add some on the Assets page, or choose another folder. |
 | "All N pictures have been used" | Add more, mark some as not used, or switch on *start over* in the step. |
-| "None of your pictures can be posted to Instagram as it is" | Every one is skipped by *Only assets Instagram accepts*. Add one that fits, or switch that off. |
+| "None of your pictures can be posted to Instagram as it is" | Every one is skipped by *Only assets Instagram accepts*. Add one that fits, or switch that off and put an [Image card](./IMAGE_CARD_NODE.md) step in between. |
 | "The asset chosen in this step is no longer in your assets" | You deleted it. Choose another in the step. |
 | "Choose the asset to use" / "Choose the asset to delete" | *One chosen* has no asset yet. |
 | "Say which asset to delete" | The delete step has no ID. Use `{{image.id}}` from an earlier Assets step. |
 | "… is not the ID of an asset" | What the step was given is not an asset's ID. Check that the earlier step ran and what it saved the result as. |
 | "NEXT_PUBLIC_APP_URL is not set" | Set it to the address Clock Work runs at (see [Setting up](#setting-up-on-a-server)). |
 | "Instagram downloads the image from its link, so the link must work from the internet" | The app runs on your computer. Post from the deployed app. |
+| "None of the N links could be used" / "The one link that is left can't be used" (own storage) | The reasons follow, one for each file. Press **Check links** in the step. |
+| "This link opens a web page, not a file" (own storage) | Open the picture on its own and copy that address. |
+| "Google Drive showed a page instead of the file" (own storage) | Set its sharing to **Anyone with the link**. A file over 100 MB can't be used this way. |
+| "The file must open for anyone, without signing in" (own storage) | Make the file or its bucket public, or use a signed link. |
+| "All N links have been used" (own storage) | Add more, press **Mark all as not used** in the step, or switch on *start over*. |
+| "there is no link to use" (own storage) | The variable was empty, or no row had a link. The message says which. |
 | "Your assets are full" (when adding) | Delete some: the limit is 150 files or 150 MB. |
 | "There is not enough room" (when adding) | The file is bigger than what is left of your 150 MB. Delete some files. |
 | "The video is N seconds long" / "is over the 25 MB limit" (when adding) | Trim or compress the video: at most 60 seconds and 25 MB. |
@@ -298,7 +367,7 @@ Now the dialogs pass the preview the uploaded picture, which is read through **`
    - `20261217200000_rename_image_storage_to_assets`: renames the node type `IMAGE_STORAGE` to `ASSETS`. **Existing workflows keep their Image storage steps**, which now open as Assets.
    - `20261217220000_execution_limits`: the [execution limits](./EXECUTION_LIMITS.md), which are also applied by this command.
 2. Set **`NEXT_PUBLIC_APP_URL`** to the public https address of the app (no trailing slash needed). Assets cannot make links without it.
-3. Assets keep their files in the same **MongoDB** database as uploaded files. The collections are `library_images` (one document per asset: the name is from when only pictures were kept, so it was not renamed), `library_chunks` (a video's bytes, in parts), `library_uploads` (videos that are still being added) and `library_folders`. Indexes are made on first use. Nothing needs to be moved: pictures saved before the rename are in the same place.
+3. Assets keep their files in the same **MongoDB** database as uploaded files. The collections are `library_images` (one document per asset: the name is from when only pictures were kept, so it was not renamed), `library_chunks` (a video's bytes, in parts), `library_uploads` (videos that are still being added), `library_folders` and `library_link_uses` (fingerprints of the links to people's own storage that a step has used: neither the files nor the links). Indexes are made on first use. Nothing needs to be moved: pictures saved before the rename are in the same place.
 4. Apify credentials are saved **without a paid plan**, like every other credential. Pro only raises the runs a day (see `BILLING.md`).
 5. **Large videos and your host.** A video is sent in parts of 3 MB, so each request stays under the usual limit of about 4.5 MB for a request body. The existing `/api/files` upload (for the Instagram, Facebook and LinkedIn steps) still accepts 10 MB in one request, which some hosts will not allow.
 
@@ -325,6 +394,10 @@ Now the dialogs pass the preview the uploaded picture, which is read through **`
 | `features/assets/server/uploads.ts` | Adding a video in parts: start, each part, finish, and clearing unfinished uploads |
 | `features/assets/server/serve.ts` | Sending a file whole or in a range, and download names |
 | `features/assets/server/public-link.ts` | The signed, expiring links |
+| `features/assets/lib/links.ts` | Own storage: reading the box, links from variables and rows, share links, telling a signed file from another |
+| `features/assets/server/link-check.ts` | Own storage: what the file behind a link is, from its first bytes, and why it can't be used |
+| `features/assets/server/link-pick.ts`, `link-uses.ts` | Own storage: which link is next, and which ones a step has used |
+| `features/assets/components/links-field.tsx` | Own storage: the box, the small pictures and **Check links** |
 | `features/assets/server/routers.ts` | The tRPC calls the Assets page uses (`trpc.assets.*`) |
 | `app/api/assets/…` | Adding a picture or a document, the three video upload calls, opening your own file, and the signed public link |
 | `features/assets/components/`, `app/(dashboard)/(rest)/assets/` | The Assets page: filters, folder bar, cards, upload, and the dialogs |
@@ -335,6 +408,12 @@ Now the dialogs pass the preview the uploaded picture, which is read through **`
 | `features/executions/components/apify/mask.ts` | Hiding secrets in the recorded input and in public copies |
 | `features/executions/components/apify/` (the rest) | Settings and checks (`config.ts`), running the step (`executor.ts`), the editor (`dialog.tsx`, `node.tsx`) |
 | `features/credentials/` | The Apify credential: type and logo, the form and its steps, checking the token when it is saved |
-| `features/explore/server/public-data.ts` | What a public copy of a workflow clears (the asset choice, secrets in an Actor input) |
+| `features/explore/server/public-data.ts` | What a public copy of a workflow clears (the asset choice, links to your own storage, secrets in an Actor input) |
 
 Also: the node types `APIFY` and `ASSETS` and the credential type `APIFY` in `prisma/schema.prisma`, and the usual node registrations (`executor-registry.ts`, `node-components.ts`, `node-selector.tsx`, `node-labels.ts`, the history files, `lib/workflow-variables.ts`).
+
+The own-storage part has tests that need no internet and no database:
+
+```powershell
+npm run test:assets
+```

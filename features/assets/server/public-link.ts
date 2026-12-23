@@ -15,7 +15,8 @@ import { extensionOf } from "../lib/kinds";
  */
 export const LINK_LIFETIME_MS = 8 * 24 * 60 * 60 * 1000;
 
-const appUrl = () => process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "") ?? "";
+/** The address the app runs at, without a slash at the end, or an empty string when it is not set. */
+export const appUrl = () => process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "") ?? "";
 
 /** True when the app is on an https address on the internet, so a link to an asset can be opened from outside. */
 export const linksReachInternet = () => isPublicUrl(appUrl());
@@ -45,9 +46,20 @@ export function signedAssetLink(id: string, name: string, mimeType = "image/jpeg
 
 export const libraryAssetLink = (id: string, name: string, mimeType?: string, ttlMs?: number) => signedAssetLink(id, name, mimeType, ttlMs).url;
 
+/** The asset that a link made here leads to, and whether its time is over. Null for any other address. */
+export function readAssetLink(link: string): { id: string; expired: boolean } | null {
+    const start = `${appUrl()}/api/assets/public/`;
+    if (!appUrl() || !link.startsWith(start)) return null;
+    const [id, expires, signature = ""] = link.slice(start.length).split("/");
+    return hasSignature(id, Number(expires), signature) ? { id, expired: Number(expires) < Date.now() } : null;
+}
+
 export function verifyLibraryAssetLink(id: string, expires: string, signature: string) {
     const expiresAt = Number(expires);
-    if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
+    return Number.isFinite(expiresAt) && expiresAt >= Date.now() && hasSignature(id, expiresAt, signature);
+}
+
+function hasSignature(id: string, expiresAt: number, signature: string) {
     const expected = Buffer.from(sign(id, expiresAt));
     const given = Buffer.from(signature);
     return expected.length === given.length && timingSafeEqual(expected, given);

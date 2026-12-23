@@ -19,7 +19,8 @@ Clock Work is a visual workflow automation app. Build workflows in a node editor
 - Scrape websites, jobs and listings with an [Apify](./documentation/ASSETS_AND_APIFY_NODES.md#apify) Actor on your own Apify account, and keep the items in a workflow or a Google Sheet.
 - Read and write your own data from a workflow: rows of a [Supabase](./documentation/SUPABASE_AND_REDIS_NODES.md#supabase) table (get, add, update, add-or-update, delete, or run a database function) and keys, counters, lists and queues in [Redis](./documentation/SUPABASE_AND_REDIS_NODES.md#redis), for example to remember what was already emailed. Both use your own free project or database, saved under Credentials.
 - Work with your Notion workspace from a workflow with the [Notion node](./documentation/NOTION_NODE.md): add pages and database items, query a database, read and update pages, add text and search, with your own integration token.
-- Keep pictures, short videos and documents such as your resume in your own [assets](./documentation/ASSETS_AND_APIFY_NODES.md#assets), in folders. A workflow can post the next one to Instagram on a schedule, and delete it once it has been used.
+- Keep pictures, short videos and documents such as your resume in your own [assets](./documentation/ASSETS_AND_APIFY_NODES.md#assets), in folders. A workflow can post the next one to Instagram on a schedule, and delete it once it has been used. Or keep your files in [your own storage or database](./documentation/ASSETS_AND_APIFY_NODES.md#your-own-storage) and give the step their links: nothing is stored in Clock Work then.
+- Turn text into a picture that is ready to post with the [Image card node](./documentation/IMAGE_CARD_NODE.md): a headline, a quote, a big number, a list or a photo, in eight looks or your own colours. Your own server draws it, so it is free and needs no key or AI picture service. It also puts your own photos in a shape Instagram takes.
 - Cap how often workflows run with [execution limits](./documentation/EXECUTION_LIMITS.md): 10 runs a day for every account by default, set by an admin for everyone or for one account, and never for admins.
 - Sell more runs with a [Pro plan](./documentation/BILLING.md): ₹500 a month through Polar raises an account to 30 runs a day, for people who use up the free ones. Nothing else is paid: every node and credential is free, and admins are never charged. People upgrade and manage it on a Billing page, and admins see every payment in the admin panel.
 - Follow people from their profiles and get [notifications](./documentation/NOTIFICATIONS.md) when someone follows you or stars your workflow, when a run fails or you reach your run limit, and for the admin's "What's new". Each kind can be switched off in the app or as a free web push message, and "What's new" only ever sits in the notifications list: it never pops up.
@@ -226,7 +227,8 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 | [GitHub nodes](./documentation/GITHUB_NODES.md) | The GitHub trigger (webhook setup, events, what a run receives) and the GitHub node (every action, the token, safety). |
 | [Google Docs node](./documentation/GOOGLE_DOCS_NODE.md) | Creating, filling in from a template, adding to, replacing text in and reading Google documents. |
 | [Send SMS node](./documentation/SMS_NODE.md) | Texting a phone number, or every customer in a list, through your own Twilio account: setup, the Google Sheets example, phone numbers, what a text costs, results, the limits and the migration to run. |
-| [Assets and Apify nodes](./documentation/ASSETS_AND_APIFY_NODES.md) | Pictures, short videos and documents in folders, posting or deleting them from a workflow, and scraping the web with Apify. |
+| [Assets and Apify nodes](./documentation/ASSETS_AND_APIFY_NODES.md) | Pictures, short videos and documents in folders, using files from your own storage or database by link, posting or deleting them from a workflow, and scraping the web with Apify. |
+| [Image card node](./documentation/IMAGE_CARD_NODE.md) | Making a post's picture from text or a photo: layouts, shapes and looks, three example workflows, how its web address works, which languages it can draw, and the one migration to run. |
 | [Supabase and Redis nodes](./documentation/SUPABASE_AND_REDIS_NODES.md) | Reading and writing rows in your own Supabase project and keys, counters and lists in your own Redis: setup, every action, what steps get back, safety rules, limits and the one migration to run. |
 | [Notion node](./documentation/NOTION_NODE.md) | Adding, querying, reading and updating pages and database items, adding text and searching, with your own integration token: making the token, sharing pages with it, every action, property and filter values, limits and the migration to run. |
 | [App metadata and icons](./documentation/APP_METADATA.md) | The tab title and icon, home screen and install icons, link cards, page titles and the `NEXT_PUBLIC_APP_URL` setting they need. |
@@ -245,3 +247,7 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 - `npm run lint` — check the code with ESLint.
 - `npm run typecheck` — run the TypeScript type checker.
 - `npm run format` — format TypeScript and TSX files.
+
+## Credits
+
+Emoji on image cards are [Twemoji](https://github.com/twitter/twemoji) by Twitter and other contributors, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Their fonts are from [Google Fonts](https://fonts.google.com), under the [Open Font License](https://openfontlicense.org).

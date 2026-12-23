@@ -33,6 +33,21 @@ export type Asset = {
 /** A place to keep assets together. Flat: a folder holds assets, not other folders. */
 export type Folder = { id: string; name: string; createdAt: Date };
 
+/** What a link to a person's own storage leads to, read from the first bytes of the file. */
+export type LinkFile = {
+    kind: AssetKind;
+    /** What the file is by its own bytes, or what its site says when they don't tell. */
+    mimeType: string;
+    name: string;
+    width: number | null;
+    height: number | null;
+    /** Null when the site does not say. */
+    sizeBytes: number | null;
+};
+
+/** What "Check links" says about one link. `instagram` is why Instagram would turn the file down, or null when it takes it. */
+export type CheckedLink = { link: string } & ({ ok: true; file: LinkFile; instagram: string | null } | { ok: false; message: string });
+
 /** How the Assets step chooses: the next one not used yet, any at random, or one chosen asset. */
 export type PickMode = "next" | "random" | "specific";
 

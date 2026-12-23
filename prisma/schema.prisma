@@ -564,6 +564,7 @@ enum NodeType {
   GITHUB_TRIGGER
   CODE
   NOTION
+  IMAGE_CARD
 }
 
 model SheetTriggerRow {

@@ -37,6 +37,7 @@ export const NODE_LABELS: Record<string, string> = {
     GOOGLE_DOCS: "Google Docs",
     APIFY: "Apify",
     ASSETS: "Assets",
+    IMAGE_CARD: "Image card",
     SUPABASE: "Supabase",
     REDIS: "Redis",
     NOTION: "Notion",
