@@ -7,7 +7,7 @@ import { Loader2Icon } from "lucide-react"
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { setLeaveGuard } from "@/features/editor/lib/leave-guard"
+import { GUARD_KEY, onGuardEntry, setLeaveGuard } from "@/features/editor/lib/leave-guard"
 import { useUpdateWorkflow } from "@/features/workflows/hooks/use-workflows"
 import { editorAtom, editorDirtyAtom } from "@/store/atoms"
 
@@ -22,17 +22,13 @@ import { editorAtom, editorDirtyAtom } from "@/store/atoms"
  * A jump of several pages back at once, from the Back button's list, can't be held.
  */
 
-/** Marks the extra history entry that holds the Back button. */
-const GUARD_KEY = "__clockworkUnsavedGuard"
 /** How long `history.back()` gets before we decide there was no page to go back to. */
 const BACK_TIMEOUT_MS = 700
 
 type Leave =
     | { kind: "link"; href: string }
     | { kind: "back" }
-    | { kind: "action"; proceed: () => void }
-
-const onGuardEntry = () => (window.history.state as Record<string, unknown> | null)?.[GUARD_KEY] === true
+    | { kind: "action"; proceed: () => void; stayed?: () => void }
 
 export function UnsavedChangesGuard({ workflowId }: { workflowId: string }) {
     const router = useRouter()
@@ -112,9 +108,9 @@ export function UnsavedChangesGuard({ workflowId }: { workflowId: string }) {
     }, [router])
 
     // Leaving in code, e.g. signing out.
-    useEffect(() => setLeaveGuard((proceed) => {
+    useEffect(() => setLeaveGuard((proceed, stayed) => {
         if (leaving.current || !dirtyRef.current) return false
-        setLeave({ kind: "action", proceed })
+        setLeave({ kind: "action", proceed, stayed })
         return true
     }), [])
 
@@ -158,6 +154,7 @@ export function UnsavedChangesGuard({ workflowId }: { workflowId: string }) {
             window.history.pushState({ [GUARD_KEY]: true }, "")
             guarding.current = true
         }
+        if (leave?.kind === "action") leave.stayed?.()
         setLeave(null)
     }
 

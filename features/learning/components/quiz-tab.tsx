@@ -251,6 +251,7 @@ function Questions({
             <Button
               size="sm"
               variant="ghost"
+              data-pika="ask"
               onClick={onNew}
               disabled={writing}
             >
@@ -260,7 +261,7 @@ function Questions({
           </div>
         </div>
       ) : (
-        <Button onClick={check} disabled={!answered || !today}>
+        <Button data-pika="ask" onClick={check} disabled={!answered || !today}>
           Check my answers
         </Button>
       )}

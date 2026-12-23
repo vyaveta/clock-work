@@ -20,10 +20,11 @@ import { checkExecutionAllowed } from "@/lib/execution-limits";
 import { limitMessage } from "@/features/executions/limits";
 
 export const workflowsRouter = createTRPCRouter({
-    create: protectedProcedure.mutation(({ ctx }) => {
+    /** An empty workflow, with a made-up name unless it is given one. */
+    create: protectedProcedure.input(z.object({ name: z.string().trim().min(1).max(80).optional() }).optional()).mutation(({ ctx, input }) => {
         return prisma.workFlow.create({
             data: {
-                name: generateSlug(3),
+                name: input?.name ?? generateSlug(3),
                 userId: ctx.auth.user.id,
                 nodes: {
                     create: {

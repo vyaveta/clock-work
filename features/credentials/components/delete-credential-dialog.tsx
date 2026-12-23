@@ -21,9 +21,13 @@ function usage(steps: number, workflows: number, type: CredentialType) {
 }
 
 /** Asks before deleting, says what stops working, and stays open until the credential is gone. */
-export function DeleteCredentialDialog({ credential, steps, workflows, pages, profiles, open, onOpenChange, onDeleted }: {
+export function DeleteCredentialDialog({ credential, steps, pika = false, files = 0, workflows, pages, profiles, open, onOpenChange, onDeleted }: {
     credential: { id: string; name: string; type: CredentialType }
     steps: number
+    /** Pika uses it. */
+    pika?: boolean
+    /** Files Pika reads that are kept in this database. */
+    files?: number
     workflows: number
     /** Pages connected through a Meta app. */
     pages: number
@@ -53,7 +57,10 @@ export function DeleteCredentialDialog({ credential, steps, workflows, pages, pr
                     <AlertDialogTitle>Delete {credential.name}?</AlertDialogTitle>
                     <AlertDialogDescription asChild>
                         <div className="space-y-2">
-                            <p>{steps > 0 ? usage(steps, workflows, credential.type) : "No step uses it."}</p>
+                            {credential.type === "VECTOR_DB"
+                                ? <p>{files ? `Pika can't read the ${plural(files, "file")} in it any more. They stay in your database, and are back when you save its connection URL again.` : "No files are kept in it."}</p>
+                                : <p>{steps > 0 ? usage(steps, workflows, credential.type) : "No step uses it."}</p>}
+                            {pika && <p>Pika uses it too, and moves on to the next service in your list.</p>}
                             {pages > 0 && <p>{pages === 1 ? "The Page connected through this app is" : `The ${pages} Pages connected through this app are`} disconnected too.</p>}
                             {profiles > 0 && <p>{profiles === 1 ? "The profile connected through this app is" : `The ${profiles} profiles connected through this app are`} disconnected too.</p>}
                             <p>The saved secret is erased. This cannot be undone.</p>

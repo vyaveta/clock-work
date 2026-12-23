@@ -8,30 +8,39 @@ import { TRPCClientError } from "@trpc/client"
 import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form"
 import z from "zod"
 import {
-    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, Loader2Icon, SendIcon, ShieldCheckIcon, Trash2Icon,
+    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, FileTextIcon, Loader2Icon, SendIcon, ShieldCheckIcon, SparklesIcon, Trash2Icon,
     TriangleAlertIcon, WorkflowIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CredentialType } from "@/lib/generated/prisma/enums"
 import { cn } from "@/lib/utils"
 import { TWILIO_ACCOUNT_SID_PATTERN, parseSender, shortSender } from "@/features/chat/sms"
 import { TELEGRAM_TOKEN_PATTERN } from "@/features/chat/telegram"
 import { parseWebhookUrl } from "@/features/chat/webhooks"
 import { PHONE_NUMBER_ID_PATTERN } from "@/features/chat/whatsapp"
+import { parsePostgresUrl } from "@/features/databases/postgres"
 import { REDIS_URL_EXAMPLE, parseRedisUrl } from "@/features/databases/redis"
 import { KEY_CHARACTERS, KEY_ROLE_LABELS, PROJECT_URL_EXAMPLE, hasFullAccess, parseProjectUrl, supabaseKeyRole, type SupabaseKeyRole } from "@/features/databases/supabase"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
 import { CopyRedirectUri, DEVELOPMENT_MODE_NOTE, MetaSetupSteps } from "@/features/meta/components/meta-setup"
 import { LINKEDIN_CALLBACK_PATH, LinkedInSetupSteps, SIGN_IN_LIMIT_NOTE } from "@/features/linkedin/components/linkedin-setup"
+import { GuideSteps } from "@/features/pika/components/guide"
+import { useFilesIn } from "@/features/documents/hooks/use-files-in"
+import { usePikaUses } from "@/features/pika/hooks/use-pika-uses"
+import { listed } from "@/features/pika/lib/describe"
+import { FILES_PAGE, GUIDES } from "@/features/pika/lib/guides"
 import {
-    CATEGORY_LABELS, CLOUDFLARE_ACCOUNT_ID_PATTERN, CREDENTIAL_TYPES, CREDENTIAL_TYPE_ORDER, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN,
-    META_CONFIG_ID_PATTERN, META_SECRET_PATTERN, isAppCredential, isWebhookCredential, nounOf, secretWord, withArticle, type CredentialCategory,
+    CLOUDFLARE_ACCOUNT_ID_PATTERN, CREDENTIAL_TYPES, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, META_SECRET_PATTERN, canCheck,
+    isAppCredential, isWebhookCredential, nounOf, secretWord, withArticle,
 } from "../credential-types"
 import { useCreateCredential, useSendTestMessage, useSuspenseCredential, useUpdateCredential } from "../hooks/use-credentials"
+import { CostBadge } from "./cost-badge"
 import { CredentialTile } from "./credential-logo"
 import { DeleteCredentialDialog } from "./delete-credential-dialog"
+import { CheckButton, CheckResult, useKeyCheck } from "./key-check"
 
 type FormValues = {
     name: string; type: CredentialType; value: string; appId: string; appSecret: string; configId: string; accountId: string; phoneNumberId: string; projectUrl: string
@@ -43,15 +52,17 @@ const FIELDS = ["name", "value", "appId", "appSecret", "configId", "accountId", 
 
 /** Who checks a new key or address when it is saved, for the line under the box. */
 const CHECKED_BY: Partial<Record<CredentialType, string>> = {
-    WHATSAPP: "checks it with Meta", TELEGRAM_BOT: "checks it with Telegram", SUPABASE: "checks it with Supabase", REDIS: "connects to it", TWILIO: "checks it with Twilio", GITHUB: "checks it with GitHub",
-    NOTION: "checks it with Notion", YOUTUBE: "checks it with YouTube",
+    WHATSAPP: "checks it with Meta", TELEGRAM_BOT: "checks it with Telegram", SUPABASE: "checks it with Supabase", REDIS: "connects to it", VECTOR_DB: "connects to it", TWILIO: "checks it with Twilio", GITHUB: "checks it with GitHub",
+    NOTION: "checks it with Notion", YOUTUBE: "checks it with YouTube", GEMINI: "checks it with Google", GROQ: "checks it with Groq", OPENROUTER: "checks it with OpenRouter",
+    OPENAI: "checks it with OpenAI", ANTHROPIC: "checks it with Anthropic", ELEVENLABS: "checks it with ElevenLabs", GOOGLE_TTS: "checks it with Google", APIFY: "checks it with Apify",
 }
 
 /** "service role key", from what was saved with a Supabase credential. Nothing for a key whose kind is not known. */
 const keyRoleLabel = (role?: string) => role && role !== "unknown" && Object.hasOwn(KEY_ROLE_LABELS, role) ? KEY_ROLE_LABELS[role as SupabaseKeyRole] : undefined
 
-/** The name used when the name box is left empty. */
-const defaultName = (type: CredentialType) => isAppCredential(type) ? CREDENTIAL_TYPES[type].label : `${CREDENTIAL_TYPES[type].label} ${secretWord(type)}`
+/** The name used when the name box is left empty: "Groq key", then "Groq key 2" for a second one. */
+const defaultName = (type: CredentialType, number = 1) =>
+    `${CREDENTIAL_TYPES[type].label}${isAppCredential(type) || type === "VECTOR_DB" ? "" : ` ${secretWord(type)}`}${number > 1 ? ` ${number}` : ""}`
 
 /** Field rules for both new and saved credentials. `saved` is the credential being edited. */
 const schemaFor = (saved: { appId?: string; projectUrl?: string; accountSid?: string } | null) => z.object({
@@ -88,6 +99,10 @@ const schemaFor = (saved: { appId?: string; projectUrl?: string; accountSid?: st
         } else if (values.type === "REDIS") {
             // A pasted connection has to be a redis:// or rediss:// address of a server out on the internet.
             const pasted = values.value ? parseRedisUrl(values.value) : null
+            if (pasted && !pasted.ok) issue("value", pasted.message)
+        } else if (values.type === "VECTOR_DB") {
+            // The same for a postgresql:// address, which may be inside a command.
+            const pasted = values.value ? parsePostgresUrl(values.value) : null
             if (pasted && !pasted.ok) issue("value", pasted.message)
         } else if (/\s/.test(values.value)) issue("value", "Remove the spaces: paste just the key")
         if (values.type === "SUPABASE") {
@@ -131,10 +146,25 @@ function showServerError(form: UseFormReturn<FormValues>, error: unknown) {
 
 /* ---------- Pieces ---------- */
 
-function BackLink() {
+type Back = {
+    label: string
+    href: string
+    /** Goes back in place, without loading the page again. */
+    onClick?: () => void
+}
+
+function BackLink({ label = "Credentials", href = "/credentials", onClick }: Partial<Back>) {
     return (
-        <Link href="/credentials" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
-            <ArrowLeftIcon className="size-4" />Credentials
+        <Link
+            href={href}
+            onClick={onClick && ((event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return
+                event.preventDefault()
+                onClick()
+            })}
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+            <ArrowLeftIcon className="size-4" />{label}
         </Link>
     )
 }
@@ -169,41 +199,37 @@ function Hint({ children }: { children: React.ReactNode }) {
     return <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400"><TriangleAlertIcon className="mt-px size-3.5 shrink-0" />{children}</p>
 }
 
-function TypePicker({ value, onChange }: { value: CredentialType; onChange: (type: CredentialType) => void }) {
+/** A link inside a sentence. It wraps like the words around it, and the arrow stays with its last word. */
+function HelpLink({ href, children }: { href: string; children: string }) {
+    const last = children.lastIndexOf(" ") + 1;
     return (
-        <div className="@container space-y-4">
-            {(Object.keys(CATEGORY_LABELS) as CredentialCategory[]).map((category) => (
-                <div key={category} className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground">{CATEGORY_LABELS[category]}</p>
-                    <div className="grid grid-cols-2 gap-2">
-                        {CREDENTIAL_TYPE_ORDER.filter((type) => CREDENTIAL_TYPES[type].category === category).map((type) => {
-                            const info = CREDENTIAL_TYPES[type]
-                            const active = type === value
-                            return (
-                                <button
-                                    key={type}
-                                    type="button"
-                                    aria-pressed={active}
-                                    onClick={() => onChange(type)}
-                                    className={cn(
-                                        "flex items-center gap-3 rounded-xl border bg-background p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50",
-                                        active && "border-primary bg-primary/5 ring-3 ring-primary/15 hover:border-primary",
-                                    )}
-                                >
-                                    <CredentialTile type={type} className="size-9" />
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm font-medium">{info.label}</span>
-                                        {/* Only where there is room for it. */}
-                                        <span className="hidden truncate text-xs text-muted-foreground @md:block">{info.blurb}</span>
-                                    </span>
-                                    {active && <CheckCircle2Icon className="size-4 shrink-0 text-primary" />}
-                                </button>
-                            )
-                        })}
-                    </div>
-                </div>
-            ))}
-        </div>
+        <a href={href} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
+            {children.slice(0, last)}
+            <span className="whitespace-nowrap">{children.slice(last)}<ArrowUpRightIcon className="ml-0.5 inline size-3" /></span>
+        </a>
+    )
+}
+
+/** Two ways to a free vector database, step by step. Pika tells the same steps to anyone who asks. */
+function DatabaseHelp() {
+    const [way, setWay] = useState<"neon" | "supabase">("neon")
+    return (
+        <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+            <h2 className="font-medium">Making a free vector database</h2>
+            <Tabs value={way} onValueChange={(next) => setWay(next as typeof way)}>
+                <TabsList className="w-full" aria-label="Where to make it">
+                    <TabsTrigger value="neon">Neon</TabsTrigger>
+                    <TabsTrigger value="supabase">Supabase</TabsTrigger>
+                </TabsList>
+            </Tabs>
+            <GuideSteps guide={GUIDES[way]} />
+            <p className="text-xs text-muted-foreground">
+                Any other Postgres works too, if it has the <span className="font-mono text-foreground">vector</span>{" "}
+                extension and can be reached over the internet. Clock Work only uses a part of its own there, called{" "}
+                <span className="font-mono text-foreground">clock_work</span>.
+            </p>
+            <p className="text-xs text-muted-foreground">Keep the URL private: anyone who has it can read and change everything in the database.</p>
+        </section>
     )
 }
 
@@ -244,9 +270,7 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 </ol>
                 <p className="text-xs text-muted-foreground">
                     You need the Manage Webhooks permission on the server.{" "}
-                    <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                        {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                    </a>
+                    <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>
                 </p>
                 <p className="text-xs text-muted-foreground">Anyone with the URL can post to the channel, so keep it to yourself. After saving, open the credential and press Send a test message.</p>
             </section>
@@ -259,9 +283,7 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         Open{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                         and press <span className="font-medium text-foreground">Create New App</span>, then <span className="font-medium text-foreground">From scratch</span>. Pick your workspace.
                     </li>
                     <li>Open <span className="font-medium text-foreground">Incoming Webhooks</span> and switch it on.</li>
@@ -280,9 +302,7 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         In Telegram, open{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                         (the official bot for making bots).
                     </li>
                     <li>Send <span className="font-mono text-foreground">/newbot</span>, then choose a name and a username that ends in <span className="font-mono text-foreground">bot</span>.</li>
@@ -303,9 +323,7 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         In{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>
                         , make an app and add the <span className="font-medium text-foreground">WhatsApp</span> product to it.
                     </li>
                     <li>Open <span className="font-medium text-foreground">WhatsApp &gt; API Setup</span>. Meta gives you a free test phone number there, and shows its <span className="font-medium text-foreground">Phone number ID</span>. Paste it here.</li>
@@ -314,9 +332,7 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <p className="text-xs text-muted-foreground">A test number can only message up to 5 numbers you add and confirm under &ldquo;To&rdquo; on the API Setup page. To message anyone, add your own business phone number.</p>
                 <p className="text-xs text-muted-foreground">
                     Meta bills your own WhatsApp Business account for some messages (mostly templates), and Clock Work adds nothing.{" "}
-                    <a href="https://developers.facebook.com/docs/whatsapp/pricing" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                        WhatsApp pricing<ArrowUpRightIcon className="size-3" />
-                    </a>
+                    <HelpLink href="https://developers.facebook.com/docs/whatsapp/pricing">WhatsApp pricing</HelpLink>
                 </p>
             </section>
         )
@@ -328,9 +344,7 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         Open{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                         and sign up. A free trial comes with some credit.
                     </li>
                     <li>On the Console&apos;s home page, copy the <span className="font-medium text-foreground">Account SID</span> and the <span className="font-medium text-foreground">Auth Token</span> (press Show) and paste them here.</li>
@@ -344,20 +358,14 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 </p>
                 <p className="text-xs text-muted-foreground">
                     Some countries want a sender registered before texts get through: the United States needs{" "}
-                    <a href="https://www.twilio.com/docs/messaging/compliance/a2p-10dlc" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                        A2P 10DLC<ArrowUpRightIcon className="size-3" />
-                    </a>{" "}
+                    <HelpLink href="https://www.twilio.com/docs/messaging/compliance/a2p-10dlc">A2P 10DLC</HelpLink>{" "}
                     for ordinary numbers, and India needs{" "}
-                    <a href="https://www.twilio.com/en-us/guidelines/in/sms" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                        DLT registration<ArrowUpRightIcon className="size-3" />
-                    </a>
+                    <HelpLink href="https://www.twilio.com/en-us/guidelines/in/sms">DLT registration</HelpLink>
                     . Only text people who agreed to hear from you.
                 </p>
                 <p className="text-xs text-muted-foreground">
                     Twilio bills your own account for each part of each text, and Clock Work adds nothing.{" "}
-                    <a href="https://www.twilio.com/en-us/sms/pricing" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                        SMS pricing<ArrowUpRightIcon className="size-3" />
-                    </a>
+                    <HelpLink href="https://www.twilio.com/en-us/sms/pricing">SMS pricing</HelpLink>
                 </p>
                 <p className="text-xs text-muted-foreground">Anyone with the Auth Token can use your account, so keep it private. You can change it in the Console, and then paste the new one here.</p>
             </section>
@@ -370,16 +378,13 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         Open{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                         and sign in. A free account is enough.
                     </li>
                     <li>Under <span className="font-medium text-foreground">Personal API tokens</span>, press <span className="font-medium text-foreground">Create a new token</span>. Naming it &ldquo;Clock Work&rdquo; makes it easy to find later.</li>
                     <li>Copy the token and paste it here. Keep it private: anyone who has it can run Actors on your account.</li>
                 </ol>
                 <p className="text-xs text-muted-foreground">Runs are billed to your own Apify account. Its free plan includes some usage each month, and every Apify step can set a spending limit.</p>
-                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
             </section>
         )
     }
@@ -390,15 +395,12 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         Open{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                         and sign in.
                     </li>
                     <li>Choose the repositories the token may use, and give it the permissions the steps need: <span className="font-medium text-foreground">Issues</span>, <span className="font-medium text-foreground">Pull requests</span>, <span className="font-medium text-foreground">Contents</span> (read) or <span className="font-medium text-foreground">Actions</span> (write), as needed.</li>
                     <li>Press <span className="font-medium text-foreground">Generate token</span>, copy it and paste it here. Keep it private: anyone who has it can act on those repositories.</li>
                 </ol>
-                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
             </section>
         )
     }
@@ -409,9 +411,7 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         Open{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                         and press <span className="font-medium text-foreground">New connection</span>{" "}
                         (Notion&apos;s name for an integration). You need to be an owner of the workspace.
                     </li>
@@ -420,7 +420,6 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                     <li>In Notion, open each page or database the steps will use, choose <span className="font-medium text-foreground">••• → Connections</span> and add your integration. Pages inside it are included.</li>
                 </ol>
                 <p className="text-xs text-muted-foreground">The integration can only reach what you share with it. Keep the token private: anyone who has it can use those pages.</p>
-                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
             </section>
         )
     }
@@ -431,16 +430,52 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         Open{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>
                         , choose or make a project, and press <span className="font-medium text-foreground">Enable</span>.
                     </li>
                     <li>Go to <span className="font-medium text-foreground">APIs &amp; Services &gt; Credentials</span>, press <span className="font-medium text-foreground">Create credentials</span> and choose <span className="font-medium text-foreground">API key</span>.</li>
                     <li>Copy the key (it starts with <span className="font-mono text-foreground">AIza</span>) and paste it here. If you restrict it, allow <span className="font-medium text-foreground">YouTube Data API v3</span> and add no website or IP restriction: the app calls YouTube from its server.</li>
                 </ol>
                 <p className="text-xs text-muted-foreground">It is free and needs no billing account: the daily quota covers about 100 searches. A Gemini key from Google AI Studio does not work here.</p>
-                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
+            </section>
+        )
+    }
+    if (type === "ELEVENLABS") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting an ElevenLabs key</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
+                        and sign in. A free account is enough.
+                    </li>
+                    <li>Make a new API key. If you limit what it can do, allow <span className="font-medium text-foreground">Text to Speech</span>, <span className="font-medium text-foreground">Speech to Text</span> and <span className="font-medium text-foreground">Voices</span> (read).</li>
+                    <li>Copy it and paste it here. ElevenLabs shows it only once.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">The free plan has 10,000 credits a month: about 20,000 spoken characters with the quicker voice. Listening uses the same credits. When they run out, Pika moves on to the next voice in your list.</p>
+                <p className="text-xs text-muted-foreground">On the free plan, only the voices in your own account can be used from another app, so Pika lists those.</p>
+            </section>
+        )
+    }
+    if (type === "GOOGLE_TTS") {
+        return (
+            <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <h2 className="font-medium">Getting a Google Text-to-Speech key</h2>
+                <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
+                    <li>
+                        Open{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>
+                        , choose or make a project, and press <span className="font-medium text-foreground">Enable</span>. Google asks for a billing account here.
+                    </li>
+                    <li>Go to <span className="font-medium text-foreground">APIs &amp; Services &gt; Credentials</span>, press <span className="font-medium text-foreground">Create credentials</span> and choose <span className="font-medium text-foreground">API key</span>.</li>
+                    <li>Copy the key and paste it here. If you restrict it, allow <span className="font-medium text-foreground">Cloud Text-to-Speech API</span> and add no website or IP restriction: the app calls Google from its server.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">
+                    Free each month: a million characters with the newest voices, or 4 million with WaveNet and Standard ones. After that Google charges your billing account.
+                    Pika stops at 90% of the free characters, but it can only count what it speaks itself.
+                </p>
+                <p className="text-xs text-muted-foreground">Don&apos;t want to give Google a card? Gemini, Groq and ElevenLabs voices need none.</p>
             </section>
         )
     }
@@ -451,9 +486,7 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         Open{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                         and choose your project. A free project is enough.
                     </li>
                     <li>Copy a <span className="font-medium text-foreground">secret key</span> (it starts with <span className="font-mono text-foreground">sb_secret_</span>), or the older <span className="font-medium text-foreground">service_role</span> key under Legacy API keys, and paste it here.</li>
@@ -463,10 +496,11 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                     A secret or service_role key skips row-level security, so keep it private: anyone who has it can read and change every table.
                     A publishable (anon) key is safer, but it only reaches the rows your row-level security rules allow.
                 </p>
-                <p className="text-xs text-muted-foreground">{info.usedBy} Clock Work checks the project and key with Supabase when you save.</p>
+                <p className="text-xs text-muted-foreground">Clock Work checks the project and key with Supabase when you save.</p>
             </section>
         )
     }
+    if (type === "VECTOR_DB") return <DatabaseHelp />
     if (type === "REDIS") {
         return (
             <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
@@ -474,16 +508,14 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         Make a free database with a Redis service, for example{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                         or Redis Cloud.
                     </li>
                     <li>Open the database and copy its <span className="font-medium text-foreground">connection URL</span>. It looks like <span className="font-mono break-all text-foreground">{REDIS_URL_EXAMPLE}</span> and holds the password.</li>
                     <li>If your service needs an encrypted connection (Upstash does) and the URL starts with <span className="font-mono text-foreground">redis://</span>, change that to <span className="font-mono text-foreground">rediss://</span> with two s.</li>
                 </ol>
                 <p className="text-xs text-muted-foreground">Clock Work connects from its own servers, so the database has to be reachable over the internet. Addresses that only exist on your own computer or network, like localhost, are refused.</p>
-                <p className="text-xs text-muted-foreground">Keep the URL private: anyone who has it can read and change everything in the database. {info.usedBy} Clock Work connects to it when you save.</p>
+                <p className="text-xs text-muted-foreground">Keep the URL private: anyone who has it can read and change everything in the database. Clock Work connects to it when you save.</p>
             </section>
         )
     }
@@ -494,15 +526,12 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
                 <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                     <li>
                         Open{" "}
-                        <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                            {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                        </a>{" "}
+                        <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                         and sign in. A free account is enough.
                     </li>
                     <li>Press &ldquo;Use REST API&rdquo;, then &ldquo;Create a Workers AI API Token&rdquo;.</li>
                     <li>Copy the token and the Account ID from the same page and paste both here.</li>
                 </ol>
-                <p className="text-xs text-muted-foreground">{info.usedBy}</p>
             </section>
         )
     }
@@ -512,15 +541,12 @@ function HelpCard({ type, appId }: { type: CredentialType; appId?: string }) {
             <ol className="list-decimal space-y-1.5 pl-4 text-muted-foreground">
                 <li>
                     Open{" "}
-                    <a href={info.getUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-                        {info.getLabel}<ArrowUpRightIcon className="size-3" />
-                    </a>{" "}
+                    <HelpLink href={info.getUrl}>{info.getLabel}</HelpLink>{" "}
                     and sign in.
                 </li>
                 <li>Create a new API key. Naming it &ldquo;Clock Work&rdquo; makes it easy to find later.</li>
                 <li>Copy it and paste it here. Most sites show a key only once.</li>
             </ol>
-            <p className="text-xs text-muted-foreground">{info.usedBy}</p>
         </section>
     )
 }
@@ -542,6 +568,8 @@ function TypeFields({ form, type, saved }: {
     saved: SavedCredential | null
 }) {
     const info = CREDENTIAL_TYPES[type]
+    // These ask for something else first, so the key isn't where people start.
+    const hasFieldsBefore = ["CLOUDFLARE", "WHATSAPP", "TWILIO", "SUPABASE"].includes(type)
     const [value, appId, appSecret, configId, projectUrl, accountSid] = useWatch({ control: form.control, name: ["value", "appId", "appSecret", "configId", "projectUrl", "accountSid"] })
     const [advanced, setAdvanced] = useState(Boolean(configId))
 
@@ -568,7 +596,7 @@ function TypeFields({ form, type, saved }: {
             if (typed && role && hasFullAccess(role)) return <FieldDescription>A {KEY_ROLE_LABELS[role]}: it skips row-level security, so keep it private.</FieldDescription>
         }
         const checkedBy = CHECKED_BY[type]
-        return <FieldDescription>{saved ? "Paste a new one only to replace the saved one." : checkedBy ? `${info.usedBy} Clock Work ${checkedBy} when you save.` : info.usedBy}</FieldDescription>
+        return <FieldDescription>{saved ? "Paste a new one only to replace the saved one." : checkedBy ? `Clock Work ${checkedBy} when you save.` : `Paste the whole ${secretWord(type)}, with nothing around it.`}</FieldDescription>
     }
 
     if (type === "LINKEDIN_APP") {
@@ -670,10 +698,18 @@ function TypeFields({ form, type, saved }: {
                 )}
                 <Controller name="value" control={form.control} render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="credential-value">{info.kind}</FieldLabel>
+                        <div className="flex items-center justify-between gap-3">
+                            <FieldLabel htmlFor="credential-value">{info.kind}</FieldLabel>
+                            {!saved && (
+                                <a href={info.getUrl} target="_blank" rel="noreferrer" title={info.getLabel} className="inline-flex items-center gap-0.5 text-xs font-medium text-primary hover:underline">
+                                    Where to get it<ArrowUpRightIcon className="size-3" />
+                                </a>
+                            )}
+                        </div>
                         <SecretInput
                             {...field}
                             id="credential-value"
+                            autoFocus={!saved && !hasFieldsBefore}
                             invalid={fieldState.invalid}
                             placeholder={saved ? (projectChanged ? "Paste this project's key" : accountMoved ? "Paste this account's Auth Token" : `Leave empty to keep ${saved.details.hint ?? `the saved ${secretWord(type)}`}`) : info.placeholder}
                         />
@@ -742,15 +778,15 @@ function TypeFields({ form, type, saved }: {
     )
 }
 
-function NameField({ form, type }: { form: UseFormReturn<FormValues>; type: CredentialType }) {
+function NameField({ form, type, number }: { form: UseFormReturn<FormValues>; type: CredentialType; number?: number }) {
     return (
         <Controller name="name" control={form.control} render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="credential-name">Name <span className="font-normal text-muted-foreground">(optional)</span></FieldLabel>
-                <Input {...field} id="credential-name" maxLength={80} placeholder={defaultName(type)} aria-invalid={fieldState.invalid} />
+                <Input {...field} id="credential-name" maxLength={80} placeholder={defaultName(type, number)} aria-invalid={fieldState.invalid} />
                 {fieldState.invalid
                     ? <FieldError errors={[fieldState.error]} />
-                    : <FieldDescription>How it appears when you choose it in a step.</FieldDescription>}
+                    : <FieldDescription>How it appears wherever you choose it.</FieldDescription>}
             </Field>
         )} />
     )
@@ -774,23 +810,30 @@ function FormFooter({ form, pending, label, cancelHref }: { form: UseFormReturn<
 
 /* ---------- New credential ---------- */
 
-export const CredentialForm = ({ initialType, fromStep = false }: {
-    initialType?: CredentialType
+export const CredentialForm = ({ type, pasted = "", number = 1, fromStep = false, purpose, back, onSaved }: {
+    type: CredentialType
+    /** A key that was pasted while choosing the service. */
+    pasted?: string
+    /** Which one of its kind it is, for the name it gets when none is typed. */
+    number?: number
     /** Opened from a step's "Add" link, in a new tab: offer to go back there after saving. */
     fromStep?: boolean
+    /** What happens with it once it is saved, when something is waiting for it. */
+    purpose?: string | null
+    back: Back
+    onSaved: () => void
 }) => {
-    const router = useRouter()
     const createCredential = useCreateCredential()
+    const info = CREDENTIAL_TYPES[type]
     const [savedName, setSavedName] = useState<string | null>(null)
 
     const form = useForm<FormValues>({
         resolver: zodResolver(schemaFor(null)),
-        defaultValues: { name: "", type: initialType ?? CredentialType.GEMINI, value: "", appId: "", appSecret: "", configId: "", accountId: "", phoneNumberId: "", projectUrl: "", accountSid: "", sender: "" },
+        defaultValues: { name: "", type, value: pasted, appId: "", appSecret: "", configId: "", accountId: "", phoneNumberId: "", projectUrl: "", accountSid: "", sender: "" },
     })
-    const type = useWatch({ control: form.control, name: "type" })
 
     const onSubmit = (values: FormValues) => {
-        const name = values.name.trim() || defaultName(values.type)
+        const name = values.name.trim() || defaultName(values.type, number)
         const input = values.type === "META_APP"
             ? { type: values.type, name, appId: values.appId.trim(), appSecret: values.appSecret.trim(), configId: values.configId.trim() || undefined }
             : values.type === "LINKEDIN_APP"
@@ -805,7 +848,7 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
                                 ? { type: values.type, name, value: values.value.trim(), accountSid: values.accountSid.trim(), sender: values.sender.trim() }
                                 : { type: values.type, name, value: values.value.trim() }
         createCredential.mutate(input, {
-            onSuccess: (created) => fromStep ? setSavedName(created.name) : router.push("/credentials"),
+            onSuccess: (created) => fromStep ? setSavedName(created.name) : onSaved(),
             onError: (error) => showServerError(form, error),
         })
     }
@@ -814,26 +857,23 @@ export const CredentialForm = ({ initialType, fromStep = false }: {
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-            <BackLink />
-            <header>
-                <h1 className="text-2xl font-semibold tracking-tight">New credential</h1>
-                <p className="mt-1 max-w-xl text-sm text-muted-foreground">Choose what it is for, then paste the key or webhook URL. Steps that need it let you pick it by name.</p>
+            <BackLink {...back} />
+            <header className="flex items-center gap-4">
+                <CredentialTile type={type} className="size-12 rounded-2xl" />
+                <div className="min-w-0">
+                    <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight">
+                        Connect {type === "VECTOR_DB" ? "your vector database" : info.label}<CostBadge cost={info.cost} />
+                    </h1>
+                    <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{info.usedBy}</p>
+                </div>
             </header>
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 rounded-xl border bg-card p-5 sm:p-6" noValidate>
-                    <section className="space-y-3">
-                        <h2 className="text-sm font-medium">What is it for?</h2>
-                        <Controller name="type" control={form.control} render={({ field }) => (
-                            <TypePicker value={field.value} onChange={(next) => { field.onChange(next); form.clearErrors() }} />
-                        )} />
-                    </section>
-                    <section className="space-y-5">
-                        <h2 className="text-sm font-medium">{isAppCredential(type) ? `${CREDENTIAL_TYPES[type].label} details` : `${CREDENTIAL_TYPES[type].label} ${CREDENTIAL_TYPES[type].kind}`}</h2>
-                        <NameField form={form} type={type} />
-                        <TypeFields key={type} form={form} type={type} saved={null} />
-                        <SecurityNote />
-                    </section>
-                    <FormFooter form={form} pending={createCredential.isPending} label="Save credential" cancelHref="/credentials" />
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 rounded-xl border bg-card p-5 sm:p-6" noValidate>
+                    {purpose && <p className="rounded-lg bg-primary/8 px-3 py-2 text-sm">{purpose}</p>}
+                    <TypeFields form={form} type={type} saved={null} />
+                    <NameField form={form} type={type} number={number} />
+                    <SecurityNote />
+                    <FormFooter form={form} pending={createCredential.isPending} label="Save" cancelHref={purpose ? back.href : "/credentials"} />
                 </form>
                 <aside className="lg:sticky lg:top-6">
                     <HelpCard type={type} />
@@ -877,6 +917,9 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
     const sendTest = useSendTestMessage()
     const info = CREDENTIAL_TYPES[credential.type]
     const steps = credential.workflows.reduce((total, workflow) => total + workflow.steps, 0)
+    const pika = usePikaUses(credential.id)
+    const files = useFilesIn(credential)
+    const check = useKeyCheck(credential.id)
 
     const form = useForm<FormValues>({
         resolver: zodResolver(schemaFor({ appId: credential.details.appId, projectUrl: credential.details.projectUrl, accountSid: credential.details.accountSid })),
@@ -936,9 +979,9 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                 <div className="min-w-0">
                     <h1 className="truncate text-2xl font-semibold tracking-tight">{credential.name}</h1>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-                        <span>{isAppCredential(credential.type) ? info.label : `${info.label} ${info.kind}`}</span>
+                        <span>{isAppCredential(credential.type) ? info.label : `${info.label} ${nounOf(info.kind)}`}</span>
                         {details.map((item) => (
-                            <span key={item.text} className="contents"><span aria-hidden>·</span><span className={cn(item.mono && "font-mono text-xs")}>{item.text}</span></span>
+                            <span key={item.text} className="contents"><span aria-hidden>·</span><span className={cn(item.mono && "min-w-0 font-mono text-xs break-all")}>{item.text}</span></span>
                         ))}
                         <span aria-hidden>·</span><span>Added <RelativeTime date={credential.createdAt} /></span>
                     </p>
@@ -955,9 +998,24 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
 
                 <aside className="space-y-4 lg:sticky lg:top-6">
                     <section className="rounded-xl border bg-card p-4">
-                        <h2 className="text-sm font-medium">Used by</h2>
-                        {credential.workflows.length ? (
+                        <h2 className="text-sm font-medium">{credential.type === "VECTOR_DB" ? "Kept in it" : "Used by"}</h2>
+                        {credential.type === "VECTOR_DB" ? (
+                            <Link href={FILES_PAGE} className="mt-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
+                                <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
+                                <span className="min-w-0 flex-1 truncate">Files you talk to Pika about</span>
+                                <span className="shrink-0 text-xs text-muted-foreground">{files || "none yet"}</span>
+                            </Link>
+                        ) : credential.workflows.length || pika.length ? (
                             <ul className="mt-2 space-y-1">
+                                {pika.length > 0 && (
+                                    <li>
+                                        <Link href="/pika" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
+                                            <SparklesIcon className="size-4 shrink-0 text-muted-foreground" />
+                                            <span className="min-w-0 flex-1 truncate">Pika</span>
+                                            <span className="shrink-0 text-xs text-muted-foreground">to {listed(pika)}</span>
+                                        </Link>
+                                    </li>
+                                )}
                                 {credential.workflows.map((workflow) => (
                                     <li key={workflow.id}>
                                         <Link href={`/workflows/${workflow.id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
@@ -972,6 +1030,17 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                             <p className="mt-1 text-sm text-muted-foreground">No step uses it yet. Choose it in {credential.type === "META_APP" ? "a Facebook or Instagram" : credential.type === "LINKEDIN_APP" ? "a LinkedIn" : withArticle(info.label)} step.</p>
                         )}
                     </section>
+
+                    {canCheck(credential.type) && (
+                        <section className="rounded-xl border bg-card p-4">
+                            <div className="flex items-center justify-between gap-3">
+                                <h2 className="text-sm font-medium">Does it still work?</h2>
+                                <CheckButton check={check} name={credential.name} />
+                            </div>
+                            <p className="mt-1 text-sm text-muted-foreground">{credential.type === "VECTOR_DB" ? "Connects to your database once, the way Pika does." : `Asks ${info.label} about the saved ${secretWord(credential.type)}. It costs nothing.`}</p>
+                            <CheckResult check={check} className="pt-2.5" />
+                        </section>
+                    )}
 
                     {isWebhookCredential(credential.type) && (
                         <section className="space-y-3 rounded-xl border bg-card p-4">
@@ -1047,9 +1116,11 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                         <h2 className="text-sm font-medium">Delete credential</h2>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {steps ? "Steps that use it stop working until you choose another."
+                                : pika.length ? "No step uses it, but Pika does. It moves on to the next service in your list."
                                 : credential.pages.length ? "No step uses it, but its connected Pages are disconnected too."
                                     : credential.profiles.length ? "No step uses it, but its connected profile is disconnected too."
-                                        : "Nothing uses it, so nothing breaks."}
+                                        : files ? `Then Pika can't read the ${files === 1 ? "file" : `${files} files`} in it any more. ${files === 1 ? "It stays" : "They stay"} in your database.`
+                                            : "Nothing uses it, so nothing breaks."}
                         </p>
                         <Button type="button" variant="outline" size="sm" className="mt-3 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setDeleting(true)}>
                             <Trash2Icon className="size-3.5" />Delete
@@ -1061,6 +1132,8 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
             <DeleteCredentialDialog
                 credential={credential}
                 steps={steps}
+                pika={pika.length > 0}
+                files={files}
                 workflows={credential.workflows.length}
                 pages={credential.pages.length}
                 profiles={credential.profiles.length}

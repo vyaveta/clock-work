@@ -4,7 +4,7 @@ import { Suspense, useState, type FormEvent } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import type { inferRouterOutputs } from "@trpc/server"
 import {
-    BanIcon, GaugeIcon, LinkIcon, Loader2Icon, MoreHorizontalIcon, RotateCcwIcon, SearchIcon, SearchXIcon,
+    BanIcon, FileTextIcon, GaugeIcon, LinkIcon, Loader2Icon, MoreHorizontalIcon, RotateCcwIcon, SearchIcon, SearchXIcon,
     ShieldCheckIcon, UserPlusIcon, UsersIcon, WorkflowIcon, type LucideIcon,
 } from "lucide-react"
 import { ErrorState } from "@/components/error/error-state"
@@ -20,11 +20,14 @@ import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
 import { PLAN_TAG } from "@/features/billing/copy"
+import { FILE_NUMBER_RANGES, type FileNumbers } from "@/features/documents/limits"
 import { MAX_EXECUTION_LIMIT, NO_LIMIT, formatCount, proLimits, type LimitDefaults } from "@/features/executions/limits"
 import type { AppRouter } from "@/trpc/routers/_app"
 import { MAX_ACCOUNT_LIMIT } from "../limits"
-import { useCreateAccount, useNewInvite, useSetAccountLimit, useSetExecutionDefaults, useSuspenseAdminOverview, useUnbanUser } from "../hooks/use-admin"
-import { BanDialog, ExecutionLimitsDialog, InviteLinkDialog, inviteUrl, type InviteLink } from "./account-dialogs"
+import {
+    useCreateAccount, useNewInvite, useSetAccountLimit, useSetExecutionDefaults, useSetFileLimits, useSuspenseAdminOverview, useUnbanUser,
+} from "../hooks/use-admin"
+import { BanDialog, ExecutionLimitsDialog, FileLimitsDialog, InviteLinkDialog, inviteUrl, type InviteLink } from "./account-dialogs"
 import { AdminTabs } from "./admin-tabs"
 
 type Overview = inferRouterOutputs<AppRouter>["admin"]["overview"]
@@ -43,7 +46,7 @@ export const AdminPanel = () => (
         <header className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                Decide who can use Clock Work. You see each account and how many workflows it has, never what&apos;s inside them.
+                Decide who can use Clock Work. You see each account and how many workflows and files it has, never what&apos;s inside them.
             </p>
         </header>
         <AdminTabs />
@@ -57,7 +60,7 @@ export const AdminPanel = () => (
 
 function AdminDashboard() {
     const { data } = useSuspenseAdminOverview()
-    const { accountLimit, executionLimits, stats } = data
+    const { accountLimit, executionLimits, fileLimits, stats } = data
     // A dialog keeps its content while it closes, so the data and the open state are kept apart.
     const [invite, setInvite] = useState<InviteLink | null>(null)
     const [inviteOpen, setInviteOpen] = useState(false)
@@ -65,6 +68,8 @@ function AdminDashboard() {
     const [banOpen, setBanOpen] = useState(false)
     const [limiting, setLimiting] = useState<Account | null>(null)
     const [limitsOpen, setLimitsOpen] = useState(false)
+    const [filing, setFiling] = useState<Account | null>(null)
+    const [filesOpen, setFilesOpen] = useState(false)
 
     const showInvite = (link: InviteLink) => {
         setInvite(link)
@@ -78,6 +83,10 @@ function AdminDashboard() {
         setLimiting(account)
         setLimitsOpen(true)
     }
+    const askFiles = (account: Account) => {
+        setFiling(account)
+        setFilesOpen(true)
+    }
 
     return (
         <>
@@ -86,11 +95,13 @@ function AdminDashboard() {
                 <AccountLimitCard limit={accountLimit} used={stats.members} />
                 <CreateAccountCard full={stats.members >= accountLimit} onCreated={showInvite} />
                 <ExecutionLimitsCard defaults={executionLimits.defaults} custom={executionLimits.customAccounts} />
+                <FileLimitsCard everyone={fileLimits.everyone} custom={fileLimits.customAccounts} />
             </div>
-            <AccountsList accounts={data.users} onInvite={showInvite} onBan={askBan} onLimits={askLimits} />
+            <AccountsList accounts={data.users} onInvite={showInvite} onBan={askBan} onLimits={askLimits} onFiles={askFiles} />
             <InviteLinkDialog invite={invite} open={inviteOpen} onOpenChange={setInviteOpen} />
             <BanDialog user={banning} open={banOpen} onOpenChange={setBanOpen} />
             <ExecutionLimitsDialog account={limiting} defaults={executionLimits.defaults} open={limitsOpen} onOpenChange={setLimitsOpen} />
+            <FileLimitsDialog account={filing} everyone={fileLimits.everyone} open={filesOpen} onOpenChange={setFilesOpen} />
         </>
     )
 }
@@ -284,20 +295,22 @@ const limitsSummary = (defaults: { daily: number; monthly: number }) => [
 /** What a field holds while it is edited: the typed text, or "No limit". */
 type LimitInput = { text: string; off: boolean }
 const fromSaved = (saved: number): LimitInput => ({ text: saved < 0 ? "" : String(saved), off: saved < 0 })
-/** What to save for a field: a number of runs, -1 for no limit, or null while the typed text is not a whole number in range. */
-function savedLimit(field: LimitInput) {
+/** The numbers a field takes. */
+type Range = { least: number; most: number }
+const RUNS: Range = { least: 0, most: MAX_EXECUTION_LIMIT }
+/** What to save for a field: a number, -1 for no limit, or null while the typed text is not a whole number in range. */
+function savedLimit(field: LimitInput, { least, most }: Range = RUNS) {
     if (field.off) return NO_LIMIT
     const number = Number(field.text)
-    return field.text.trim() !== "" && Number.isInteger(number) && number >= 0 && number <= MAX_EXECUTION_LIMIT ? number : null
+    return field.text.trim() !== "" && Number.isInteger(number) && number >= least && number <= most ? number : null
 }
 
-/** A number of runs, or "No limit" (saved as -1). `text` is what is typed; `off` is the checkbox. */
-function LimitField({ id, label, text, off, onText, onOff, disabled }: {
-    id: string; label: string; text: string; off: boolean; disabled: boolean
+/** A number, or "No limit" (saved as -1). `text` is what is typed; `off` is the checkbox. */
+function LimitField({ id, label, text, off, onText, onOff, disabled, range = RUNS }: {
+    id: string; label: string; text: string; off: boolean; disabled: boolean; range?: Range
     onText: (text: string) => void; onOff: (off: boolean) => void
 }) {
-    const typed = Number(text)
-    const invalid = !off && !(text.trim() !== "" && Number.isInteger(typed) && typed >= 0 && typed <= MAX_EXECUTION_LIMIT)
+    const invalid = savedLimit({ text, off }, range) === null
     return (
         <Field data-invalid={invalid || undefined} className="w-auto">
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -306,8 +319,8 @@ function LimitField({ id, label, text, off, onText, onOff, disabled }: {
                     id={id}
                     type="number"
                     inputMode="numeric"
-                    min={0}
-                    max={MAX_EXECUTION_LIMIT}
+                    min={range.least}
+                    max={range.most}
                     step={1}
                     value={off ? "" : text}
                     placeholder={off ? "No limit" : undefined}
@@ -321,7 +334,7 @@ function LimitField({ id, label, text, off, onText, onOff, disabled }: {
                     No limit
                 </label>
             </div>
-            {invalid && <FieldError>Enter a whole number from 0 to {formatCount(MAX_EXECUTION_LIMIT)}, or choose No limit.</FieldError>}
+            {invalid && <FieldError>Enter a whole number from {range.least} to {formatCount(range.most)}, or choose No limit.</FieldError>}
         </Field>
     )
 }
@@ -402,15 +415,7 @@ function ExecutionLimitsCard({ defaults, custom }: { defaults: Required<LimitDef
                     Save limits
                 </Button>
             </form>
-            {custom > 0 && (
-                <label className="mt-4 flex max-w-3xl items-start gap-2 text-sm">
-                    <Checkbox checked={replaceCustom} onCheckedChange={(next) => setReplaceCustom(next === true)} disabled={save.isPending} className="mt-0.5" />
-                    <span>
-                        Also remove the limits set for {plural(custom, "account")}, so these numbers apply to everyone.
-                        <span className="block text-xs text-muted-foreground">Without this, accounts with their own limits keep them.</span>
-                    </span>
-                </label>
-            )}
+            <ReplaceCustom custom={custom} checked={replaceCustom} onChange={setReplaceCustom} disabled={save.isPending} />
             {stopsEveryone && (
                 <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
                     A limit of 0 stops every workflow of the accounts that follow it, until you change it back.
@@ -420,13 +425,97 @@ function ExecutionLimitsCard({ defaults, custom }: { defaults: Required<LimitDef
     )
 }
 
+/** Offered once accounts have limits of their own: whether the numbers for everyone take their place. */
+function ReplaceCustom({ custom, checked, onChange, disabled }: {
+    custom: number; checked: boolean; disabled: boolean
+    onChange: (checked: boolean) => void
+}) {
+    if (!custom) return null
+    return (
+        <label className="mt-4 flex max-w-3xl items-start gap-2 text-sm">
+            <Checkbox checked={checked} onCheckedChange={(next) => onChange(next === true)} disabled={disabled} className="mt-0.5" />
+            <span>
+                Also remove the limits set for {plural(custom, "account")}, so these numbers apply to everyone.
+                <span className="block text-xs text-muted-foreground">Without this, accounts with their own limits keep them.</span>
+            </span>
+        </label>
+    )
+}
+
+/* ---------- File limits ---------- */
+
+/** "10 files · 50 pages each" */
+const filesSummary = ({ files, pages }: FileNumbers) => [
+    files < 0 ? "any number of files" : `${formatCount(files)} ${files === 1 ? "file" : "files"}`,
+    pages < 0 ? "any length" : `${formatCount(pages)} ${pages === 1 ? "page" : "pages"} each`,
+].join(" · ")
+
+/** How many files anyone may keep to talk to Pika about, and how many pages each may have. */
+function FileLimitsCard({ everyone, custom }: { everyone: FileNumbers; custom: number }) {
+    const save = useSetFileLimits()
+    const [files, setFiles] = useState(fromSaved(everyone.files))
+    const [pages, setPages] = useState(fromSaved(everyone.pages))
+    const [replaceCustom, setReplaceCustom] = useState(false)
+    // The numbers can change elsewhere (another admin, or after saving); the fields follow.
+    const [shown, setShown] = useState(everyone)
+    if (everyone.files !== shown.files || everyone.pages !== shown.pages) {
+        setShown(everyone)
+        setFiles(fromSaved(everyone.files))
+        setPages(fromSaved(everyone.pages))
+    }
+
+    const nextFiles = savedLimit(files, FILE_NUMBER_RANGES.files)
+    const nextPages = savedLimit(pages, FILE_NUMBER_RANGES.pages)
+    const changed = nextFiles !== null && nextPages !== null
+        && (nextFiles !== everyone.files || nextPages !== everyone.pages || (replaceCustom && custom > 0))
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault()
+        if (!changed) return
+        save.mutate({ files: nextFiles, pages: nextPages, replaceCustom }, { onSuccess: () => setReplaceCustom(false) })
+    }
+
+    return (
+        <section className="rounded-xl border bg-card p-5 lg:col-span-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 className="font-medium">File limits</h2>
+                <Badge variant="secondary">{filesSummary(everyone)}</Badge>
+            </div>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+                How many PDF and Word files a person can keep to talk to Pika about in the Learning campaign, and how long each may be.
+                Removing a file makes room for another. Files that are there already stay when you lower a limit.
+                Admins are never limited. You can give any account its own limits from its menu below.
+            </p>
+            <form onSubmit={submit} noValidate className="mt-4 space-y-5">
+                <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+                    <LimitField id="most-files" label="Files per account" text={files.text} off={files.off} disabled={save.isPending} range={FILE_NUMBER_RANGES.files}
+                        onText={(text) => setFiles((current) => ({ ...current, text }))} onOff={(off) => setFiles((current) => ({ ...current, off }))} />
+                    <LimitField id="most-pages" label="Pages in one file" text={pages.text} off={pages.off} disabled={save.isPending} range={FILE_NUMBER_RANGES.pages}
+                        onText={(text) => setPages((current) => ({ ...current, text }))} onOff={(off) => setPages((current) => ({ ...current, off }))} />
+                </div>
+                <Button type="submit" disabled={!changed || save.isPending}>
+                    {save.isPending && <Loader2Icon className="size-4 animate-spin" />}
+                    Save limits
+                </Button>
+            </form>
+            <ReplaceCustom custom={custom} checked={replaceCustom} onChange={setReplaceCustom} disabled={save.isPending} />
+            {nextFiles === 0 && (
+                <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
+                    With 0, nobody who follows these numbers can add a file. They can still talk about the ones they have.
+                </p>
+            )}
+        </section>
+    )
+}
+
 /* ---------- Accounts ---------- */
 
-function AccountsList({ accounts, onInvite, onBan, onLimits }: {
+function AccountsList({ accounts, onInvite, onBan, onLimits, onFiles }: {
     accounts: Account[]
     onInvite: (invite: InviteLink) => void
     onBan: (account: Account) => void
     onLimits: (account: Account) => void
+    onFiles: (account: Account) => void
 }) {
     const [query, setQuery] = useState("")
     const search = query.trim().toLowerCase()
@@ -463,8 +552,8 @@ function AccountsList({ accounts, onInvite, onBan, onLimits }: {
                     <span className="sr-only">Actions</span>
                 </div>
                 {shown.length ? (
-                    <ul className="divide-y">
-                        {shown.map((account) => <AccountRow key={account.id} account={account} onInvite={onInvite} onBan={onBan} onLimits={onLimits} />)}
+                    <ul data-pika="private" className="divide-y">
+                        {shown.map((account) => <AccountRow key={account.id} account={account} onInvite={onInvite} onBan={onBan} onLimits={onLimits} onFiles={onFiles} />)}
                     </ul>
                 ) : (
                     <div className="flex flex-col items-center px-6 py-12 text-center">
@@ -524,13 +613,19 @@ function ExecutionsCell({ account }: { account: Account }) {
     )
 }
 
-function AccountRow({ account, onInvite, onBan, onLimits }: {
+/** "3 / 10 files" for someone who has files, or a limit of their own; nothing for anyone else. */
+const filesText = ({ files: { count, limit, own } }: Account) =>
+    count === null || (!count && !own) ? null : `${formatCount(count)}${limit === null ? "" : ` / ${formatCount(limit)}`} ${(limit ?? count) === 1 ? "file" : "files"}`
+
+function AccountRow({ account, onInvite, onBan, onLimits, onFiles }: {
     account: Account
     onInvite: (invite: InviteLink) => void
     onBan: (account: Account) => void
     onLimits: (account: Account) => void
+    onFiles: (account: Account) => void
 }) {
     const admin = account.role === "ADMIN"
+    const files = filesText(account)
     return (
         <li className={cn("grid grid-cols-[minmax(0,1fr)_2.25rem] items-center gap-x-4 px-4 py-3", COLUMNS, account.banned && "bg-destructive/[0.03]")}>
             <div className="flex min-w-0 items-center gap-3">
@@ -551,28 +646,33 @@ function AccountRow({ account, onInvite, onBan, onLimits }: {
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground @4xl:hidden">
                         <StatusBadge account={account} />
                         <span>{plural(account.workflows, "workflow")}</span>
+                        {files && <span>· {files}</span>}
                         <span>· {formatCount(account.executions.today)}{account.executions.dailyLimit !== null ? ` of ${formatCount(account.executions.dailyLimit)}` : ""} runs today</span>
                         <span>· Joined <RelativeTime date={account.createdAt} /></span>
                     </div>
                 </div>
             </div>
-            <p className="hidden text-right text-sm tabular-nums @4xl:block">{account.workflows}</p>
+            <div className="hidden space-y-0.5 text-right text-sm tabular-nums @4xl:block">
+                <p>{account.workflows}</p>
+                {files && <p className="truncate text-xs text-muted-foreground">{files}</p>}
+            </div>
             <div className="hidden min-w-0 @4xl:block"><ExecutionsCell account={account} /></div>
             <p className="hidden text-sm text-muted-foreground @4xl:block"><RelativeTime date={account.createdAt} /></p>
             <div className="hidden min-w-0 @4xl:block"><StatusCell account={account} /></div>
             <div className="flex justify-end">
                 {/* Admins can't be banned and have no limits, so they have no actions. */}
-                {!admin && <AccountActions account={account} onInvite={onInvite} onBan={onBan} onLimits={onLimits} />}
+                {!admin && <AccountActions account={account} onInvite={onInvite} onBan={onBan} onLimits={onLimits} onFiles={onFiles} />}
             </div>
         </li>
     )
 }
 
-function AccountActions({ account, onInvite, onBan, onLimits }: {
+function AccountActions({ account, onInvite, onBan, onLimits, onFiles }: {
     account: Account
     onInvite: (invite: InviteLink) => void
     onBan: (account: Account) => void
     onLimits: (account: Account) => void
+    onFiles: (account: Account) => void
 }) {
     const unban = useUnbanUser()
     const newInvite = useNewInvite()
@@ -592,6 +692,9 @@ function AccountActions({ account, onInvite, onBan, onLimits }: {
             <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuItem onSelect={() => onLimits(account)}>
                     <GaugeIcon />Execution limits…
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onFiles(account)}>
+                    <FileTextIcon />File limits…
                 </DropdownMenuItem>
                 {account.invitePending && !account.banned && (
                     <DropdownMenuItem onSelect={makeInvite}>

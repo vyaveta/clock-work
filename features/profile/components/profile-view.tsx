@@ -143,6 +143,7 @@ function ProfileHeader({ profile, photo }: { profile: Profile; photo: PhotoUploa
                     disabled={busy}
                     className="group/photo relative -mt-10 shrink-0 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     aria-label="Change your photo"
+                    data-pika="theirs"
                     title="Change your photo"
                 >
                     <UserAvatar
@@ -212,7 +213,7 @@ function DetailsSection({ user, photo }: { user: Profile["user"]; photo: PhotoUp
                     </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                    <Button variant="outline" size="sm" onClick={photo.choose} disabled={photo.uploading || photo.removing}>
+                    <Button variant="outline" size="sm" data-pika="theirs" onClick={photo.choose} disabled={photo.uploading || photo.removing}>
                         {photo.uploading ? <Loader2Icon className="animate-spin" /> : <UploadIcon />}
                         {user.image ? "Change photo" : "Upload photo"}
                     </Button>
@@ -506,7 +507,7 @@ function SignInSection({ profile }: { profile: Profile }) {
                     ? "Sign in with your email and password."
                     : "You sign in with Google. Set a password to sign in without it, too."}
                 action={(
-                    <Button variant="outline" size="sm" onClick={() => setDialog(hasPassword ? "change" : "set")}>
+                    <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setDialog(hasPassword ? "change" : "set")}>
                         {hasPassword ? "Change password" : "Set a password"}
                     </Button>
                 )}

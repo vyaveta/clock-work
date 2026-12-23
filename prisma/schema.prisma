@@ -66,6 +66,11 @@ model User {
   notificationSettings  NotificationPreference[]
   pushSubscriptions     PushSubscription[]
   announcementsSent     Announcement[]
+  /// How this account set up Pika, the assistant, and how its services are doing.
+  pikaSettings          PikaSettings?
+  pikaServices          PikaService[]
+  /// How many files this account may talk to Pika about, when an admin set its own numbers.
+  fileLimits            UserFileLimits?
 
   @@unique([email])
   @@map("user")
@@ -144,6 +149,30 @@ model AppSettings {
   updatedAt                DateTime @updatedAt
 
   @@map("app_settings")
+}
+
+/// How many files everyone may keep to talk to Pika about, and how long each may be (see features/documents). One row.
+/// Apart from AppSettings, which signing up depends on: these can be missing, and then the usual numbers apply.
+model FileLimits {
+  id        Int      @id @default(1)
+  /// Files one account may keep at a time. -1: no limit.
+  files     Int      @default(10)
+  /// Pages one file may have. -1: no limit.
+  pages     Int      @default(50)
+  updatedAt DateTime @updatedAt
+
+  @@map("file_limits")
+}
+
+/// What an admin set for one account instead. Null: the same as everyone. Admins are never limited.
+model UserFileLimits {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  files     Int?
+  pages     Int?
+  updatedAt DateTime @updatedAt
+
+  @@map("user_file_limits")
 }
 
 /// One order in Polar (the payment service): a purchase or a renewal of the Pro plan. Polar is where the
@@ -255,6 +284,9 @@ enum CredentialType {
   GITHUB
   NOTION
   YOUTUBE
+  ELEVENLABS
+  GOOGLE_TTS
+  VECTOR_DB
 }
 
 model WorkFlow {
@@ -857,4 +889,35 @@ model FeedbackScreenshot {
 
   @@index([feedbackId])
   @@map("feedback_screenshot")
+}
+
+/// How someone set up Pika, the assistant: which services think, listen and speak for it, and in what order
+/// (features/pika/settings.ts). Someone without a row has the defaults.
+model PikaSettings {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  settings  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// How a service Pika uses for someone is doing, so one that has run out is passed over until it is back.
+model PikaService {
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// What it does ("think", "listen", "speak" or "live") and which one it is ("gemini"). See features/pika/services.ts.
+  job          String
+  service      String
+  /// The saved key this is about. Another key starts afresh.
+  credentialId String?
+  /// Passed over until then. Null: ready.
+  restingUntil DateTime?
+  /// Why it rests: "quota", "key", "busy"... See features/pika/lib/chain.ts.
+  reason       String?
+  /// For a service that bills after its free allowance: how many characters it spoke in the month ("2026-12").
+  month        String?
+  characters   Int       @default(0)
+  updatedAt    DateTime  @updatedAt
+
+  @@id([userId, job, service])
 }

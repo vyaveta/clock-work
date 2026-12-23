@@ -103,14 +103,14 @@ export function AssetsView() {
                 </p>
                 <div className="flex flex-wrap gap-2">
                     {used > 0 && (
-                        <Button variant="outline" size="sm" disabled={reset.isPending} onClick={() => setConfirmingReset(true)}>
+                        <Button variant="outline" size="sm" aria-haspopup="dialog" disabled={reset.isPending} onClick={() => setConfirmingReset(true)}>
                             <RotateCcwIcon />Mark all as not used
                         </Button>
                     )}
-                    <Button variant="outline" size="sm" disabled={folders.length >= limits.folders} onClick={() => setMakingFolder(true)}>
+                    <Button variant="outline" size="sm" aria-haspopup="dialog" disabled={folders.length >= limits.folders} onClick={() => setMakingFolder(true)}>
                         <FolderPlusIcon />New folder
                     </Button>
-                    <Button size="sm" disabled={add.isPending || full} onClick={() => input.current?.click()}>
+                    <Button size="sm" data-pika="theirs" disabled={add.isPending || full} onClick={() => input.current?.click()}>
                         {add.isPending ? <Loader2Icon className="animate-spin" /> : <ImagePlusIcon />}
                         {add.isPending ? "Adding…" : selectedFolder ? `Add to ${selectedFolder.name.length > 18 ? `${selectedFolder.name.slice(0, 17)}…` : selectedFolder.name}` : "Add files"}
                     </Button>
@@ -131,7 +131,7 @@ export function AssetsView() {
             {assets.length > 0 && (
                 <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div role="radiogroup" aria-label="Type" className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-lg border bg-muted/50 p-0.5">
+                        <div role="radiogroup" aria-label="Type" data-pika="free" className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-lg border bg-muted/50 p-0.5">
                             {(["all", ...ASSET_KINDS] as KindFilter[]).map((option) => {
                                 const active = option === kind
                                 return (
@@ -154,7 +154,7 @@ export function AssetsView() {
                         </div>
                         {selectedFolder && (
                             <div className="flex gap-1">
-                                <Button variant="ghost" size="sm" onClick={() => setRenamingFolder(true)}><PencilIcon />Rename folder</Button>
+                                <Button variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => setRenamingFolder(true)}><PencilIcon />Rename folder</Button>
                                 <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setDeletingFolder(true)}><Trash2Icon />Delete folder</Button>
                             </div>
                         )}
@@ -173,7 +173,7 @@ export function AssetsView() {
                             Then use an Assets step in a workflow to pick one, for example to post a new picture to Instagram every day.
                         </p>
                         <div className="mt-5 flex flex-wrap justify-center gap-2">
-                            <Button disabled={add.isPending} onClick={() => input.current?.click()}><ImagePlusIcon />Add files</Button>
+                            <Button data-pika="theirs" disabled={add.isPending} onClick={() => input.current?.click()}><ImagePlusIcon />Add files</Button>
                             <Button variant="outline" asChild><Link href="/workflows"><WorkflowIcon />Open workflows</Link></Button>
                         </div>
                     </div>

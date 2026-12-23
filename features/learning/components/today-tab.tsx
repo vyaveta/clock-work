@@ -128,6 +128,7 @@ export function TodayTab({
               <li key={`${video.topicId}:${video.videoId}`}>
                 <button
                   type="button"
+                  aria-haspopup="dialog"
                   onClick={() => onOpen(video.topicId, "videos", video.videoId)}
                   className="flex w-full items-start gap-3 rounded-lg border p-2 text-left transition-colors hover:border-primary/60 md:flex-col"
                 >
@@ -165,6 +166,7 @@ export function TodayTab({
               >
                 <button
                   type="button"
+                  aria-haspopup="dialog"
                   onClick={() => onOpen(topic.id)}
                   className="min-w-0 flex-1 text-left"
                 >
@@ -181,6 +183,7 @@ export function TodayTab({
                 <Button
                   size="sm"
                   variant="ghost"
+                  aria-haspopup="dialog"
                   onClick={() => onOpen(topic.id, "quiz")}
                 >
                   Quiz me
@@ -243,6 +246,7 @@ export function TodayTab({
                 </p>
                 <button
                   type="button"
+                  aria-haspopup="dialog"
                   onClick={() => onOpen(topic.id)}
                   className="text-left text-sm font-medium"
                 >

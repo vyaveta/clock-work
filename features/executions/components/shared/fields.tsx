@@ -183,7 +183,7 @@ export function VariableChips({ variables, onInsert, empty, max = 12 }: {
     }
     const shown = all ? variables : variables.slice(0, max)
     return (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div data-pika="free" className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs text-muted-foreground">Insert:</span>
             {shown.map((variable) => (
                 <button
@@ -286,6 +286,7 @@ export function CopyToken({ token, title }: { token: string; title?: string }) {
         <button
             type="button"
             title={title ? `${title}. Click to copy.` : "Click to copy"}
+            data-pika="free"
             onClick={copy}
             className="inline-flex max-w-full items-center gap-1 truncate rounded-md border bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground/80 transition-colors hover:border-primary/40 hover:text-primary"
         >

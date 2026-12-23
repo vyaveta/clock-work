@@ -230,6 +230,7 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
+            data-pika="theirs"
             onClick={() => fileInput.current?.click()}
             className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1.5 text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
           >

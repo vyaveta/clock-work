@@ -57,6 +57,7 @@ export function NotificationsView() {
                 value={filter}
                 onValueChange={(next) => { if (next) changeFilter(next as Filter) }}
                 aria-label="Which notifications to show"
+                data-pika="free"
             >
                 <ToggleGroupItem value="all" className="px-3">All</ToggleGroupItem>
                 <ToggleGroupItem value="unread" className="gap-1.5 px-3">

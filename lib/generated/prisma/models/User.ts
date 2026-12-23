@@ -345,6 +345,9 @@ export type UserWhereInput = {
   notificationSettings?: Prisma.NotificationPreferenceListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
   announcementsSent?: Prisma.AnnouncementListRelationFilter
+  pikaSettings?: Prisma.XOR<Prisma.PikaSettingsNullableScalarRelationFilter, Prisma.PikaSettingsWhereInput> | null
+  pikaServices?: Prisma.PikaServiceListRelationFilter
+  fileLimits?: Prisma.XOR<Prisma.UserFileLimitsNullableScalarRelationFilter, Prisma.UserFileLimitsWhereInput> | null
 }
 
 export type UserOrderByWithRelationInput = {
@@ -387,6 +390,9 @@ export type UserOrderByWithRelationInput = {
   notificationSettings?: Prisma.NotificationPreferenceOrderByRelationAggregateInput
   pushSubscriptions?: Prisma.PushSubscriptionOrderByRelationAggregateInput
   announcementsSent?: Prisma.AnnouncementOrderByRelationAggregateInput
+  pikaSettings?: Prisma.PikaSettingsOrderByWithRelationInput
+  pikaServices?: Prisma.PikaServiceOrderByRelationAggregateInput
+  fileLimits?: Prisma.UserFileLimitsOrderByWithRelationInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -432,6 +438,9 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   notificationSettings?: Prisma.NotificationPreferenceListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
   announcementsSent?: Prisma.AnnouncementListRelationFilter
+  pikaSettings?: Prisma.XOR<Prisma.PikaSettingsNullableScalarRelationFilter, Prisma.PikaSettingsWhereInput> | null
+  pikaServices?: Prisma.PikaServiceListRelationFilter
+  fileLimits?: Prisma.XOR<Prisma.UserFileLimitsNullableScalarRelationFilter, Prisma.UserFileLimitsWhereInput> | null
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -524,6 +533,9 @@ export type UserCreateInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -566,6 +578,9 @@ export type UserUncheckedCreateInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -608,6 +623,9 @@ export type UserUpdateInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -650,6 +668,9 @@ export type UserUncheckedUpdateInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -870,6 +891,20 @@ export type UserUpdateOneRequiredWithoutAccountsNestedInput = {
   upsert?: Prisma.UserUpsertWithoutAccountsInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAccountsInput, Prisma.UserUpdateWithoutAccountsInput>, Prisma.UserUncheckedUpdateWithoutAccountsInput>
+}
+
+export type UserCreateNestedOneWithoutFileLimitsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFileLimitsInput, Prisma.UserUncheckedCreateWithoutFileLimitsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFileLimitsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutFileLimitsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFileLimitsInput, Prisma.UserUncheckedCreateWithoutFileLimitsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFileLimitsInput
+  upsert?: Prisma.UserUpsertWithoutFileLimitsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFileLimitsInput, Prisma.UserUpdateWithoutFileLimitsInput>, Prisma.UserUncheckedUpdateWithoutFileLimitsInput>
 }
 
 export type UserCreateNestedOneWithoutPaymentsInput = {
@@ -1130,6 +1165,34 @@ export type UserUpdateOneRequiredWithoutFeedbackNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFeedbackInput, Prisma.UserUpdateWithoutFeedbackInput>, Prisma.UserUncheckedUpdateWithoutFeedbackInput>
 }
 
+export type UserCreateNestedOneWithoutPikaSettingsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPikaSettingsInput, Prisma.UserUncheckedCreateWithoutPikaSettingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPikaSettingsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutPikaSettingsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPikaSettingsInput, Prisma.UserUncheckedCreateWithoutPikaSettingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPikaSettingsInput
+  upsert?: Prisma.UserUpsertWithoutPikaSettingsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPikaSettingsInput, Prisma.UserUpdateWithoutPikaSettingsInput>, Prisma.UserUncheckedUpdateWithoutPikaSettingsInput>
+}
+
+export type UserCreateNestedOneWithoutPikaServicesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPikaServicesInput, Prisma.UserUncheckedCreateWithoutPikaServicesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPikaServicesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutPikaServicesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPikaServicesInput, Prisma.UserUncheckedCreateWithoutPikaServicesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPikaServicesInput
+  upsert?: Prisma.UserUpsertWithoutPikaServicesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPikaServicesInput, Prisma.UserUpdateWithoutPikaServicesInput>, Prisma.UserUncheckedUpdateWithoutPikaServicesInput>
+}
+
 export type UserCreateWithoutProfileInput = {
   id: string
   name: string
@@ -1169,6 +1232,9 @@ export type UserCreateWithoutProfileInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProfileInput = {
@@ -1210,6 +1276,9 @@ export type UserUncheckedCreateWithoutProfileInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProfileInput = {
@@ -1267,6 +1336,9 @@ export type UserUpdateWithoutProfileInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProfileInput = {
@@ -1308,6 +1380,9 @@ export type UserUncheckedUpdateWithoutProfileInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -1349,6 +1424,9 @@ export type UserCreateWithoutSessionsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -1390,6 +1468,9 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -1447,6 +1528,9 @@ export type UserUpdateWithoutSessionsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -1488,6 +1572,9 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -1529,6 +1616,9 @@ export type UserCreateWithoutAccountsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -1570,6 +1660,9 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -1627,6 +1720,9 @@ export type UserUpdateWithoutAccountsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -1668,6 +1764,201 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutFileLimitsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutFileLimitsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutFileLimitsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFileLimitsInput, Prisma.UserUncheckedCreateWithoutFileLimitsInput>
+}
+
+export type UserUpsertWithoutFileLimitsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFileLimitsInput, Prisma.UserUncheckedUpdateWithoutFileLimitsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFileLimitsInput, Prisma.UserUncheckedCreateWithoutFileLimitsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFileLimitsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFileLimitsInput, Prisma.UserUncheckedUpdateWithoutFileLimitsInput>
+}
+
+export type UserUpdateWithoutFileLimitsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFileLimitsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPaymentsInput = {
@@ -1709,6 +2000,9 @@ export type UserCreateWithoutPaymentsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPaymentsInput = {
@@ -1750,6 +2044,9 @@ export type UserUncheckedCreateWithoutPaymentsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPaymentsInput = {
@@ -1807,6 +2104,9 @@ export type UserUpdateWithoutPaymentsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPaymentsInput = {
@@ -1848,6 +2148,9 @@ export type UserUncheckedUpdateWithoutPaymentsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCredentialsInput = {
@@ -1889,6 +2192,9 @@ export type UserCreateWithoutCredentialsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCredentialsInput = {
@@ -1930,6 +2236,9 @@ export type UserUncheckedCreateWithoutCredentialsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCredentialsInput = {
@@ -1987,6 +2296,9 @@ export type UserUpdateWithoutCredentialsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCredentialsInput = {
@@ -2028,6 +2340,9 @@ export type UserUncheckedUpdateWithoutCredentialsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutWorkflowsInput = {
@@ -2069,6 +2384,9 @@ export type UserCreateWithoutWorkflowsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutWorkflowsInput = {
@@ -2110,6 +2428,9 @@ export type UserUncheckedCreateWithoutWorkflowsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutWorkflowsInput = {
@@ -2167,6 +2488,9 @@ export type UserUpdateWithoutWorkflowsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWorkflowsInput = {
@@ -2208,6 +2532,9 @@ export type UserUncheckedUpdateWithoutWorkflowsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutStarsInput = {
@@ -2249,6 +2576,9 @@ export type UserCreateWithoutStarsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutStarsInput = {
@@ -2290,6 +2620,9 @@ export type UserUncheckedCreateWithoutStarsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutStarsInput = {
@@ -2347,6 +2680,9 @@ export type UserUpdateWithoutStarsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStarsInput = {
@@ -2388,6 +2724,9 @@ export type UserUncheckedUpdateWithoutStarsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFollowsMadeInput = {
@@ -2429,6 +2768,9 @@ export type UserCreateWithoutFollowsMadeInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFollowsMadeInput = {
@@ -2470,6 +2812,9 @@ export type UserUncheckedCreateWithoutFollowsMadeInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFollowsMadeInput = {
@@ -2516,6 +2861,9 @@ export type UserCreateWithoutFollowsReceivedInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFollowsReceivedInput = {
@@ -2557,6 +2905,9 @@ export type UserUncheckedCreateWithoutFollowsReceivedInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFollowsReceivedInput = {
@@ -2614,6 +2965,9 @@ export type UserUpdateWithoutFollowsMadeInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFollowsMadeInput = {
@@ -2655,6 +3009,9 @@ export type UserUncheckedUpdateWithoutFollowsMadeInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutFollowsReceivedInput = {
@@ -2707,6 +3064,9 @@ export type UserUpdateWithoutFollowsReceivedInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFollowsReceivedInput = {
@@ -2748,6 +3108,9 @@ export type UserUncheckedUpdateWithoutFollowsReceivedInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -2789,6 +3152,9 @@ export type UserCreateWithoutNotificationsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -2830,6 +3196,9 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -2876,6 +3245,9 @@ export type UserCreateWithoutNotificationsCausedInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsCausedInput = {
@@ -2917,6 +3289,9 @@ export type UserUncheckedCreateWithoutNotificationsCausedInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsCausedInput = {
@@ -2974,6 +3349,9 @@ export type UserUpdateWithoutNotificationsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -3015,6 +3393,9 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutNotificationsCausedInput = {
@@ -3067,6 +3448,9 @@ export type UserUpdateWithoutNotificationsCausedInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsCausedInput = {
@@ -3108,6 +3492,9 @@ export type UserUncheckedUpdateWithoutNotificationsCausedInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationSettingsInput = {
@@ -3149,6 +3536,9 @@ export type UserCreateWithoutNotificationSettingsInput = {
   notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationSettingsInput = {
@@ -3190,6 +3580,9 @@ export type UserUncheckedCreateWithoutNotificationSettingsInput = {
   notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationSettingsInput = {
@@ -3247,6 +3640,9 @@ export type UserUpdateWithoutNotificationSettingsInput = {
   notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationSettingsInput = {
@@ -3288,6 +3684,9 @@ export type UserUncheckedUpdateWithoutNotificationSettingsInput = {
   notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPushSubscriptionsInput = {
@@ -3329,6 +3728,9 @@ export type UserCreateWithoutPushSubscriptionsInput = {
   notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
@@ -3370,6 +3772,9 @@ export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPushSubscriptionsInput = {
@@ -3427,6 +3832,9 @@ export type UserUpdateWithoutPushSubscriptionsInput = {
   notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
@@ -3468,6 +3876,9 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAnnouncementsSentInput = {
@@ -3509,6 +3920,9 @@ export type UserCreateWithoutAnnouncementsSentInput = {
   notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAnnouncementsSentInput = {
@@ -3550,6 +3964,9 @@ export type UserUncheckedCreateWithoutAnnouncementsSentInput = {
   notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAnnouncementsSentInput = {
@@ -3607,6 +4024,9 @@ export type UserUpdateWithoutAnnouncementsSentInput = {
   notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAnnouncementsSentInput = {
@@ -3648,6 +4068,9 @@ export type UserUncheckedUpdateWithoutAnnouncementsSentInput = {
   notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutOutreachTasksInput = {
@@ -3689,6 +4112,9 @@ export type UserCreateWithoutOutreachTasksInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutOutreachTasksInput = {
@@ -3730,6 +4156,9 @@ export type UserUncheckedCreateWithoutOutreachTasksInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutOutreachTasksInput = {
@@ -3787,6 +4216,9 @@ export type UserUpdateWithoutOutreachTasksInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOutreachTasksInput = {
@@ -3828,6 +4260,9 @@ export type UserUncheckedUpdateWithoutOutreachTasksInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutResumeInput = {
@@ -3869,6 +4304,9 @@ export type UserCreateWithoutResumeInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutResumeInput = {
@@ -3910,6 +4348,9 @@ export type UserUncheckedCreateWithoutResumeInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutResumeInput = {
@@ -3967,6 +4408,9 @@ export type UserUpdateWithoutResumeInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResumeInput = {
@@ -4008,6 +4452,9 @@ export type UserUncheckedUpdateWithoutResumeInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutExecutionsInput = {
@@ -4049,6 +4496,9 @@ export type UserCreateWithoutExecutionsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutExecutionsInput = {
@@ -4090,6 +4540,9 @@ export type UserUncheckedCreateWithoutExecutionsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutExecutionsInput = {
@@ -4147,6 +4600,9 @@ export type UserUpdateWithoutExecutionsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutExecutionsInput = {
@@ -4188,6 +4644,9 @@ export type UserUncheckedUpdateWithoutExecutionsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMetaPagesInput = {
@@ -4229,6 +4688,9 @@ export type UserCreateWithoutMetaPagesInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMetaPagesInput = {
@@ -4270,6 +4732,9 @@ export type UserUncheckedCreateWithoutMetaPagesInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMetaPagesInput = {
@@ -4327,6 +4792,9 @@ export type UserUpdateWithoutMetaPagesInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMetaPagesInput = {
@@ -4368,6 +4836,9 @@ export type UserUncheckedUpdateWithoutMetaPagesInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutLinkedInAccountsInput = {
@@ -4409,6 +4880,9 @@ export type UserCreateWithoutLinkedInAccountsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutLinkedInAccountsInput = {
@@ -4450,6 +4924,9 @@ export type UserUncheckedCreateWithoutLinkedInAccountsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutLinkedInAccountsInput = {
@@ -4507,6 +4984,9 @@ export type UserUpdateWithoutLinkedInAccountsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLinkedInAccountsInput = {
@@ -4548,6 +5028,9 @@ export type UserUncheckedUpdateWithoutLinkedInAccountsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutApprovalsInput = {
@@ -4589,6 +5072,9 @@ export type UserCreateWithoutApprovalsInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutApprovalsInput = {
@@ -4630,6 +5116,9 @@ export type UserUncheckedCreateWithoutApprovalsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutApprovalsInput = {
@@ -4687,6 +5176,9 @@ export type UserUpdateWithoutApprovalsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApprovalsInput = {
@@ -4728,6 +5220,9 @@ export type UserUncheckedUpdateWithoutApprovalsInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFeedbackInput = {
@@ -4769,6 +5264,9 @@ export type UserCreateWithoutFeedbackInput = {
   notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFeedbackInput = {
@@ -4810,6 +5308,9 @@ export type UserUncheckedCreateWithoutFeedbackInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFeedbackInput = {
@@ -4867,6 +5368,9 @@ export type UserUpdateWithoutFeedbackInput = {
   notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFeedbackInput = {
@@ -4908,6 +5412,393 @@ export type UserUncheckedUpdateWithoutFeedbackInput = {
   notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutPikaSettingsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutPikaSettingsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutPikaSettingsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPikaSettingsInput, Prisma.UserUncheckedCreateWithoutPikaSettingsInput>
+}
+
+export type UserUpsertWithoutPikaSettingsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPikaSettingsInput, Prisma.UserUncheckedUpdateWithoutPikaSettingsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPikaSettingsInput, Prisma.UserUncheckedCreateWithoutPikaSettingsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPikaSettingsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPikaSettingsInput, Prisma.UserUncheckedUpdateWithoutPikaSettingsInput>
+}
+
+export type UserUpdateWithoutPikaSettingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPikaSettingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutPikaServicesInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutPikaServicesInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutPikaServicesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPikaServicesInput, Prisma.UserUncheckedCreateWithoutPikaServicesInput>
+}
+
+export type UserUpsertWithoutPikaServicesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPikaServicesInput, Prisma.UserUncheckedUpdateWithoutPikaServicesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPikaServicesInput, Prisma.UserUncheckedCreateWithoutPikaServicesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPikaServicesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPikaServicesInput, Prisma.UserUncheckedUpdateWithoutPikaServicesInput>
+}
+
+export type UserUpdateWithoutPikaServicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPikaServicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
 }
 
 
@@ -4935,6 +5826,7 @@ export type UserCountOutputType = {
   notificationSettings: number
   pushSubscriptions: number
   announcementsSent: number
+  pikaServices: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4957,6 +5849,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   notificationSettings?: boolean | UserCountOutputTypeCountNotificationSettingsArgs
   pushSubscriptions?: boolean | UserCountOutputTypeCountPushSubscriptionsArgs
   announcementsSent?: boolean | UserCountOutputTypeCountAnnouncementsSentArgs
+  pikaServices?: boolean | UserCountOutputTypeCountPikaServicesArgs
 }
 
 /**
@@ -5102,6 +5995,13 @@ export type UserCountOutputTypeCountAnnouncementsSentArgs<ExtArgs extends runtim
   where?: Prisma.AnnouncementWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPikaServicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PikaServiceWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -5143,6 +6043,9 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   notificationSettings?: boolean | Prisma.User$notificationSettingsArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
   announcementsSent?: boolean | Prisma.User$announcementsSentArgs<ExtArgs>
+  pikaSettings?: boolean | Prisma.User$pikaSettingsArgs<ExtArgs>
+  pikaServices?: boolean | Prisma.User$pikaServicesArgs<ExtArgs>
+  fileLimits?: boolean | Prisma.User$fileLimitsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -5232,6 +6135,9 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   notificationSettings?: boolean | Prisma.User$notificationSettingsArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
   announcementsSent?: boolean | Prisma.User$announcementsSentArgs<ExtArgs>
+  pikaSettings?: boolean | Prisma.User$pikaSettingsArgs<ExtArgs>
+  pikaServices?: boolean | Prisma.User$pikaServicesArgs<ExtArgs>
+  fileLimits?: boolean | Prisma.User$fileLimitsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -5267,6 +6173,15 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     notificationSettings: Prisma.$NotificationPreferencePayload<ExtArgs>[]
     pushSubscriptions: Prisma.$PushSubscriptionPayload<ExtArgs>[]
     announcementsSent: Prisma.$AnnouncementPayload<ExtArgs>[]
+    /**
+     * How this account set up Pika, the assistant, and how its services are doing.
+     */
+    pikaSettings: Prisma.$PikaSettingsPayload<ExtArgs> | null
+    pikaServices: Prisma.$PikaServicePayload<ExtArgs>[]
+    /**
+     * How many files this account may talk to Pika about, when an admin set its own numbers.
+     */
+    fileLimits: Prisma.$UserFileLimitsPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -5731,6 +6646,9 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   notificationSettings<T extends Prisma.User$notificationSettingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationSettingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPreferencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pushSubscriptions<T extends Prisma.User$pushSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   announcementsSent<T extends Prisma.User$announcementsSentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$announcementsSentArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AnnouncementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pikaSettings<T extends Prisma.User$pikaSettingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pikaSettingsArgs<ExtArgs>>): Prisma.Prisma__PikaSettingsClient<runtime.Types.Result.GetResult<Prisma.$PikaSettingsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  pikaServices<T extends Prisma.User$pikaServicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pikaServicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PikaServicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  fileLimits<T extends Prisma.User$fileLimitsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$fileLimitsArgs<ExtArgs>>): Prisma.Prisma__UserFileLimitsClient<runtime.Types.Result.GetResult<Prisma.$UserFileLimitsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6662,6 +7580,68 @@ export type User$announcementsSentArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.AnnouncementScalarFieldEnum | Prisma.AnnouncementScalarFieldEnum[]
+}
+
+/**
+ * User.pikaSettings
+ */
+export type User$pikaSettingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PikaSettings
+   */
+  select?: Prisma.PikaSettingsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PikaSettings
+   */
+  omit?: Prisma.PikaSettingsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PikaSettingsInclude<ExtArgs> | null
+  where?: Prisma.PikaSettingsWhereInput
+}
+
+/**
+ * User.pikaServices
+ */
+export type User$pikaServicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PikaService
+   */
+  select?: Prisma.PikaServiceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PikaService
+   */
+  omit?: Prisma.PikaServiceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PikaServiceInclude<ExtArgs> | null
+  where?: Prisma.PikaServiceWhereInput
+  orderBy?: Prisma.PikaServiceOrderByWithRelationInput | Prisma.PikaServiceOrderByWithRelationInput[]
+  cursor?: Prisma.PikaServiceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PikaServiceScalarFieldEnum | Prisma.PikaServiceScalarFieldEnum[]
+}
+
+/**
+ * User.fileLimits
+ */
+export type User$fileLimitsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserFileLimits
+   */
+  select?: Prisma.UserFileLimitsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserFileLimits
+   */
+  omit?: Prisma.UserFileLimitsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserFileLimitsInclude<ExtArgs> | null
+  where?: Prisma.UserFileLimitsWhereInput
 }
 
 /**

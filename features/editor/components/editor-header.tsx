@@ -14,6 +14,7 @@ import { GlobeIcon, SaveIcon, Share2Icon } from "lucide-react"
 import Link from "next/link"
 import React, { useEffect, useRef, useState } from "react"
 import { ShareWorkflowDialog } from "@/features/explore/components/share-workflow-dialog"
+import { PikaButton } from "@/features/pika/components/pika-button"
 import { RunHistoryButton, RunHistoryPanel } from "./run-history"
 
 export const EditorSaveButton = ({ workflowId }: { workflowId: string }) => {
@@ -61,7 +62,7 @@ export const EditorShareButton = ({ workflowId }: { workflowId: string }) => {
                 title={workflow.isPublic ? "Public: listed in Explore. Change who can see it." : "Share it in Explore"}
             >
                 {workflow.isPublic ? <GlobeIcon className="size-4 text-primary" /> : <Share2Icon className="size-4" />}
-                {workflow.isPublic ? "Public" : "Share"}
+                <span className="sr-only sm:not-sr-only">{workflow.isPublic ? "Public" : "Share"}</span>
             </Button>
             <ShareWorkflowDialog workflow={workflow} open={open} onOpenChange={setOpen} />
         </>
@@ -70,16 +71,16 @@ export const EditorShareButton = ({ workflowId }: { workflowId: string }) => {
 
 export const EditorBreadcrumbs = ({ workflowId }: { workflowId: string }) => {
     return (
-        <Breadcrumb>
-            <BreadcrumbList>
-                <BreadcrumbItem>
+        <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-nowrap">
+                <BreadcrumbItem className="hidden shrink-0 sm:inline-flex md:hidden lg:inline-flex">
                     <BreadcrumbLink asChild>
                         <Link prefetch href={"/workflows"} >
                             Workflows
                         </Link>
                     </BreadcrumbLink>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator />
+                <BreadcrumbSeparator className="hidden sm:block md:hidden lg:block" />
                 <EditorNameInput workflowId={workflowId} />
             </BreadcrumbList>
         </Breadcrumb>
@@ -140,6 +141,8 @@ export const EditorNameInput = ({ workflowId }: { workflowId: string }) => {
     if (isEditing) {
         return (
             <Input ref={inputRef} value={name} onChange={(e) => setName(e.target.value)} onBlur={handleSave} onKeyDown={handleKeyDown}
+                aria-label="Workflow name"
+                data-pika="ask"
                 className={cn(
                     "h-7 w-auto min-w-25 px-2",
                 )}
@@ -150,9 +153,10 @@ export const EditorNameInput = ({ workflowId }: { workflowId: string }) => {
 
     return (
         <BreadcrumbItem className={cn(
-            "cursor-pointer hover:text-foreground transition-colors",
+            "block min-w-0 truncate cursor-pointer hover:text-foreground transition-colors",
             updateWorkflow.isPending && "cursor-wait opacity-50 animate-pulse"
         )}
+            title={workflow.name}
             onClick={() => setIsEditing(true)} >
             {workflow.name}
         </BreadcrumbItem>
@@ -168,10 +172,12 @@ export const EditorHeader = ({ workflowId }: { workflowId: string }) => {
         <header className='flex h-14 shrink-0 items-center gap-2 border-b px-4 bg-background' >
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
-            <div className="flex flex-row items-center justify-between gap-x-4 w-full" >
+            <div className="flex min-w-0 flex-row items-center justify-between gap-x-2 w-full sm:gap-x-4" >
                 <EditorBreadcrumbs workflowId={workflowId} />
-                <div className="flex items-center gap-x-4">
-                    <ThemeToggle />
+                <div className="flex shrink-0 items-center gap-x-0.5 sm:gap-x-2 lg:gap-x-4">
+                    <PikaButton />
+                    {/* On a phone, and on a tablet beside the sidebar, there is no room for it here; it is also in the header of every other page. */}
+                    <div className="hidden sm:block md:hidden lg:block"><ThemeToggle /></div>
                     <EditorShareButton workflowId={workflowId} />
                     <RunHistoryButton workflowId={workflowId} />
                     <EditorSaveButton workflowId={workflowId} />

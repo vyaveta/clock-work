@@ -105,7 +105,7 @@ export function EmailFilters({ counts, sources }: { counts: { all: number; sent:
 
     return (
         <div className={cn("space-y-3 transition-opacity", pending && "opacity-70")}>
-            <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+            <div data-pika="free" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
                 {TABS.filter((tab) => tab.status !== "failed" || counts.failed > 0 || filters.status === "failed").map((tab) => {
                     const active = tab.status === filters.status
                     const count = tab.status === "sent" ? counts.sent : tab.status === "failed" ? counts.failed : counts.all

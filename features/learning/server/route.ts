@@ -7,6 +7,7 @@ import { LearningError } from "./errors"
 /** A POST handler of the learning campaign: signed in, the body checked, and problems answered in plain words. */
 export function learningRoute<S extends z.ZodType>(
   schema: S,
+  /** What it gives back is sent as JSON, unless it is a response already. */
   handle: (userId: string, input: z.infer<S>) => Promise<unknown>
 ) {
   return async (request: Request) => {
@@ -22,9 +23,8 @@ export function learningRoute<S extends z.ZodType>(
       )
 
     try {
-      return Response.json(
-        await handle(session.user.id, parsed.data as z.infer<S>)
-      )
+      const result = await handle(session.user.id, parsed.data as z.infer<S>)
+      return result instanceof Response ? result : Response.json(result)
     } catch (error) {
       if (error instanceof LearningError)
         return Response.json({ error: error.message }, { status: error.status })

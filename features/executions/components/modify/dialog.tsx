@@ -390,6 +390,7 @@ export function ModifyDialog({ open, onOpenChange, value, onSave, variables }: {
                                             size="icon"
                                             className="size-8 text-muted-foreground"
                                             aria-label={`Move change ${index + 1} up`}
+                                            data-pika="free"
                                             title="Move up"
                                             disabled={index === 0}
                                             onClick={() => move(index, -1)}
@@ -402,6 +403,7 @@ export function ModifyDialog({ open, onOpenChange, value, onSave, variables }: {
                                             size="icon"
                                             className="size-8 text-muted-foreground"
                                             aria-label={`Move change ${index + 1} down`}
+                                            data-pika="free"
                                             title="Move down"
                                             disabled={index === count - 1}
                                             onClick={() => move(index, 1)}

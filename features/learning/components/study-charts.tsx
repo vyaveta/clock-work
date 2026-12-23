@@ -59,6 +59,7 @@ export function WeeklyChart({
           size="xs"
           onClick={() => setTable(!table)}
           aria-pressed={table}
+          data-pika="free"
         >
           {table ? "Chart" : "Table"}
         </Button>
@@ -96,7 +97,10 @@ export function WeeklyChart({
             <div className="relative h-40 border-b">
               <div className="absolute inset-x-0 top-0 border-t border-border" />
               <div className="absolute inset-x-0 top-1/2 border-t border-border" />
-              <div className="relative flex h-full items-end justify-around gap-0.5">
+              <div
+                data-pika="free"
+                className="relative flex h-full items-end justify-around gap-0.5"
+              >
                 {weeks.map((week, index) => (
                   <button
                     key={week.start}
@@ -201,6 +205,7 @@ export function StudyCalendarGrid({
           size="xs"
           onClick={() => setTable(!table)}
           aria-pressed={table}
+          data-pika="free"
         >
           {table ? "Chart" : "Table"}
         </Button>

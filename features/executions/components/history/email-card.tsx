@@ -24,7 +24,7 @@ export function EmailCard({ email, stepLabel, failedReason, id }: { email: Store
     const gmailId = email.threadId ?? email.messageId
 
     return (
-        <article id={id} className="scroll-mt-20 overflow-hidden rounded-xl border bg-card">
+        <article id={id} data-pika="private" className="scroll-mt-20 overflow-hidden rounded-xl border bg-card">
             <header className="flex flex-wrap items-start gap-3 border-b bg-muted/30 px-4 py-3 sm:px-5">
                 <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <MailIcon className="size-4" />

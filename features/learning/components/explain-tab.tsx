@@ -60,6 +60,7 @@ export function ExplainTab({
         placeholder="In my own words…"
       />
       <Button
+        data-pika="ask"
         onClick={() => check.mutate()}
         disabled={text.trim().length < 20 || check.isPending || !today}
       >

@@ -249,7 +249,7 @@ export function GmailTriggerDialog({ open, onOpenChange, nodeId, value, onSave }
                         ) : (
                             <div className="space-y-1.5">
                                 <p className="text-xs text-muted-foreground">Your newest emails that match. Only new ones start runs.</p>
-                                <ul className="divide-y rounded-lg border bg-background">
+                                <ul data-pika="private" className="divide-y rounded-lg border bg-background">
                                     {preview.matches.map((match) => (
                                         <li key={match.id} className="min-w-0 px-3 py-2 text-xs">
                                             <p className="truncate font-medium">{match.subject || "No subject"}</p>

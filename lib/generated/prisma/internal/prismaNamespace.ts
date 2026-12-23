@@ -389,6 +389,8 @@ export const ModelName = {
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
+  FileLimits: 'FileLimits',
+  UserFileLimits: 'UserFileLimits',
   Payment: 'Payment',
   WaitlistEntry: 'WaitlistEntry',
   Verification: 'Verification',
@@ -415,7 +417,9 @@ export const ModelName = {
   LinkedInAccount: 'LinkedInAccount',
   Approval: 'Approval',
   Feedback: 'Feedback',
-  FeedbackScreenshot: 'FeedbackScreenshot'
+  FeedbackScreenshot: 'FeedbackScreenshot',
+  PikaSettings: 'PikaSettings',
+  PikaService: 'PikaService'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -431,7 +435,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "payment" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "follow" | "notification" | "notificationPreference" | "pushSubscription" | "announcement" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot"
+    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "fileLimits" | "userFileLimits" | "payment" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "follow" | "notification" | "notificationPreference" | "pushSubscription" | "announcement" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot" | "pikaSettings" | "pikaService"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -802,6 +806,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.AppSettingsCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.AppSettingsCountAggregateOutputType> | number
+        }
+      }
+    }
+    FileLimits: {
+      payload: Prisma.$FileLimitsPayload<ExtArgs>
+      fields: Prisma.FileLimitsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FileLimitsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FileLimitsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload>
+        }
+        findFirst: {
+          args: Prisma.FileLimitsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FileLimitsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload>
+        }
+        findMany: {
+          args: Prisma.FileLimitsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload>[]
+        }
+        create: {
+          args: Prisma.FileLimitsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload>
+        }
+        createMany: {
+          args: Prisma.FileLimitsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FileLimitsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload>[]
+        }
+        delete: {
+          args: Prisma.FileLimitsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload>
+        }
+        update: {
+          args: Prisma.FileLimitsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload>
+        }
+        deleteMany: {
+          args: Prisma.FileLimitsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FileLimitsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FileLimitsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload>[]
+        }
+        upsert: {
+          args: Prisma.FileLimitsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileLimitsPayload>
+        }
+        aggregate: {
+          args: Prisma.FileLimitsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFileLimits>
+        }
+        groupBy: {
+          args: Prisma.FileLimitsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FileLimitsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FileLimitsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FileLimitsCountAggregateOutputType> | number
+        }
+      }
+    }
+    UserFileLimits: {
+      payload: Prisma.$UserFileLimitsPayload<ExtArgs>
+      fields: Prisma.UserFileLimitsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserFileLimitsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserFileLimitsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload>
+        }
+        findFirst: {
+          args: Prisma.UserFileLimitsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserFileLimitsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload>
+        }
+        findMany: {
+          args: Prisma.UserFileLimitsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload>[]
+        }
+        create: {
+          args: Prisma.UserFileLimitsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload>
+        }
+        createMany: {
+          args: Prisma.UserFileLimitsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UserFileLimitsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload>[]
+        }
+        delete: {
+          args: Prisma.UserFileLimitsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload>
+        }
+        update: {
+          args: Prisma.UserFileLimitsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserFileLimitsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserFileLimitsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserFileLimitsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload>[]
+        }
+        upsert: {
+          args: Prisma.UserFileLimitsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFileLimitsPayload>
+        }
+        aggregate: {
+          args: Prisma.UserFileLimitsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserFileLimits>
+        }
+        groupBy: {
+          args: Prisma.UserFileLimitsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserFileLimitsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserFileLimitsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserFileLimitsCountAggregateOutputType> | number
         }
       }
     }
@@ -2803,6 +2955,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PikaSettings: {
+      payload: Prisma.$PikaSettingsPayload<ExtArgs>
+      fields: Prisma.PikaSettingsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PikaSettingsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PikaSettingsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload>
+        }
+        findFirst: {
+          args: Prisma.PikaSettingsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PikaSettingsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload>
+        }
+        findMany: {
+          args: Prisma.PikaSettingsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload>[]
+        }
+        create: {
+          args: Prisma.PikaSettingsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload>
+        }
+        createMany: {
+          args: Prisma.PikaSettingsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PikaSettingsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload>[]
+        }
+        delete: {
+          args: Prisma.PikaSettingsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload>
+        }
+        update: {
+          args: Prisma.PikaSettingsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload>
+        }
+        deleteMany: {
+          args: Prisma.PikaSettingsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PikaSettingsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PikaSettingsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload>[]
+        }
+        upsert: {
+          args: Prisma.PikaSettingsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaSettingsPayload>
+        }
+        aggregate: {
+          args: Prisma.PikaSettingsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePikaSettings>
+        }
+        groupBy: {
+          args: Prisma.PikaSettingsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PikaSettingsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PikaSettingsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PikaSettingsCountAggregateOutputType> | number
+        }
+      }
+    }
+    PikaService: {
+      payload: Prisma.$PikaServicePayload<ExtArgs>
+      fields: Prisma.PikaServiceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PikaServiceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PikaServiceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload>
+        }
+        findFirst: {
+          args: Prisma.PikaServiceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PikaServiceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload>
+        }
+        findMany: {
+          args: Prisma.PikaServiceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload>[]
+        }
+        create: {
+          args: Prisma.PikaServiceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload>
+        }
+        createMany: {
+          args: Prisma.PikaServiceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PikaServiceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload>[]
+        }
+        delete: {
+          args: Prisma.PikaServiceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload>
+        }
+        update: {
+          args: Prisma.PikaServiceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload>
+        }
+        deleteMany: {
+          args: Prisma.PikaServiceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PikaServiceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PikaServiceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload>[]
+        }
+        upsert: {
+          args: Prisma.PikaServiceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PikaServicePayload>
+        }
+        aggregate: {
+          args: Prisma.PikaServiceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePikaService>
+        }
+        groupBy: {
+          args: Prisma.PikaServiceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PikaServiceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PikaServiceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PikaServiceCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2927,6 +3227,26 @@ export const AppSettingsScalarFieldEnum = {
 } as const
 
 export type AppSettingsScalarFieldEnum = (typeof AppSettingsScalarFieldEnum)[keyof typeof AppSettingsScalarFieldEnum]
+
+
+export const FileLimitsScalarFieldEnum = {
+  id: 'id',
+  files: 'files',
+  pages: 'pages',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FileLimitsScalarFieldEnum = (typeof FileLimitsScalarFieldEnum)[keyof typeof FileLimitsScalarFieldEnum]
+
+
+export const UserFileLimitsScalarFieldEnum = {
+  userId: 'userId',
+  files: 'files',
+  pages: 'pages',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserFileLimitsScalarFieldEnum = (typeof UserFileLimitsScalarFieldEnum)[keyof typeof UserFileLimitsScalarFieldEnum]
 
 
 export const PaymentScalarFieldEnum = {
@@ -3338,6 +3658,31 @@ export const FeedbackScreenshotScalarFieldEnum = {
 export type FeedbackScreenshotScalarFieldEnum = (typeof FeedbackScreenshotScalarFieldEnum)[keyof typeof FeedbackScreenshotScalarFieldEnum]
 
 
+export const PikaSettingsScalarFieldEnum = {
+  userId: 'userId',
+  settings: 'settings',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PikaSettingsScalarFieldEnum = (typeof PikaSettingsScalarFieldEnum)[keyof typeof PikaSettingsScalarFieldEnum]
+
+
+export const PikaServiceScalarFieldEnum = {
+  userId: 'userId',
+  job: 'job',
+  service: 'service',
+  credentialId: 'credentialId',
+  restingUntil: 'restingUntil',
+  reason: 'reason',
+  month: 'month',
+  characters: 'characters',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PikaServiceScalarFieldEnum = (typeof PikaServiceScalarFieldEnum)[keyof typeof PikaServiceScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3723,6 +4068,8 @@ export type GlobalOmitConfig = {
   session?: Prisma.SessionOmit
   account?: Prisma.AccountOmit
   appSettings?: Prisma.AppSettingsOmit
+  fileLimits?: Prisma.FileLimitsOmit
+  userFileLimits?: Prisma.UserFileLimitsOmit
   payment?: Prisma.PaymentOmit
   waitlistEntry?: Prisma.WaitlistEntryOmit
   verification?: Prisma.VerificationOmit
@@ -3750,6 +4097,8 @@ export type GlobalOmitConfig = {
   approval?: Prisma.ApprovalOmit
   feedback?: Prisma.FeedbackOmit
   feedbackScreenshot?: Prisma.FeedbackScreenshotOmit
+  pikaSettings?: Prisma.PikaSettingsOmit
+  pikaService?: Prisma.PikaServiceOmit
 }
 
 /* Types for Logging */

@@ -5,23 +5,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import {
-    BellIcon,
-    ChevronRightIcon,
-    CompassIcon,
-    CreditCardIcon,
-    HistoryIcon,
-    ImagesIcon,
-    KeyRoundIcon,
-    MailIcon,
-    MegaphoneIcon,
-    MessageSquarePlusIcon,
-    Settings2Icon,
-    ShieldCheckIcon,
-    UserCheckIcon,
-    WorkflowIcon,
-    type LucideIcon,
-} from "lucide-react"
+import { ChevronRightIcon, MegaphoneIcon } from "lucide-react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
     DropdownMenu,
@@ -52,28 +36,8 @@ import { useUnreadCount } from "@/features/notifications/hooks/use-notifications
 import { unreadLabel } from "@/features/notifications/lib/copy"
 import { CAMPAIGNS } from "./campaigns"
 import { ExecutionMeter } from "./execution-meter"
+import { ADMIN, APPROVALS, BILLING, EXPLORE, FEEDBACK, NOTIFICATIONS, PIKA, SETTINGS, WORKSPACE, type NavItem } from "./nav-items"
 import { NavUser, type SidebarUser } from "./nav-user"
-
-/** `also`: other sections that count as this item, for pages reached from it. */
-type NavItem = { title: string; url: string; icon: LucideIcon; also?: string[] }
-
-const workspace: NavItem[] = [
-    { title: "Workflows", url: "/workflows", icon: WorkflowIcon },
-    { title: "Credentials", url: "/credentials", icon: KeyRoundIcon },
-    { title: "Assets", url: "/assets", icon: ImagesIcon },
-    { title: "Executions", url: "/executions", icon: HistoryIcon },
-    { title: "Sent emails", url: "/emails", icon: MailIcon },
-]
-
-const approvals: NavItem = { title: "Approvals", url: "/approvals", icon: UserCheckIcon }
-
-// People's profiles are opened from their workflows in Explore.
-const explore: NavItem = { title: "Explore", url: "/explore", icon: CompassIcon, also: ["/people"] }
-const admin: NavItem = { title: "Admin panel", url: "/admin", icon: ShieldCheckIcon }
-const notifications: NavItem = { title: "Notifications", url: "/notifications", icon: BellIcon }
-const billing: NavItem = { title: "Billing", url: "/billing", icon: CreditCardIcon }
-const feedback: NavItem = { title: "Feedback", url: "/feedback", icon: MessageSquarePlusIcon }
-const settings: NavItem = { title: "Settings", url: "/settings", icon: Settings2Icon }
 
 const isActive = (pathname: string, item: string | NavItem) =>
     (typeof item === "string" ? [item] : [item.url, ...(item.also ?? [])])
@@ -111,12 +75,12 @@ function ApprovalsLink({ pathname, signedIn }: { pathname: string; signedIn: boo
         <SidebarMenuItem>
             <SidebarMenuButton
                 asChild
-                tooltip={waiting ? `${approvals.title} (${waiting} waiting)` : approvals.title}
-                isActive={isActive(pathname, approvals)}
+                tooltip={waiting ? `${APPROVALS.title} (${waiting} waiting)` : APPROVALS.title}
+                isActive={isActive(pathname, APPROVALS)}
             >
-                <Link href={approvals.url} onClick={close}>
-                    <approvals.icon />
-                    <span>{approvals.title}</span>
+                <Link href={APPROVALS.url} onClick={close}>
+                    <APPROVALS.icon />
+                    <span>{APPROVALS.title}</span>
                 </Link>
             </SidebarMenuButton>
             {waiting > 0 && (
@@ -138,12 +102,12 @@ function NotificationsLink({ pathname, signedIn }: { pathname: string; signedIn:
         <SidebarMenuItem>
             <SidebarMenuButton
                 asChild
-                tooltip={unread ? `${notifications.title} (${unread} unread)` : notifications.title}
-                isActive={isActive(pathname, notifications)}
+                tooltip={unread ? `${NOTIFICATIONS.title} (${unread} unread)` : NOTIFICATIONS.title}
+                isActive={isActive(pathname, NOTIFICATIONS)}
             >
-                <Link href={notifications.url} onClick={close}>
-                    <notifications.icon />
-                    <span>{notifications.title}</span>
+                <Link href={NOTIFICATIONS.url} onClick={close}>
+                    <NOTIFICATIONS.icon />
+                    <span>{NOTIFICATIONS.title}</span>
                 </Link>
             </SidebarMenuButton>
             {unread > 0 && (
@@ -244,7 +208,7 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
                 <SidebarGroup>
                     <SidebarGroupLabel>Workspace</SidebarGroupLabel>
                     <SidebarMenu className="space-y-2">
-                        {workspace.map((item) => <NavLink key={item.url} item={item} pathname={pathname} />)}
+                        {WORKSPACE.map((item) => <NavLink key={item.url} item={item} pathname={pathname} />)}
                         <ApprovalsLink pathname={pathname} signedIn={user !== null} />
                         <CampaignsFolder pathname={pathname} />
                     </SidebarMenu>
@@ -253,7 +217,7 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
                 <SidebarGroup>
                     <SidebarGroupLabel>Community</SidebarGroupLabel>
                     <SidebarMenu>
-                        <NavLink item={explore} pathname={pathname} />
+                        <NavLink item={EXPLORE} pathname={pathname} />
                     </SidebarMenu>
                 </SidebarGroup>
 
@@ -262,17 +226,18 @@ export const AppSidebar = ({ isAdmin = false, user }: { isAdmin?: boolean; user:
                     <SidebarGroup>
                         <SidebarGroupLabel>Admin</SidebarGroupLabel>
                         <SidebarMenu>
-                            <NavLink item={admin} pathname={pathname} />
+                            <NavLink item={ADMIN} pathname={pathname} />
                         </SidebarMenu>
                     </SidebarGroup>
                 )}
 
                 <SidebarGroup className="mt-auto">
                     <SidebarMenu className="space-y-1">
+                        <NavLink item={PIKA} pathname={pathname} />
                         <NotificationsLink pathname={pathname} signedIn={user !== null} />
-                        <NavLink item={billing} pathname={pathname} />
-                        <NavLink item={feedback} pathname={pathname} />
-                        <NavLink item={settings} pathname={pathname} />
+                        <NavLink item={BILLING} pathname={pathname} />
+                        <NavLink item={FEEDBACK} pathname={pathname} />
+                        <NavLink item={SETTINGS} pathname={pathname} />
                     </SidebarMenu>
                 </SidebarGroup>
             </SidebarContent>

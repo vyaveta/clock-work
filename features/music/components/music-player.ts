@@ -90,7 +90,13 @@ function subscribe(listener: () => void) {
 export const useMusic = () =>
   useSyncExternalStore(subscribe, current, () => SILENT)
 
+/** For code outside React. */
+export const musicNow = current
+
 let audio: HTMLAudioElement | null = null
+/** Turned down for a moment, while Pika listens or speaks. The volume someone chose stays as it is. */
+let hushed = false
+const loudness = () => state.volume * (hushed ? 0.12 : 1)
 let order: number[] = []
 let failures = 0
 let pausedForVideo = false
@@ -152,7 +158,7 @@ function load(index: number) {
   if (!track) return
   const player = element()
   player.src = track.url
-  player.volume = state.volume
+  player.volume = loudness()
   set({ index, time: 0, length: track.seconds, loading: true, problem: "" })
   announce(track)
   play()
@@ -193,9 +199,14 @@ export function seekMusic(seconds: number) {
 
 export function setMusicVolume(volume: number) {
   current()
-  if (audio) audio.volume = volume
   set({ volume })
+  if (audio) audio.volume = loudness()
   remember()
+}
+
+export function hushMusic(on: boolean) {
+  hushed = on
+  if (audio) audio.volume = loudness()
 }
 
 export function toggleShuffle() {

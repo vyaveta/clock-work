@@ -69,7 +69,7 @@ export function NotificationItem({ item, onRead, onDismiss }: {
         <li className={cn("group relative flex gap-3 px-4 py-3.5 transition-colors sm:px-5", !item.read && "bg-primary/[0.04]")}>
             {!item.read && <span aria-hidden className="absolute top-[1.45rem] left-1.5 size-1.5 rounded-full bg-primary sm:left-2" />}
             <NotificationLead type={item.type} actor={item.actor} />
-            <div className="min-w-0 flex-1">
+            <div data-pika="private" className="min-w-0 flex-1">
                 {item.href ? (
                     isPageLink(item.href) ? (
                         <Link href={item.href} onClick={open} className={linkClass}>{text}</Link>

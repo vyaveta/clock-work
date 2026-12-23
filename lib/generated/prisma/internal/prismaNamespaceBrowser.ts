@@ -56,6 +56,8 @@ export const ModelName = {
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
+  FileLimits: 'FileLimits',
+  UserFileLimits: 'UserFileLimits',
   Payment: 'Payment',
   WaitlistEntry: 'WaitlistEntry',
   Verification: 'Verification',
@@ -82,7 +84,9 @@ export const ModelName = {
   LinkedInAccount: 'LinkedInAccount',
   Approval: 'Approval',
   Feedback: 'Feedback',
-  FeedbackScreenshot: 'FeedbackScreenshot'
+  FeedbackScreenshot: 'FeedbackScreenshot',
+  PikaSettings: 'PikaSettings',
+  PikaService: 'PikaService'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -186,6 +190,26 @@ export const AppSettingsScalarFieldEnum = {
 } as const
 
 export type AppSettingsScalarFieldEnum = (typeof AppSettingsScalarFieldEnum)[keyof typeof AppSettingsScalarFieldEnum]
+
+
+export const FileLimitsScalarFieldEnum = {
+  id: 'id',
+  files: 'files',
+  pages: 'pages',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FileLimitsScalarFieldEnum = (typeof FileLimitsScalarFieldEnum)[keyof typeof FileLimitsScalarFieldEnum]
+
+
+export const UserFileLimitsScalarFieldEnum = {
+  userId: 'userId',
+  files: 'files',
+  pages: 'pages',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserFileLimitsScalarFieldEnum = (typeof UserFileLimitsScalarFieldEnum)[keyof typeof UserFileLimitsScalarFieldEnum]
 
 
 export const PaymentScalarFieldEnum = {
@@ -595,6 +619,31 @@ export const FeedbackScreenshotScalarFieldEnum = {
 } as const
 
 export type FeedbackScreenshotScalarFieldEnum = (typeof FeedbackScreenshotScalarFieldEnum)[keyof typeof FeedbackScreenshotScalarFieldEnum]
+
+
+export const PikaSettingsScalarFieldEnum = {
+  userId: 'userId',
+  settings: 'settings',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PikaSettingsScalarFieldEnum = (typeof PikaSettingsScalarFieldEnum)[keyof typeof PikaSettingsScalarFieldEnum]
+
+
+export const PikaServiceScalarFieldEnum = {
+  userId: 'userId',
+  job: 'job',
+  service: 'service',
+  credentialId: 'credentialId',
+  restingUntil: 'restingUntil',
+  reason: 'reason',
+  month: 'month',
+  characters: 'characters',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PikaServiceScalarFieldEnum = (typeof PikaServiceScalarFieldEnum)[keyof typeof PikaServiceScalarFieldEnum]
 
 
 export const SortOrder = {

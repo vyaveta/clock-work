@@ -1,0 +1,83 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useQueryStates } from "nuqs"
+import { ArrowLeftIcon } from "lucide-react"
+import type { CredentialType } from "@/lib/generated/prisma/enums"
+import { FILES_PAGE } from "@/features/pika/lib/guides"
+import { SERVICES, readNeed, type Job } from "@/features/pika/services"
+import { CREDENTIAL_TYPES } from "../credential-types"
+import { useOwnedCredentials } from "../hooks/use-credentials"
+import { newCredentialParams } from "../params"
+import { CredentialForm } from "./credential-form"
+import { CredentialGallery } from "./credential-gallery"
+
+const DOES: Record<Job, string> = { think: "think", listen: "listen", speak: "speak", live: "talk with you live" }
+
+/** What is waiting for the new key: something Pika does (`?for=speak:gemini`), or someone's files (`?for=files`). */
+function needOf(wanted: string | null, type: CredentialType | null) {
+    if (wanted === "files" && type) {
+        const ai = SERVICES.think.find((service) => service.credential === type)
+        return {
+            back: { label: "Files", href: FILES_PAGE },
+            purpose: ai ? "Pika starts using it as soon as it is saved, and you go back to your files."
+                : type === "VECTOR_DB" ? "The text of your files is kept here. Once it is saved, you go back and add your first file."
+                    : null,
+            href: ai ? `${FILES_PAGE}?use=think:${ai.id}` : FILES_PAGE,
+        }
+    }
+    const need = readNeed(wanted)
+    if (!need || need.service.credential !== type) return null
+    return {
+        back: { label: "Pika", href: "/pika" },
+        purpose: `Pika starts using it to ${DOES[need.job]} as soon as it is saved.`,
+        href: `/pika?use=${need.job}:${need.service.id}`,
+    }
+}
+
+/** Adding a credential, in two steps: pick the service, then paste what it gave you. The address keeps the step, so Back works. */
+export function NewCredential() {
+    const router = useRouter()
+    const [{ type, from, for: wanted }, setParams] = useQueryStates(newCredentialParams, { history: "push", scroll: true })
+    // A key pasted into the search box, kept here because it must not get into the address.
+    const [pasted, setPasted] = useState("")
+    const owned = useOwnedCredentials()
+    const need = needOf(wanted, type)
+
+    if (type) {
+        return (
+            <CredentialForm
+                key={type}
+                type={type}
+                pasted={pasted}
+                number={(owned[type] ?? 0) + 1}
+                fromStep={from === "step"}
+                purpose={need?.purpose}
+                back={need?.back
+                    ?? { label: "All services", href: "/credentials/new", onClick: () => { setPasted(""); void setParams({ type: null }) } }}
+                onSaved={() => router.push(need?.href ?? "/credentials")}
+            />
+        )
+    }
+
+    return (
+        <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+            <Link href="/credentials" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+                <ArrowLeftIcon className="size-4" />Credentials
+            </Link>
+            <header>
+                <h1 className="text-2xl font-semibold tracking-tight">What do you want to connect?</h1>
+                <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+                    Pick one of {Object.keys(CREDENTIAL_TYPES).length} services. You use your own account with each, and the next page shows how to get what it needs.
+                </p>
+            </header>
+            <CredentialGallery
+                owned={owned}
+                hrefFor={(next) => `/credentials/new?type=${next}`}
+                onPick={(next, secret = "") => { setPasted(secret); void setParams({ type: next }) }}
+            />
+        </div>
+    )
+}

@@ -47,10 +47,10 @@ export function FollowCounts({ userId, followers, following }: { userId: string;
     return (
         <>
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                <button type="button" onClick={() => show("followers")} className={link}>
+                <button type="button" aria-haspopup="dialog" onClick={() => show("followers")} className={link}>
                     <span className="font-semibold text-foreground tabular-nums">{followers.toLocaleString("en")}</span> {followers === 1 ? "follower" : "followers"}
                 </button>
-                <button type="button" onClick={() => show("following")} className={link}>
+                <button type="button" aria-haspopup="dialog" onClick={() => show("following")} className={link}>
                     <span className="font-semibold text-foreground tabular-nums">{following.toLocaleString("en")}</span> following
                 </button>
             </p>
@@ -82,7 +82,7 @@ function FollowsDialog({ userId, direction, open, onClose }: { userId: string; d
                             {direction === "followers" ? "No one follows this profile yet." : "Not following anyone yet."}
                         </p>
                     ) : (
-                        <ul className="divide-y">
+                        <ul data-pika="private" className="divide-y">
                             {data.people.map(({ person, since }, index) => (
                                 <li key={`${index}-${since.getTime()}`} className="flex items-center gap-3 py-2.5">
                                     {person ? (

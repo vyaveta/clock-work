@@ -16,6 +16,8 @@ import { notificationsRouter } from "@/features/notifications/server/routers"
 import { announcementsRouter } from "@/features/notifications/server/admin-routers"
 import { codeRouter } from "@/features/executions/server/code-router"
 import { learningRouter } from "@/features/learning/server/routers"
+import { pikaRouter } from "@/features/pika/server/routers"
+import { filesRouter } from "@/features/documents/server/routers"
 
 export const appRouter = createTRPCRouter({
   workflows: workflowsRouter,
@@ -34,6 +36,8 @@ export const appRouter = createTRPCRouter({
   announcements: announcementsRouter,
   code: codeRouter,
   learning: learningRouter,
+  pika: pikaRouter,
+  files: filesRouter,
 })
 
 // export type definition of API

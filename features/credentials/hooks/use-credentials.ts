@@ -26,6 +26,18 @@ export const useCredentialsByType = (type: CredentialType, enabled = true) => {
     return useQuery(trpc.credentials.getByType.queryOptions({ type }, { enabled, staleTime: 0, refetchOnWindowFocus: true }));
 };
 
+/** How many credentials they have of each kind. Empty until it is known. */
+export const useOwnedCredentials = () => {
+    const trpc = useTRPC();
+    return useQuery(trpc.credentials.owned.queryOptions()).data ?? {};
+};
+
+/** Asks a service whether a saved key still works. What it says is shown beside the key, so there is no toast. */
+export const useCheckCredential = () => {
+    const trpc = useTRPC();
+    return useMutation(trpc.credentials.check.mutationOptions());
+};
+
 export const useCreateCredential = () => {
     const queryClient = useQueryClient();
     const trpc = useTRPC();
@@ -34,6 +46,9 @@ export const useCreateCredential = () => {
         onSuccess: (data) => {
             toast.success(`${data.name} saved`);
             queryClient.invalidateQueries(trpc.credentials.pathFilter());
+            // Pika may use it, and files may be kept in it.
+            queryClient.invalidateQueries(trpc.pika.pathFilter());
+            queryClient.invalidateQueries(trpc.files.pathFilter());
         },
         onError: (error) => {
             if (!shownByForm(error)) toast.error("Could not save the credential", { description: error.message });
@@ -54,6 +69,8 @@ export const useUpdateCredential = () => {
                         : undefined,
             });
             queryClient.invalidateQueries(trpc.credentials.pathFilter());
+            queryClient.invalidateQueries(trpc.pika.pathFilter());
+            queryClient.invalidateQueries(trpc.files.pathFilter());
         },
         onError: (error) => {
             if (!shownByForm(error)) toast.error("Could not save the credential", { description: error.message });
@@ -95,6 +112,8 @@ export const useRemoveCredential = () => {
             await Promise.all([
                 queryClient.invalidateQueries(trpc.credentials.getMany.queryFilter()),
                 queryClient.invalidateQueries(trpc.credentials.getByType.queryFilter()),
+                queryClient.invalidateQueries(trpc.credentials.owned.queryFilter()),
+                queryClient.invalidateQueries(trpc.pika.pathFilter()),
             ]);
             queryClient.removeQueries(trpc.credentials.getOne.queryFilter({ id: data.id }));
             toast.success(`${data.name} deleted`);

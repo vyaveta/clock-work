@@ -37,7 +37,7 @@ export function UploadFileButton({ onUploaded, label = "Upload file", accept = "
   return (
     <>
       <input ref={inputRef} type="file" accept={accept} className="sr-only" onChange={(event) => void upload(event.target.files?.[0])} />
-      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
+      <Button type="button" variant="outline" size="sm" data-pika="theirs" disabled={busy} onClick={() => inputRef.current?.click()}>
         <Paperclip className="size-4" />{busy ? "Uploading…" : label}
       </Button>
     </>

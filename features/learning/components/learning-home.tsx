@@ -2,16 +2,19 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { PlusIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useTRPC } from "@/trpc/client"
 import { daysBetween, duration, shortDay, weekStart } from "../lib/dates"
+import { readPlanStart } from "../lib/plan-start"
 import { streakOf, summarize } from "../lib/schedule"
 import { LEVELS } from "../options"
 import type { ActivityDay, LearningPlan, PlanSummary } from "../types"
 import { Meter, Stat } from "./figures"
+import { LearningNav } from "./learning-nav"
 import { NewPlanForm } from "./new-plan-form"
 import { useToday } from "./use-today"
 
@@ -78,7 +81,12 @@ export function LearningHome({
       initialData: initialActivity,
     })
   )
-  const [creating, setCreating] = useState(false)
+  const [pressed, setPressed] = useState(false)
+  const router = useRouter()
+  const params = useSearchParams()
+  // A link can ask for a new plan, filled in.
+  const start = readPlanStart(params)
+  const creating = pressed || start !== null
 
   const summaries = plans.map((plan) => summarize(plan, today))
   const total = summaries.reduce((sum, plan) => sum + plan.total, 0)
@@ -93,6 +101,7 @@ export function LearningHome({
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+      <LearningNav current="plans" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -105,7 +114,7 @@ export function LearningHome({
           </p>
         </div>
         {plans.length > 0 && !creating && (
-          <Button onClick={() => setCreating(true)}>
+          <Button onClick={() => setPressed(true)}>
             <PlusIcon />
             New plan
           </Button>
@@ -143,7 +152,17 @@ export function LearningHome({
 
       {(creating || plans.length === 0) && (
         <NewPlanForm
-          onCancel={plans.length ? () => setCreating(false) : undefined}
+          // Another link starts another plan.
+          key={params.toString()}
+          start={start}
+          onCancel={
+            plans.length
+              ? () => {
+                  setPressed(false)
+                  if (start) router.replace("/campaigns/learning")
+                }
+              : undefined
+          }
         />
       )}
 

@@ -1,0 +1,36 @@
+import Link from "next/link"
+import { FILES_PAGE } from "@/features/pika/lib/guides"
+import { cn } from "@/lib/utils"
+
+const PARTS = [
+  { id: "plans", label: "Plans", href: "/campaigns/learning" },
+  { id: "files", label: "Files", href: FILES_PAGE },
+] as const
+
+/** The two parts of the Learning campaign: plans to follow, and files to talk to Pika about. */
+export function LearningNav({
+  current,
+}: {
+  current: (typeof PARTS)[number]["id"]
+}) {
+  return (
+    <nav
+      aria-label="Learning campaign"
+      className="flex w-fit gap-1 rounded-lg bg-muted p-1 text-sm"
+    >
+      {PARTS.map(({ id, label, href }) => (
+        <Link
+          key={id}
+          href={href}
+          aria-current={id === current ? "page" : undefined}
+          className={cn(
+            "rounded-md px-3 py-1 font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+            id === current && "bg-background text-foreground shadow-sm"
+          )}
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  )
+}

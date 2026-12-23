@@ -20,6 +20,7 @@ export function AuthorBadge({ author, className, avatarClassName }: { author: Au
     return (
         <Link
             href={`/people/${encodeURIComponent(author.id)}`}
+            data-pika="private"
             className={cn("relative z-10 inline-flex min-w-0 items-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground hover:underline", className)}
         >
             <UserAvatar name={author.name} image={author.image} className={cn("size-5", avatarClassName)} fallbackClassName="text-[9px]" />

@@ -193,7 +193,7 @@ function StepItem({ step, last, runHref = "" }: { step: TimelineStep; last: bool
                 </button>
 
                 {step.email?.to && (
-                    <a href={`${runHref}#${stepAnchor("email", step)}`} className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-primary/8 px-2 py-1 text-xs text-primary hover:bg-primary/12">
+                    <a href={`${runHref}#${stepAnchor("email", step)}`} data-pika="private" className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-primary/8 px-2 py-1 text-xs text-primary hover:bg-primary/12">
                         <MailIcon className="size-3.5" />
                         {step.email.sent ? "Sent an email to" : "Tried to email"} <span className="font-medium">{step.email.to}</span>
                     </a>
@@ -214,7 +214,7 @@ function StepItem({ step, last, runHref = "" }: { step: TimelineStep; last: bool
 
                 {open && expandable && current && (
                     <div className="mt-3 overflow-hidden rounded-xl border bg-muted/20">
-                        <div className="flex items-center gap-1 border-b bg-card px-2 py-1.5">
+                        <div data-pika="free" className="flex items-center gap-1 border-b bg-card px-2 py-1.5">
                             {tabs.map((name) => (
                                 <button
                                     key={name}
@@ -233,7 +233,7 @@ function StepItem({ step, last, runHref = "" }: { step: TimelineStep; last: bool
                                 value={current === "error" ? step.error ?? "" : JSON.stringify(step[current], null, 2)}
                             />
                         </div>
-                        <div className="max-h-[32rem] overflow-auto p-4">
+                        <div data-pika="private" className="max-h-[32rem] overflow-auto p-4">
                             {current === "error"
                                 ? <p className="text-sm whitespace-pre-wrap break-words text-destructive">{step.error}</p>
                                 : <DataView value={step[current]} />}

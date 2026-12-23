@@ -334,7 +334,7 @@ export function ExecutionConsole({ workflowId }: { workflowId: string }) {
                 {run && (
                     <div className="flex shrink-0 items-center gap-0.5">
                         {open && lines.length > 0 && <CopyButton value={asText(lines)} label="Copy log" className="hidden sm:inline-flex" />}
-                        <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" onClick={() => setRunHistory({ open: true, runId: run.id })} title="This run's steps and data">
+                        <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" aria-haspopup="dialog" onClick={() => setRunHistory({ open: true, runId: run.id })} title="This run's steps and data">
                             <ListTreeIcon className="size-3.5" /><span className="hidden sm:inline">Steps</span>
                         </Button>
                         <Button variant="ghost" size="xs" className="text-muted-foreground" asChild>
@@ -363,7 +363,7 @@ export function ExecutionConsole({ workflowId }: { workflowId: string }) {
                                     : "No runs yet. Click Execute workflow, or let the trigger start one: every step shows up here as it happens."}
                         </p>
                     ) : (
-                        <ol aria-label="Latest run, step by step">
+                        <ol aria-label="Latest run, step by step" data-pika="private free">
                             {lines.map((line) => {
                                 const tone = TONES[line.tone]
                                 return (

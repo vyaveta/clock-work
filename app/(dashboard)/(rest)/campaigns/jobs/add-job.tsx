@@ -85,7 +85,7 @@ export function AddJob({ credentials, resumeName, profile }: { credentials: Camp
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
+      <Button variant="outline" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Plus className="size-4" />Add a job
       </Button>
       {/* The X, the Escape key and a click outside all ask first when something would be lost. */}
@@ -395,7 +395,7 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
           {!profile.name && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
               <p className="min-w-0 flex-1 basis-56">Add your name first. It goes in the signature of every email.</p>
-              <Button type="button" size="sm" variant="outline" onClick={() => onSettings("details")}>Add your name</Button>
+              <Button type="button" size="sm" variant="outline" aria-haspopup="dialog" onClick={() => onSettings("details")}>Add your name</Button>
             </div>
           )}
 
@@ -511,7 +511,7 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
               <Button type="button" variant="ghost" size="sm" aria-expanded={showAi || Boolean(ai.modelError)} onClick={() => setShowAi((value) => !value)}>
                 {showAi ? "Done" : "Change AI"}
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => onSettings("instructions")}>Email instructions</Button>
+              <Button type="button" variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => onSettings("instructions")}>Email instructions</Button>
             </div>
             {(showAi || ai.modelError) && (
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -528,7 +528,7 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
           {message && <div ref={note} className="scroll-mb-24"><p role="alert" className="text-sm text-destructive">{message}</p></div>}
           <DialogFooter className={STICKY_FOOTER}>
             <Button variant="ghost" onClick={onClose} disabled={busy !== null}>Cancel</Button>
-            <Button variant="outline" onClick={() => void add(false)} disabled={busy !== null}>
+            <Button variant="outline" data-pika="ask" onClick={() => void add(false)} disabled={busy !== null}>
               {busy === "adding" ? "Adding…" : "Only add to my jobs"}
             </Button>
             <Button onClick={() => void add(true)} disabled={busy !== null || !profile.name || !ai.model} title={!profile.name ? "Add your name first: it goes in the signature of every email" : !ai.model ? "Choose the AI that writes the email first" : undefined}>
@@ -617,7 +617,7 @@ function AddJobFlow({ credentials, resumeName, profile, onClose, onGuard, onSett
                   <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
                     <p className="min-w-0 flex-1 basis-56">Not sent yet: {held}</p>
                     {canSendAnyway(held) && (
-                      <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => setConfirm("anyway")}>
+                      <Button type="button" variant="outline" size="sm" aria-haspopup="dialog" disabled={busy !== null} onClick={() => setConfirm("anyway")}>
                         <Send className="size-3.5" />Send anyway
                       </Button>
                     )}

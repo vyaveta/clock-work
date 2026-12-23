@@ -293,7 +293,7 @@ export const AiPromptDialog = ({ provider, icon, open, onOpenChange, onSubmit, d
               placeholder="e.g. Write a two-line thank-you note to {{googleForm.respondentEmail}}"
             />
             {!userPrompt.trim() && (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div data-pika="free" className="flex flex-wrap items-center gap-1.5">
                 <span className="flex items-center gap-1 text-xs text-muted-foreground"><SparklesIcon className="size-3" />Start from:</span>
                 {STARTERS.map((starter) => (
                   <button key={starter.label} type="button" onClick={() => applyStarter(starter.prompt)} className="rounded-full border px-2.5 py-0.5 text-xs transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary">

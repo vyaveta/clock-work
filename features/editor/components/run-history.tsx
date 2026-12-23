@@ -34,7 +34,7 @@ export function RunHistoryButton({ workflowId }: { workflowId: string }) {
                 <HistoryIcon className="size-4" />
                 {running && <span className="absolute -top-0.5 -right-0.5 size-2 animate-pulse rounded-full bg-amber-500 ring-2 ring-background" />}
             </span>
-            History
+            <span className="sr-only sm:not-sr-only">History</span>
             {running && <span className="sr-only">(a run is in progress)</span>}
         </Button>
     )

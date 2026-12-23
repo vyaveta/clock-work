@@ -76,7 +76,7 @@ function Inbox() {
             </div>
 
             {shown.length ? (
-                <ul className="space-y-3">
+                <ul data-pika="private" className="space-y-3">
                     {shown.map((report) => <ReportCard key={report.id} report={report} />)}
                 </ul>
             ) : (

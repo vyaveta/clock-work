@@ -158,7 +158,7 @@ function EntryRow({ entry, onEmail, onRemove, onLink }: {
         <li className="flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-3">
             <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
                 <UserAvatar name={entry.name} className="size-9" />
-                <div className="min-w-0 space-y-1">
+                <div data-pika="private" className="min-w-0 space-y-1">
                     <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="min-w-0 font-medium wrap-anywhere">{entry.name}</span>
                         <Badge variant={status.variant}>{status.label}</Badge>
@@ -173,13 +173,13 @@ function EntryRow({ entry, onEmail, onRemove, onLink }: {
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">
                 {open && (
-                    <Button type="button" size="sm" variant={entry.status === "waiting" ? "default" : "outline"} onClick={onEmail}>
+                    <Button type="button" size="sm" variant={entry.status === "waiting" ? "default" : "outline"} aria-haspopup="dialog" onClick={onEmail}>
                         <MailIcon />{entry.status === "waiting" ? "Email invite" : "Email again"}
                     </Button>
                 )}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${entry.name}`} disabled={invite.isPending}>
+                        <Button variant="ghost" size="icon-sm" data-pika="private" aria-label={`Actions for ${entry.name}`} disabled={invite.isPending}>
                             {invite.isPending ? <Loader2Icon className="size-4 animate-spin" /> : <MoreHorizontalIcon className="size-4" />}
                         </Button>
                     </DropdownMenuTrigger>

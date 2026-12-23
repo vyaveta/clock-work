@@ -250,7 +250,7 @@ export function VideosTab({
             {mine.filter((item) => item.completed).length} of {mine.length}{" "}
             videos watched
           </h3>
-          <ul className="space-y-1.5">
+          <ul data-pika="free" className="space-y-1.5">
             {mine.map((item) => (
               <li key={item.videoId}>
                 <button
@@ -376,7 +376,7 @@ function VideoSearch({
       </form>
 
       {suggestions.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div data-pika="free" className="flex flex-wrap gap-1.5">
           {suggestions.map((suggestion) => (
             <button
               key={suggestion}
@@ -436,6 +436,7 @@ function VideoSearch({
                 <Button
                   size="sm"
                   variant="outline"
+                  data-pika="ask"
                   disabled={adding}
                   onClick={() => onAdd(watchUrl(found.videoId), found.duration)}
                 >

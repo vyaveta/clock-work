@@ -4,6 +4,8 @@
  * Written up in documentation/SUPABASE_AND_REDIS_NODES.md.
  */
 
+import { hostProblem, readPart, tidyHost } from "./host";
+
 export const REDIS_URL_EXAMPLE = "rediss://default:password@your-host.upstash.io:6379";
 
 export type RedisTarget = {
@@ -21,26 +23,7 @@ export type RedisTarget = {
 
 export type RedisUrl = { ok: true; target: RedisTarget } | { ok: false; message: string };
 
-/** Names that only mean something inside a network: they can never be a database on the internet. */
-const INTERNAL_SUFFIXES = [".localhost", ".local", ".internal", ".intranet", ".lan", ".home", ".corp", ".home.arpa"];
-const HOSTNAME = /^(?=.{1,253}$)[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?(?:\.[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?)*$/;
-const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 const MAX_DATABASE = 255;
-
-const privateIpv4 = (parts: number[]) => {
-    const [a, b] = parts;
-    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
-        || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-};
-
-const readPart = (text: string) => {
-    try {
-        return decodeURIComponent(text);
-    } catch {
-        // A "%" that is not part of an escape: the text as typed.
-        return text;
-    }
-};
 
 /**
  * Reads a connection URL: redis://[user:password@]host[:port][/database], or rediss:// for an encrypted connection.
@@ -66,17 +49,10 @@ export function parseRedisUrl(text: string): RedisUrl {
         return { ok: false, message: `That does not read as a connection URL. It looks like ${REDIS_URL_EXAMPLE}. A password with symbols such as @ or / has to be written percent-encoded (@ is %40).` };
     }
 
-    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+    const host = tidyHost(url.hostname);
     if (!host) return { ok: false, message: `The URL has no host in it. It looks like ${REDIS_URL_EXAMPLE}` };
-
-    const isAddress = host.includes(":") || IPV4.test(host);
-    const ipv4 = IPV4.exec(host)?.slice(1).map(Number);
-    if (ipv4 && ipv4.some((part) => part > 255)) return { ok: false, message: `${host} is not a valid address.` };
-    if (!isAddress && !HOSTNAME.test(host)) return { ok: false, message: `${host} is not a valid host name. Use it as your provider shows it.` };
-    const internal = host === "localhost" || (!isAddress && !host.includes(".")) || INTERNAL_SUFFIXES.some((end) => host.endsWith(end)) || (ipv4 ? privateIpv4(ipv4) : false);
-    if (internal) {
-        return { ok: false, message: `${host} is on your own computer or network. Clock Work runs on the internet, so it can only reach a database that is on the internet too.` };
-    }
+    const problem = hostProblem(host);
+    if (problem) return { ok: false, message: problem };
 
     const port = url.port ? Number(url.port) : 6379;
     if (!Number.isInteger(port) || port < 1 || port > 65535) return { ok: false, message: `${url.port} is not a valid port.` };

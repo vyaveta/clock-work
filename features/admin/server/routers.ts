@@ -12,6 +12,8 @@ import {
     setUserExecutionLimits,
 } from "@/lib/execution-limits";
 import { MAX_EXECUTION_LIMIT, NO_LIMIT, limitsFor } from "@/features/executions/limits";
+import { FILE_NUMBER_RANGES, fileLimitsFor } from "@/features/documents/limits";
+import { fileNumbersForAdmin, setFileNumbers, setOwnFileNumbers } from "@/features/documents/server/admin";
 import { planState } from "@/features/billing/plan";
 import { countPayments, describePolarError, listPayments, paymentTotals, syncEverything } from "@/lib/billing";
 import { adminProcedure, createTRPCRouter, fieldError } from "@/trpc/init";
@@ -22,10 +24,14 @@ const notFound = () => new TRPCError({ code: "NOT_FOUND", message: "This account
 
 /** A limit as saved: a number of runs, or -1 for no limit. */
 const executionLimit = z.number().int().min(NO_LIMIT).max(MAX_EXECUTION_LIMIT);
+/** The same for files someone keeps, and for the pages of one file. */
+const fileNumber = ({ least, most }: { least: number; most: number }) => z.union([z.literal(NO_LIMIT), z.number().int().min(least).max(most)]);
+const fileLimit = fileNumber(FILE_NUMBER_RANGES.files);
+const pageLimit = fileNumber(FILE_NUMBER_RANGES.pages);
 
 /**
- * The admin panel. An admin sees each account and how many workflows it has,
- * never the workflows themselves: those stay visible to their owner only.
+ * The admin panel. An admin sees each account and how many workflows and files it has,
+ * never what is in them: that stays visible to their owner only.
  */
 export const adminRouter = createTRPCRouter({
     overview: adminProcedure.query(async ({ ctx }) => {
@@ -53,15 +59,19 @@ export const adminRouter = createTRPCRouter({
                 },
             }),
         ]);
-        const usage = await countUsageByUser(users.map((user) => user.id));
+        const ids = users.map((user) => user.id);
+        const [usage, files] = await Promise.all([countUsageByUser(ids), fileNumbersForAdmin(ids)]);
         return {
             accountLimit,
             /** The numbers an account follows unless it has its own (-1: no limit), and how many accounts have their own. */
             executionLimits: { defaults: executionDefaults, customAccounts: customLimits },
+            /** The same for the files people give Pika to read: how many, and how many pages each. */
+            fileLimits: { everyone: files.everyone, customAccounts: files.customAccounts },
             stats: { members, admins, banned, pending, workflows, pro },
             users: users.map(({ _count, accounts, proStatus, proRenews, proSubscriptionId, planSyncedAt, ...user }) => {
                 const limits = limitsFor(user, executionDefaults, now);
                 const used = usage.get(user.id);
+                const { own, count } = files.of(user.id);
                 return {
                     ...user,
                     workflows: _count.workflows,
@@ -69,6 +79,8 @@ export const adminRouter = createTRPCRouter({
                     plan: { name: limits.plan, state: planState({ proUntil: user.proUntil, proStatus, proRenews, proSubscriptionId, planSyncedAt }, now), until: user.proUntil },
                     /** Runs started today and this month (UTC), against what the account may do. Admins have no limits. */
                     executions: { today: used?.day ?? 0, month: used?.month ?? 0, dailyLimit: limits.daily, monthlyLimit: limits.monthly },
+                    /** Files for Pika: how many there are (null: could not be counted), how many there may be, and the account's own numbers. */
+                    files: { count, limit: fileLimitsFor(user.role, own, files.everyone).files, own },
                     /** How the user signs in: "credential" (email and password), "google"… */
                     signIn: [...new Set(accounts.map((account) => account.providerId))],
                     /** Created by an admin, and the person hasn't set a password yet. */
@@ -115,6 +127,22 @@ export const adminRouter = createTRPCRouter({
             if (!user) throw notFound();
             if (user.role === UserRole.ADMIN) throw new TRPCError({ code: "BAD_REQUEST", message: "Admins are never limited." });
             await setUserExecutionLimits(input.userId, { daily: input.daily, monthly: input.monthly });
+            return { name: user.name };
+        }),
+
+    /** How many files everyone may keep for Pika, and how many pages each may have; -1 is no limit. */
+    setFileLimits: adminProcedure
+        .input(z.object({ files: fileLimit, pages: pageLimit, replaceCustom: z.boolean().default(false) }))
+        .mutation(async ({ input: { replaceCustom, ...numbers } }) => ({ cleared: await setFileNumbers(numbers, replaceCustom) })),
+
+    /** File limits for one account. A value is a number (-1: no limit), or null to follow everyone's. */
+    setUserFileLimits: adminProcedure
+        .input(z.object({ userId: z.string().min(1), files: fileLimit.nullable(), pages: pageLimit.nullable() }))
+        .mutation(async ({ input: { userId, ...own } }) => {
+            const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true } });
+            if (!user) throw notFound();
+            if (user.role === UserRole.ADMIN) throw new TRPCError({ code: "BAD_REQUEST", message: "Admins are never limited." });
+            await setOwnFileNumbers(userId, own);
             return { name: user.name };
         }),
 

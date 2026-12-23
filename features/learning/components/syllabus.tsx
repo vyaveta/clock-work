@@ -175,6 +175,7 @@ export function Syllabus({
                     </button>
                     <button
                       type="button"
+                      aria-haspopup="dialog"
                       onClick={() => onOpen(topic.id)}
                       className="min-w-0 flex-1 rounded-md px-1 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                     >

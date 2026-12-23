@@ -61,6 +61,7 @@ export function NotesTab({
         maxLength={PLAN_LIMITS.notes}
         className="min-h-64"
         aria-label={`Notes on ${topic.title}`}
+        data-pika="ask"
         placeholder="Your own words, links, snippets… These sync with Notion."
       />
       <p className="text-xs text-muted-foreground" role="status">

@@ -46,7 +46,7 @@ function AuthorDetails({ author }: { author: NonNullable<Author> }) {
     return (
         <section className="rounded-xl border bg-card p-4">
             <p className="text-xs font-medium text-muted-foreground">Made by</p>
-            <Link href={href} className="group mt-2 flex items-center gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <Link href={href} data-pika="private" className="group mt-2 flex items-center gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
                 <UserAvatar name={author.name} image={author.image} className="size-10" />
                 <div className="min-w-0">
                     <p className="truncate font-medium group-hover:underline">{author.name}{author.isSelf && <span className="font-normal text-muted-foreground"> (you)</span>}</p>
