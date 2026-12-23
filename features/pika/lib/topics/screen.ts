@@ -3,10 +3,25 @@
  * "scroll down". Many of these words can also mean something else. Then it counts only when such a thing is on the page.
  */
 import type { Step } from "../commands"
-import { act, GUESS, SURE, type Scene, type Understanding } from "../meaning"
-import { NODE_CHOICES, pick, pickPage } from "../names"
-import { FILLABLE, findControl, type Control, type Kind } from "../screen"
-import { matches, rawOf, textOf, wholeOf, type Word } from "../text"
+import {
+  act,
+  GUESS,
+  say,
+  SURE,
+  type Scene,
+  type Understanding,
+} from "../meaning"
+import { isAdminPage, NODE_CHOICES, pick, pickPage } from "../names"
+import {
+  FILLABLE,
+  findControl,
+  labelsOf,
+  optionNamed,
+  SENDS,
+  type Control,
+  type Kind,
+} from "../screen"
+import { matches, rawOf, readWords, textOf, wholeOf, type Word } from "../text"
 import { bare } from "../words"
 
 /** One way to read a sentence as something to do on a page. */
@@ -102,6 +117,14 @@ function readings(words: Word[]): Reading[] {
   if (set?.field) found.push(fillIn(set.field, set.text!))
   const said = matches(words, "{field} (is|should be|should say|says) {text}")
   if (said?.field) found.push(fillIn(said.field, said.text!, { here: true }))
+  const called = matches(words, "(call|name|title) (it|this|that) {text}")
+  if (called?.text)
+    found.push(
+      fillIn([{ raw: "name", text: "name" }], called.text, {
+        kinds: TYPED,
+        loose: true,
+      })
+    )
   const made = matches(words, "(make|set|change|switch|put) {all}")
   if (made?.all)
     for (const [field, text] of splitsAnywhere(made.all))
@@ -125,7 +148,8 @@ function readings(words: Word[]): Reading[] {
     "(clear|empty|clear out|erase) {field}",
     "(delete|remove|clear|erase) (the|all the|all)? (text|words|everything|whats) (in|from) {field}"
   )
-  if (emptied?.field) found.push(fillIn(emptied.field, "", { kinds: TYPED }))
+  if (emptied?.field)
+    found.push(fillIn(emptied.field, "", { kinds: TYPED, loose: true }))
 
   const on = matches(
     words,
@@ -143,6 +167,16 @@ function readings(words: Word[]): Reading[] {
   if (turned)
     found.push(
       fillIn(turned, on ? "on" : "off", { kinds: TURNED, loose: true })
+    )
+  // "Hide the minimap" turns off "Show minimap".
+  const shown = matches(words, "(show|hide) (the|my|all)? {field}")
+  if (shown?.field)
+    found.push(
+      fillIn(
+        [{ raw: "show", text: "show" }, ...shown.field],
+        words[0].text === "show" ? "on" : "off",
+        { kinds: TURNED, here: true }
+      )
     )
 
   if (matches(words, "(press|hit) (escape|esc)"))
@@ -165,7 +199,8 @@ function readings(words: Word[]): Reading[] {
     words,
     "{verb} (it|this|that|them|now|the form|the message|changes|my changes|the changes|everything)?"
   )
-  if (verb?.verb && ACTS.test(textOf(verb.verb))) found.push(press(verb.verb))
+  if (verb?.verb && ACTS.test(textOf(verb.verb)))
+    found.push(press(verb.verb, { sure: textOf(verb.verb) === "submit" }))
   if (
     matches(
       words,
@@ -179,19 +214,39 @@ function readings(words: Word[]): Reading[] {
     "(open|show|view|go to|switch to|select|choose|pick|expand|push) (the)? {name}"
   )
   if (opened?.name) found.push(press(opened.name, { name: true }))
-  // The name alone: "new folder", "show more".
-  found.push(press(words, { name: true }))
   return found
+}
+
+/** What is called that, word for word: "new folder", "show more". A switch is turned on by it. */
+function calledThat(words: Word[], controls: Control[]): Step | null {
+  const found = findControl(nameOf(words), controls)
+  if (!found?.exact) return null
+  return "item" in found && TURNED.has(found.item.kind)
+    ? fillIn(words, "on").step
+    : press(words).step
 }
 
 /** What many buttons begin with. */
 const ACTS =
   /^(save|send|submit|publish|post|apply|confirm|create|update|finish|continue|connect|share|start|add|next|previous)$/
 
-/** Whether it is what a page of the app is called, which goes before a button with that name. */
-function namesPage(words: Word[], scene: Scene) {
+/** The page of the app that is called that. */
+function pageCalled(words: Word[], scene: Scene) {
   const page = pickPage(bare(words, "page", "screen"), scene)
-  return page !== null && "item" in page && page.score > 0.94
+  return page && "item" in page && page.score > 0.94 ? page.item : null
+}
+
+/**
+ * Whether that page goes before a button with that name. Not when it is only something else people call the page:
+ * "invoices" is Billing, until there is a workflow with that name in front of them.
+ */
+function goesFirst(words: Word[], scene: Scene) {
+  const page = pageCalled(words, scene)
+  const said = textOf(bare(words, "page", "screen"))
+  return (
+    page !== null &&
+    (isAdminPage(page.id) || textOf(readWords(page.label)) === said)
+  )
 }
 
 function fits(
@@ -210,6 +265,21 @@ function fits(
   return found.exact && (!has || has.includes(option)) ? found : null
 }
 
+/** "Choose public" and "make it public", where only one list has that. */
+function chosen(words: Word[], controls: Control[]): Understanding | null {
+  const said = matches(
+    words,
+    "(choose|select|pick|use|go with|switch to|change to|set to|make it|set it to|change it to|switch it to) (the)? {option} (option|one)?"
+  )?.option
+  if (!said) return null
+  const labels = labelsOf(controls)
+  const having = controls.flatMap(({ kind, off, options = [] }, index) => {
+    const at = kind === "list" && !off ? optionNamed(rawOf(said), options) : -1
+    return at < 0 ? [] : [{ field: labels[index], text: options[at] }]
+  })
+  return having.length === 1 ? act({ do: "fill_in", with: having[0] }) : null
+}
+
 /** Something that is on the page now. `names`: also when only its name was said, like "new folder". */
 export function onScreen(
   words: Word[],
@@ -219,9 +289,12 @@ export function onScreen(
   const screen = scene.screen?.()
   if (!screen) return null
   const controls = screen.controls.filter((control) => !control.frame)
+  const called =
+    names && !goesFirst(words, scene) ? calledThat(words, controls) : null
+  if (called) return act(called)
   for (const reading of readings(words)) {
     const { step, target, name } = reading
-    if (name && (!names || namesPage(target, scene))) continue
+    if (name && (!names || goesFirst(target, scene))) continue
     if (fits(reading, controls)) return act(step)
     // "Save" for "Save changes".
     const starts = textOf(target)
@@ -232,7 +305,50 @@ export function onScreen(
     )
       return act(step)
   }
-  return null
+  return names ? chosen(words, controls) : null
+}
+
+/** "Close the console" and "expand the sidebar": what the same button opens and closes, and how it is now. */
+export function foldable(words: Word[], scene: Scene): Understanding | null {
+  const { over = null, controls = [] } = scene.screen?.() ?? {}
+  const closing = matches(
+    words,
+    "(close|hide|collapse|fold|fold up|shut|minimize|minimise) (the|this|my)? {name}"
+  )?.name
+  const opening = matches(
+    words,
+    "(open|open up|show|expand|unfold) (the|this|my)? {name}"
+  )?.name
+  const name = closing ?? opening
+  // "Close the menu" is the one that is open now.
+  if (!name || matches(name, WINDOW)) return null
+  // "Show more" is a button of its own, whatever a menu called "More" does.
+  if (findControl(nameOf(words), controls)?.exact) return null
+  const said = nameOf(name)
+  // "Close the run history" is the window that is called that.
+  if (over && optionNamed(said, [over.title]) === 0)
+    return closing
+      ? act({ do: "press", with: { name: "close" } })
+      : say(`“${over.title}” is already open.`)
+  const found = findControl(
+    said,
+    controls.filter(({ open }) => open !== undefined)
+  )
+  if (!found || !("item" in found)) return null
+  // Something else can be opened as well, like a page. Only this can be folded out.
+  if (
+    opening &&
+    (!found.exact ||
+      (!/^(expand|unfold)$/.test(words[0].text) && goesFirst(name, scene)))
+  )
+    return null
+  const { item } = found
+  const label = labelsOf(controls)[controls.indexOf(item)]
+  return item.open === Boolean(opening)
+    ? say(
+        `“${item.name.replace(/^toggle\s+/i, "")}” is already ${opening ? "open" : "closed"}.`
+      )
+    : act({ do: "press", with: { name: label } })
 }
 
 const setting = (kind: Kind, name: string): Control => ({
@@ -252,13 +368,9 @@ export const SETTINGS: Control[] = [
 ]
 const SETTINGS_PAGE = "/settings"
 
-/**
- * The same for something that isn't on the page: it is on the settings page, or on one that is only just being opened.
- * And what can't mean anything else is tried, so Pika says that there is no such thing here.
- */
-export function onPage(words: Word[], scene: Scene): Understanding | null {
-  const ways = readings(words)
-  for (const reading of ways) {
+/** Something that is on the settings page, asked for from any page. */
+export function inSettings(words: Word[], scene: Scene): Understanding | null {
+  for (const reading of readings(words)) {
     const { step } = reading
     if (step.do !== "fill_in" || reading.name) continue
     const found = fits({ ...reading, sure: false }, SETTINGS)
@@ -270,10 +382,32 @@ export function onPage(words: Word[], scene: Scene): Understanding | null {
       steps.unshift({ do: "open_page", with: { page: SETTINGS_PAGE } })
     return { kind: "do", steps, sure: SURE }
   }
+  return null
+}
+
+/**
+ * Something that isn't on this page, but may be on one that is only just being opened. And what can't mean anything
+ * else is tried, so Pika says that there is no such thing here. That is for an AI to find out, if there is one: it may
+ * have another name.
+ */
+export function onPage(words: Word[], scene: Scene): Understanding | null {
+  const ways = readings(words)
+  // What a page that is only being opened has to choose from isn't known yet.
+  const chooses =
+    !scene.screen && /^(choose|select|pick|tick)$/.test(words[0].text)
   const reading = ways.find(
-    ({ sure, kinds, here }) => sure || (!scene.screen && kinds && !here)
+    ({ sure, kinds, here, name }) =>
+      sure || (!scene.screen && kinds && !here) || (chooses && name)
   )
-  if (reading) return act(reading.step)
+  if (reading) {
+    const { step, target } = reading
+    // "Click on credentials in the sidebar" is a page, said as if it were a button.
+    const page =
+      scene.screen && step.do === "press" ? pageCalled(target, scene) : null
+    if (page) return act({ do: "open_page", with: { page: page.id } })
+    const known = !scene.screen || SENDS.test(textOf(target))
+    return act(step, known ? SURE : GUESS)
+  }
   // In a window with something to fill in it is about that. Then Pika says what there is instead.
   const { over = null, controls = [] } = scene.screen?.() ?? {}
   const meant =
@@ -286,6 +420,8 @@ export function onPage(words: Word[], scene: Scene): Understanding | null {
 const WINDOW = "(window|dialog|popup|pop up|menu|box|sheet|panel|form)"
 const HERE = "(this|the|that)"
 const PAGE = "(page|screen|window|tab|site)"
+const WHERE =
+  "(here|in here|on this page|with this page|on this screen|in this window)"
 const MORE = "(a bit|a little|more|further|again|some more)"
 const ENDS = {
   top: "(top|start|beginning|very top)",
@@ -329,13 +465,17 @@ export function pageAsWhole(words: Word[]): Understanding | null {
     return act({ do: "press", with: { name: "close" } })
   const scrolled = scrolling(words)
   if (scrolled) return scrolled
+  if (matches(words, "(go to|open|show|show me|take me to)? (the)? next page"))
+    return act({ do: "press", with: { name: "next" } })
 
   if (
     matches(
       words,
       `(whats|what is|what do you see|what can you see|what do i see) on ${HERE} ${PAGE}`,
       "(what|which) (buttons|fields|options|things) are (there|here|on this page)",
-      "what (can|could|do) i do (here|on this page|with this page|on this screen)",
+      `what (else)? (can|could|do) i do ${WHERE}`,
+      `what (else)? (can|could) i (press|click|click on|tap|fill in|change|choose|edit|use) ${WHERE}?`,
+      "(whats|what is) (here|in here|in this window|in this menu)",
       "(where am i|which page is this|what page is this|what page am i on|which page am i on|what do you see)",
       `(whats|what is) ${HERE} ${PAGE} (for|about)?`,
       `(look at|describe) ${HERE} ${PAGE}`
@@ -375,7 +515,7 @@ export function stepSettings(
       words,
       "(open|show|edit|change|go to|see) (the)? (settings|options|setup|details) (of|for|from|in) (the|my)? {name}",
       "(open|show|edit|change|configure|setup|fill in|double click|double click on) (the|my)? {name} (settings|options|setup|details|step|node|block)",
-      "(configure|setup|edit|open|double click|double click on) (the|my)? {name}"
+      "(configure|setup|edit|change|adjust|open|double click|double click on) (the|my)? {name}"
     ) ?? {}
   if (!name) return null
   const types = new Set(scene.canvas.map(({ type }) => type))
@@ -389,21 +529,39 @@ export function stepSettings(
 }
 
 /** A message to everyone who uses the app is written on a page of the admin panel. An AI writes it as well. */
-export function toEveryone(words: Word[], { isAdmin }: Scene) {
+export function toEveryone(words: Word[], { isAdmin, canvas }: Scene) {
   const EVERYONE =
     "(all users|users|the users|my users|all my users|all the users|every user|everyone|everybody|all people|people|all members)"
   const NEWS =
     "(notification|push notification|push message|announcement|message|update|product update|news)"
-  if (
-    !isAdmin ||
-    !matches(
-      words,
-      `(push|send|write|post|publish|make|create|send out|new) (a|an|the|new|another|a new)? ${NEWS} (to|for) ${EVERYONE} {rest}?`,
-      `(notify|tell|inform|message|update) ${EVERYONE} {rest}?`,
-      `(push|send|post|publish) (a|an|the|new|another|a new)? ${NEWS} (in|on|under|from) (whats new|the whats new page|announcements) {rest}?`
-    )
+  const WRITE =
+    "push|send|send out|write|post|publish|make|create|add|put|give|new"
+  const A = "(a|an|the|new|another|a new|some)"
+  const WHATS_NEW =
+    "(the)? (whats new|announcements) (page|section|tab|messages|list)?"
+  const toAll = matches(
+    words,
+    `(${WRITE}) ${A}? ${NEWS} (to|for) ${EVERYONE} {rest}?`,
+    `(send|give|write|push) ${EVERYONE} ${A}? ${NEWS} {rest}?`,
+    `(notify|tell|inform|message|update) ${EVERYONE} {rest}?`,
+    `(${WRITE}|update|edit|change) ${A}? ${NEWS} (in|on|under|from|to|for) ${WHATS_NEW} {rest}?`
   )
-    return null
+  // An admin doesn't have to say who it is for.
+  const byAdmin =
+    isAdmin &&
+    matches(
+      words,
+      `(${WRITE}|update|edit|change) ${A}? (push|notification|push notification|announcement|product update)`,
+      `(${WRITE}|update|edit|change) ${A}? ${NEWS} (in|on|from|under|with) (the)? admin (panel|page|section)? {rest}?`,
+      `(${WRITE}|update|edit) (something|something new|anything)? (in|on|to|under)? (a|a new)? ${WHATS_NEW} {rest}?`,
+      `(${WRITE}|update|edit) (a|an|the) whats new (message|post|notification|entry|item)? {rest}?`
+    )
+  if (!toAll && !byAdmin) return null
+  // "Tell people on Telegram when it fails" is about the workflow that is open.
+  const elsewhere = /\b(slack|telegram|discord|gmail|email|sms|whatsapp)\b/
+  if (canvas?.length && (!isAdmin || elsewhere.test(textOf(words)))) return null
+  if (!isAdmin)
+    return say("Only an admin can send a message to everyone.", GUESS)
   const steps: Step[] = [
     { do: "open_page", with: { page: "/admin/announcements" } },
     { do: "look", with: {} },

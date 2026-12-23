@@ -22,6 +22,8 @@ import { learning, readPlan, WHAT_TO_LEARN } from "./topics/learning"
 import { music, theme } from "./topics/music"
 import { pages, questions, search } from "./topics/pages"
 import {
+  foldable,
+  inSettings,
   onPage,
   onScreen,
   pageAsWhole,
@@ -42,17 +44,33 @@ import {
   bare,
   correct,
   FRONT,
+  MORE_VERBS,
   PAGE_VERBS,
   title,
   VERBS,
 } from "./words"
+
+/** "Open the Delay settings, set the unit to hours and save": the button of that window, not the workflow. */
+const saveIt = (words: Word[]) =>
+  matches(
+    words,
+    "(save|apply) (it|this|that|them|everything|changes|the changes|my changes)?"
+  )
+    ? act({ do: "press", with: { name: "save" } })
+    : null
 
 function one(words: Word[], scene: Scene): Understanding {
   if (!words.length) return { kind: "unknown" }
   // Nothing behind a window can be used, so what is in it comes first.
   const inWindow = Boolean(scene.screen?.().over)
   return (
+    // "Cancel" is a button of the window, when Pika has nothing to stop.
+    (inWindow && matches(words, "cancel")
+      ? onScreen(words, scene, true)
+      : null) ??
     talk(words) ??
+    (scene.used ? saveIt(words) : null) ??
+    foldable(words, scene) ??
     // With a canvas open, "save" and "put a delay in here" are about that.
     (inWindow || !scene.canvas ? onScreen(words, scene, inWindow) : null) ??
     refusals(words) ??
@@ -64,7 +82,8 @@ function one(words: Word[], scene: Scene): Understanding {
     toEveryone(words, scene) ??
     learning(words, scene) ??
     creating(words) ??
-    openWorkflow(words) ??
+    inSettings(words, scene) ??
+    openWorkflow(words, scene) ??
     // With a canvas open, "connect the delay to telegram" is about its steps.
     (scene.canvas && /^(connect|link)$/.test(words[0].text)
       ? steps(words, scene)
@@ -101,14 +120,28 @@ function split(words: Word[], starts: (word: Word) => boolean): Word[][] {
 const isVerb = new Set([...VERBS.split(" "), ...PAGE_VERBS.split(" ")])
 /** After "learn how to…" most verbs belong to the subject: "…build and run Docker images". */
 const MOVES_ON = new Set("open play go show take turn switch pause".split(" "))
+/** On a page more words can start the next thing to do. In "make a workflow that…" they are what its steps do. */
+const ON_A_PAGE = new Set([...isVerb, ...MORE_VERBS.split(" ")])
+const USES_A_PAGE = new Set([
+  ...PAGE_VERBS.split(" "),
+  ...MORE_VERBS.split(" "),
+  ..."open go show take switch turn".split(" "),
+])
+
+function startsNext(first: string) {
+  if (/^(learn|study|teach)$/.test(first)) return MOVES_ON
+  return USES_A_PAGE.has(first) ? ON_A_PAGE : isVerb
+}
 
 /** "open credentials and play lofi" is two requests; "add a delay and gmail" is one. */
-const clauses = (words: Word[]) =>
-  split(words, (word) =>
-    (/^(learn|study|teach)$/.test(words[0].text) ? MOVES_ON : isVerb).has(
-      word.text
-    )
-  )
+function clauses(words: Word[]) {
+  const starts = startsNext(words[0].text)
+  return split(words, (word) => starts.has(word.text))
+}
+
+/** Using the app the way they do. Whether there is such a thing on the page, shows when it is tried. */
+const byHand = ({ do: what }: Step) =>
+  /^(press|fill_in|open_page|look)$/.test(what)
 
 /** Steps that belong together become one: a new workflow takes in the steps added to it right after. */
 function merge(steps: Step[]): Step[] {
@@ -149,11 +182,16 @@ function merge(steps: Step[]): Step[] {
 function several(parts: Word[][], scene: Scene): Understanding | null {
   if (parts.length < 2) return null
   const done: Step[] = []
+  let sure = SURE
   // A step added right after "create a workflow" goes into that workflow, wherever we are now.
   let there = scene
   for (const [index, part] of parts.entries()) {
     const meant = one(part, there)
-    if (!("sure" in meant) || meant.sure < CLEAR) return null
+    if (!("sure" in meant)) return null
+    if (meant.sure < CLEAR) {
+      if (meant.kind !== "do" || !meant.steps.every(byHand)) return null
+      sure = GUESS
+    }
     if (meant.kind !== "do") {
       const last = index === parts.length - 1
       return last && meant.kind !== "say"
@@ -166,10 +204,12 @@ function several(parts: Word[][], scene: Scene): Understanding | null {
     // Another page or a window may be open then, and what is on it isn't known yet.
     if (meant.steps.some((step) => step.do !== "fill_in"))
       there = { ...there, screen: undefined }
+    if (meant.steps.some(({ do: what }) => /^(press|open_step)$/.test(what)))
+      there = { ...there, used: true }
     const opens = meant.steps.findLast((step) => step.do === "open_page")
-    if (opens) there = { ...there, path: opens.with.page }
+    if (opens) there = { ...there, path: opens.with.page, used: false }
   }
-  return { kind: "do", steps: merge(done), sure: SURE }
+  return { kind: "do", steps: merge(done), sure }
 }
 
 /** What someone means, as far as Pika can tell by itself. */
@@ -204,7 +244,11 @@ export function understand(sentence: string, scene: Scene): Understanding {
       : meant
   }
 
-  const meant = several(clauses(words), scene) ?? one(words, scene)
+  // A button can be called "Save and send".
+  const parts = clauses(words)
+  const button = parts.length > 1 ? onScreen(words, scene, false) : null
+  const isButton = button?.kind === "do" && button.steps[0].do === "press"
+  const meant = (isButton ? button : several(parts, scene)) ?? one(words, scene)
   if ("sure" in meant && meant.sure >= CLEAR) return meant
   // "Open settings then dark mode": no verb to split at, but both halves are clear.
   return (

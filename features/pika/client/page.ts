@@ -4,16 +4,24 @@
  * waits for a real mouse or for keys, so those are worked with keys.
  */
 import type { Care } from "../lib/caution"
-import { pick, sameWord } from "../lib/names"
 import { takeDate } from "../lib/phrases"
-import type { Change, Control, Kind, Screen } from "../lib/screen"
-import { readWords, textOf, toNumber } from "../lib/text"
+import {
+  optionNamed,
+  type Change,
+  type Control,
+  type Kind,
+  type Screen,
+} from "../lib/screen"
+import { readWords, toNumber } from "../lib/text"
+import { makeWayFor } from "./panel"
 
 /** With where it is on the page. */
 export type Found = Control & {
   element: HTMLElement
   /** The buttons of a list that is a row of them, in the order of its options. */
   choices?: HTMLElement[]
+  /** Why it can't be used now, where the page says so. */
+  why?: string
 }
 export type Seen = Omit<Screen, "controls"> & { controls: Found[] }
 
@@ -31,9 +39,7 @@ const marked = (mark: Mark) => `[data-pika~="${mark}"]`
 const CARES: Care[] = ["never", "theirs", "ask", "free"]
 
 const MINE = marked("hidden")
-/** A window that is open hides everything behind it this way as well. */
-const AWAY = `${MINE}, [aria-hidden="true"], [inert]`
-const FRAME = `${marked("frame")}, [data-slot="sidebar"]`
+const FRAME = `${marked("frame")}, [data-slot="sidebar"], [data-slot="sidebar-trigger"]`
 const PRIVATE = marked("private")
 
 const CONTROLS = [
@@ -58,13 +64,25 @@ const CONTROLS = [
 ].join(", ")
 
 const LABELS = 'label, [data-slot$="-label"]'
-const TITLES = `h1, h2, h3, h4, h5, h6, legend, th, [role="heading"], [data-slot$="-title"], ${LABELS}`
-/** Parts of a page that are about one thing. */
-const ITEMS =
-  'li, tr, article, fieldset, form, section, [role="row"], [role="dialog"], [role="alertdialog"], [role="group"][aria-label], [data-slot="card"], [data-slot="item"]'
+const HEADINGS =
+  'h1, h2, h3, h4, h5, h6, legend, th, [role="heading"], [data-slot$="-title"]'
+const TITLES = `${HEADINGS}, ${LABELS}`
 const ASKS = '[role="alertdialog"]'
 const DIALOGS = `[role="dialog"], ${ASKS}`
 const MENUS = '[role="menu"], [role="listbox"]'
+/** Parts of a page that are one of several, and say with their first words which one. */
+const ITEMS =
+  'li, tr, article, [role="row"], [data-slot="card"], [data-slot="item"]'
+/** Parts of a page that are about one thing. */
+const PARTS = `${ITEMS}, fieldset, form, section, ${DIALOGS}, [role="group"][aria-label]`
+
+/** Was closed, and is only still fading away. In a tab that isn't in view it doesn't get any further than that. */
+const CLOSING = `:is(${DIALOGS}, ${MENUS})[data-state="closed"]`
+const OPEN = `:is(${DIALOGS}, ${MENUS})[data-state="open"]`
+
+/** What can't be used now. A window that is open hides all that is behind it, until it has faded away. */
+const away = () =>
+  `${MINE}, ${CLOSING}, [inert], [aria-hidden="true"]${document.querySelector(OPEN) ? "" : ":not([data-aria-hidden])"}`
 
 const squeeze = (text: string | null | undefined) =>
   (text ?? "").replace(/\s+/g, " ").trim()
@@ -97,10 +115,8 @@ const labelled = (element: Element) =>
   byIds(element.getAttribute("aria-labelledby")) ||
   squeeze(element.getAttribute("aria-label"))
 
-/** The words on it. A card has a lot of them: then it is its title, or the first line. */
-function wordsOn(element: HTMLElement) {
-  const title = element.querySelector(TITLES)
-  if (title) return squeeze(title.textContent)
+/** The first line of text in it, without a badge or a number that is beside it. */
+function firstLine(element: HTMLElement) {
   const pictures = [...element.querySelectorAll<HTMLElement>(PICTURE)]
   const initials = new Set(pictures.map((one) => squeeze(one.innerText)))
   const lines = element.innerText
@@ -109,6 +125,10 @@ function wordsOn(element: HTMLElement) {
     .filter((line) => line && !initials.has(line))
   return lines.find((line) => /\p{L}{2}/u.test(line)) ?? lines[0] ?? ""
 }
+
+/** The words on it. A card has a lot of them: then it is its title, or the first line. */
+const wordsOn = (element: HTMLElement) =>
+  firstLine(element.querySelector<HTMLElement>(TITLES) ?? element)
 
 /** "Text to review", where the label goes on with "You can edit it before approving." */
 const firstSentence = (text: string) =>
@@ -234,6 +254,12 @@ function isOn(element: HTMLElement): boolean | undefined {
   return state === null ? undefined : state !== "false"
 }
 
+/** Whether what it opens shows now. Undefined: it opens nothing, or doesn't say. */
+export function isOpen(element: HTMLElement): boolean | undefined {
+  const state = element.getAttribute("aria-expanded")
+  return state === null ? undefined : state === "true"
+}
+
 const SECRETS =
   /\b(password|passcode|passphrase|secret|api key|access token|private key|one[- ]time code|connection (url|string))\b/i
 
@@ -253,6 +279,8 @@ const leavesApp = (element: HTMLElement) =>
 
 /** What Pika has put in fields, so it can be told apart from what the person wrote. */
 const written = new WeakMap<Element, string>()
+/** The last of them. */
+let typed: Element | null = null
 
 function controlOf(element: HTMLElement, kind: Kind, name: string): Found {
   const marks = element
@@ -271,6 +299,7 @@ function controlOf(element: HTMLElement, kind: Kind, name: string): Found {
       element.matches(":disabled") ||
       element.getAttribute("aria-disabled") === "true",
     on: isOn(element),
+    open: kind === "list" || kind === "field" ? undefined : isOpen(element),
     personal: element.closest(PRIVATE) !== null,
     mark: CARES.find((care) => marks?.includes(care)),
     red: element.dataset.variant === "destructive",
@@ -292,6 +321,8 @@ function controlOf(element: HTMLElement, kind: Kind, name: string): Found {
           : undefined,
     leaves: leavesApp(element),
   }
+  const title = squeeze(element.getAttribute("title"))
+  if (control.off && title !== name) control.why = title
   if (isField(element) && kind === "field") {
     const { value } = element
     control.secret = isSecret(element, name)
@@ -355,31 +386,34 @@ function* textsIn(root: Element, without = "") {
 }
 
 /**
- * What a part of the page is about: its title, or the first words in it that aren't on the control itself. `without`:
- * what isn't one.
+ * What a part of the page is about: its title, or the first words in it that aren't on the control itself. With `any`,
+ * the name of a field counts too.
  */
 function titleOf(
   box: Element,
   { element, name }: Found,
-  without = DECORATION
+  any: boolean
 ): { text: string; from: Element } | null {
   const said = labelled(box)
   if (said) return { text: said, from: box }
   const other = (text: string) =>
     /\p{L}{2}|\d/u.test(text) && cut(text, 70) !== name
-  for (const title of box.querySelectorAll(TITLES)) {
-    const text = squeeze(title.textContent)
-    if (
-      !element.contains(title) &&
-      !title.contains(element) &&
-      !title.matches(without) &&
-      other(text)
-    )
+  for (const title of box.querySelectorAll<HTMLElement>(
+    any ? TITLES : HEADINGS
+  )) {
+    const text = firstLine(title)
+    if (!element.contains(title) && !title.contains(element) && other(text))
       return { text, from: title }
   }
-  for (const { node, around, text } of textsIn(box, without))
-    if (!element.contains(node) && other(squeeze(text)))
-      return { text: squeeze(text), from: around }
+  // The first words in a form say nothing about the button at its end.
+  if (!any && !box.matches(ITEMS)) return null
+  const without = any ? DECORATION : `${DECORATION}, ${LABELS}`
+  for (const { around, text } of textsIn(box, without)) {
+    if (element.contains(around)) continue
+    // One line can be in pieces: "No key is called", and what was looked for.
+    const line = squeeze(around.contains(element) ? text : around.textContent)
+    if (other(line)) return { text: line, from: around }
+  }
   return null
 }
 
@@ -388,51 +422,72 @@ function titleOf(
  * another of them, which is its row or its card, whatever that is made of.
  */
 function placeAll(controls: Found[]) {
-  const twins = new Map<string, Found[]>()
-  for (const control of controls) {
-    const name = control.name.toLowerCase()
-    twins.set(name, [...(twins.get(name) ?? []), control])
+  const alike = (nameOf: (control: Found) => string) => {
+    const groups = new Map<string, Found[]>()
+    for (const control of controls) {
+      const name = nameOf(control).toLowerCase()
+      groups.set(name, [...(groups.get(name) ?? []), control])
+    }
+    return (control: Found) =>
+      groups
+        .get(nameOf(control).toLowerCase())!
+        .filter(({ element }) => element !== control.element)
   }
-  const place = (control: Found, box: Element, without?: string) => {
-    const title = titleOf(box, control, without)
-    if (!title) return
-    control.within = cut(title.text, 50)
-    control.belongsToSomeone = title.from.closest(PRIVATE) !== null
+  const place = (control: Found, box: Element, any = false) => {
+    const title = titleOf(box, control, any)
+    const text = title && cut(title.text, 50)
+    if (!text || text === control.within) return
+    control.within = [control.within, text].filter(Boolean).join(", ")
+    control.belongsToSomeone ||= title.from.closest(PRIVATE) !== null
   }
+  /** By the biggest part of the page around it that has none of the others in it. */
+  const placeAmong = (control: Found, others: Found[]) => {
+    let box: Element = control.element
+    while (
+      box.parentElement &&
+      !others.some(({ element }) => box.parentElement!.contains(element))
+    )
+      box = box.parentElement
+    place(control, box, true)
+  }
+
+  const twins = alike(({ name }) => name)
   for (const control of controls) {
     if (control.within || control.kind === "choice") continue
-    const others = twins
-      .get(control.name.toLowerCase())!
-      .filter(({ element }) => element !== control.element)
-    let box: Element = control.element
+    const others = twins(control)
     if (others.length) {
-      while (
-        box.parentElement &&
-        !others.some(({ element }) => box.parentElement!.contains(element))
-      )
-        box = box.parentElement
-      place(control, box)
-    } else {
-      for (let up = 0; up < 3 && !control.within; up++) {
-        const next = box.parentElement?.closest(ITEMS)
-        if (!next) break
-        box = next
-        // "Save" isn't about the first field above it.
-        place(
-          control,
-          box,
-          control.kind === "button" ? `${DECORATION}, ${LABELS}` : undefined
-        )
-      }
+      placeAmong(control, others)
+      continue
     }
+    let box: Element = control.element
+    for (let up = 0; up < 3 && !control.within; up++) {
+      const next = box.parentElement?.closest(PARTS)
+      if (!next) break
+      box = next
+      place(control, box)
+    }
+  }
+  // "No limit" can be in a row "Per day" twice: one for free accounts, and one for paid ones.
+  const stillTwins = alike(({ name, within }) => `${name}\n${within}`)
+  for (const control of controls) {
+    if (!control.within || control.kind === "choice") continue
+    const others = stillTwins(control)
+    if (others.length) placeAmong(control, others)
   }
 }
 
-/** The windows, menus and lists that are open. The one on top comes last. */
-const openNow = () =>
-  [...document.querySelectorAll<HTMLElement>(`${DIALOGS}, ${MENUS}`)].filter(
-    (element) => !element.closest(AWAY) && visible(element)
+/** The ones of these that can be seen and used now. */
+function inUse<E extends Element = HTMLElement>(
+  selector: string,
+  without = away()
+) {
+  return [...document.querySelectorAll<E>(selector)].filter(
+    (element) => !element.closest(without) && visible(element)
   )
+}
+
+/** The windows, menus and lists that are open. The one on top comes last. */
+const openNow = () => inUse(`${DIALOGS}, ${MENUS}`)
 
 /** The window, menu or list that has to be dealt with before anything behind it. */
 export const topWindow = (): HTMLElement | null =>
@@ -441,13 +496,13 @@ export const topWindow = (): HTMLElement | null =>
     ? (openNow().at(-1) ?? null)
     : null
 
-const aboutWindow = (element: HTMLElement) => ({
-  title: cut(
-    labelled(element) || squeeze(element.querySelector(TITLES)?.textContent),
-    160
-  ),
-  text: byIds(element.getAttribute("aria-describedby")),
-})
+function aboutWindow(element: HTMLElement) {
+  const title = element.querySelector<HTMLElement>(HEADINGS)
+  return {
+    title: cut(labelled(element) || (title ? firstLine(title) : ""), 160),
+    text: byIds(element.getAttribute("aria-describedby")),
+  }
+}
 
 /** The page itself, without the header above it. */
 const pagePart = () =>
@@ -479,7 +534,7 @@ const nameInHeader = () =>
 export function pageTitle() {
   const title = pagePart().querySelector<HTMLElement>("h1")
   const name =
-    (title && visible(title) && squeeze(title.textContent)) ||
+    (title && visible(title) && firstLine(title)) ||
     nameInHeader() ||
     document.title.split(" · ")[0]
   const within = pageWithin()
@@ -489,14 +544,7 @@ export function pageTitle() {
 /** What the page says is wrong. */
 const problemsNow = () => [
   ...new Set(
-    [
-      ...document.querySelectorAll<HTMLElement>(
-        '[role="alert"], [data-slot="field-error"]'
-      ),
-    ]
-      .filter(
-        (element) => !element.closest(`${AWAY}, ${PRIVATE}`) && visible(element)
-      )
+    inUse('[role="alert"], [data-slot="field-error"]', `${away()}, ${PRIVATE}`)
       .map((element) => cut(squeeze(element.innerText), 200))
       .filter(Boolean)
   ),
@@ -510,8 +558,7 @@ const inStepSettings = (over: Element | null) =>
 export function readScreen(): Seen {
   const over = topWindow()
   const controls: Found[] = []
-  for (const element of document.querySelectorAll<HTMLElement>(CONTROLS)) {
-    if (element.closest(AWAY) || !visible(element)) continue
+  for (const element of inUse(CONTROLS)) {
     const kind = kindOf(element)
     if (!kind) continue
     // For screen readers only, like "Skip to content". A field that is drawn some other way is one to use.
@@ -525,6 +572,8 @@ export function readScreen(): Seen {
   }
   controls.push(...groupsOf(controls.filter(({ kind }) => kind === "choice")))
   placeAll(controls)
+  // On a phone the sidebar is a window over the page, and then it is what there is to press.
+  if (over) for (const control of controls) control.frame = false
   if (inStepSettings(over))
     for (const control of controls) {
       delete control.value
@@ -545,7 +594,7 @@ export function pageText(): string {
   let block: Element | null = null
   for (const { around, text } of textsIn(
     root,
-    `${AWAY}, ${marked("secret")}`
+    `${away()}, ${marked("secret")}`
   )) {
     let box: Element = around
     while (
@@ -580,10 +629,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const LOADING =
   '[aria-busy="true"], [data-slot="skeleton"], [data-slot="spinner"], .animate-spin'
-const loadingNow = () =>
-  [...document.querySelectorAll(LOADING)].filter(
-    (element) => !element.closest(AWAY) && visible(element)
-  )
+const loadingNow = () => inUse<Element>(LOADING)
 
 const LONGEST_MS = 9_000
 /** How long something may take to start: a page that is fetched before anything moves, for one. */
@@ -591,6 +637,8 @@ const START_MS = 1_200
 const QUIET_MS = 280
 /** What was saved may still open a page. */
 const QUIET_AFTER_WORK_MS = 650
+/** The longest that a window that was closed is waited for, as the cursor goes somewhere else once it is gone. */
+const FADE_MS = 700
 
 /** Whether something on the page changed, apart from Pika itself. */
 const changed = ({ target, addedNodes, removedNodes }: MutationRecord) => {
@@ -641,6 +689,8 @@ export async function settled(
         worked = true
         last = Date.now()
       }
+      if (Date.now() - began < FADE_MS && document.querySelector(CLOSING))
+        last = Date.now()
       if (Date.now() - last < (worked ? QUIET_AFTER_WORK_MS : quiet)) continue
       if (patient && !moved && !worked && Date.now() - began < START_MS)
         continue
@@ -649,6 +699,21 @@ export async function settled(
   } finally {
     observer.disconnect()
   }
+}
+
+/** What is drawn in the place of a page, or of a part of it, until that is there. */
+const TO_COME = '[aria-busy="true"], [data-slot="skeleton"]'
+/** The longest that is waited for it before Pika makes do with what there is. */
+const TO_COME_MS = 8_000
+
+export const isLoading = () => inUse<Element>(TO_COME).length > 0
+
+/** Waits for what is still being loaded on the page. False: all of it was there already. */
+export async function loaded(signal?: AbortSignal) {
+  if (!isLoading()) return false
+  const until = Date.now() + TO_COME_MS
+  while (isLoading() && Date.now() < until && !signal?.aborted) await pause(60)
+  return true
 }
 
 /**
@@ -717,6 +782,10 @@ function askedIn(element: HTMLElement) {
   }
 }
 
+/** What the page does by itself now, after something that wasn't a button on it. */
+export const whatFollows = (watch: Watch) =>
+  doing(() => {}, watch, { patient: true })
+
 export type Did = Change & {
   /** The window that has opened, to know when it is gone. */
   opened: HTMLElement | null
@@ -775,14 +844,27 @@ async function doing(
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
+/** Whether something lies over it, other than Pika itself: scrolling gets it out from under that. */
+function covered(element: HTMLElement) {
+  const { left, top, width, height } = element.getBoundingClientRect()
+  const there = document.elementFromPoint(left + width / 2, top + height / 2)
+  return (
+    there !== null &&
+    !element.contains(there) &&
+    !there.contains(element) &&
+    !there.closest(MINE)
+  )
+}
+
 /** Draws a ring around something for a moment, so it can be seen what Pika uses, or means. */
-export function pointAt(element: HTMLElement, ms: number) {
+function pointAt(element: HTMLElement, ms: number) {
   const box = element.getBoundingClientRect()
   if (
     box.top < 60 ||
     box.bottom > window.innerHeight - 20 ||
     box.left < 0 ||
-    box.right > window.innerWidth
+    box.right > window.innerWidth ||
+    covered(element)
   )
     element.scrollIntoView({ block: "center", inline: "nearest" })
   document.querySelector(".pika-point")?.remove()
@@ -805,6 +887,12 @@ export function pointAt(element: HTMLElement, ms: number) {
     requestAnimationFrame(follow)
   }
   follow()
+}
+
+/** Marks something the person has to see, to press it or to answer a question about it. */
+export function mark(element: HTMLElement) {
+  pointAt(element, 4_000)
+  makeWayFor(element)
 }
 
 const SHOWN_MS = 340
@@ -846,7 +934,7 @@ const key = (element: HTMLElement, name: string) =>
 const TAKES_KEYS =
   '[data-slot="select-trigger"], [data-slot="select-item"], [aria-haspopup="menu"]:not([role="menuitem"])'
 
-function use(element: HTMLElement) {
+function activate(element: HTMLElement) {
   if (element.matches(TAKES_KEYS)) return void key(element, "Enter")
   if (element.getAttribute("role") === "tab")
     element.dispatchEvent(
@@ -869,7 +957,7 @@ export async function pressControl({ element, kind }: Found, watch: Watch) {
   }
   return keepingFocus(async () => {
     await show(element)
-    return doing(() => use(element), watch, {
+    return doing(() => activate(element), watch, {
       patient: true,
       leads: leadsAway(element),
     })
@@ -918,34 +1006,6 @@ function setValue(
   )!.set!.call(field, value)
   field.dispatchEvent(new Event("input", { bubbles: true }))
   field.dispatchEvent(new Event("change", { bubbles: true }))
-}
-
-/** Which of the names was meant: the same one, or the only one that fits. */
-function optionNamed(said: string, names: string[]): number {
-  const plain = (text: string) => textOf(readWords(text))
-  const wanted = plain(said)
-  const same = names.findIndex((name) => plain(name) === wanted)
-  if (same >= 0) return same
-  const found = pick(
-    readWords(said),
-    names.map((name, index) => ({
-      id: String(index),
-      label: name,
-      names: [plain(name)],
-    }))
-  )
-  if (found) return "item" in found ? Number(found.item.id) : -1
-  // "Name" is "Name A–Z", when no other one has that word.
-  const words = readWords(said)
-  const having = names.flatMap((name, index) => {
-    const inName = readWords(name)
-    return words.every((word) =>
-      inName.some((other) => sameWord(word.text, other.text))
-    )
-      ? [index]
-      : []
-  })
-  return words.length && having.length === 1 ? having[0] : -1
 }
 
 const EXAMPLES: Partial<Record<string, string>> = {
@@ -1013,20 +1073,16 @@ async function chooseFrom(
     else choices?.[at].click()
     return null
   }
-  use(element)
+  activate(element)
   let items: HTMLElement[] = []
   for (let wait = 0; wait < 20 && !items.length; wait++) {
     await pause(50)
-    items = [
-      ...document.querySelectorAll<HTMLElement>(
-        '[role="listbox"] [role="option"]'
-      ),
-    ].filter((item) => !item.closest(AWAY) && visible(item))
+    items = inUse('[role="listbox"] [role="option"]')
   }
   const names = items.map(wordsOn)
   const at = optionNamed(text, names)
   if (at >= 0) {
-    use(items[at])
+    activate(items[at])
     return null
   }
   const { activeElement: focused } = document
@@ -1084,6 +1140,7 @@ export const fillControl = (
       if (wanted && !element.value && example)
         return { problem: `“${name}” takes ${example}.` }
       written.set(element, element.value)
+      typed = element
       return { change }
     }
     if (kind === "list") {
@@ -1110,6 +1167,22 @@ export const fillControl = (
     }
   })
 
+/** What Enter would press: the button that sends the form something was typed in last, or the only one there is. */
+export function sendingButton(controls: Found[]): Found | undefined {
+  const formOf = ({ element }: Found) =>
+    element instanceof HTMLButtonElement && element.type === "submit"
+      ? element.form
+      : null
+  const sending = controls.filter(
+    (control) => !control.frame && formOf(control)
+  )
+  const last = typed?.isConnected ? typed.closest("form") : null
+  return (
+    sending.find((control) => formOf(control) === last) ??
+    (sending.length === 1 ? sending[0] : undefined)
+  )
+}
+
 /** Opens the settings of a step on the canvas, as a double click on it does. */
 export async function openStepSettings(
   id: string,
@@ -1134,8 +1207,13 @@ export async function openStepSettings(
 
 /** Closes the window or menu that is on top, as Escape does. Null when there is none. */
 export async function closeTop(watch: Watch): Promise<Did | null> {
-  const top = openNow().at(-1)
+  const top = topWindow() ?? inUse(OPEN).at(-1)
   return top ? keepingFocus(() => doing(() => key(top, "Escape"), watch)) : null
+}
+
+/** On a phone the sidebar lies over the page, and it would stay there when another one is opened. */
+export async function closeSidebar(watch: Watch) {
+  if (topWindow()?.matches('[data-sidebar="sidebar"]')) await closeTop(watch)
 }
 
 /** Scrolls what is on top. False when there is nothing more that way. */

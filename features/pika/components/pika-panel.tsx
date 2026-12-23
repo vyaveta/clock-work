@@ -29,7 +29,13 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
-import { closePanel, draftTaken, shrinkPanel, usePanel } from "../client/panel"
+import {
+  closePanel,
+  comeBack,
+  draftTaken,
+  shrinkPanel,
+  usePanel,
+} from "../client/panel"
 import {
   choose,
   clearPika,
@@ -402,7 +408,7 @@ function Ask({
               ? "Tell Pika what to do"
               : "Open, press, add, search, learn…"
         }
-        className="field-sizing-content max-h-28 min-h-6 min-w-0 flex-1 resize-none bg-transparent text-sm leading-6 outline-none placeholder:text-muted-foreground"
+        className="field-sizing-content max-h-28 min-h-6 min-w-0 flex-1 resize-none bg-transparent text-base leading-6 outline-none placeholder:text-muted-foreground sm:text-sm"
       />
       <Button
         type="submit"
@@ -491,6 +497,7 @@ export function PikaPanel({
   useEffect(() => {
     if (!small && hasKeyboard()) field.current?.focus()
   }, [small])
+  useEffect(comeBack, [path])
 
   // A "try it" button elsewhere has words for the field.
   const [taken, setTaken] = useState("")

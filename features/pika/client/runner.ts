@@ -6,6 +6,7 @@ import { createId } from "@paralleldrive/cuid2"
 import type { ReactFlowInstance } from "@xyflow/react"
 import { useStore } from "jotai"
 import { useTheme } from "next-themes"
+import { toast } from "sonner"
 import { PAGINATION } from "@/config/constants"
 import { leaveGuarded, onGuardEntry } from "@/features/editor/lib/leave-guard"
 import {
@@ -41,6 +42,7 @@ import { useTRPC, useTRPCClient } from "@/trpc/client"
 import { setUpHint, stepNamed, toNewSteps } from "../lib/canvas"
 import {
   isPageStep,
+  usesScreen,
   type PageStep,
   type Step,
   type StepSpec,
@@ -70,8 +72,8 @@ import {
 } from "../lib/names"
 import { readWords, textOf } from "../lib/text"
 import { fileNames, openFileId } from "../lib/topics/files"
-import { onPage } from "./hands"
-import { arrived } from "./page"
+import { askedFirst, onPage } from "./hands"
+import { arrived, closeSidebar, loaded, settled, type Watch } from "./page"
 import { besidePanel } from "./panel"
 
 export type Outcome = {
@@ -84,6 +86,8 @@ export type Outcome = {
   later?: string
   /** The AI that answered. */
   by?: string
+  /** They gave a password or a key for it. */
+  secret?: boolean
   /** It didn't work, so whatever was to come after it is left. */
   failed?: boolean
   /** The answer to a question. It is said even when an AI has already said what it was going to do. */
@@ -197,27 +201,47 @@ export function useRunner({
   return useCallback(
     async (step: Step, asked: Asked = {}): Promise<Outcome> => {
       const { live = false, aloud = false, signal } = asked
-      /** Asks about unsaved changes, if there are any. False: the person chose to stay. */
-      const leave = () =>
-        new Promise<boolean>((resolve) => {
-          const go = () => resolve(true)
-          if (!leaveGuarded(go, () => resolve(false))) go()
-        })
-      const STAYED = failed("Okay, we'll stay here.")
+      const watch: Watch = {
+        busy: () => queryClient.isMutating() + queryClient.isFetching() > 0,
+        signal,
+      }
 
       const goTo = (href: string) => {
         const from = window.location.pathname
         if (new URL(href, window.location.href).pathname !== from)
           onTheWay.current = from
+        void closeSidebar(watch)
         if (onGuardEntry()) router.replace(href)
         else router.push(href)
       }
 
-      const open = async (href: string, say: string): Promise<Outcome> => {
-        if (!(await leave())) return STAYED
-        goTo(href)
-        return { say }
+      /**
+       * Goes on once nothing unsaved is left behind. If there is something, the page asks about it, and Pika passes that
+       * on. The rest follows when they have answered, Pika or the page itself.
+       */
+      const leaving = async (
+        goOn: () => Outcome | Promise<Outcome>
+      ): Promise<Outcome> => {
+        const later = async () => {
+          try {
+            const { failed: wrong, say } = await goOn()
+            if (wrong) toast.error(say)
+          } catch (error) {
+            toast.error(problemOf(error))
+          }
+        }
+        const asking = await askedFirst(
+          () => leaveGuarded(() => void later()),
+          { watch, asked }
+        )
+        return asking ?? goOn()
       }
+
+      const open = (href: string, say: string) =>
+        leaving(() => {
+          goTo(href)
+          return { say }
+        })
 
       /** Opens a workflow and waits for its canvas. Null when that takes too long. */
       const openCanvas = async (
@@ -431,17 +455,17 @@ export function useRunner({
           : open(page, `Opening ${label}.`)
       }
 
-      /** Something on the page itself, whatever page that is. */
-      const onThisPage = async (step: PageStep): Promise<Outcome> => {
-        const watch = {
-          busy: () => queryClient.isMutating() + queryClient.isFetching() > 0,
-          signal,
-        }
-        // A page that was asked for just before this has to be there first.
+      /** Waits for a page that was asked for just before this, or that is still being loaded. */
+      const pageThere = async () => {
         const from = onTheWay.current
         onTheWay.current = null
         if (from === window.location.pathname) await arrived(from, watch)
-        return onPage(step, {
+        else if (await loaded(signal)) await settled(watch)
+      }
+
+      /** Something on the page itself, whatever page that is. */
+      const onThisPage = (step: PageStep): Promise<Outcome> =>
+        onPage(step, {
           watch,
           asked,
           openPage: (name) => {
@@ -457,18 +481,23 @@ export function useRunner({
             const open = canvas()
             const node = open && stepNamed(name, open.editor.getNodes())
             if (!node) return null
-            await open.editor.fitView({
+            const shown = open.editor.fitView({
               nodes: [{ id: node.id }],
               duration: 250,
               padding: besidePanel(),
               maxZoom: 1.1,
             })
+            // It never gets there in a tab that isn't in view.
+            await Promise.race([
+              shown,
+              new Promise((resolve) => setTimeout(resolve, 500)),
+            ])
             return node.id
           },
         })
-      }
 
       const doIt = async (): Promise<Outcome> => {
+        if (usesScreen(step)) await pageThere()
         if (isPageStep(step)) return onThisPage(step)
         switch (step.do) {
           case "open_page":
@@ -490,12 +519,13 @@ export function useRunner({
                   },
                 }
               }
-              if (!(await leave())) return STAYED
-              return (await openCanvas(last.id))
-                ? {
-                    say: `Opening ${quoted(last.name)}, the one you edited last.`,
-                  }
-                : failed(`${quoted(last.name)} is taking long to open.`)
+              return leaving(async () =>
+                (await openCanvas(last.id))
+                  ? {
+                      say: `Opening ${quoted(last.name)}, the one you edited last.`,
+                    }
+                  : failed(`${quoted(last.name)} is taking long to open.`)
+              )
             }
             const found = await findWorkflow(name, (label) => ({
               do: "open_workflow",
@@ -504,32 +534,35 @@ export function useRunner({
             if ("outcome" in found) return found.outcome
             if (openWorkflowId() === found.item.id)
               return { say: `${quoted(found.item.name)} is already open.` }
-            if (!(await leave())) return STAYED
-            return (await openCanvas(found.item.id))
-              ? { say: `Opening ${quoted(found.item.name)}.` }
-              : failed(`${quoted(found.item.name)} is taking long to open.`)
+            const { id, name: called } = found.item
+            return leaving(async () =>
+              (await openCanvas(id))
+                ? { say: `Opening ${quoted(called)}.` }
+                : failed(`${quoted(called)} is taking long to open.`)
+            )
           }
 
           case "create_workflow": {
             const { name, steps } = step.with
-            if (!(await leave())) return STAYED
-            const made = await client.workflows.create.mutate({ name })
-            void queryClient.invalidateQueries(
-              trpc.workflows.getMany.pathFilter()
-            )
-            const editor = await openCanvas(made.id)
-            if (!steps?.length)
-              return {
-                say: `${name ? `Created ${quoted(made.name)}.` : "Here's a new workflow."} What should start it?`,
-              }
-            if (!editor)
-              return failed(
-                `I created ${quoted(made.name)}, but its canvas is taking long to open. Ask me for the steps again once it's there.`
+            return leaving(async () => {
+              const made = await client.workflows.create.mutate({ name })
+              void queryClient.invalidateQueries(
+                trpc.workflows.getMany.pathFilter()
               )
-            const hint = setUpHint(putSteps(editor, steps).added)
-            return {
-              say: `Created ${quoted(made.name)} with ${listed(steps.map(describeSpec))}. ${hint ? `${hint}, then save.` : "Save it when you're ready."}`,
-            }
+              const editor = await openCanvas(made.id)
+              if (!steps?.length)
+                return {
+                  say: `${name ? `Created ${quoted(made.name)}.` : "Here's a new workflow."} What should start it?`,
+                }
+              if (!editor)
+                return failed(
+                  `I created ${quoted(made.name)}, but its canvas is taking long to open. Ask me for the steps again once it's there.`
+                )
+              const hint = setUpHint(putSteps(editor, steps).added)
+              return {
+                say: `Created ${quoted(made.name)} with ${listed(steps.map(describeSpec))}. ${hint ? `${hint}, then save.` : "Save it when you're ready."}`,
+              }
+            })
           }
 
           case "rename_workflow": {
@@ -768,9 +801,9 @@ export function useRunner({
             // A live conversation goes on by itself: starting another one on the page would end it.
             if (live) {
               const tell = `${label} is open now. Use ask_files to find what it says, and tell them yourself.`
-              return here === file.id
-                ? { say: `${label} is open.`, tell }
-                : { ...(await open(href, `Opening ${label}.`)), tell }
+              if (here === file.id) return { say: `${label} is open.`, tell }
+              const opening = await open(href, `Opening ${label}.`)
+              return opening.asks ? opening : { ...opening, tell }
             }
             if (!start)
               return here === file.id

@@ -1,6 +1,6 @@
 # Pika
 
-**Pika** is the assistant built into Clock Work. Type or say what you want, and it does it on the page in front of you: opens pages, builds workflows, adds steps, starts learning plans, explains your PDFs and Word files, looks things up and plays music.
+**Pika** is the assistant built into Clock Work. Type or say what you want, and it does it on the page in front of you. It can use every page of the app the way you do: open it, press its buttons, fill in its forms, change its settings. It also builds workflows, starts learning plans, explains your PDFs and Word files, looks things up and plays music.
 
 It works for everyone with no key and at no cost. An AI, better voices and live conversations are optional, and run only on each person's own keys, saved under **Credentials**. There is nothing to add to `.env`.
 
@@ -27,6 +27,11 @@ Then restart the app. This adds two tables and two kinds of credential (ElevenLa
 | "Every weekday at 9 get the news, summarize it and send it to Slack" | The same, from a description. On a workflow that is still empty, the steps go straight onto it |
 | "Add a 10 minute delay, then Gmail", "Connect the delay to Gmail" | Changes the open canvas. Nothing is saved until you save |
 | "Save this workflow", "Run it", "Rename it to Invoices" | Asks first |
+| "Press New folder and call it Logos", "Type Weekly news in the title", "Sort by name", "Turn off the minimap" | Does it on the page that is open. See [using a page](#using-any-page) |
+| "Open the Delay settings, set the unit to hours and save" | The same, inside a step |
+| "Open the console", "Hide the sidebar", "Close this" | Opens or closes that part. If it already is, it says so |
+| "What can I press?", "Read this page to me" | Tells you what is on the page, or what it says |
+| "Tell everyone on What's new that dark mode is here" (admins) | Opens the page. An AI also writes the message, and asks before it is sent |
 | "Start learning Python, 5 hours a week, by June" | Opens the new-plan form, filled in. You press the button that builds it |
 | "Open credentials", "Find my invoice workflows", "Add my Gemini key" | Goes there |
 | "How many runs do I have left?", "What should I study next?" | Looks it up |
@@ -34,9 +39,22 @@ Then restart the app. This adds two tables and two kinds of credential (ElevenLa
 | "How do I make a vector database?", "How do I connect an AI?" | Shows the steps, with a button to where they end |
 | "Play lo-fi", "Volume 30", "Dark mode", "Mute yourself" | Does it |
 
-**It always asks before** it saves, runs or renames something, or makes a new workflow with steps in it. **It can't delete anything**, and it never asks for a key: "add my Gemini key" opens the form for it. If the open workflow has unsaved changes, leaving it shows the usual warning.
+**It always asks before** it saves, sends, runs or renames something, or makes a new workflow with steps in it. **It can't delete anything**, and it never asks for a key: "add my Gemini key" opens the form for it. If the open workflow has unsaved changes, it asks whether to save them before it leaves.
 
 A conversation lasts until you reload the page or press **Start over**. It isn't saved.
+
+### Using any page
+
+Say it by what is on the page: "press Send", "type Hello in the title", "choose Pro", "turn on Snap to grid", "scroll down", "close this". Several things at once work too: "type Hello in the title and press Send". **With an AI** you say what you want done, and it finds its own way through the pages: it looks at what is on the screen, does the next thing, and looks again.
+
+| What | Pika |
+| --- | --- |
+| Opening, searching, sorting, filling in a form, switching tabs | Does it |
+| Saving, sending, publishing, inviting, approving, running | Marks the button, and asks first. Where the app asks "Are you sure?", you get that question |
+| Deleting, removing, disconnecting, clearing | Never. It marks the button, so you can press it |
+| Paying, signing in, passwords and keys, picking a file | Leaves it to you, and shows you where it is |
+
+When there are more things with the same name, it asks which one you mean. When something isn't there, it says what is. A page that is still loading is waited for.
 
 Under **Talking with Pika** on its settings page you choose when it answers aloud (when you talk, always or never), hands-free, the language and the speed.
 
@@ -83,7 +101,7 @@ The next one in the list takes over in the middle of the request, and Pika says 
 | Its key was refused, or a setting has to change | Until you change it, or a day |
 | Too busy, or no answer | A minute |
 
-A resting service shows when it is back. **Use it now** tries it again at once. A live conversation that runs out carries on one request at a time, through the lists. If every AI has run out, the built-in commands are left; if every voice has, Pika answers in writing.
+An AI that is only busy, with no other one to take over, is asked again after a few seconds. A resting service shows when it is back. **Use it now** tries it again at once. A live conversation that runs out carries on one request at a time, through the lists. If every AI has run out, the built-in commands are left; if every voice has, Pika answers in writing.
 
 ---
 
@@ -99,7 +117,8 @@ When there are several keys for one service, the newest is used unless you pick 
 ## Privacy
 
 - **Keys stay on the server**, encrypted. Only a live conversation connects the browser to a service directly, with a token that works once and for half an hour.
-- **An AI gets** the last few messages, the page you are on, the time, and the names of your workflows, learning plans and the open workflow's steps. When you ask about a file, also the parts of it that matter. Never a key, a step's settings or a run's data.
+- **An AI gets** the last few messages, the page you are on, the time, and the names of your workflows, learning plans and the open workflow's steps. When you ask about a file, also the parts of it that matter. Never a key or a run's data. A password or a key that you type to Pika isn't passed on either.
+- **To use a page, an AI is told what is on it:** the names of its buttons, fields and lists, and whether a field is filled in, not with what. The text of a page only after you say yes. It isn't told the names in lists of people, sent emails, runs and saved credentials, only how many there are. It learns one when you say it, or when you open a window about it.
 - **Your voice goes to the service that listens.** With **This browser** that is the browser's maker: Google, for Chrome. Kokoro speaks on your device and sends nothing.
 - Google may use what is said on Gemini's free tier to improve its products.
 
@@ -113,6 +132,10 @@ When there are several keys for one service, the newest is used unless you pick 
 | `features/pika/lib/understand.ts`, `lib/topics/` | The built-in commands: from a sentence to a command |
 | `features/pika/client/session.ts` | One conversation: hear, understand, ask, do, answer |
 | `features/pika/client/runner.ts` | Carries a command out, the way the button for it does |
+| `features/pika/client/page.ts` | Finds what is on a page, and presses, fills in and scrolls |
+| `features/pika/client/hands.ts` | What is said about that, and what is asked first |
+| `features/pika/lib/caution.ts` | What Pika may press by itself, asks about, leaves to the person, or never does |
+| `features/pika/lib/screen.ts` | Names for what is on a page: finding one by what people say, and what an AI is told |
 | `features/pika/lib/chain.ts`, `client/{listen,speak}.ts` | Falling through to the next service |
 | `features/pika/services.ts` | The services, their models, voices and limits |
 | `features/pika/lib/guides.ts` | Setting things up step by step: a vector database, an AI, files |
@@ -123,6 +146,21 @@ When there are several keys for one service, the newest is used unless you pick 
 Tables: `PikaSettings` (one row of settings for each account) and `PikaService` (what is resting, and Google's character count).
 
 **To add a command:** add it to `lib/commands.ts` and `lib/examples.ts`, carry it out in `client/runner.ts`, word its question in `lib/describe.ts`, and add its phrasings to a file in `lib/topics/`. Set `asksFirst` if it changes saved data or starts something. AIs and live conversations pick it up by themselves.
+
+**New pages need nothing.** Pika reads the buttons and fields as a screen reader does, so give each one a name: a label, or `aria-label` on a button with only an icon. What a page needs to say beyond that goes in `data-pika`, on a control or on anything around it. More than one goes too: `data-pika="private ask"`.
+
+| `data-pika` | Means |
+| --- | --- |
+| `free` | Press it without asking, although its name sounds like it saves or sends |
+| `ask` | Ask first, although its name doesn't sound like it |
+| `theirs` | Only the person can do it |
+| `never` | It takes something away |
+| `private` | Names or details: an AI is only told how many there are |
+| `secret` | A key or a password: never read, never filled in |
+| `frame` | Around every page, so it isn't listed as part of this one |
+| `hidden` | Pika doesn't see it |
+
+A button that only opens a window gets `aria-haspopup="dialog"`, so Pika doesn't ask before it opens. One that opens and closes a part of the page gets `aria-expanded`, so Pika knows which of the two it would do. What is shown while something loads gets `aria-busy="true"`, or is made of `Skeleton`, so Pika waits for it.
 
 **To add a service:** add it to `services.ts`, and the call to `server/think.ts`, `listen.ts` or `speak.ts`. A new kind of key also needs an entry in `features/credentials/credential-types.ts` and a migration.
 

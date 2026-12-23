@@ -99,6 +99,10 @@ export const VERBS =
 export const PAGE_VERBS =
   "press click tap type fill scroll choose select tick untick enable disable close"
 
+/** What else can start the next thing to do on a page: "press What's new and send a message". */
+export const MORE_VERBS =
+  "send push post publish write update save submit put enter paste clear empty pick change edit sort tell notify call name"
+
 const COMMON =
   "button field title message window settings subject workflow workflows node nodes step steps music song track station volume louder quieter theme mode dark light learning campaign campaigns plan plans roadmap course credential credentials key keys token search templates template page approval approvals notifications executions runs history previous next back delete remove rename called named after before between trigger triggers beginner intermediate advanced overview hours minutes seconds week weekly daily every morning evening monday tuesday wednesday thursday friday saturday sunday january february march april june july august september october november december template canvas file files pdf pdfs document documents docx upload database databases vector"
 

@@ -16,6 +16,8 @@ export type Waiting =
       options: Option[]
       /** What goes on after the one they pick. It isn't part of what they agree to by that. */
       after?: Step[]
+      /** What a no does: a menu that was opened to pick from is closed again. */
+      instead?: Step[]
     }
   | {
       for: "yes"
@@ -87,6 +89,7 @@ function movesOn(sentence: string, scene: Scene) {
 }
 
 const LEFT = "Okay, I won't."
+const DROPPED = "Okay, never mind."
 
 /** Whether it is what one of the two buttons says. */
 function readButton(
@@ -112,7 +115,12 @@ function answer(waiting: Waiting, sentence: string, scene: Scene): Turn | null {
       ? { kind: "do", steps: instead, agreed: true, lead: LEFT }
       : { kind: "say", text: LEFT }
   }
-  if (yes === false) return { kind: "say", text: "Okay, never mind." }
+  if (yes === false) {
+    const instead = waiting.for === "choice" ? waiting.instead : undefined
+    return instead
+      ? { kind: "do", steps: instead, agreed: true, lead: DROPPED }
+      : { kind: "say", text: DROPPED }
+  }
   if (waiting.for === "choice") {
     const option = readChoice(sentence, waiting.options)
     if (!option) return null

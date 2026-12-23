@@ -11,6 +11,7 @@ export function PikaButton() {
     <Button
       variant="ghost"
       onClick={togglePanel}
+      data-pika="frame"
       aria-label={open ? "Close Pika" : "Ask Pika"}
       aria-expanded={open}
       aria-keyshortcuts="Control+K Meta+K"

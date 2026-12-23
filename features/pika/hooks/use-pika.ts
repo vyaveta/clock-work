@@ -14,7 +14,7 @@ import { startKokoro } from "../client/kokoro"
 import { listen } from "../client/listen"
 import { talkLive } from "../client/live"
 import { noteMissed } from "../client/missed"
-import { readScreen } from "../client/page"
+import { loaded, readScreen } from "../client/page"
 import { makeRoom } from "../client/panel"
 import { openWorkflowId, useRunner } from "../client/runner"
 import { connect, stopPika } from "../client/session"
@@ -25,7 +25,7 @@ import { nodeLabel } from "../lib/describe"
 import { MOST_SCREEN, type View } from "../lib/prompt"
 import { screenText, type Screen } from "../lib/screen"
 import { openFileId } from "../lib/topics/files"
-import { linkSoon, usableLinks, usePikaSetup } from "./use-pika-setup"
+import { linkBack, usableLinks, usePikaSetup } from "./use-pika-setup"
 
 const FRESH_MS = 60_000
 /** A phone, where the whole panel covers what Pika does on the page. */
@@ -49,7 +49,7 @@ export function usePika({
   isAdmin: boolean
 }) {
   const setup = usePikaSetup()
-  const { now, noteFailure, save } = setup
+  const { now, noteFailure, save, wake } = setup
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const store = useStore()
@@ -141,7 +141,7 @@ export function usePika({
         return now().settings
       },
       links: (job) => usableLinks(now(), job),
-      soon: (job) => linkSoon(now(), job),
+      back: (job) => linkBack(now(), job),
       scene: () => {
         let seen: Screen | null = null
         return {
@@ -152,6 +152,7 @@ export function usePika({
           screen: () => (seen ??= readScreen()),
         }
       },
+      loaded,
       view,
       screen,
       run: async (step, asked) => {
@@ -160,6 +161,7 @@ export function usePika({
         return outcome
       },
       onFail: noteFailure,
+      onBack: (job, { service }) => wake(job, service.id),
       hush: hushMusic,
       unlock: () => void audioContext(),
       speak,
@@ -168,7 +170,7 @@ export function usePika({
       talkLive,
       onMissed: noteMissed,
     })
-  }, [isAdmin, noteFailure, now, queryClient, run, store, trpc, userId])
+  }, [isAdmin, noteFailure, now, queryClient, run, store, trpc, userId, wake])
 
   // Closing it, or signing out, ends the conversation.
   useEffect(

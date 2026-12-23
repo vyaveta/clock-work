@@ -43,17 +43,13 @@ export const usableLinks = (
     (link) => !hurdleOf(job, link, settings.language)
   )
 
-const SOON_MS = 45_000
-
-/** The first service that only had too much to do at once, and can do a job again in a moment. */
-export function linkSoon({ settings, keys, statuses }: Setup, job: Job) {
-  const now = Date.now()
+/** The first service that can do a job again by itself, and when. Not one whose key or settings need a look. */
+export function linkBack({ settings, keys, statuses }: Setup, job: Job) {
   const [first] = chainFor(job, slotsFor(settings, job), { keys, statuses })
     .flatMap((link) => {
       const { problem } = link
       return problem?.kind === "resting" &&
-        problem.reason === "busy" &&
-        problem.until.getTime() - now < SOON_MS
+        (problem.reason === "busy" || problem.reason === "quota")
         ? [{ link, until: problem.until }]
         : []
     })

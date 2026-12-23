@@ -304,6 +304,19 @@ export type PageStep = Extract<Step, { do: (typeof PAGE_COMMANDS)[number] }>
 export const isPageStep = (step: Step): step is PageStep =>
   (PAGE_COMMANDS as readonly string[]).includes(step.do)
 
+/** Those that use the workflow that is open. */
+const CANVAS_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>([
+  "rename_workflow",
+  "add_steps",
+  "connect_steps",
+  "save_workflow",
+  "run_workflow",
+])
+
+/** Whether it needs what is on the screen now, so a page that is still loading has to be there first. */
+export const usesScreen = (step: Step) =>
+  isPageStep(step) || CANVAS_COMMANDS.has(step.do)
+
 /** What came of these is only heard or read in the conversation. All others show it on the page. */
 const ONLY_TOLD: ReadonlySet<CommandId> = new Set<CommandId>([
   "look",

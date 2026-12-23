@@ -33,6 +33,8 @@ export type Control = {
   off?: boolean
   /** Switched on, chosen, or the page that is open. */
   on?: boolean
+  /** What it opens shows now, or doesn't: a menu, or a part of the page. Not set: it opens nothing, or doesn't say. */
+  open?: boolean
   /** A field with something in it. What that is stays on the page. */
   filled?: boolean
   /** What a list is set to. */
@@ -207,10 +209,15 @@ export function readTarget(said: Word[]): { words: Word[]; kinds?: Kind[] } {
 const ALIKE = [
   ["create", "make", "add", "new"],
   ["save", "apply", "update"],
+  ["edit", "rename", "change"],
   ["send", "submit", "post", "publish"],
   ["next", "continue"],
+  ["name", "title"],
   ["ok", "okay", "done"],
 ]
+
+/** What need not be on a button: it is the one that sends the form. */
+export const SENDS = /^(the )?(enter|return|submit)( key| button)?$/i
 
 /** Finds a thing on the screen by its name, as an AI copies it or as people say it. */
 export function findControl<C extends Control>(
@@ -242,6 +249,11 @@ export function findControl<C extends Control>(
   return null
 }
 
+/** "The limit for free accounts": only the other words are in names. */
+const LITTLE = /^(,|for|of|in|on|at|to|from|with|under|by|the|a|an)$/
+const plain = (words: Word[]) =>
+  textOf(words.filter(({ text }) => !LITTLE.test(text)))
+
 function findByWords<C extends Control>(
   words: Word[],
   controls: C[],
@@ -252,8 +264,24 @@ function findByWords<C extends Control>(
     [control.name, shorter(control.name)].map((name) => textOf(readWords(name)))
   const named = controls.filter((control) => names(control).includes(text))
   if (named.length) return oneOf(named, true, kinds)
+  // A card is a link that is called "Open Invoices", and people call it "Invoices".
+  const opens = controls.filter((control) =>
+    names(control).some((name) =>
+      [`open ${text}`, `toggle ${text}`].includes(name)
+    )
+  )
+  if (opens.length) return oneOf(opens, true, kinds)
+  // "Edit invoices", and "no limit for free accounts": the name, and what it belongs to.
+  const wanted = plain(words)
+  const placed = controls.filter(
+    ({ name, within }) =>
+      within &&
+      [`${name} ${within}`, `${within} ${name}`].some(
+        (whole) => plain(readWords(whole)) === wanted
+      )
+  )
+  if (placed.length) return oneOf(placed, true, kinds)
 
-  // "Edit invoices" is the "Edit" in the row of Invoices.
   const choices: Named[] = controls.map((control, index) => ({
     id: String(index),
     label: control.name,
@@ -284,6 +312,34 @@ function findByWords<C extends Control>(
   )
 }
 
+/** Which of the names was meant: the same one, or the only one that fits. */
+export function optionNamed(said: string, names: string[]): number {
+  const plain = (text: string) => textOf(readWords(text))
+  const wanted = plain(said)
+  const same = names.findIndex((name) => plain(name) === wanted)
+  if (same >= 0) return same
+  const found = pick(
+    readWords(said),
+    names.map((name, index) => ({
+      id: String(index),
+      label: name,
+      names: [plain(name)],
+    }))
+  )
+  if (found) return "item" in found ? Number(found.item.id) : -1
+  // "Name" is "Name A–Z", when no other one has that word.
+  const words = readWords(said)
+  const having = names.flatMap((name, index) => {
+    const inName = readWords(name)
+    return words.every((word) =>
+      inName.some((other) => sameWord(word.text, other.text))
+    )
+      ? [index]
+      : []
+  })
+  return words.length && having.length === 1 ? having[0] : -1
+}
+
 /* What an AI hears. */
 
 /** An address is someone's. The one they give themselves can still be used in its place. */
@@ -310,6 +366,7 @@ const GROUPS: [title: string, kinds: Kind[], most: number][] = [
 function stateOf({
   kind,
   on,
+  open,
   off,
   filled,
   wrote,
@@ -330,7 +387,7 @@ function stateOf({
             : "empty"),
     kind === "file" && "only they can pick a file",
     (kind === "switch" || kind === "tick box") && (on ? "on" : "off"),
-    (kind === "tab" || kind === "link") && on && "open now",
+    (((kind === "tab" || kind === "link") && on) || open) && "open now",
     (kind === "choice" || kind === "button") && on && "chosen",
     kind === "list" && value && `now ${quote(value, 40)}`,
     options?.length &&

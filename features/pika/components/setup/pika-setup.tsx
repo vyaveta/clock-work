@@ -299,7 +299,7 @@ function MissedSection({ basic }: { basic: boolean }) {
       }
     >
       <div className="space-y-3 px-5 py-4">
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-1.5" data-pika="private">
           {missed.slice(0, 12).map((words) => (
             <li key={words} className="max-w-full">
               <Example words={words} onPick={openPanel} />

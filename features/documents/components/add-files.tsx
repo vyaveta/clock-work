@@ -189,9 +189,9 @@ export function AddFiles({
             <span id={`${id}-place`}>Kept in</span>
             <Select value={place.id} onValueChange={setPicked}>
               <SelectTrigger size="sm" aria-labelledby={`${id}-place`}>
-                <SelectValue />
+                <SelectValue data-pika="private" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent data-pika="private">
                 {databases.map((database) => (
                   <SelectItem key={database.id} value={database.id}>
                     {database.name}

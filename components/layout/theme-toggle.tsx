@@ -13,7 +13,7 @@ export function ThemeToggle() {
 
     const isDark = mounted && resolvedTheme === "dark";
     return (
-        <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
+        <label data-pika="frame" className="flex cursor-pointer items-center gap-2 text-muted-foreground">
             <SunIcon className="size-4" />
             <Switch
                 checked={isDark}

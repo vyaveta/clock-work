@@ -14,6 +14,8 @@ export type Scene = {
   today: string
   /** What is on the page now. Without it: the page isn't open yet, as in "open settings and turn on the minimap". */
   screen?: () => Screen
+  /** Something on the page was used right before, so a window can be open by now. */
+  used?: boolean
 }
 
 export type Option = { label: string; steps: Step[] }

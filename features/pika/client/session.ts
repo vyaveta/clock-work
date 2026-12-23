@@ -5,15 +5,28 @@
  */
 import { useSyncExternalStore } from "react"
 import { readYesNo, saysYes } from "../lib/answers"
-import { failureOf, switchedText, type Failure, type Link } from "../lib/chain"
+import {
+  failureOf,
+  switchedText,
+  whenBack,
+  type Failure,
+  type Link,
+} from "../lib/chain"
 import { intoBlank } from "../lib/canvas"
-import { asksFirst, isPageStep, toStep, type Step } from "../lib/commands"
+import {
+  asksFirst,
+  isPageStep,
+  toStep,
+  usesScreen,
+  type Step,
+} from "../lib/commands"
 import { respond, type Turn, type Waiting } from "../lib/conversation"
-import { listed, questionBefore } from "../lib/describe"
+import { listed, pageLabel, questionBefore } from "../lib/describe"
 import { GUIDES, guideText, type GuideId } from "../lib/guides"
 import type { Option, Scene } from "../lib/meaning"
 import type { Thought, View } from "../lib/prompt"
 import { withoutEmails } from "../lib/screen"
+import { hasSecret, withoutSecrets } from "../lib/secrets"
 import type { Job } from "../services"
 import type { PikaSettings } from "../settings"
 import type { Message } from "./api"
@@ -69,15 +82,19 @@ export type Env = {
   settings: PikaSettings
   /** The services that can do a job right now, in the person's order. */
   links: (job: Job) => Link[]
-  /** Where none of them can: one that can again in a moment, as a free plan only takes so much in a minute. */
-  soon: (job: Job) => { link: Link; until: Date } | null
+  /** The first one that has run out, or had too much to do, and can do it again by itself. */
+  back: (job: Job) => { link: Link; until: Date } | null
   scene: () => Scene
+  /** Waits for a page that is still being loaded. False: there was nothing to wait for. */
+  loaded: () => Promise<boolean>
   view: () => Promise<View>
   /** What is on the screen now, for an AI. */
   screen: () => string
   run: (step: Step, asked?: Asked) => Promise<Outcome>
   /** A service could not do it, so it may have to rest. */
   onFail: (job: Job, link: Link, failure: Failure) => void
+  /** It could after all, so it doesn't have to rest any more. */
+  onBack: (job: Job, link: Link) => void
   /** Music is turned down while the microphone is on or Pika speaks. */
   hush: (on: boolean) => void
   /** Browsers only allow sound that starts from a click or a key. */
@@ -159,6 +176,8 @@ type Work = {
   failures: number
   /** How often it had to wait for an AI. */
   waits: number
+  /** How often in a row it has asked again, not knowing when the AI can answer. */
+  again: number
   /** The AI that is at it. */
   by: string
 }
@@ -209,6 +228,18 @@ function add(entry: Omit<Entry, "id">): number {
 }
 
 const note = (text: string) => add({ who: "pika", text, note: true })
+
+/** What they said last had a password in it. An AI doesn't hear that later on. */
+function keepToThem() {
+  const last = state.entries.findLast(({ who }) => who === "you")
+  set({
+    entries: state.entries.map((entry) =>
+      entry === last
+        ? { ...entry, later: "(They tried to give a password or a key.)" }
+        : entry
+    ),
+  })
+}
 
 /** Stops whatever is going on, for a new request. */
 function begin() {
@@ -385,6 +416,7 @@ async function perform(
     })
     if (stale(mine)) return
     const { waiting, asks, until } = outcome
+    if (outcome.secret) keepToThem()
     if (work) {
       const came = outcome.tell ?? withoutEmails(outcome.say)
       work.came.push(`${step.do}: ${came || "done"}`)
@@ -463,6 +495,18 @@ What is on the screen now is in your instructions. Go on with what they asked fo
 const LOST =
   "I don't know how to do that yet. Here's what I can do, or connect an AI in my settings and just tell me what you need."
 const LOST_WITH_AI = "I couldn't work that out. Can you say it another way?"
+const SECRET =
+  "That looks like a password or a key, and I never handle those. Keys go under Credentials, where you paste them yourself."
+const NO_AI_NOW =
+  "I need an AI for that, and yours isn't working right now. My settings show what is wrong. Until then, here's what I can do by myself."
+
+/** None of the AIs can answer. Says when one can again. */
+function withoutAi() {
+  const back = env!.back("think")
+  return back
+    ? `I need an AI for that, and ${back.link.service.name} is back ${whenBack(back.until)}. Until then, here's what I can do by myself.`
+    : NO_AI_NOW
+}
 
 async function follow(turn: Turn, words: string, how: How): Promise<void> {
   const { mine } = how
@@ -489,10 +533,11 @@ async function follow(turn: Turn, words: string, how: How): Promise<void> {
       return reply([...said, turn.waiting.question].join(" "), how)
     }
     case "unsure": {
+      if (hasSecret(words))
+        return turn.guess ? follow(turn.guess, words, how) : reply(SECRET, how)
+      const hasAi = env!.links("think").length > 0
       // What is only a guess is better than waiting for an AI.
-      const soon = turn.guess ? null : env!.soon("think")
-      const hasAi = env!.links("think").length > 0 || soon !== null
-      if (hasAi) {
+      if (hasAi || (!turn.guess && soon())) {
         const work: Work = {
           before: recent(),
           since: [],
@@ -500,6 +545,7 @@ async function follow(turn: Turn, words: string, how: How): Promise<void> {
           rounds: 0,
           failures: 0,
           waits: turn.guess ? MOST_WAITS : 0,
+          again: 0,
           by: "",
         }
         if ((await think(work, how)) || stale(mine)) return
@@ -509,13 +555,14 @@ async function follow(turn: Turn, words: string, how: How): Promise<void> {
         set({ waiting: turn.again })
         return reply(`Sorry, I didn't get that. ${turn.again.question}`, how)
       }
-      if (!hasAi && readYesNo(words) !== null)
+      const resting = hasAi || env!.back("think") !== null
+      if (!resting && readYesNo(words) !== null)
         return reply(
           "I wasn't waiting for an answer. What would you like to do?",
           how
         )
       env!.onMissed(words)
-      return reply(hasAi ? LOST_WITH_AI : LOST, { ...how, help: !hasAi })
+      return reply(resting ? withoutAi() : LOST, { ...how, help: true })
     }
   }
 }
@@ -531,7 +578,7 @@ function recent(): Message[] {
     .slice(-12)) {
     const role = who === "you" ? "user" : "assistant"
     // What Pika said can have come from a page. With the steps it showed, so it can help with one of them.
-    const words = who === "you" ? text : withoutEmails(later)
+    const words = who === "you" ? withoutSecrets(later) : withoutEmails(later)
     const content = (
       guide ? `${words}\n${guideText(GUIDES[guide])}` : words
     ).slice(0, 2000)
@@ -545,15 +592,27 @@ function recent(): Message[] {
   return messages.slice(Math.max(first, 0))
 }
 
+/** Worth waiting for: a free plan only takes so much in a minute. */
+const SOON_MS = 45_000
+/** An AI that has too much to do often answers when it is asked again a little later. */
+const AGAIN_MS = 3_000
+const MOST_AGAIN = 2
+
+/** Where no AI can answer now: one that can in a moment. */
+function soon() {
+  const back = env!.back("think")
+  return back && back.until.getTime() - Date.now() < SOON_MS ? back : null
+}
+
 /** Waits for an AI that can go on in a moment. Null when there is none, or it has waited enough. */
 async function waitForAi(work: Work, signal: AbortSignal) {
-  const soon = work.waits < MOST_WAITS ? env!.soon("think") : null
-  if (!soon) return null
+  const next = work.waits < MOST_WAITS ? soon() : null
+  if (!next) return null
   work.waits++
-  const left = Math.max(soon.until.getTime() - Date.now(), 0)
+  const left = Math.max(next.until.getTime() - Date.now(), 0)
   const seconds = Math.max(Math.ceil(left / 1000), 1)
   note(
-    `${soon.link.service.name} needs a moment. I'll go on in ${seconds === 1 ? "a second" : `${seconds} seconds`}.`
+    `${next.link.service.name} needs a moment. I'll go on in ${seconds === 1 ? "a second" : `${seconds} seconds`}.`
   )
   await new Promise<void>((resolve) => {
     const timer = setTimeout(resolve, left + 200)
@@ -562,17 +621,18 @@ async function waitForAi(work: Work, signal: AbortSignal) {
       resolve()
     })
   })
-  return soon.link
+  return next.link
 }
 
 /** Asks the first AI in the list that answers, and does what it says. False: none of them did. */
 async function think(work: Work, how: How): Promise<boolean> {
   const { mine } = how
   const links = env!.links("think")
+  const ready = links.length
   set({ phase: "thinking" })
   const stopping = new AbortController()
   thinking = stopping
-  if (!links.length) {
+  if (!ready) {
     const link = await waitForAi(work, stopping.signal)
     if (!link || stale(mine)) return false
     links.push(link)
@@ -589,8 +649,18 @@ async function think(work: Work, how: How): Promise<boolean> {
       thought = await env!.think(link, messages, view, stopping.signal)
     } catch (error) {
       if (stale(mine)) return false
-      const failure = failureOf(error)
+      const failure = { ...failureOf(error) }
       const next = links[at + 1] ?? null
+      if (
+        !next &&
+        work.waits < MOST_WAITS &&
+        failure.reason === "busy" &&
+        !failure.retryAt &&
+        work.again < MOST_AGAIN
+      )
+        failure.retryAt = new Date(
+          Date.now() + AGAIN_MS * ++work.again
+        ).toISOString()
       if (next || work.waits >= MOST_WAITS || !failure.retryAt) {
         failing("think")(link, failure, next)
         continue
@@ -603,7 +673,9 @@ async function think(work: Work, how: How): Promise<boolean> {
       continue
     }
     if (stale(mine)) return false
+    if (at >= ready) env!.onBack("think", link)
     const { say, steps, wrong } = thought
+    work.again = 0
     work.by = link.service.name
     work.rounds++
     work.came = wrong ? [wrong] : []
@@ -623,12 +695,28 @@ async function think(work: Work, how: How): Promise<boolean> {
 
 /* Asking. */
 
+/**
+ * Whether it can mean something else once the page is there. "Open credentials" can't, but "open invoices" is a
+ * workflow in the list as easily as another name for Billing.
+ */
+const hangsOnPage = (turn: Turn, said: string) =>
+  turn.kind === "unsure" ||
+  turn.kind === "wait" ||
+  (turn.kind === "do" &&
+    turn.steps.some(
+      (step) =>
+        usesScreen(step) ||
+        (step.do === "open_page" &&
+          !said.toLowerCase().includes(pageLabel(step.with.page).toLowerCase()))
+    ))
+
 /** Takes a request, typed or heard. */
 export async function send(text: string, aloud = false): Promise<void> {
   const words = text.trim().slice(0, 1000)
   if (!words || !env) return
   if (talk) {
-    say?.(words)
+    if (hasSecret(words)) add({ who: "pika", text: SECRET })
+    else say?.(words)
     return
   }
   if (!aloud) env.unlock()
@@ -638,7 +726,11 @@ export async function send(text: string, aloud = false): Promise<void> {
   const work = takeUp(waiting)
   set({ waiting: null, heard: "", phase: "thinking" })
   add({ who: "you", text: words })
-  const turn = respond(words, env.scene(), waiting)
+  let turn = respond(words, env.scene(), waiting)
+  if (hangsOnPage(turn, words) && (await env.loaded())) {
+    if (stale(mine)) return
+    turn = respond(words, env.scene(), waiting)
+  }
   await follow(turn, words, { mine, aloud, work })
 }
 

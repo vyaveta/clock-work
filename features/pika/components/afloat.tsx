@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, type ComponentProps } from "react"
 import { createPortal } from "react-dom"
 import { DismissableLayer } from "radix-ui/internal"
 import { cn } from "@/lib/utils"
-import { isHeld, makeRoom } from "../client/panel"
+import { isHeld, makeRoom, usePanel } from "../client/panel"
 import { FRAME } from "./frame"
 
 /** From this width on, a window fits beside the whole panel. See .pika-panel in app/globals.css. */
@@ -25,6 +25,7 @@ export function Afloat({
   size: "small" | "full"
   onEscape: () => void
 }) {
+  const { aside } = usePanel()
   const box = useRef<HTMLElement>(null)
   const escape = useEffectEvent(onEscape)
 
@@ -88,6 +89,7 @@ export function Afloat({
         aria-live="off"
         data-pika="hidden"
         data-size={size}
+        data-aside={aside || undefined}
         className={cn(FRAME, "pika-panel pointer-events-auto", className)}
         {...props}
       />

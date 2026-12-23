@@ -60,13 +60,14 @@ function set(
         services?.[job] ??
         (job === "listen" || job === "speak" ? ["browser"] : [])
       ).map((id) => link(job, id)),
-    soon: () => null,
+    back: () => null,
     scene: () => ({
       path: "/workflows",
       canvas: null,
       isAdmin: false,
       today: "2026-12-23",
     }),
+    loaded: async () => false,
     view: async () => ({
       path: "/workflows",
       now: "now",
@@ -86,6 +87,7 @@ function set(
     },
     onFail: (job, { service }, { reason }) =>
       failures.push(`${job} ${service.id} ${reason}`),
+    onBack: (job, { service }) => failures.push(`${job} ${service.id} is back`),
     hush: (on) => {
       hushed = on
     },
@@ -256,6 +258,47 @@ test("when it isn't clear which one is meant, the answers can be picked, and the
   assert.equal(pikaState().waiting, null)
 })
 
+test("a menu that was opened to pick from is closed again when it is none of these", async () => {
+  const press = (name: string): Step => ({ do: "press", with: { name } })
+  let menu = () => {}
+  const shut = new Promise<void>((resolve) => {
+    menu = resolve
+  })
+  set()
+  outcomes = {
+    press: {
+      say: "Which one?",
+      waiting: {
+        for: "choice",
+        question: "Which one?",
+        options: [{ label: "Rename", steps: [press("Rename")] }],
+        instead: [press("close")],
+      },
+      until: shut,
+    },
+  }
+  await send("press actions")
+  outcomes = {}
+  await send("never mind")
+  assert.deepEqual(done.at(-1), press("close"))
+  assert.equal(lines().at(-1), "pika: Okay, never mind.")
+  assert.equal(pikaState().waiting, null)
+
+  // Closed by the person themselves: then nothing is asked any more.
+  outcomes = {
+    press: {
+      say: "Which one?",
+      waiting: { for: "choice", question: "Which one?", options: [] },
+      until: shut,
+    },
+  }
+  await send("press actions")
+  assert.ok(pikaState().waiting)
+  menu()
+  await settle()
+  assert.equal(pikaState().waiting, null)
+})
+
 test("a step that fails stops the ones after it", async () => {
   outcomes.open_workflow = { say: "I couldn't find it.", failed: true }
   await send("add gmail to my invoice workflow")
@@ -346,8 +389,103 @@ test("when no AI can answer, the best guess is used", async () => {
     },
   })
   await send(NONSENSE)
-  assert.match(lines().at(-1)!, /couldn't work that out/)
+  assert.match(lines().at(-1)!, /I need an AI for that, and yours isn't/)
   assert.deepEqual(failures, ["think gemini busy"])
+
+  // It says when one is back, and doesn't ask for other words, as those weren't the problem.
+  const until = new Date(Date.now() + 9 * 60_000)
+  set({
+    services: { think: [] },
+    back: (job) => ({ link: link(job, "gemini"), until }),
+  })
+  await send(NONSENSE)
+  assert.equal(
+    lines().at(-1),
+    "pika: I need an AI for that, and Gemini is back in 9 minutes. Until then, here's what I can do by myself."
+  )
+})
+
+test("an AI that has too much to do is asked again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() })
+  let asked = 0
+  let until = new Date(0)
+  set({
+    services: { think: ["gemini"] },
+    back: (job) => ({ link: link(job, "gemini"), until }),
+    think: async () => {
+      if (++asked < 3) throw fail("busy", "Too much to do.")
+      return { say: "There you go.", steps: [] }
+    },
+  })
+  const { onFail } = env
+  connect(
+    Object.assign(env, {
+      onFail: (...[job, by, failure]: Parameters<Env["onFail"]>) => {
+        onFail(job, by, failure)
+        until = new Date(failure.retryAt!)
+      },
+    })
+  )
+  const sending = send(NONSENSE)
+  for (let tick = 0; tick < 60; tick++) {
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve()
+    t.mock.timers.tick(250)
+  }
+  await sending
+  assert.deepEqual(lines().slice(1), [
+    "note: Gemini needs a moment. I'll go on in 3 seconds.",
+    "note: Gemini needs a moment. I'll go on in 6 seconds.",
+    "pika (Gemini): There you go.",
+  ])
+  assert.deepEqual(failures, [
+    "think gemini busy",
+    "think gemini busy",
+    "think gemini is back",
+  ])
+})
+
+test("a page that is still loading is waited for, where it matters", async () => {
+  let there = false
+  let waits = 0
+  const loading: Partial<Env> = {
+    scene: () => ({
+      path: "/workflows/w1",
+      canvas: there ? [{ id: "a", type: "MANUAL_TRIGGER" }] : null,
+      isAdmin: false,
+      today: "2026-12-23",
+    }),
+    loaded: async () => {
+      waits++
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      const was = there
+      there = true
+      return !was
+    },
+  }
+  set(loading)
+  // What leaves the page can go on at once, unless something on it could have that name.
+  await send("open credentials")
+  assert.equal(waits, 0)
+  await send("open invoices")
+  assert.equal(waits, 1)
+  there = false
+  // Before the steps are there, it looks as if no workflow is open.
+  await send("add a delay")
+  assert.equal(waits, 2)
+  assert.deepEqual(
+    done.map((step) => step.do),
+    ["open_page", "open_page", "add_steps"]
+  )
+
+  there = false
+  done = []
+  void send("add a delay")
+  await send("open credentials")
+  await settle()
+  assert.deepEqual(
+    done.map((step) => step.do),
+    ["open_page"]
+  )
 })
 
 test("a new request drops the one before it", async () => {
@@ -825,6 +963,32 @@ test("what a page says isn't handed to an AI when it was only read to the person
   assert.match(JSON.stringify(told), /\(You read it to them\.\)/)
 })
 
+test("a password or a key isn't passed on to an AI", async () => {
+  const told: string[] = []
+  set({
+    services: { think: ["gemini"] },
+    think: async (_link, messages) => {
+      told.push(JSON.stringify(messages))
+      return { say: "Okay.", steps: [] }
+    },
+  })
+  await send("my password is hunter2")
+  assert.equal(told.length, 0)
+  assert.match(lines().at(-1)!, /I never handle those/)
+
+  // Only the page knows that this is one. Then it isn't told later on, either.
+  outcomes.fill_in = {
+    say: "“Connection URL” is for you to type.",
+    failed: true,
+    secret: true,
+  }
+  await send("type swordfish in the connection url")
+  await send(NONSENSE)
+  assert.equal(told.length, 1)
+  assert.doesNotMatch(told[0], /hunter2|swordfish/)
+  assert.match(told[0], /tried to give a password/)
+})
+
 test("a yes that nobody asked for is answered", async () => {
   await send("yes")
   assert.match(lines().at(-1)!, /I wasn't waiting for an answer/)
@@ -853,7 +1017,7 @@ test("an AI that is only busy for a moment is waited for", async () => {
   const until = () => new Date(Date.now() + 20)
   set({
     services: { think: ["groq"] },
-    soon: (job) => ({ link: link(job, "groq"), until: until() }),
+    back: (job) => ({ link: link(job, "groq"), until: until() }),
     think: async () => {
       if (++asked === 1)
         throw fail("busy", "No more than a few a minute.", until())
@@ -865,12 +1029,12 @@ test("an AI that is only busy for a moment is waited for", async () => {
     "note: Groq needs a moment. I'll go on in a second.",
     "pika (Groq): There you go.",
   ])
-  assert.deepEqual(failures, ["think groq busy"])
+  assert.deepEqual(failures, ["think groq busy", "think groq is back"])
 
   // Stopping doesn't have to wait for that.
   set({
     services: { think: [] },
-    soon: (job) => ({
+    back: (job) => ({
       link: link(job, "groq"),
       until: new Date(Date.now() + 40_000),
     }),

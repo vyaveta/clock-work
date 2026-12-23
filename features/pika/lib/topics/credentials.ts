@@ -10,7 +10,7 @@ const SECRET =
 export function credentials(words: Word[]): Understanding | null {
   const said = matches(
     words,
-    `(add|create|new|save|make|setup|connect|enter|store|register|link|put in|update|get) (a|an|another|my|the)? (new|free)? {service}? ${SECRET}`,
+    `(add|create|new|open new|open a new|save|make|setup|connect|enter|store|register|link|put in|update|get) (a|an|another|my|the)? (new|free)? {service}? ${SECRET}`,
     `(add|create|new|save|make|setup|connect|enter|store|register|link) (a|an|another|my|the)? (new)? ${SECRET} (for|to|of|from) {service}`,
     `(how do i|where do i|where can i|how can i|how to) (get|find|add|make|create|save) (a|an|my|the)? {service}? ${SECRET}`,
     `(connect|link|integrate|hook up) (to|with)? (my|a|the)? {service} (bot|app)?`,

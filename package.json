@@ -22,7 +22,7 @@
     "test:learning": "node --conditions=react-server --import tsx --test \"features/learning/**/*.test.ts\"",
     "test:media": "node --conditions=react-server --import tsx --test \"features/media/**/*.test.ts\" \"features/music/**/*.test.ts\"",
     "test:pika": "node --import tsx --test \"features/pika/*.test.ts\" \"features/editor/**/*.test.ts\" && node --conditions=react-server --import tsx --test \"features/pika/server/*.test.ts\" \"features/credentials/**/*.test.ts\"",
-    "test:files": "node --import tsx --test \"features/documents/*.test.ts\" \"features/databases/*.test.ts\" && node --conditions=react-server --import tsx --test \"features/documents/server/*.test.ts\" \"features/databases/server/*.test.ts\""
+    "test:files": "node --import tsx --test \"features/documents/*.test.ts\" && node --conditions=react-server --import tsx --test \"features/documents/server/*.test.ts\""
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.58",

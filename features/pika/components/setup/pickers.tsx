@@ -33,6 +33,7 @@ function Pick({
   loading,
   problem,
   hint,
+  personal,
 }: {
   label: string
   value: string | null
@@ -43,8 +44,11 @@ function Pick({
   loading?: boolean
   problem?: string | null
   hint?: ReactNode
+  /** An AI isn't told what there is to pick from. */
+  personal?: boolean
 }) {
   const id = useId()
+  const mark = personal ? "private" : undefined
   // One that was picked before, and isn't offered (any more), is still what is set.
   const known = value === null || choices.some((choice) => choice.id === value)
   const all = known ? choices : [{ id: value, name: value }, ...choices]
@@ -59,10 +63,11 @@ function Pick({
       >
         <SelectTrigger id={id} className="w-full">
           <SelectValue
+            data-pika={mark}
             placeholder={loading ? "Loading…" : `Pick a ${label.toLowerCase()}`}
           />
         </SelectTrigger>
-        <SelectContent position="popper" className="max-h-72">
+        <SelectContent position="popper" className="max-h-72" data-pika={mark}>
           {auto && <SelectItem value={AUTO}>{auto}</SelectItem>}
           {all.map((choice) => (
             <SelectItem key={choice.id} value={choice.id}>
@@ -100,6 +105,7 @@ export function KeyPicker({
   return (
     <Pick
       label="Key"
+      personal
       value={used.id}
       choices={fitting.map((key) => ({
         id: key.id,

@@ -97,7 +97,7 @@ export function AskBox({
           onKeyDown={typed}
           aria-label="Your question"
           placeholder={placeholder}
-          className="field-sizing-content max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-sm leading-6 outline-none placeholder:text-muted-foreground"
+          className="field-sizing-content max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 outline-none placeholder:text-muted-foreground sm:text-sm"
         />
         {busy && !text.trim() ? (
           <Button

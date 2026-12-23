@@ -1,7 +1,7 @@
 /** Making a workflow from a name, a list of steps or a description, and saving, running and renaming the open one. */
 import type { Step, StepSpec } from "../commands"
 import { describeSpec, listed } from "../describe"
-import { act, ask, GUESS, type Understanding } from "../meaning"
+import { act, ask, GUESS, type Scene, type Understanding } from "../meaning"
 import { AI_NODES, NODE_CHOICES } from "../names"
 import { takeSchedule, takeWait } from "../phrases"
 import {
@@ -316,7 +316,10 @@ function describeNew(words: Word[], automate: boolean): Understanding | null {
 
 const THIS = "(this|the|my|current|that)"
 
-export function openWorkflow(words: Word[]): Understanding | null {
+export function openWorkflow(
+  words: Word[],
+  { canvas, used }: Scene
+): Understanding | null {
   if (
     matches(
       words,
@@ -368,6 +371,12 @@ export function openWorkflow(words: Word[]): Understanding | null {
       with: { name: rawOf(bare(run.name)).slice(0, 120) },
     })
 
+  // Elsewhere "call it Logos" is about the folder that is being made.
+  if (
+    (!canvas || used) &&
+    !/\b(workflow|flow|automation)\b/.test(textOf(words))
+  )
+    return null
   const rename = matches(
     words,
     `(rename|retitle) ${THIS}? (workflow|flow|automation|it)? (to|as|into) {name}`,

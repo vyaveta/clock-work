@@ -4,7 +4,8 @@ import { ABILITIES } from "../lib/examples"
 /** Everything Pika can do, as things to say. Picking one hands it over, to be changed before it is sent. */
 export function Abilities({ onPick }: { onPick: (example: string) => void }) {
   return (
-    <div className="space-y-3">
+    // Things to say aren't what is on the page.
+    <div className="space-y-3" data-pika="frame">
       {ABILITIES.map(({ title, commands }) => (
         <section key={title}>
           <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">

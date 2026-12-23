@@ -1,12 +1,6 @@
 /** What an AI is told: who Pika is, what it can do here, and what is on the screen. */
 import z from "zod"
-import {
-  COMMAND_IDS,
-  COMMANDS,
-  isCommand,
-  toStep,
-  type Step,
-} from "./commands"
+import { COMMAND_IDS, COMMANDS, isCommand, toStep, type Step } from "./commands"
 import { NODE_CHOICES, pagesFor, pagesForAi } from "./names"
 
 /** The most an AI hears about the screen, so a long page doesn't use up its allowance. */

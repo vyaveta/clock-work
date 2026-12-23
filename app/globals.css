@@ -354,6 +354,13 @@
 body[style*="pointer-events: none"] > .pika-panel {
     z-index: 60;
 }
+/* Away from something on the page that has to be seen. */
+@media (width >= 640px) {
+    .pika-panel[data-aside] {
+        right: auto;
+        left: 1rem;
+    }
+}
 @media (width >= 1280px) {
     body:has(> .pika-panel[data-size="full"]) > :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
         left: calc((100vw - 26rem) / 2);

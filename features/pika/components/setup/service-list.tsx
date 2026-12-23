@@ -208,7 +208,13 @@ function UsedRow({
                 : "text-muted-foreground"
             )}
           >
-            {hurdle ? hurdle.text : (key?.name ?? service.about)}
+            {hurdle ? (
+              hurdle.text
+            ) : key ? (
+              <span data-pika="private">{key.name}</span>
+            ) : (
+              service.about
+            )}
           </p>
         </div>
         {canTry && (

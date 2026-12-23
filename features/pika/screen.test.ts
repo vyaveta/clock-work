@@ -158,6 +158,7 @@ describe("what is asked first", () => {
       control("button", "Delete “Dark mode”"),
       control("menu item", "Remove"),
       control("button", "Discard", { answers: "yes" }),
+      control("menu item", "Move to trash"),
       control("button", "Empty trash"),
       control("button", "Yes", { red: true, answers: "yes" })
     )
@@ -423,6 +424,363 @@ describe("using a page without an AI", () => {
   for (const [said, wanted] of Object.entries(cases))
     it(said, () => assert.deepEqual(steps(said), wanted))
 
+  it("finds the pages of the admin panel by what people call them", () => {
+    const at = (path: string) => scene({ path, screen: undefined })
+    for (const [page, ways] of Object.entries({
+      "/admin/announcements": [
+        "open what's new in admin",
+        "open whats new in the admin panel",
+        "go to the whats new page in the admin panel",
+        "open admin what's new",
+      ],
+      "/admin/waitlist": ["open the waiting list", "show me the waitlist"],
+      "/admin/payments": ["open payments in admin", "go to admin payments"],
+      "/admin/feedback": ["open feedback in the admin section"],
+      "/admin": ["show me the accounts", "open all users", "open admin panel"],
+      "/profile": ["open my account"],
+      "/billing": ["open payments"],
+      "/credentials": ["open credentials in the sidebar"],
+    }))
+      for (const said of ways)
+        assert.deepEqual(
+          steps(said, at("/workflows")),
+          [`open_page | ${page}`],
+          said
+        )
+  })
+
+  it("knows a message to everyone, however an admin says it", () => {
+    const written = ["open_page | /admin/announcements", "look"]
+    for (const said of [
+      "push a notification",
+      "push a notification to users on what's new",
+      "send everyone a notification",
+      "send a notification to everyone that dark mode is here",
+      "tell all users about dark mode",
+      "create an announcement",
+      "update what's new",
+      "add something to what's new",
+      "add a new what's new",
+      "post on what's new that dark mode is here",
+      "update a notification from the admin panel",
+    ])
+      assert.deepEqual(
+        steps(said, scene({ path: "/workflows" })),
+        written,
+        said
+      )
+    // With a workflow open it can be about its steps.
+    const canvas = [{ id: "1", type: "TELEGRAM_MESSAGE" }]
+    for (const [said, isAdmin, wanted] of [
+      ["push a notification to all users", true, written],
+      ["push a notification to all users", false, "unknown"],
+      ["update people in telegram when it fails", true, "unknown"],
+    ] as const)
+      assert.deepEqual(
+        steps(said, scene({ path: "/workflows/w1", canvas, isAdmin })),
+        wanted
+      )
+    // These are other things.
+    for (const said of [
+      "open what's new",
+      "send a message to telegram",
+      "add a push message step",
+    ])
+      assert.notDeepEqual(
+        steps(said, scene({ path: "/workflows" })),
+        written,
+        said
+      )
+  })
+
+  it("leaves to an AI what it can't find on the page", () => {
+    const one = (said: string, where = scene()) => {
+      const meant = understand(said, where)
+      return meant.kind === "do" ? [steps(said, where), meant.sure] : meant.kind
+    }
+    assert.deepEqual(one("press the big green thing"), [
+      ["press | the big green thing"],
+      0.6,
+    ])
+    assert.deepEqual(
+      one("click on what's new and send a message to everyone"),
+      [["press | what's new", "open_page | /admin/announcements", "look"], 0.6]
+    )
+    assert.deepEqual(one("press nothing like it and type hello in the title"), [
+      ["press | nothing like it", "fill_in | the title | hello"],
+      0.6,
+    ])
+    assert.deepEqual(one("click on credentials in the sidebar"), [
+      ["open_page | /credentials"],
+      0.95,
+    ])
+    assert.deepEqual(one("type hello in the title and press enter"), [
+      ["fill_in | the title | hello", "press | enter"],
+      0.95,
+    ])
+    // The next page isn't open yet, so nobody can tell what is on it.
+    assert.deepEqual(one("open settings and press the big green thing"), [
+      ["open_page | /settings", "press | the big green thing"],
+      0.95,
+    ])
+  })
+
+  it("splits at what can be done next on a page", () => {
+    const form = screen([
+      control("field", "Title"),
+      control("field", "Message"),
+      control("button", "Save and send"),
+      control("button", "Send"),
+    ])
+    const there = scene({ path: "/feedback", screen: () => form })
+    for (const [said, wanted] of Object.entries({
+      "type hello in the title and send it": [
+        "fill_in | the title | hello",
+        "press | send",
+      ],
+      "press save and send": ["press | save and send"],
+      "type hello in the title and write good morning in the message": [
+        "fill_in | the title | hello",
+        "fill_in | the message | good morning",
+      ],
+      "type save and send in the title": [
+        "fill_in | the title | save and send",
+      ],
+    }))
+      assert.deepEqual(steps(said, there), wanted, said)
+  })
+
+  it("tells things with the same name apart by what they belong to", () => {
+    const limits = screen([
+      control("switch", "No limit", { within: "Per day, Free accounts" }),
+      control("switch", "No limit", { within: "Per month, Free accounts" }),
+      control("field", "Per month", { within: "Free accounts" }),
+      control("field", "Per month", { within: "Pro accounts" }),
+      control("button", "Rename", { within: "Invoices" }),
+      control("button", "Rename", { within: "Daily jobs" }),
+    ])
+    const there = scene({ path: "/admin", screen: () => limits })
+    for (const [said, wanted] of Object.entries({
+      "turn off no limit per month for free accounts":
+        "fill_in | no limit per month for free accounts | off",
+      "set per month for free accounts to 500":
+        "fill_in | per month for free accounts | 500",
+      "rename daily jobs": "press | rename daily jobs",
+    }))
+      assert.deepEqual(steps(said, there), [wanted], said)
+    const found = findControl("per month for pro accounts", limits.controls)
+    assert.ok(found && "item" in found && found.exact)
+    assert.equal(found.item, limits.controls[3])
+  })
+
+  it("opens what is on the page by a part of its name", () => {
+    const plans = screen([
+      control("tab", "Plans"),
+      control("button", "New plan"),
+      control("link", "Spanish from zero"),
+      control("link", "Spanish cooking"),
+      control("link", "Rust for the web"),
+    ])
+    const there = scene({
+      path: "/campaigns/learning",
+      screen: () => plans,
+    })
+    assert.deepEqual(steps("open rust", there), ["press | rust"])
+    // There are two of these. Pressing says so, and asks.
+    assert.deepEqual(steps("open my spanish", there), ["press | spanish"])
+    assert.deepEqual(steps("open reports", there), ["open_workflow | reports"])
+    // Another name for Billing, until something with that very name is in front of them.
+    assert.deepEqual(steps("open invoices", there), ["open_page | /billing"])
+    const list = screen([control("link", "Invoices")])
+    assert.deepEqual(
+      steps("open invoices", scene({ path: "/x", screen: () => list })),
+      ["press | invoices"]
+    )
+    // A card is called "Open Invoices", with a menu beside it.
+    const cards = screen([
+      control("link", "Open Invoices", { within: "Invoices" }),
+      control("button", "Actions for Invoices", { within: "Invoices" }),
+      control("link", "Open Invoice reminder", { within: "Invoice reminder" }),
+    ])
+    const among = scene({ path: "/workflows", screen: () => cards })
+    for (const said of ["open invoices", "press Invoices", "click invoices"])
+      assert.match(steps(said, among)[0], /^press \| (open )?invoices$/i, said)
+    const card = findControl("Invoices", cards.controls)
+    assert.ok(card && "item" in card && card.exact)
+    assert.equal(card.item, cards.controls[0])
+    assert.deepEqual(steps("open credentials", there), [
+      "open_page | /credentials",
+    ])
+  })
+
+  it("opens and closes what the same button does both for", () => {
+    const folds = (open: boolean, more: Partial<Screen> = {}) =>
+      scene({
+        path: "/workflows/w1",
+        canvas: [{ id: "a", type: "DELAY" }],
+        screen: () =>
+          screen(
+            [
+              control("button", "Toggle Sidebar", { frame: true, open }),
+              control("button", "Campaigns", { frame: true, open }),
+              control("button", "Console", { open }),
+              control("button", "Save"),
+            ],
+            more
+          ),
+      })
+    for (const [said, name] of [
+      ["the console", "Console"],
+      ["the sidebar", "Toggle Sidebar"],
+      ["campaigns", "Campaigns"],
+    ]) {
+      for (const verb of ["close", "hide", "collapse"]) {
+        assert.deepEqual(steps(`${verb} ${said}`, folds(true)), [
+          `press | ${name}`,
+        ])
+        const already = understand(`${verb} ${said}`, folds(false))
+        assert.ok(already.kind === "say" && /already closed/.test(already.text))
+      }
+      assert.deepEqual(steps(`expand ${said}`, folds(false)), [
+        `press | ${name}`,
+      ])
+      const already = understand(`expand ${said}`, folds(true))
+      assert.ok(already.kind === "say" && /already open/.test(already.text))
+    }
+    assert.deepEqual(steps("open the console", folds(false)), [
+      "press | Console",
+    ])
+    // A page with that name goes first, and a menu or a window is what is on top.
+    assert.deepEqual(steps("close the menu", folds(true)), ["press | close"])
+    assert.deepEqual(
+      steps(
+        "close the run history",
+        folds(false, { over: { title: "Run history", text: "" } })
+      ),
+      ["press | close"]
+    )
+    const window = folds(true, { over: { title: "Sidebar", text: "" } })
+    assert.deepEqual(steps("close the sidebar", window), ["press | close"])
+    const there = understand("open the sidebar", window)
+    assert.ok(there.kind === "say" && /already open/.test(there.text))
+    // What is called that in full is what they mean.
+    const both = scene({
+      path: "/executions",
+      screen: () =>
+        screen([
+          control("button", "More", { open: false }),
+          control("button", "Show more"),
+          control("button", "Hide details", { open: true }),
+        ]),
+    })
+    assert.deepEqual(steps("show more", both), ["press | show more"])
+    assert.deepEqual(steps("hide details", both), ["press | hide details"])
+    assert.deepEqual(steps("hide the details", both), ["press | Hide details"])
+    assert.deepEqual(steps("show the more menu", both), ["press | More"])
+    // An AI hears which are open.
+    const { screen: now } = folds(true)
+    assert.match(screenText(now!()), /"Console" \(open now\)/)
+  })
+
+  it("shows and hides what there is a switch for", () => {
+    const there = scene({ path: "/workflows", screen: () => screen([]) })
+    assert.deepEqual(steps("hide the minimap", there), [
+      "open_page | /settings",
+      "fill_in | Show minimap | off",
+    ])
+    assert.deepEqual(steps("show the minimap", there), [
+      "open_page | /settings",
+      "fill_in | Show minimap | on",
+    ])
+    assert.deepEqual(steps("show my credentials", there), [
+      "open_page | /credentials",
+    ])
+  })
+
+  it("takes the whole name before a part of it", () => {
+    const there = scene({
+      path: "/settings",
+      screen: () =>
+        screen([
+          control("switch", "Email notifications", { on: false }),
+          control("button", "Turn on notifications"),
+          control("switch", "Reduce motion", { on: true }),
+          control("tab", "Pro"),
+          control("button", "Choose Pro"),
+        ]),
+    })
+    assert.deepEqual(steps("choose pro", there), ["press | choose pro"])
+    assert.deepEqual(steps("open pro", there), ["press | pro"])
+    // Said once more, it stays on.
+    assert.deepEqual(steps("reduce motion", there), [
+      "fill_in | reduce motion | on",
+    ])
+  })
+
+  it("says what there is when asked what can be pressed", () => {
+    const there = scene({ path: "/workflows", screen: () => screen([]) })
+    for (const said of [
+      "what can i press",
+      "what can i press here",
+      "what else can i do here",
+      "what can i change on this page",
+      "whats here",
+    ])
+      assert.deepEqual(steps(said, there), ["look"], said)
+  })
+
+  it("chooses what only one list has, and names what a window is about", () => {
+    const over = { title: "Share Invoices", text: "" }
+    const share = screen(
+      [
+        control("list", "Who can see this workflow", {
+          value: "Private",
+          options: ["Private", "Public"],
+        }),
+        control("list", "Kind", { options: ["Daily", "Weekly"] }),
+        control("field", "Description"),
+        control("field", "Folder name"),
+        control("button", "Cancel"),
+        control("button", "Save"),
+      ],
+      { over }
+    )
+    const there = scene({ path: "/workflows/w1", screen: () => share })
+    for (const [said, wanted] of Object.entries({
+      cancel: "press | cancel",
+      "choose public": "fill_in | Who can see this workflow | Public",
+      "make it public": "fill_in | Who can see this workflow | Public",
+      "select the weekly option": "fill_in | Kind | Weekly",
+      "call it Logos": "fill_in | name | Logos",
+    }))
+      assert.deepEqual(steps(said, there), [wanted], said)
+    assert.deepEqual(
+      steps("press New folder and call it Logos", scene({ path: "/assets" })),
+      ["press | New folder", "fill_in | name | Logos"]
+    )
+    assert.deepEqual(
+      steps("open what's new and set the title to Hello", scene()),
+      ["open_page | /admin/announcements", "fill_in | the title | Hello"]
+    )
+  })
+
+  it("saves the window that was just opened, and not what is behind it", () => {
+    const canvas = [{ id: "1", type: "DELAY" }]
+    const editor = scene({ path: "/workflows/w1", canvas, screen: undefined })
+    assert.deepEqual(
+      steps("open the Delay settings, set the unit to hours and save", editor),
+      ["open_step | Delay", "fill_in | the unit | hours", "press | save"]
+    )
+    assert.deepEqual(
+      steps("add gmail and save", editor).at(-1),
+      "save_workflow"
+    )
+    assert.deepEqual(
+      steps("press Share, choose public and save it", scene({ canvas })),
+      ["press | Share", "press | public", "press | save"]
+    )
+  })
+
   it("chooses how a list is sorted", () => {
     const workflows = screen([
       control("field", "Search workflows"),
@@ -432,6 +790,48 @@ describe("using a page without an AI", () => {
     const there = scene({ path: "/workflows", screen: () => workflows })
     for (const said of ["sort by name", "sort them by the name"])
       assert.deepEqual(steps(said, there), ["fill_in | sort | name"], said)
+  })
+
+  it("searches with the search field of the page", () => {
+    const syllabus = screen([
+      control("field", "Search topics"),
+      control("list", "Show topics"),
+      control("tab", "Syllabus"),
+    ])
+    const there = scene({
+      path: "/campaigns/learning/p1",
+      screen: () => syllabus,
+    })
+    for (const said of [
+      "search for food",
+      "find food",
+      "search topics for food",
+      "look for food",
+      "filter the topics by food",
+    ])
+      assert.deepEqual(
+        steps(said, there),
+        ["fill_in | Search topics | food"],
+        said
+      )
+    // What is looked for somewhere else, isn't looked for here.
+    assert.deepEqual(steps("search my workflows for food", there), [
+      "search | workflows | food",
+    ])
+    assert.deepEqual(steps("clear the search", there), [
+      "fill_in | the search | ",
+    ])
+    // Pika looks through these itself, and says what there is. Not in a window over them.
+    const fields = [control("field", "Search workflows")]
+    const list = (more: Partial<Screen> = {}) =>
+      scene({ path: "/workflows", screen: () => screen(fields, more) })
+    assert.deepEqual(steps("find invoices", list()), [
+      "search | workflows | invoices",
+    ])
+    assert.deepEqual(
+      steps("find gmail", list({ over: { title: "Add a step", text: "" } })),
+      ["fill_in | Search workflows | gmail"]
+    )
   })
 
   it("takes what fits nothing else to be about the window that is open", () => {
@@ -481,8 +881,9 @@ describe("using a page without an AI", () => {
       { over }
     )
     const there = scene({ screen: () => asking })
+    assert.equal(steps("cancel", there), "stop")
     assert.deepEqual(steps("not yet", there), ["press | not yet"])
-    assert.deepEqual(steps("send it", there), ["press | send"])
+    assert.deepEqual(steps("send it", there), ["press | send it"])
   })
 
   it("keeps the admin's pages to admins", () => {
@@ -491,7 +892,16 @@ describe("using a page without an AI", () => {
       path: "/workflows",
       screen: undefined,
     })
-    assert.equal(steps("push a notification to all users", someone), "unknown")
+    for (const [said, wanted] of Object.entries({
+      "push a notification to all users":
+        "Only an admin can send a message to everyone.",
+      "open what's new in the admin panel": "Only an admin can open that page.",
+      "open the waiting list": "Only an admin can open that page.",
+      "go to admin": "Only an admin can open that page.",
+    })) {
+      const meant = understand(said, someone)
+      assert.equal(meant.kind === "say" && meant.text, wanted, said)
+    }
     assert.deepEqual(steps("open what's new", someone), [
       "open_page | /notifications",
     ])

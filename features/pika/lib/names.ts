@@ -20,7 +20,15 @@ import {
   CREDENTIAL_TYPES,
 } from "@/features/credentials/credential-types"
 import { STATIONS } from "@/features/music/lib/stations"
-import { almost, readWords, singular, textOf, type Word } from "./text"
+import {
+  almost,
+  matches,
+  readWords,
+  singular,
+  textOf,
+  trimWords,
+  type Word,
+} from "./text"
 
 export type Named = { id: string; label: string; names: string[] }
 
@@ -156,8 +164,8 @@ const PAGE_ABOUT: Record<string, string> = {
 }
 
 /**
- * The admin panel. `called`: what its tabs say, which only counts while it is open, as "Feedback" is another page
- * elsewhere. `about`: for an AI.
+ * The admin panel. `called`: what its tabs say, which only counts while it is open or when they say "in admin", as
+ * "Feedback" is another page elsewhere. `about`: for an AI.
  */
 const ADMIN_TABS: {
   url: string
@@ -170,7 +178,7 @@ const ADMIN_TABS: {
     url: ADMIN.url,
     title: ADMIN.title,
     called: "Accounts",
-    names: ["admin", "admin page", "admin accounts", "users", "all accounts"],
+    names: ["admin", "admin page", "accounts", "users", "all accounts"],
     about: "everyone's accounts, their limits, inviting people",
   },
   {
@@ -212,8 +220,9 @@ const ADMIN_TABS: {
 export const ADMIN_PAGES: Named[] = ADMIN_TABS.map(({ url, title, names }) =>
   named(url, title, [title, ...names])
 )
-const ADMIN_TAB_NAMES: Named[] = ADMIN_TABS.map(({ url, title, called }) =>
-  named(url, title, [called])
+const ADMIN_TAB_NAMES: Named[] = ADMIN_TABS.map(
+  ({ url, title, called, names }) =>
+    named(url, title, [called, title, ...names])
 )
 
 export const isAdminPage = (page: string) => page.startsWith(ADMIN.url)
@@ -254,11 +263,40 @@ export const pagesForAi = (isAdmin: boolean) =>
     return `${id} (${label}${about ? `: ${about}` : ""})`
   })
 
+const IN_ADMIN = "(the|my)? admin (panel|page|section|area|dashboard|tab)?"
+const IN_MENU =
+  "(the|my)? (left|main|side)? (sidebar|side bar|menu|navigation|navigation bar|nav)"
+
+/** Where in the app it is, if they say so: "payments in the admin panel", "credentials in the sidebar". */
+function placed(said: Word[]) {
+  const inAdmin = matches(
+    said,
+    `{name} (in|on|under|from|of|at|inside) ${IN_ADMIN}`,
+    `${IN_ADMIN} {name}`
+  )?.name
+  const name =
+    inAdmin ?? matches(said, `{name} (in|on|under|from|at) ${IN_MENU}`)?.name
+  return name
+    ? {
+        admin: inAdmin !== undefined,
+        name: trimWords(name, ["the", "my"], ["page", "tab", "section"]),
+      }
+    : null
+}
+
 /** The page someone means. In the admin panel its own tabs come first. */
 export function pickPage(
   said: Word[],
   { isAdmin, path }: { isAdmin: boolean; path: string }
 ): ReturnType<typeof pick> {
+  const place = placed(said)
+  if (place && (isAdmin || !place.admin)) {
+    const there = pick(
+      place.name,
+      place.admin ? ADMIN_TAB_NAMES : pagesFor(isAdmin)
+    )
+    if (there) return there
+  }
   const tab = isAdmin && isAdminPage(path) ? pick(said, ADMIN_TAB_NAMES) : null
   if (tab && "item" in tab && tab.score > 0.94) return tab
   return pick(said, pagesFor(isAdmin))
@@ -342,7 +380,16 @@ const NODE_NAMES: Record<string, string[]> = {
   GITHUB: ["github action", "github issue"],
   APIFY: ["scraper", "web scraper", "web scraping"],
   HR_EMAIL_FINDER: ["hr emails", "hr email finder", "recruiter emails"],
-  RSS_READ: ["rss", "rss feed", "feed", "read rss", "news feed"],
+  RSS_READ: [
+    "rss",
+    "rss feed",
+    "feed",
+    "read rss",
+    "news feed",
+    "news",
+    "google news",
+    "headlines",
+  ],
   SUPABASE: ["postgres"],
   NOTION: ["notion page", "notion database"],
   IF_ELSE: ["if", "if else", "condition", "branch", "if condition"],
@@ -503,7 +550,9 @@ export function pick(
   const ranked = rank(said, choices)
   const [first] = ranked
   if (!first || first.score < CLEAR) return null
-  const close = ranked.filter((match) => first.score - match.score < 0.05)
+  // Its name, word for word, is no question: "accounts" isn't "account".
+  const most = first.score === 1 ? 0.01 : 0.05
+  const close = ranked.filter((match) => first.score - match.score < most)
   return close.length > 1
     ? { between: close.slice(0, 4).map((match) => match.item) }
     : first

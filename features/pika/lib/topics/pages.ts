@@ -9,7 +9,8 @@ import {
   type Scene,
   type Understanding,
 } from "../meaning"
-import { ADMIN_PAGES, pick, pickPage } from "../names"
+import { isAdminPage, pickPage } from "../names"
+import { findControl, type Control, type Kind } from "../screen"
 import { matches, rawOf, textOf, type Word } from "../text"
 import { bare } from "../words"
 
@@ -24,6 +25,39 @@ const PLACES: [
   ["credentials", "credentials|credential|keys|api keys"],
   ["workflows", "workflows|workflow|flows|automations"],
 ]
+
+/** Pages that `search` looks through by itself, and then says what it has found. */
+const SEARCHED = /^\/(workflows|credentials|explore)$/
+
+/** The page, or the window over it, can have a search field of its own: for the topics of a learning plan, say. */
+function onThisPage(words: Word[], scene: Scene): Understanding | null {
+  const { over = null, controls = [] } = scene.screen?.() ?? {}
+  if (!over && SEARCHED.test(scene.path)) return null
+  const fields = controls.filter(
+    ({ kind, name, frame, off }) =>
+      kind === "field" &&
+      !frame &&
+      !off &&
+      /^(search|find|filter)\b/i.test(name)
+  )
+  const searchIn = (field: Control, text: Word[]) =>
+    act({
+      do: "fill_in",
+      with: { field: field.name, text: rawOf(text).slice(0, 120) },
+    })
+
+  const named = matches(
+    words,
+    "(search|search in|search through|filter|look in) (the|my|these|all)? {field} (for|by) {text}"
+  )
+  const found = named?.field && findControl(rawOf(named.field), fields)
+  if (found && "item" in found) return searchIn(found.item, named!.text!)
+  const said = matches(
+    words,
+    "(search for|look for|look up|search|find|find me|filter by|filter on) (the|a|an|any|some)? {text}"
+  )
+  return said?.text && fields.length ? searchIn(fields[0], said.text) : null
+}
 
 export function search(words: Word[], scene: Scene): Understanding | null {
   if (
@@ -62,6 +96,9 @@ export function search(words: Word[], scene: Scene): Understanding | null {
       if (wanted) return act({ do: "search", with: { where, words: wanted } })
     }
   }
+
+  const here = onThisPage(words, scene)
+  if (here) return here
 
   const have = matches(
     words,
@@ -172,6 +209,8 @@ export function questions(words: Word[]): Understanding | null {
   return null
 }
 
+const LEADS_ON: ReadonlySet<Kind> = new Set<Kind>(["link", "tab", "button"])
+
 const OPEN =
   "(open|open up|show|show me|go to|goto|take me to|bring up|launch|visit|view|see|navigate to|switch to|jump to|get me to|head to|bring me to|pull up|display|check|look at|where is|where are|start|list|list my|what are my|whats in my)"
 
@@ -205,15 +244,23 @@ export function pages(words: Word[], scene: Scene): Understanding | null {
     "view",
     "folder"
   )
-  const whole = pickPage(open?.what ?? words, scene)
-  const found =
-    whole && "item" in whole && whole.score > 0.94
-      ? whole
-      : what.length
-        ? pickPage(what, scene)
-        : null
-  if (open && !found && !scene.isAdmin && pick(what, ADMIN_PAGES))
-    return say("Only an admin can open that page.")
+  // "The waiting list" is called that, "the credentials list" isn't.
+  const asked = open?.what ?? words
+  const pageFor = (isAdmin: boolean) => {
+    const pages = [asked, bare(asked), what].map((name) =>
+      pickPage(name, { ...scene, isAdmin })
+    )
+    return (
+      pages.find((page) => page && "item" in page && page.score > 0.94) ??
+      pages[2]
+    )
+  }
+  const found = pageFor(scene.isAdmin)
+  if (open && !found && !scene.isAdmin) {
+    const page = pageFor(true)
+    if (page && "item" in page && isAdminPage(page.item.id))
+      return say("Only an admin can open that page.")
+  }
 
   // A page's name on its own is enough, if it is exactly that: "credentials".
   if (found && "item" in found && (open || found.score > 0.94))
@@ -239,12 +286,19 @@ export function pages(words: Word[], scene: Scene): Understanding | null {
       with: { name: rawOf(bare(named.name)).slice(0, 120) },
     })
 
-  // "open invoices" may well be a workflow. If there is none, that is what Pika says.
-  return /^(open|go|goto|show|launch|edit|view)$/.test(words[0].text) &&
-    what.length <= 6
-    ? act(
-        { do: "open_workflow", with: { name: rawOf(what).slice(0, 120) } },
-        GUESS
-      )
-    : null
+  if (
+    !/^(open|go|goto|show|launch|edit|view)$/.test(words[0].text) ||
+    !what.length ||
+    what.length > 6
+  )
+    return null
+  const name = rawOf(what).slice(0, 120)
+  // "Open spanish" is the plan on this page that is called "Spanish from zero".
+  const links = scene
+    .screen?.()
+    .controls.filter(({ kind, frame }) => LEADS_ON.has(kind) && !frame)
+  if (links && findControl(name, links))
+    return act({ do: "press", with: { name } }, 0.8)
+  // "Open invoices" may well be a workflow. If there is none, that is what Pika says.
+  return act({ do: "open_workflow", with: { name } }, GUESS)
 }

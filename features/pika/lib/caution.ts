@@ -18,7 +18,7 @@ export type Care =
   | "theirs"
 
 const DELETES =
-  /^(delete|remove|erase|discard|wipe|trash|ban|disconnect|unlink|revoke|throw|forget|empty (the )?(trash|bin))\b|^clear (?!(all |the )*(filters?|search|dates?|selection|tags?)\b)|\boff the list\b/i
+  /^(delete|remove|erase|discard|wipe|trash|ban|disconnect|unlink|revoke|throw|forget|empty (the )?(trash|bin))\b|^clear (?!(all |the )*(filters?|search|dates?|selection|tags?)\b)|\boff the list\b|\b(to|in) (the )?(trash|bin)$/i
 /** Drawn in red, and still not a deletion. */
 const ENDS = /^(reject|decline|stop|cancel|end)\b/i
 

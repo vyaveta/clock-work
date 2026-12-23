@@ -12,6 +12,8 @@ import {
   isPrivate,
   labelsOf,
   lookText,
+  optionNamed,
+  SENDS,
   type Kind,
 } from "../lib/screen"
 import {
@@ -19,16 +21,19 @@ import {
   fillControl,
   gone,
   hasPrivate,
+  isLoading,
+  isOpen,
+  mark,
   missingIn,
   openStepSettings,
   pageText,
-  pointAt,
   pressControl,
   readScreen,
   scrollPage,
+  sendingButton,
   settled,
-  topWindow,
   valueIn,
+  whatFollows,
   type Did,
   type Found,
   type Seen,
@@ -46,8 +51,6 @@ export type Around = {
   stepOnCanvas: (name: string) => Promise<string | null>
 }
 
-/** How long something stays marked that is left to the person, or that Pika asks about. */
-const MARKED_MS = 4_000
 /** Read out, more than this gets long. An AI can take in more. */
 const READ_OUT = 1_200
 const READ_BY_AI = 5_000
@@ -56,9 +59,14 @@ const quoted = (name: string) => `“${name}”`
 const failed = (say: string): Outcome => ({ say, failed: true })
 
 /** Leaves something to the person, and shows where it is. */
-function theirs({ element }: Found, say: string): Outcome {
-  pointAt(element, MARKED_MS)
-  return { say: `${say} I've marked it for you.`, failed: true, over: true }
+function theirs({ element, secret }: Found, say: string): Outcome {
+  mark(element)
+  return {
+    say: `${say} I've marked it for you.`,
+    failed: true,
+    over: true,
+    secret,
+  }
 }
 
 const labelOf = (control: Found, { controls }: Seen) =>
@@ -77,6 +85,8 @@ function notFound(
   { over, controls }: Seen,
   kinds: ReadonlySet<Kind>
 ): Outcome {
+  if (isLoading())
+    return failed("This page is still loading. Ask me again in a moment.")
   const labels = labelsOf(controls)
   const others = controls.flatMap((control, index) =>
     kinds.has(control.kind) &&
@@ -100,11 +110,14 @@ function whichOne(
     asked,
     question,
     personal,
+    instead,
   }: {
     asked: Asked
     question: string
     /** An AI isn't told what there is, so only the person can pick one. */
     personal?: boolean
+    /** What is done when it is none of these. */
+    instead?: Step[]
   }
 ): Outcome {
   // In a live conversation it is the AI that asks them.
@@ -124,6 +137,7 @@ function whichOne(
       options: options
         .slice(0, 8)
         .map((label) => ({ label, steps: [stepFor(label)] })),
+      instead,
     },
   }
 }
@@ -200,7 +214,14 @@ function after(change: Did, done: string, asked: Asked): Outcome {
     return care !== "never" && care !== "theirs"
   })
   if (options.length && !asked.reader)
-    return whichOne(options, press, { asked, question: "Which one?" })
+    return {
+      ...whichOne(options, press, {
+        asked,
+        question: "Which one?",
+        instead: [press("close")],
+      }),
+      until: opened ? gone(opened) : undefined,
+    }
   return {
     say: changeText(change) || done,
     failed: problems.length > 0,
@@ -209,19 +230,30 @@ function after(change: Did, done: string, asked: Asked): Outcome {
   }
 }
 
+/** For what the page can ask about before it goes on, like leaving unsaved changes behind. Null when it doesn't ask. */
+export const askedFirst = async (
+  asks: () => boolean,
+  { watch, asked }: Pick<Around, "watch" | "asked">
+): Promise<Outcome | null> =>
+  // Its question isn't drawn yet when this looks at what is open now.
+  asks() ? after(await whatFollows(watch), "", asked) : null
+
 const isOff = (control: Found, label: string, { problems }: Seen): Outcome => {
-  pointAt(control.element, MARKED_MS)
+  mark(control.element)
+  const reasons = control.why ? [control.why] : problems
   return failed(
-    `${quoted(label)} can't be used right now.${problems.length ? ` It says: ${problems.join(" ")}` : ""}`
+    `${quoted(label)} can't be used right now.${reasons.length ? ` It says: ${reasons.join(" ")}` : ""}`
   )
 }
 
 async function doPress(said: string, around: Around): Promise<Outcome> {
   const { watch, asked, openPage } = around
   const screen = readScreen()
-  const found = findControl(said, screen.controls)
+  const sends = SENDS.test(said) ? sendingButton(screen.controls) : undefined
+  const named = findControl(said, screen.controls)
+  const found = named ?? (sends ? { item: sends, exact: true } : null)
   if (!found?.exact) {
-    if (/^close\b/i.test(said) && topWindow()) {
+    if (/^close\b/i.test(said)) {
       const change = await closeTop(watch)
       if (change) return after(change, "Closed.", asked)
     }
@@ -229,7 +261,16 @@ async function doPress(said: string, around: Around): Promise<Outcome> {
     const opening = openPage(said)
     if (opening) return opening
   }
-  if (!found) return notFound(said, screen, PRESSABLE)
+  if (!found) {
+    // "Public" is something to choose, in the list of who can see it.
+    const labels = labelsOf(screen.controls)
+    const having = screen.controls.flatMap(({ kind, options = [] }, index) =>
+      kind === "list" && optionNamed(said, options) >= 0 ? [labels[index]] : []
+    )
+    return having.length === 1
+      ? doFillIn(having[0], said, around)
+      : notFound(said, screen, PRESSABLE)
+  }
   if ("between" in found)
     return whichOne(
       found.between.map((control) => labelOf(control, screen)),
@@ -270,20 +311,26 @@ async function doPress(said: string, around: Around): Promise<Outcome> {
     )
   const missing = missingIn(control)
   if (missing) {
-    pointAt(missing.element, MARKED_MS)
+    mark(missing.element)
     return failed(`${quoted(missing.name)}: ${missing.says}`)
   }
   if (care === "ask") {
     const [question, plain] = questionFor(control, label, screen)
     const asking = needsYes(asked, question, press(label), plain)
     if (asking) {
-      pointAt(control.element, MARKED_MS)
+      mark(control.element)
       return asking
     }
   }
+  const change = await pressControl(control, watch)
+  const open = isOpen(control.element)
+  // "Toggle Sidebar" is what the button is called, not what it opens.
+  const part = quoted(control.name.replace(/^toggle\s+/i, ""))
   return after(
-    await pressControl(control, watch),
-    `Pressed ${quoted(label)}.`,
+    change,
+    control.open === undefined || open === undefined || open === control.open
+      ? `Pressed ${quoted(label)}.`
+      : `${part} is ${open ? "open" : "closed"}.`,
     asked
   )
 }
@@ -304,7 +351,7 @@ function questionFor(
   const plain = `Press ${quoted(isPrivate(control) ? name : label)}?`
   // "Approve" says little without what it is for.
   const known = [label, title, over?.title ?? ""]
-  if (!within || known.some((text) => text.includes(within)))
+  if (!/\p{L}{2}/u.test(within) || known.some((text) => text.includes(within)))
     return [`Press ${quoted(label)}?`, plain]
   const question = `Press ${quoted(`${name} (${within})`)}?`
   return [question, control.belongsToSomeone ? plain : question]
@@ -312,7 +359,7 @@ function questionFor(
 
 async function doFillIn(
   field: string,
-  text: string,
+  said: string,
   { watch, asked }: Around
 ): Promise<Outcome> {
   const screen = readScreen()
@@ -320,7 +367,7 @@ async function doFillIn(
     field,
     screen.controls.filter(({ kind }) => FILLABLE.has(kind))
   )
-  const stepFor = (name: string, words = text): Step => ({
+  const stepFor = (name: string, words = said): Step => ({
     do: "fill_in",
     with: { field: name, text: words },
   })
@@ -338,6 +385,8 @@ async function doFillIn(
 
   const control = found.item
   const label = labelOf(control, screen)
+  // The way the list has it: "Done", for "done".
+  const text = control.options?.[optionNamed(said, control.options)] ?? said
   const care = careToFill(control)
   if (care === "theirs" || care === "never")
     return theirs(
@@ -361,7 +410,7 @@ async function doFillIn(
       : `Set ${quoted(label)} to ${quoted(text)}?`
     const asking = needsYes(asked, question, stepFor(label))
     if (asking) {
-      pointAt(control.element, MARKED_MS)
+      mark(control.element)
       return asking
     }
   }
