@@ -4,6 +4,8 @@
 
 No environment variable and no new package is needed, and plans are kept in MongoDB, beside the job campaign's data. The one thing to set up is for [searching YouTube](#searching-youtube) inside the app: a database migration and a key of your own.
 
+The **Files** tab beside the plans is for talking to Pika about a PDF or a Word file. It has a guide of its own: [FILE_CHATS.md](FILE_CHATS.md).
+
 ---
 
 ## Make a plan
@@ -147,11 +149,12 @@ Disconnecting leaves the database in Notion. Connecting again makes a new one.
 ## Where it lives
 
 - `features/learning/`: the types, the planning rules (`lib/`), the server (`server/`) and the screens (`components/`).
-- `app/(dashboard)/(rest)/campaigns/learning/`: the two pages.
+- `app/(dashboard)/(rest)/campaigns/learning/`: the pages.
+- `features/documents/`: the Files tab ([FILE_CHATS.md](FILE_CHATS.md)).
 - `app/api/campaign/learning/`: the requests that call an AI or Notion, and `watch`, which saves video progress. Everything else is the `learning` tRPC router.
 - `features/youtube/`: reading YouTube links, and asking YouTube about videos.
 - `features/media/`: what carries on across pages (the corner video and the music, placed in the dashboard layout) and dragging.
 - `features/music/`: the stations, searching Commons and the music player.
-- MongoDB collections: `learning_plans`, `learning_content` (lessons and quizzes), `learning_videos` (saved videos and what was watched) and `learning_activity` (minutes per day).
+- MongoDB collections: `learning_plans`, `learning_content` (lessons and quizzes), `learning_videos` (saved videos and what was watched), `learning_activity` (minutes per day) and `learning_files` (which files somebody has added, without their text).
 
 Tests: `npm run test:learning` and `npm run test:media`.

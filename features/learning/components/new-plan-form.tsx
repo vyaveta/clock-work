@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useTRPC } from "@/trpc/client"
+import type { PlanStart } from "../lib/plan-start"
 import { DEPTHS, LEVELS, PLAN_LIMITS, SUBJECT_IDEAS } from "../options"
 import type { Depth, LearningPlan, Level } from "../types"
 import { AiPicker, useLearningAi } from "./ai-picker"
@@ -53,19 +54,28 @@ function Choices<T extends string>({
   )
 }
 
-/** "What do you want to learn?": the subject and the targets, sent to the chosen AI for a roadmap. */
-export function NewPlanForm({ onCancel }: { onCancel?: () => void }) {
+/**
+ * "What do you want to learn?": the subject and the targets, sent to the chosen AI for a roadmap. `start` is what a
+ * link has filled in already.
+ */
+export function NewPlanForm({
+  start,
+  onCancel,
+}: {
+  start?: PlanStart | null
+  onCancel?: () => void
+}) {
   const router = useRouter()
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const today = useToday()
   const ai = useLearningAi()
-  const [subject, setSubject] = useState("")
-  const [level, setLevel] = useState<Level>("beginner")
-  const [depth, setDepth] = useState<Depth>("standard")
-  const [hours, setHours] = useState("5")
-  const [targetDate, setTargetDate] = useState("")
-  const [goal, setGoal] = useState("")
+  const [subject, setSubject] = useState(start?.subject ?? "")
+  const [level, setLevel] = useState<Level>(start?.level ?? "beginner")
+  const [depth, setDepth] = useState<Depth>(start?.depth ?? "standard")
+  const [hours, setHours] = useState(String(start?.hours ?? 5))
+  const [targetDate, setTargetDate] = useState(start?.targetDate ?? "")
+  const [goal, setGoal] = useState(start?.goal ?? "")
   const [known, setKnown] = useState("")
 
   const create = useMutation({
@@ -125,7 +135,7 @@ export function NewPlanForm({ onCancel }: { onCancel?: () => void }) {
           className="h-11 text-base"
           autoComplete="off"
         />
-        <div className="flex flex-wrap gap-1.5">
+        <div data-pika="free" className="flex flex-wrap gap-1.5">
           {SUBJECT_IDEAS.map((idea) => (
             <button
               key={idea}

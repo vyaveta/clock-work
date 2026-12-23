@@ -158,7 +158,7 @@ export function ProfileCard({ profile }: { profile: CampaignProfile }) {
             <p className="text-sm text-muted-foreground">Add your name and links before writing emails.</p>
           )}
         </div>
-        <Button size="sm" variant={profile.name ? "outline" : "default"} onClick={() => setOpen(true)}>
+        <Button size="sm" variant={profile.name ? "outline" : "default"} aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <Pencil className="size-4" />{profile.name ? "Edit" : "Add details"}
         </Button>
       </div>

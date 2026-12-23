@@ -111,7 +111,7 @@ export function GithubTriggerDialog({ open, onOpenChange, nodeId, value, onSave 
                 {url === undefined && <div className="h-9 animate-pulse rounded-lg bg-muted" aria-label="Loading the URL" />}
                 {url && (
                     <div className="flex gap-2">
-                        <Input aria-label="GitHub webhook URL" value={url} readOnly spellCheck={false} onFocus={(event) => event.currentTarget.select()} className="font-mono text-[13px]" />
+                        <Input aria-label="GitHub webhook URL" data-pika="secret" value={url} readOnly spellCheck={false} onFocus={(event) => event.currentTarget.select()} className="font-mono text-[13px]" />
                         <Button type="button" variant="outline" size="icon" aria-label="Copy the URL" title="Copy the URL" onClick={() => copy(url, "URL")}>
                             <CopyIcon className="size-4" />
                         </Button>

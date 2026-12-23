@@ -113,7 +113,8 @@ export function DetailsEditor({ form, setForm, errors, onEdit, profilePublic }: 
   )
 
   return (
-    <div className="space-y-6">
+    // Nothing is kept until "Save details" is pressed.
+    <div data-pika="free" className="space-y-6">
       <Card title="Basics" description="A few lines the AI can open an answer with.">
         <div className="grid gap-4 sm:grid-cols-2">
           <FormRow id={`${ids}-headline`} label="Headline" optional error={err("headline")} hint="What you do, like “Full-stack developer”.">

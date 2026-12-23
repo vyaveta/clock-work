@@ -94,7 +94,7 @@ export function ReportProblem({ screen, info }: { screen: string; info: ErrorInf
 
     return (
         <>
-            <Button variant="outline" size="sm" onClick={() => changeOpen(true)} disabled={sent}>
+            <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={() => changeOpen(true)} disabled={sent}>
                 {sent ? <CheckIcon /> : <FlagIcon />}
                 {sent ? "Reported" : "Report this problem"}
             </Button>

@@ -6,6 +6,8 @@ Until an admin changes it, every account that is not an admin may run workflows 
 
 Nothing here costs anything and nothing needs setting up: the limits live in the app's own database and are checked by the app. See [Setting up on a server](#setting-up-on-a-server) for the one migration.
 
+How many PDF and Word files people can keep to talk to Pika about is a separate limit, set in the same place: see [Files](./FILE_CHATS.md#for-admins).
+
 ---
 
 ## What counts as an execution

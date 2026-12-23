@@ -251,6 +251,7 @@ function ReportForm() {
                             <li>
                                 <button
                                     type="button"
+                                    data-pika="theirs"
                                     onClick={() => picker.current?.click()}
                                     className="flex h-20 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-xs text-muted-foreground outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                                 >

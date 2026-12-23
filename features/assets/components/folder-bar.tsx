@@ -21,7 +21,7 @@ export function FolderBar({ folders, counts, value, onChange }: {
     onChange: (value: FolderChoice) => void
 }) {
     return (
-        <div role="radiogroup" aria-label="Folder" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        <div role="radiogroup" aria-label="Folder" data-pika="free" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             <button type="button" role="radio" aria-checked={value === "all"} className={chip(value === "all")} onClick={() => onChange("all")}>
                 <FolderOpenIcon className="size-3.5" />All files<span className="text-xs tabular-nums opacity-70">{counts.all ?? 0}</span>
             </button>

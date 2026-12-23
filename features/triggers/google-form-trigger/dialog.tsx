@@ -54,7 +54,7 @@ export const GoogleFormTriggerDialog = ({
                             Webhook URL
                         </Label>
                         <div className="flex gap-2">
-                            <Input id="webhook-url" autoFocus={false} value={webhookUrl} readOnly className="font-mono text-sm" />
+                            <Input id="webhook-url" data-pika="secret" autoFocus={false} value={webhookUrl} readOnly className="font-mono text-sm" />
                             <Button type="button" size={"icon"} onClick={copyWebHookUrlToClipboard} disabled={!webhookUrl}>
                                 <CopyIcon className="size-4" />
                             </Button>

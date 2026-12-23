@@ -122,7 +122,7 @@ export function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQu
             </PopoverContent>
           </Popover>
 
-          <Button size="sm" variant="ghost" onClick={() => setSettings(profile.name ? "instructions" : "details")}>
+          <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => setSettings(profile.name ? "instructions" : "details")}>
             <Pencil className="size-4" />{profile.name ? "Instructions" : "Add your name"}
           </Button>
           <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={onDelete}>
@@ -134,7 +134,7 @@ export function ActionBar({ jobs, credentials, hasResume, profile, onClear, onQu
           <Button size="sm" variant="outline" className="flex-1 sm:flex-none" disabled={!ready} title={emailable.length ? undefined : "None of the selected jobs can be emailed"} onClick={() => void queue("prepare")}>
             <Sparkles className="size-4" />Write drafts
           </Button>
-          <Button size="sm" className="flex-1 sm:flex-none" disabled={!ready || !hasResume} title={hasResume ? undefined : "Upload your resume first"} onClick={() => setConfirmSend(true)}>
+          <Button size="sm" className="flex-1 sm:flex-none" disabled={!ready || !hasResume} title={hasResume ? undefined : "Upload your resume first"} aria-haspopup="dialog" onClick={() => setConfirmSend(true)}>
             <Send className="size-4" />Write & send
           </Button>
         </div>

@@ -20,7 +20,7 @@ export async function sendWatch(
 
 /** Calls to the learning campaign's route handlers, which do the slow AI and Notion work. */
 export async function learningPost<T>(
-  route: "plans" | "topics" | "notion",
+  route: "plans" | "topics" | "notion" | "files",
   body: Record<string, unknown>
 ): Promise<T> {
   const response = await fetch(`/api/campaign/learning/${route}`, {

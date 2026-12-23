@@ -12,7 +12,9 @@ import { TWILIO_ACCOUNT_SID_PATTERN, parseSender } from "@/features/chat/sms";
 import { TELEGRAM_TOKEN_PATTERN } from "@/features/chat/telegram";
 import { isWebhookType, maskWebhook, parseWebhookUrl } from "@/features/chat/webhooks";
 import { PHONE_NUMBER_ID_PATTERN } from "@/features/chat/whatsapp";
+import { maskPostgresUrl, parsePostgresUrl } from "@/features/databases/postgres";
 import { maskRedisUrl, parseRedisUrl } from "@/features/databases/redis";
+import { checkVectorDatabase } from "@/features/databases/server/postgres";
 import { checkRedis } from "@/features/databases/server/redis";
 import { checkSupabase } from "@/features/databases/server/supabase";
 import { KEY_CHARACTERS, parseProjectUrl, supabaseKeyRole } from "@/features/databases/supabase";
@@ -23,9 +25,11 @@ import { checkGithubToken } from "@/features/github/server/api";
 import { checkMetaApp } from "@/features/meta/server/graph";
 import { checkYoutubeKey } from "@/features/youtube/server/api";
 import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
+import { checkCredential } from "./check-credential";
+import { checkKey } from "./check-key";
 import {
-    CLOUDFLARE_ACCOUNT_ID_PATTERN, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, hintFor, isAppCredential, maskKey, readDetails,
-    type CredentialDetails,
+    CLOUDFLARE_ACCOUNT_ID_PATTERN, CREDENTIAL_CATEGORIES, CREDENTIAL_TYPES, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, hintFor,
+    isAppCredential, maskKey, matchesType, readDetails, type CredentialDetails,
 } from "../credential-types";
 
 // The stored secret is write-only: it is never included in a response. `details` holds
@@ -39,7 +43,7 @@ const publicFields = {
     updatedAt: true,
 } as const;
 
-const API_KEY_TYPES = ["OPENAI", "GEMINI", "ANTHROPIC", "GROQ", "OPENROUTER", "NVIDIA"] as const;
+const API_KEY_TYPES = ["OPENAI", "GEMINI", "ANTHROPIC", "GROQ", "OPENROUTER", "NVIDIA", "ELEVENLABS", "GOOGLE_TTS"] as const;
 const WEBHOOK_TYPES = ["DISCORD_WEBHOOK", "SLACK_WEBHOOK"] as const;
 
 const nameSchema = z.string().trim().min(1, "Give it a name").max(80, "Use 80 characters or fewer");
@@ -80,6 +84,8 @@ const createInput = z.discriminatedUnion("type", [
     // Checked with the project and with the Redis server when saved (see create). Both have free plans.
     z.object({ type: z.literal(CredentialType.SUPABASE), name: nameSchema, projectUrl: z.string().trim().min(1, "Paste the project URL"), value: secretSchema("Paste the API key") }),
     z.object({ type: z.literal(CredentialType.REDIS), name: nameSchema, value: z.string().trim().min(1, "Paste the connection URL") }),
+    // Connected to when saved (see create): the text of someone's files is kept there. Neon and Supabase have free plans.
+    z.object({ type: z.literal(CredentialType.VECTOR_DB), name: nameSchema, value: z.string().trim().min(1, "Paste the connection URL") }),
     // Checked with Twilio when saved (see create). Twilio bills the person's own account for each text.
     z.object({
         type: z.literal(CredentialType.TWILIO),
@@ -126,6 +132,12 @@ async function verifyGithubToken(token: string): Promise<CredentialDetails> {
     const check = await checkGithubToken(token);
     if (!check.ok && check.definitive) throw fieldError("value", check.message);
     return check.ok ? { username: check.login || undefined } : {};
+}
+
+/** The same for an AI or voice key. NVIDIA and Cloudflare have no free way to ask, so theirs are saved as pasted. */
+async function verifyApiKey(type: CredentialType, key: string) {
+    const check = await checkKey(type, key);
+    if (check && !check.ok && check.definitive) throw fieldError("value", check.message);
 }
 
 /** The same for a YouTube key, so a Gemini key or a project without the API turned on is caught when it is saved. */
@@ -181,6 +193,15 @@ async function verifyRedis(url: string): Promise<CredentialDetails> {
     return { hint: maskRedisUrl(parsed.target) };
 }
 
+/** The same for a vector database. What is saved is only the URL, also when it was pasted inside a command. */
+async function verifyVectorDatabase(pasted: string) {
+    const parsed = parsePostgresUrl(pasted);
+    if (!parsed.ok) throw fieldError("value", parsed.message);
+    const check = await checkVectorDatabase(parsed.url);
+    if (!check.ok) throw fieldError("value", check.message);
+    return { value: encrypt(parsed.url), details: compact({ hint: maskPostgresUrl(parsed.target) }) };
+}
+
 /**
  * Checks a Twilio Account SID, Auth Token and sender with Twilio, so a mistyped one is caught when it is saved and not
  * on the first text. Only an answer that says one of them is wrong stops it being saved. Returns what to keep beside the token.
@@ -226,6 +247,20 @@ async function addMissingHints<T extends { id: string; type: CredentialType; det
     }));
     return rows.map((row) => hints.has(row.id) ? { ...row, details: { ...readDetails(row.details), hint: hints.get(row.id) } } : row);
 }
+
+/** How many credentials someone has of each kind. */
+async function countOwned(userId: string) {
+    const counts = await prisma.credential.groupBy({ by: ["type"], where: { userId }, _count: { _all: true } });
+    return Object.fromEntries(counts.map(({ type, _count }) => [type, _count._all])) as Partial<Record<CredentialType, number>>;
+}
+
+/** Said when the database has not been told about a new kind of credential, which its own error explains only to us. */
+const needsUpdate = (error: unknown): never => {
+    if (/invalid input value for enum/i.test(String(error))) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "This kind of key can't be saved until the app's database is updated. Run: npx prisma migrate deploy" });
+    }
+    throw error;
+};
 
 export const credentialsRouter = createTRPCRouter({
     create: protectedProcedure
@@ -341,6 +376,12 @@ export const credentialsRouter = createTRPCRouter({
                 });
             }
 
+            if (input.type === CredentialType.VECTOR_DB) {
+                // The whole URL is the secret here too.
+                const found = await verifyVectorDatabase(input.value);
+                return prisma.credential.create({ data: { name: input.name, type: input.type, userId, ...found }, select: publicFields }).catch(needsUpdate);
+            }
+
             if (input.type === CredentialType.TWILIO) {
                 const found = await verifyTwilio(input.accountSid, input.value, input.sender);
                 return prisma.credential.create({
@@ -349,7 +390,8 @@ export const credentialsRouter = createTRPCRouter({
                 });
             }
 
-            // The AI keys and Cloudflare's token are saved as pasted, for every account: nothing here is paid.
+            // The AI and voice keys, for every account: nothing here is paid.
+            await verifyApiKey(input.type, input.value);
             return prisma.credential.create({
                 data: {
                     name: input.name,
@@ -359,7 +401,7 @@ export const credentialsRouter = createTRPCRouter({
                     userId,
                 },
                 select: publicFields,
-            });
+            }).catch(needsUpdate);
         }),
 
     remove: protectedProcedure
@@ -469,6 +511,8 @@ export const credentialsRouter = createTRPCRouter({
                     value = encrypt(input.value);
                     details = compact(found);
                 }
+            } else if (existing.type === CredentialType.VECTOR_DB) {
+                if (input.value) ({ value, details } = await verifyVectorDatabase(input.value));
             } else if (existing.type === CredentialType.TWILIO) {
                 const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
                 const accountSid = input.accountSid ?? saved.accountSid ?? "";
@@ -492,6 +536,7 @@ export const credentialsRouter = createTRPCRouter({
                 }
             } else {
                 const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
+                if (secret) await verifyApiKey(existing.type, secret);
                 if (secret && existing.type === CredentialType.APIFY) await verifyApifyToken(secret);
                 if (secret && existing.type === CredentialType.YOUTUBE) await verifyYoutubeKey(secret);
                 const github = secret && existing.type === CredentialType.GITHUB ? await verifyGithubToken(secret) : undefined;
@@ -521,6 +566,21 @@ export const credentialsRouter = createTRPCRouter({
                 const profiles = appChanged && existing.type === CredentialType.LINKEDIN_APP ? await tx.linkedInAccount.deleteMany({ where: { credentialId: input.id } }) : { count: 0 };
                 return { ...credential, disconnectedPages: pages.count, disconnectedProfiles: profiles.count };
             });
+        }),
+
+    // Asks the service whether a saved key still works. It costs nothing and uses nothing up.
+    check: protectedProcedure
+        .input(z.object({ id: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+            const credential = await prisma.credential.findFirst({ where: { id: input.id, userId: ctx.auth.user.id }, select: { type: true, value: true, details: true } });
+            if (!credential) throw new TRPCError({ code: "NOT_FOUND", message: "This credential no longer exists." });
+            let secret: string;
+            try {
+                secret = decrypt(credential.value);
+            } catch {
+                return { ok: false as const, definitive: true, message: "The saved key could not be read. Edit the credential and paste it again." };
+            }
+            return checkCredential(credential.type, secret, readDetails(credential.details));
         }),
 
     // Posts a short message through a saved webhook, so it can be tried before any workflow uses it.
@@ -589,17 +649,31 @@ export const credentialsRouter = createTRPCRouter({
                 .min(PAGINATION.MIN_PAGE_SIZE)
                 .max(PAGINATION.MAX_PAGE_SIZE)
                 .default(PAGINATION.DEFAULT_PAGE_SIZE),
-            search: z.string().optional().default(""),
+            search: z.string().trim().max(200).optional().default(""),
+            kind: z.enum(CREDENTIAL_CATEGORIES).nullish(),
         }))
         .query(async ({ ctx, input }) => {
-            const { page, pageSize, search } = input;
+            const { page, pageSize, search, kind } = input;
             const userId = ctx.auth.user.id;
-            const where = {
-                userId,
-                name: { contains: search, mode: "insensitive" as const },
-            };
+            const counting = countOwned(userId);
 
-            const [rows, totalCount, allCount] = await Promise.all([
+            // A search looks at the service as well as the name. Only services they have are asked for: a database that
+            // was not updated yet refuses a kind it doesn't know.
+            const wanted = async () => {
+                const types = (Object.keys(await counting) as CredentialType[]).filter((type) => !kind || CREDENTIAL_TYPES[type].category === kind);
+                return {
+                    userId,
+                    type: { in: types },
+                    ...(search ? { OR: [
+                        { name: { contains: search, mode: "insensitive" as const } },
+                        { type: { in: types.filter((type) => matchesType(type, search)) } },
+                    ] } : {}),
+                };
+            };
+            const filtered = Boolean(search || kind);
+            const where = filtered ? await wanted() : { userId };
+
+            const [rows, matching, owned] = await Promise.all([
                 prisma.credential.findMany({
                     where,
                     take: pageSize,
@@ -612,10 +686,11 @@ export const credentialsRouter = createTRPCRouter({
                         linkedInAccounts: { select: { id: true } },
                     },
                 }),
-                prisma.credential.count({ where }),
-                // Tells "no credentials yet" apart from "none match the search".
-                search ? prisma.credential.count({ where: { userId } }) : null,
+                filtered ? prisma.credential.count({ where }) : null,
+                counting,
             ]);
+            const allCount = Object.values(owned).reduce((total, count) => total + count, 0);
+            const totalCount = matching ?? allCount;
 
             const items = (await addMissingHints(rows)).map(({ node, metaPages, linkedInAccounts, details, ...credential }) => ({
                 ...credential,
@@ -625,8 +700,11 @@ export const credentialsRouter = createTRPCRouter({
             }));
             const totalPages = Math.ceil(totalCount / pageSize);
 
-            return { items, totalCount, allCount: allCount ?? totalCount, totalPages, page, hasNextPage: page < totalPages, hasPrevPage: page > 1 };
+            return { items, totalCount, allCount, owned, totalPages, page, hasNextPage: page < totalPages, hasPrevPage: page > 1 };
         }),
+
+    // How many of each kind they have, to show beside the services when adding another.
+    owned: protectedProcedure.query(({ ctx }) => countOwned(ctx.auth.user.id)),
 
     getByType: protectedProcedure
         .input(z.object({ type: z.enum(CredentialType) }))

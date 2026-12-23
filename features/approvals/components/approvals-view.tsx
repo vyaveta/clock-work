@@ -100,11 +100,11 @@ function PendingCard({ request, onDecide }: { request: ApprovalItem; onDecide: (
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                     <Source request={request} />
-                    <h2 className="text-base font-semibold break-words">{request.title}</h2>
+                    <h2 data-pika="private" className="text-base font-semibold break-words">{request.title}</h2>
                 </div>
                 <ApprovalStatusBadge status="PENDING" />
             </div>
-            {request.details && <p className="text-sm break-words whitespace-pre-wrap text-muted-foreground">{request.details}</p>}
+            {request.details && <p data-pika="private" className="text-sm break-words whitespace-pre-wrap text-muted-foreground">{request.details}</p>}
             <DecisionForm content={request.content} editable={request.editable} onDecide={onDecide} />
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
                 <span>
@@ -119,7 +119,7 @@ function PendingCard({ request, onDecide }: { request: ApprovalItem; onDecide: (
 
 function RecentRow({ request }: { request: ApprovalItem }) {
     return (
-        <li className="space-y-1.5 px-4 py-3">
+        <li data-pika="private" className="space-y-1.5 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <p className="min-w-0 flex-1 truncate text-sm font-medium" title={request.title}>{request.title}</p>
                 <ApprovalStatusBadge status={request.status} />

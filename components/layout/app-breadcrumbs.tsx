@@ -13,6 +13,7 @@ import {
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { cn } from "@/lib/utils"
+import { ALL_FILES } from "@/features/documents/types"
 import { useTRPC } from "@/trpc/client"
 import { CAMPAIGN_PAGES, CAMPAIGNS } from "./campaigns"
 
@@ -29,6 +30,7 @@ const SECTIONS: Record<string, Crumb> = {
     billing: { label: "Billing", href: "/billing" },
     notifications: { label: "Notifications", href: "/notifications" },
     feedback: { label: "Feedback", href: "/feedback" },
+    pika: { label: "Pika", href: "/pika" },
     settings: { label: "Settings", href: "/settings" },
     profile: { label: "Profile", href: "/profile" },
     explore: { label: "Explore", href: "/explore" },
@@ -37,10 +39,10 @@ const SECTIONS: Record<string, Crumb> = {
 }
 
 /** Names of what a page shows, from data it has already loaded. */
-type Names = { credential?: string; workflow?: string; person?: string; plan?: string }
+type Names = { credential?: string; workflow?: string; person?: string; plan?: string; file?: string }
 
 /** The trail for a path, ending with the page you're on. */
-function trailFor([section, second, third]: string[], names: Names): Crumb[] {
+function trailFor([section, second, third, fourth]: string[], names: Names): Crumb[] {
     const root = SECTIONS[section]
     if (!root) return []
     switch (section) {
@@ -62,8 +64,13 @@ function trailFor([section, second, third]: string[], names: Names): Crumb[] {
             if (!campaign) return [root]
             const crumb = { label: campaign.title, href: campaign.url }
             // A learning plan's page is named after the plan.
-            const page = third ? (CAMPAIGN_PAGES[`${campaign.url}/${third}`] ?? names.plan) : undefined
-            return page ? [root, crumb, { label: page }] : [root, crumb]
+            const path = `${campaign.url}/${third}`
+            const page = third ? (CAMPAIGN_PAGES[path] ?? names.plan) : undefined
+            if (!page) return [root, crumb]
+            // A file someone talks to Pika about has a page of its own, named after the file.
+            return fourth && names.file
+                ? [root, crumb, { label: page, href: path }, { label: names.file }]
+                : [root, crumb, { label: page }]
         }
         default:
             return [root]
@@ -90,19 +97,24 @@ export function AppBreadcrumbs() {
     const credentialId = parts[0] === "credentials" && parts[1] && parts[1] !== "new" ? parts[1] : ""
     const publicId = parts[0] === "explore" && parts[1] ? parts[1] : ""
     const userId = parts[0] === "people" && parts[1] ? parts[1] : ""
-    const planId = parts[0] === "campaigns" && parts[1] === "learning" && parts[2] ? parts[2] : ""
+    const [learning = "", fileId = ""] = parts[0] === "campaigns" && parts[1] === "learning" ? parts.slice(2) : []
+    const planId = learning === "files" ? "" : learning
     // Each page has already loaded what it shows, so these only read what's there and never fetch.
     const credential = useCached(credentialId ? trpc.credentials.getOne.queryKey({ id: credentialId }) : null)
     const workflow = useCached(publicId ? trpc.explore.get.queryKey({ publicId }) : null)
     const person = useCached(userId ? trpc.people.get.queryKey({ userId }) : null)
     const plan = useCached(planId ? trpc.learning.get.queryKey({ planId }) : null)
+    const file = useCached(fileId && fileId !== ALL_FILES ? trpc.files.get.queryKey({ id: fileId }) : null)
     const trail = trailFor(parts, {
         credential: credential?.name,
         workflow: workflow?.name,
         person: person ? (person.visible ? person.person.name : "Private profile") : undefined,
         plan: planId ? (plan?.title ?? "Plan") : undefined,
+        file: fileId === ALL_FILES ? "All files" : fileId ? (file?.name ?? "File") : undefined,
     })
     if (!trail.length) return null
+    // A longer trail needs more room beside the sidebar.
+    const long = trail.length > 3
 
     return (
         <Breadcrumb className="min-w-0">
@@ -111,8 +123,8 @@ export function AppBreadcrumbs() {
                     const current = index === trail.length - 1
                     return (
                         <Fragment key={`${index}-${crumb.label}`}>
-                            {index > 0 && <BreadcrumbSeparator className="hidden md:block" />}
-                            <BreadcrumbItem className={cn("min-w-0", !current && "hidden md:inline-flex")}>
+                            {index > 0 && <BreadcrumbSeparator className={cn("hidden", long ? "lg:block" : "md:block")} />}
+                            <BreadcrumbItem className={current ? "min-w-0" : cn("hidden shrink-0", long ? "lg:inline-flex" : "md:inline-flex")}>
                                 {current ? (
                                     <BreadcrumbPage className="truncate font-medium">{crumb.label}</BreadcrumbPage>
                                 ) : crumb.href ? (

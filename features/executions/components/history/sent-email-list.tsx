@@ -90,5 +90,5 @@ function SentEmailRow({ item }: { item: SentEmailItem }) {
 
 /** The emails of one page, newest first. Each opens to show the message as it went out. */
 export function SentEmailList({ items }: { items: SentEmailItem[] }) {
-    return <ul className="divide-y">{items.map((item) => <SentEmailRow key={item.id} item={item} />)}</ul>
+    return <ul data-pika="private" className="divide-y">{items.map((item) => <SentEmailRow key={item.id} item={item} />)}</ul>
 }

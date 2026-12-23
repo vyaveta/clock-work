@@ -136,7 +136,7 @@ export function ApifyDialog({ open, onOpenChange, value, onSave, variables }: {
 
             <Section title="What to scrape" description="Start from an example, or paste the Actor you want from the Apify Store.">
                 <div className="space-y-2">
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Examples">
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Examples" data-pika="free">
                         {EXAMPLES.map((example) => (
                             <button
                                 key={example.id}

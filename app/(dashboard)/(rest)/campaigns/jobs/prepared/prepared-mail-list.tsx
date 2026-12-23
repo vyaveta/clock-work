@@ -262,7 +262,12 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
             className="bg-background pl-9"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show drafts">
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="group"
+          aria-label="Show drafts"
+          data-pika="free"
+        >
           {DRAFT_STATES.map((option) => (
             <Button
               key={option.value}
@@ -365,6 +370,7 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
                       variant="outline"
                       size="sm"
                       className="border-amber-600/40 bg-background/60 text-amber-900 hover:bg-background dark:text-amber-200"
+                      aria-haspopup="dialog"
                       disabled={busy}
                       onClick={() => setAnywayDraft(draft)}
                     >

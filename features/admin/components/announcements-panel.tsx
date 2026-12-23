@@ -202,7 +202,7 @@ function Composer({ audience }: { audience: Audience }) {
                     <p className="text-sm text-muted-foreground">
                         {audience.people === 0 ? "No one to send it to yet." : `Goes to ${people(audience.people)}.`}
                     </p>
-                    <Button type="submit" disabled={send.isPending || audience.people === 0}>
+                    <Button type="submit" aria-haspopup="dialog" disabled={send.isPending || audience.people === 0}>
                         <SendIcon />Send
                     </Button>
                 </div>

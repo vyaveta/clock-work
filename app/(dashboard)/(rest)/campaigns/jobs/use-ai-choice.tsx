@@ -101,9 +101,9 @@ export function AiChoiceFields({ choice, idPrefix }: { choice: AiChoice; idPrefi
         <label htmlFor={`${idPrefix}-key`} className="text-sm font-medium">API key</label>
         <Select value={choice.credentialId || SERVER_KEY} onValueChange={(value) => choice.setCredentialId(value === SERVER_KEY ? "" : value)}>
           <SelectTrigger id={`${idPrefix}-key`} className="w-full">
-            <SelectValue />
+            <SelectValue data-pika="private" />
           </SelectTrigger>
-          <SelectContent position="popper" className="max-w-[min(24rem,calc(100vw-2rem))]">
+          <SelectContent data-pika="private" position="popper" className="max-w-[min(24rem,calc(100vw-2rem))]">
             {choice.options.map((credential) => <SelectItem key={credential.id} value={credential.id}>{credential.name}</SelectItem>)}
             <SelectItem value={SERVER_KEY}>App key (server)</SelectItem>
           </SelectContent>

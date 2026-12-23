@@ -80,7 +80,7 @@ export function FeedUrlsField({ id, value, onChange, error, variables, onTested 
             {error && <FieldError>{error}</FieldError>}
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <Button type="button" variant="outline" size="sm" disabled={!testable.length || testing} onClick={() => run(testable, [])}>
+                <Button type="button" variant="outline" size="sm" disabled={!testable.length || testing} onClick={() => run(testable, [])} data-pika="free">
                     {testing ? <Loader2Icon className="size-3.5 animate-spin" /> : <SearchCheckIcon className="size-3.5" />}
                     {testable.length > 1 ? "Test feeds" : "Test feed"}
                 </Button>

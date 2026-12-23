@@ -224,7 +224,8 @@ export function SettingsView() {
     }
 
     return (
-        <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+        // Pika can change what is only kept in this browser without asking first. The rest says otherwise below.
+        <div data-pika="free" className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
@@ -232,7 +233,7 @@ export function SettingsView() {
                         Make Clock Work look and work the way you like. Changes apply at once and are saved in this browser, except your notification choices, which are saved to your account.
                     </p>
                 </div>
-                <Button variant="outline" onClick={reset} disabled={isDefault}>
+                <Button variant="outline" data-pika="ask" onClick={reset} disabled={isDefault}>
                     <RotateCcwIcon />Reset to defaults
                 </Button>
             </header>
@@ -271,7 +272,9 @@ export function SettingsView() {
                 </Setting>
             </Section>
 
-            <NotificationSettings />
+            <div data-pika="ask">
+                <NotificationSettings />
+            </div>
 
             <Section title="Workflow editor" description="How the canvas behaves while you build a workflow.">
                 <Setting label="Snap to grid" htmlFor="snap-to-grid" description="Nodes you drag line up on a 16px grid.">
@@ -299,6 +302,7 @@ export function SettingsView() {
             </Section>
 
             <Section title="Keyboard shortcuts" description="They work anywhere outside a text field.">
+                <Shortcut label="Open Pika, and talk to it once it is open" keys={[mod, "K"]} />
                 <Shortcut label="Switch between light and dark" keys={["D"]} />
                 <Shortcut label="Show or hide the sidebar" keys={[mod, "B"]} />
                 <Shortcut label="Add a node (workflow editor)" keys={["N"]} />

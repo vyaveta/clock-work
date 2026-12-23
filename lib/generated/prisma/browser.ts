@@ -44,6 +44,17 @@ export type Account = Prisma.AccountModel
  */
 export type AppSettings = Prisma.AppSettingsModel
 /**
+ * Model FileLimits
+ * How many files everyone may keep to talk to Pika about, and how long each may be (see features/documents). One row.
+ * Apart from AppSettings, which signing up depends on: these can be missing, and then the usual numbers apply.
+ */
+export type FileLimits = Prisma.FileLimitsModel
+/**
+ * Model UserFileLimits
+ * What an admin set for one account instead. Null: the same as everyone. Admins are never limited.
+ */
+export type UserFileLimits = Prisma.UserFileLimitsModel
+/**
  * Model Payment
  * One order in Polar (the payment service): a purchase or a renewal of the Pro plan. Polar is where the
  * money and the invoices live; this copy is for the admin's list of payments and for each account's own
@@ -187,3 +198,14 @@ export type Feedback = Prisma.FeedbackModel
  * A picture sent with a report. Only its sender and admins can open it.
  */
 export type FeedbackScreenshot = Prisma.FeedbackScreenshotModel
+/**
+ * Model PikaSettings
+ * How someone set up Pika, the assistant: which services think, listen and speak for it, and in what order
+ * (features/pika/settings.ts). Someone without a row has the defaults.
+ */
+export type PikaSettings = Prisma.PikaSettingsModel
+/**
+ * Model PikaService
+ * How a service Pika uses for someone is doing, so one that has run out is passed over until it is back.
+ */
+export type PikaService = Prisma.PikaServiceModel

@@ -122,6 +122,7 @@ export function WebhookTriggerDialog({ open, onOpenChange, nodeId }: {
                     <div className="flex gap-2">
                         <Input
                             aria-label="Webhook URL"
+                            data-pika="secret"
                             value={url}
                             readOnly
                             spellCheck={false}
@@ -183,7 +184,7 @@ export function WebhookTriggerDialog({ open, onOpenChange, nodeId }: {
                     }
                 >
                     <div className="relative">
-                        <pre className="max-h-44 overflow-auto rounded-xl border bg-muted/40 p-3 pr-11 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">{call}</pre>
+                        <pre data-pika="secret" className="max-h-44 overflow-auto rounded-xl border bg-muted/40 p-3 pr-11 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">{call}</pre>
                         <Button
                             type="button"
                             variant="ghost"

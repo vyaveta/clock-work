@@ -48,7 +48,7 @@ export function ExecutionFilters({ counts, sources }: { counts: Record<RunStatus
 
     return (
         <div className={cn("space-y-3 transition-opacity", pending && "opacity-70")}>
-            <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+            <div data-pika="free" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
                 {TABS.filter((tab) => !tab.status || tab.status === status || counts[tab.status] > 0).map((tab) => {
                     const active = (tab.status ?? undefined) === (status || undefined)
                     const count = tab.status ? counts[tab.status] : total
@@ -90,6 +90,7 @@ export function ExecutionFilters({ counts, sources }: { counts: Record<RunStatus
                     type="button"
                     onClick={() => update({ emails: emailsOnly ? null : "1" })}
                     aria-pressed={emailsOnly}
+                    data-pika="free"
                     className={cn(
                         "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border px-3 text-sm transition-colors",
                         emailsOnly ? "border-primary/30 bg-primary/10 text-primary" : "bg-card text-muted-foreground hover:text-foreground",

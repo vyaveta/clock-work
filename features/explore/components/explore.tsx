@@ -121,7 +121,7 @@ function ExploreTags() {
     if (!all.length) return null
 
     return (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by tag">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by tag" data-pika="free">
             <span className="mr-1 text-xs text-muted-foreground">Tags</span>
             {all.map(({ tag, count }) => {
                 const active = params.tag === tag

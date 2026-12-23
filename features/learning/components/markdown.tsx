@@ -7,10 +7,15 @@ import {
   type Inline,
 } from "../lib/markdown"
 
-const inline = (parts: Inline[]): ReactNode =>
+/** How plain words are drawn. A page can have something of its own in them, like the number of a source. */
+type Show = (text: string) => ReactNode
+const asIs: Show = (text) => text
+
+const inline = (parts: Inline[], show: Show = asIs): ReactNode =>
   parts.map((part, index) => {
-    if (part.type === "bold") return <strong key={index}>{part.text}</strong>
-    if (part.type === "italic") return <em key={index}>{part.text}</em>
+    if (part.type === "bold")
+      return <strong key={index}>{show(part.text)}</strong>
+    if (part.type === "italic") return <em key={index}>{show(part.text)}</em>
     if (part.type === "code")
       return (
         <code
@@ -32,10 +37,10 @@ const inline = (parts: Inline[]): ReactNode =>
           {part.text}
         </a>
       )
-    return <span key={index}>{part.text}</span>
+    return <span key={index}>{show(part.text)}</span>
   })
 
-function block(item: Block, key: number) {
+function block(item: Block, key: number, show: Show) {
   if (item.type === "heading") {
     const Heading = item.level === 2 ? "h3" : item.level === 3 ? "h4" : "h5"
     return (
@@ -43,15 +48,16 @@ function block(item: Block, key: number) {
         key={key}
         className={cn("font-semibold", item.level === 2 && "pt-1 text-base")}
       >
-        {inline(item.inline)}
+        {inline(item.inline, show)}
       </Heading>
     )
   }
-  if (item.type === "paragraph") return <p key={key}>{inline(item.inline)}</p>
+  if (item.type === "paragraph")
+    return <p key={key}>{inline(item.inline, show)}</p>
   if (item.type === "quote")
     return (
       <blockquote key={key} className="border-l-2 pl-3 text-muted-foreground">
-        {inline(item.inline)}
+        {inline(item.inline, show)}
       </blockquote>
     )
   if (item.type === "list") {
@@ -65,7 +71,7 @@ function block(item: Block, key: number) {
         )}
       >
         {item.items.map((parts, index) => (
-          <li key={index}>{inline(parts)}</li>
+          <li key={index}>{inline(parts, show)}</li>
         ))}
       </List>
     )
@@ -78,7 +84,7 @@ function block(item: Block, key: number) {
             <tr>
               {item.head.map((cell, index) => (
                 <th key={index} className="border-b px-2 py-1.5 font-medium">
-                  {inline(cell)}
+                  {inline(cell, show)}
                 </th>
               ))}
             </tr>
@@ -88,7 +94,7 @@ function block(item: Block, key: number) {
               <tr key={r}>
                 {row.map((cell, c) => (
                   <td key={c} className="border-b px-2 py-1.5 align-top">
-                    {inline(cell)}
+                    {inline(cell, show)}
                   </td>
                 ))}
               </tr>
@@ -116,16 +122,18 @@ export function InlineText({ text }: { text: string }) {
 export function Markdown({
   source,
   className,
+  show = asIs,
 }: {
   source: string
   className?: string
+  show?: Show
 }) {
   const blocks = useMemo(() => parseMarkdown(source), [source])
   return (
     <div
       className={cn("space-y-3 text-sm leading-relaxed break-words", className)}
     >
-      {blocks.map(block)}
+      {blocks.map((item, index) => block(item, index, show))}
     </div>
   )
 }

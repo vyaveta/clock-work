@@ -22,7 +22,7 @@ type Link = { key: SocialKey; label: string; url: string }
 export function SocialLinks({ links, short = false, className }: { links: Link[]; short?: boolean; className?: string }) {
     if (!links.length) return null
     return (
-        <ul className={cn("flex flex-wrap gap-2", className)}>
+        <ul data-pika="private" className={cn("flex flex-wrap gap-2", className)}>
             {links.map((link) => {
                 const Icon = SOCIAL_ICONS[link.key]
                 return (

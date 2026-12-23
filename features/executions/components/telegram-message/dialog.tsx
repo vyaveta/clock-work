@@ -44,7 +44,7 @@ function FindChats({ credentialId, onPick }: { credentialId: string; onPick: (ch
             {!credentialId && <p className="text-xs text-muted-foreground">Choose the bot first.</p>}
             {chats && (chats.length
                 ? (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div data-pika="private" className="flex flex-wrap gap-1.5">
                         {chats.map((chat) => (
                             <button
                                 key={chat.id}

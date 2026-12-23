@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { BanIcon, GaugeIcon, Loader2Icon, SendIcon } from "lucide-react"
+import { BanIcon, FileTextIcon, GaugeIcon, Loader2Icon, SendIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -9,11 +9,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
+import { FILE_NUMBER_RANGES, type FileNumbers, type OwnFileNumbers } from "@/features/documents/limits"
 import { CopyButton } from "@/features/executions/components/history/client-bits"
 import { MAX_EXECUTION_LIMIT, NO_LIMIT, formatCount, limitText, proLimits, toAllowance, type LimitDefaults } from "@/features/executions/limits"
 import { GoogleAccountPanel } from "@/features/google/components/google-account-panel"
 import { useEmailInvite } from "@/features/waitlist/hooks/use-waitlist"
-import { useBanUser, useSetUserExecutionLimits } from "../hooks/use-admin"
+import { useBanUser, useSetUserExecutionLimits, useSetUserFileLimits } from "../hooks/use-admin"
 
 export type InviteLink = { name: string; email: string; url: string; token: string; expiresAt: Date; created: boolean }
 
@@ -56,6 +57,7 @@ export function InviteLinkDialog({ invite, open, onOpenChange }: {
                                 readOnly
                                 value={invite.url}
                                 aria-label="Invite link"
+                                data-pika="secret"
                                 onFocus={(event) => event.target.select()}
                                 className="min-w-0 flex-1 font-mono text-xs"
                             />
@@ -142,10 +144,13 @@ export function BanDialog({ user, open, onOpenChange }: {
     )
 }
 
-/* ---------- Execution limits of one account ---------- */
+/* ---------- Limits of one account ---------- */
 
 type Mode = "default" | "custom" | "none"
 type Choice = { mode: Mode; text: string }
+/** The numbers a field takes. */
+type Range = { least: number; most: number }
+const RUNS: Range = { least: 0, most: MAX_EXECUTION_LIMIT }
 
 /** What is saved for an account, as the dialog shows it: null follows the default, -1 is no limit. */
 const choiceOf = (own: number | null): Choice => (own === null
@@ -155,15 +160,15 @@ const choiceOf = (own: number | null): Choice => (own === null
         : { mode: "custom", text: String(own) })
 
 /** What to save for a choice. Undefined while a custom number isn't a whole number in range. */
-function savedValue(choice: Choice): number | null | undefined {
+function savedValue(choice: Choice, { least, most }: Range = RUNS): number | null | undefined {
     if (choice.mode === "default") return null
     if (choice.mode === "none") return NO_LIMIT
     const number = Number(choice.text)
-    return choice.text.trim() !== "" && Number.isInteger(number) && number >= 0 && number <= MAX_EXECUTION_LIMIT ? number : undefined
+    return choice.text.trim() !== "" && Number.isInteger(number) && number >= least && number <= most ? number : undefined
 }
 
-/** One period's three choices: the same as everyone, a number of their own, or no limit. */
-function LimitChoice({ id, label, choice, onChange, follows, fallback, disabled }: {
+/** One limit's three choices: the same as everyone, a number of their own, or no limit. */
+function LimitChoice({ id, label, choice, onChange, follows, fallback, disabled, range = RUNS, counts = "executions" }: {
     id: string
     label: string
     choice: Choice
@@ -173,8 +178,11 @@ function LimitChoice({ id, label, choice, onChange, follows, fallback, disabled 
     /** What those numbers are, in words. */
     fallback: string
     disabled: boolean
+    range?: Range
+    /** What it is a number of. */
+    counts?: string
 }) {
-    const invalid = choice.mode === "custom" && savedValue(choice) === undefined
+    const invalid = choice.mode === "custom" && savedValue(choice, range) === undefined
     // An empty field only keeps Save off; the hint is for something typed that doesn't work.
     const typedWrong = invalid && choice.text.trim() !== ""
     return (
@@ -193,15 +201,15 @@ function LimitChoice({ id, label, choice, onChange, follows, fallback, disabled 
                     <Input
                         type="number"
                         inputMode="numeric"
-                        min={0}
-                        max={MAX_EXECUTION_LIMIT}
+                        min={range.least}
+                        max={range.most}
                         step={1}
                         value={choice.text}
                         placeholder="Number"
                         onChange={(event) => onChange({ mode: "custom", text: event.target.value })}
                         onFocus={() => { if (choice.mode !== "custom") onChange({ ...choice, mode: "custom" }) }}
                         disabled={disabled}
-                        aria-label={`${label}: number of executions`}
+                        aria-label={`${label}: number of ${counts}`}
                         aria-invalid={typedWrong}
                         className="h-8 w-24"
                     />
@@ -211,7 +219,7 @@ function LimitChoice({ id, label, choice, onChange, follows, fallback, disabled 
                     <Label htmlFor={`${id}-none`} className="font-normal">No limit</Label>
                 </div>
             </RadioGroup>
-            {typedWrong && <p className="text-xs text-destructive">Enter a whole number from 0 to {formatCount(MAX_EXECUTION_LIMIT)}.</p>}
+            {typedWrong && <p className="text-xs text-destructive">Enter a whole number from {range.least} to {formatCount(range.most)}.</p>}
         </fieldset>
     )
 }
@@ -284,6 +292,79 @@ export function ExecutionLimitsDialog({ account, defaults, open, onOpenChange }:
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={save.isPending}>Cancel</Button>
                         <Button type="submit" disabled={!valid || unchanged || save.isPending}>
                             {save.isPending ? <Loader2Icon className="size-4 animate-spin" /> : <GaugeIcon className="size-4" />}
+                            Save limits
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
+/** The same for the files one account gives Pika to read. */
+export function FileLimitsDialog({ account, everyone, open, onOpenChange }: {
+    account: { id: string; name: string; files: { count: number | null; own: OwnFileNumbers | null } } | null
+    everyone: FileNumbers
+    open: boolean
+    onOpenChange: (open: boolean) => void
+}) {
+    const save = useSetUserFileLimits()
+    const [files, setFiles] = useState<Choice>(choiceOf(null))
+    const [pages, setPages] = useState<Choice>(choiceOf(null))
+
+    // Each opening starts from what is saved for the account.
+    const [wasOpen, setWasOpen] = useState(open)
+    if (open !== wasOpen) {
+        setWasOpen(open)
+        if (open && account) {
+            setFiles(choiceOf(account.files.own?.files ?? null))
+            setPages(choiceOf(account.files.own?.pages ?? null))
+        }
+    }
+
+    const nextFiles = savedValue(files, FILE_NUMBER_RANGES.files)
+    const nextPages = savedValue(pages, FILE_NUMBER_RANGES.pages)
+    const valid = nextFiles !== undefined && nextPages !== undefined
+    const unchanged = !!account && nextFiles === (account.files.own?.files ?? null) && nextPages === (account.files.own?.pages ?? null)
+    const firstName = account?.name.split(/\s+/)[0] || "them"
+    const count = account?.files.count ?? null
+    const most = nextFiles === undefined ? null : toAllowance(nextFiles ?? everyone.files)
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault()
+        if (!account || nextFiles === undefined || nextPages === undefined) return
+        save.mutate({ userId: account.id, files: nextFiles, pages: nextPages }, { onSuccess: () => onOpenChange(false) })
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={(next) => { if (!save.isPending) onOpenChange(next) }}>
+            <DialogContent>
+                <form onSubmit={submit} className="grid gap-4">
+                    <DialogHeader>
+                        <DialogTitle>File limits for {account?.name}</DialogTitle>
+                        <DialogDescription>
+                            How many PDF and Word files {firstName} can keep to talk to Pika about, and how long each may be.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {count !== null && (
+                        <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+                            So far: <span className="font-medium tabular-nums text-foreground">{formatCount(count)}</span>{" "}
+                            {count === 1 ? "file" : "files"}.
+                        </p>
+                    )}
+                    <LimitChoice id="limit-files" label="Files" choice={files} onChange={setFiles} follows="everyone" fallback={limitText(toAllowance(everyone.files))} disabled={save.isPending} range={FILE_NUMBER_RANGES.files} counts="files" />
+                    <LimitChoice id="limit-pages" label="Pages in one file" choice={pages} onChange={setPages} follows="everyone" fallback={limitText(toAllowance(everyone.pages))} disabled={save.isPending} range={FILE_NUMBER_RANGES.pages} counts="pages" />
+                    {most === 0
+                        ? <p className="text-xs text-amber-700 dark:text-amber-400">With 0, {firstName} can&apos;t add files. {count ? "The ones they have stay." : ""}</p>
+                        : most !== null && count !== null && count > most && (
+                            <p className="text-xs text-muted-foreground">
+                                That&apos;s fewer than the {formatCount(count)} files {firstName} has. They keep those, and can add another once they have fewer than {formatCount(most)}.
+                            </p>
+                        )}
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={save.isPending}>Cancel</Button>
+                        <Button type="submit" disabled={!valid || unchanged || save.isPending}>
+                            {save.isPending ? <Loader2Icon className="size-4 animate-spin" /> : <FileTextIcon className="size-4" />}
                             Save limits
                         </Button>
                     </DialogFooter>

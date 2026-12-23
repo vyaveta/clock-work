@@ -28,7 +28,7 @@ export function AssetCard({ asset, folders, showFolder = false }: { asset: Asset
     return (
         <article className="@container flex h-full flex-col overflow-hidden rounded-xl border bg-card">
             <div className="relative">
-                <button type="button" onClick={() => setPreviewing(true)} className="group/thumb relative block w-full cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                <button type="button" aria-haspopup="dialog" onClick={() => setPreviewing(true)} className="group/thumb relative block w-full cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                     <AssetThumb asset={asset} alt={asset.caption || asset.name} className="aspect-square w-full" />
                     {asset.kind === "video" && (
                         <>

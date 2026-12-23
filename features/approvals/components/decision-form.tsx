@@ -53,7 +53,7 @@ export function DecisionForm({ content, editable, onDecide }: {
                             className="max-h-96"
                         />
                     ) : (
-                        <div tabIndex={0} className="max-h-72 overflow-y-auto rounded-lg border bg-muted/40 px-3 py-2 text-sm break-words whitespace-pre-wrap">
+                        <div data-pika="private" tabIndex={0} className="max-h-72 overflow-y-auto rounded-lg border bg-muted/40 px-3 py-2 text-sm break-words whitespace-pre-wrap">
                             {content}
                         </div>
                     )}

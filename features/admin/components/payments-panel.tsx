@@ -142,7 +142,7 @@ function Payments() {
                         <span className="text-right">Amount</span>
                         <span>Status</span>
                     </div>
-                    <ul className="divide-y">
+                    <ul data-pika="private" className="divide-y">
                         {data.items.map((payment) => <PaymentRow key={payment.id} payment={payment} />)}
                     </ul>
                     <footer className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-2.5 text-xs text-muted-foreground">

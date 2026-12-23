@@ -261,7 +261,7 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
 
   return (
     <section ref={sectionRef} id="jobs" className="scroll-mt-4 rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center gap-1 border-b px-3 pt-3">
+      <div data-pika="free" className="flex flex-wrap items-center gap-1 border-b px-3 pt-3">
         {TABS.filter((item, index) => index < 2 || tabCounts[item.id] > 0).map((item) => (
           <button
             key={item.id}
@@ -374,7 +374,7 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
                   <TableCell className="hidden max-w-48 truncate text-sm text-muted-foreground md:table-cell">{job.location || "—"}</TableCell>
                   <TableCell className="whitespace-normal">
                     {job.contacts.length ? (
-                      <ul className="space-y-0.5">
+                      <ul data-pika="private" className="space-y-0.5">
                         {job.contacts.map((contact) => (
                           <li key={contact.email} className="flex items-center gap-1.5 text-sm" title={contact.error ?? contact.status}>
                             <span className={cn("size-1.5 shrink-0 rounded-full", CONTACT_DOT[contact.status])} />

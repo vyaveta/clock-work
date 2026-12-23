@@ -62,7 +62,7 @@ function PublicWorkflow({ publicId }: { publicId: string }) {
                 <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm">
                     <LockIcon className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <p className="min-w-0 flex-1">This workflow is private: only you can see this page, and it isn&apos;t listed in Explore.</p>
-                    <Button size="sm" variant="outline" onClick={() => setSharing(true)}>Make public</Button>
+                    <Button size="sm" variant="outline" aria-haspopup="dialog" onClick={() => setSharing(true)}>Make public</Button>
                 </div>
             )}
 
@@ -100,7 +100,7 @@ function PublicWorkflow({ publicId }: { publicId: string }) {
                     <StarButton publicId={publicId} starred={workflow.starred} count={workflow.starCount} isOwner={workflow.isOwner} size="default" />
                     {workflow.isOwner ? (
                         <>
-                            <Button variant="outline" onClick={() => setSharing(true)}><Share2Icon />Share settings</Button>
+                            <Button variant="outline" aria-haspopup="dialog" onClick={() => setSharing(true)}><Share2Icon />Share settings</Button>
                             {workflow.workflowId && (
                                 <Button asChild>
                                     <Link href={`/workflows/${workflow.workflowId}`}>Open in editor<ArrowUpRightIcon /></Link>

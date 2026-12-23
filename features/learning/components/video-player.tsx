@@ -148,7 +148,10 @@ export function VideoPlayer({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div
+        data-pika="free"
+        className="flex flex-wrap items-center justify-between gap-2"
+      >
         <div
           role="group"
           aria-label="Playback speed"

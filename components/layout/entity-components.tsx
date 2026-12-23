@@ -167,7 +167,7 @@ interface StateViewProps {
 
 export const LoadingView = ({ message }: StateViewProps) => {
     return (
-        <div className="flex items-center justify-center h-full flex-1 flex-col gap-y-4">
+        <div aria-busy="true" className="flex items-center justify-center h-full flex-1 flex-col gap-y-4">
             <Loader2Icon className="size-6 md:size-8 animate-spin text-primary" />
             {
                 !!message && <p className="text-sm text-muted-foreground">

@@ -78,6 +78,7 @@ export function MiniVideo() {
     <DismissableLayer.Branch
       role="region"
       aria-label="Mini video player"
+      data-pika="frame free"
       className={cn(
         "pointer-events-auto fixed z-60 w-89 max-w-[calc(100vw-1rem)] rounded-xl shadow-2xl",
         !floating && "hidden"

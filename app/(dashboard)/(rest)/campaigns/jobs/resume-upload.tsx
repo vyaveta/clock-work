@@ -46,7 +46,7 @@ export function ResumeUpload({ existing }: { existing?: { fileName: string; size
         )}
       </div>
       <input ref={inputRef} type="file" accept="application/pdf,.pdf" className="sr-only" onChange={(event) => void upload(event.target.files?.[0])} />
-      <Button type="button" size="sm" variant={existing ? "outline" : "default"} disabled={busy} onClick={() => inputRef.current?.click()}>
+      <Button type="button" size="sm" variant={existing ? "outline" : "default"} data-pika="theirs" disabled={busy} onClick={() => inputRef.current?.click()}>
         <Upload className="size-4" />{busy ? "Uploading…" : existing ? "Replace" : "Upload PDF"}
       </Button>
     </div>

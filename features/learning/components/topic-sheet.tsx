@@ -184,6 +184,7 @@ function TopicPanel({
             })
           }
           aria-label="How far you are"
+          data-pika="ask"
         >
           {(Object.keys(STATUS_LABEL) as TopicStatus[]).map((status) => (
             <ToggleGroupItem
@@ -197,7 +198,10 @@ function TopicPanel({
           ))}
         </ToggleGroup>
         {needs.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <div
+            data-pika="free"
+            className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+          >
             <span>
               {isLocked(topic, byId) ? "Learn these first:" : "Builds on:"}
             </span>

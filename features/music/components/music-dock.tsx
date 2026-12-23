@@ -32,10 +32,12 @@ export function MusicDock() {
   const [seen, setSeen] = useState(() => localStorage.getItem(SEEN) === "yes")
   // The focus timer's own pill sits in the same corner on its plan's page.
   const pill = timer && pathname === `/campaigns/learning/${timer.planId}`
+  // Where a file is talked about, the next question is typed down there.
+  const talk = /^\/campaigns\/learning\/files\/./.test(pathname)
   const { style, box, handle } = useDraggable(
     "music-box",
     { right: 16, bottom: 16 },
-    pill ? 100 : 0
+    pill || talk ? 100 : 0
   )
   const track = music.index >= 0 ? music.queue[music.index] : undefined
 
@@ -49,7 +51,7 @@ export function MusicDock() {
   }
 
   return (
-    <div ref={box} className="fixed z-40" style={style}>
+    <div ref={box} data-pika="frame free" className="fixed z-40" style={style}>
       {open ? (
         <div
           role="region"
@@ -129,11 +131,12 @@ export function MusicDock() {
           onClick={show}
           className={cn(
             "flex items-center gap-2 rounded-full border bg-popover py-2.5 pr-4 pl-3.5 text-sm font-medium text-popover-foreground shadow-lg transition-colors hover:border-primary/60",
-            !seen && "border-primary/60 ring-4 ring-primary/20"
+            !seen && "border-primary/60 ring-4 ring-primary/20",
+            talk && "max-sm:pr-3 max-sm:pl-3"
           )}
         >
           <HeadphonesIcon className="size-4 text-primary" />
-          Focus music
+          <span className={cn(talk && "max-sm:sr-only")}>Focus music</span>
           {!seen && (
             <span aria-hidden className="relative flex size-2">
               <span className="absolute inline-flex size-full rounded-full bg-primary opacity-75 motion-safe:animate-ping" />

@@ -38,7 +38,8 @@ function useRemembered(): AiSettings | null {
   }
 }
 
-async function fetchModels(
+/** The models a service offers for a key. Also used by Pika's setup page. */
+export async function fetchModels(
   provider: ProviderId,
   credentialId: string | null
 ): Promise<Model[]> {
@@ -183,12 +184,14 @@ export function AiPicker({
           >
             <SelectTrigger id={`${idPrefix}-key`} className="w-full">
               <SelectValue
+                data-pika="private"
                 placeholder={
                   ai.loadingKeys ? "Loading keys…" : "No key saved yet"
                 }
               />
             </SelectTrigger>
             <SelectContent
+              data-pika="private"
               position="popper"
               className="max-w-[min(24rem,calc(100vw-2rem))]"
             >

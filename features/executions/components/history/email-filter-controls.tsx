@@ -157,7 +157,7 @@ export function DatePanel({ since, until, onApply, close }: Days & { onApply: (d
                     )
                 })}
             </div>
-            <form onSubmit={submit} className="space-y-3 border-t px-3.5 py-3">
+            <form data-pika="free" onSubmit={submit} className="space-y-3 border-t px-3.5 py-3">
                 <div className="grid grid-cols-2 gap-2">
                     <label className="space-y-1">
                         <span className="text-xs text-muted-foreground">From</span>
@@ -232,7 +232,7 @@ export function TimesPanel({ min, max, onApply, close }: Times & { onApply: (tim
                     <OptionRow key={preset.label} active={preset.min === min && preset.max === max} label={preset.label} hint={preset.hint} onClick={() => apply({ min: preset.min, max: preset.max })} />
                 ))}
             </div>
-            <form onSubmit={submit} className="space-y-2 border-t px-3.5 py-3">
+            <form data-pika="free" onSubmit={submit} className="space-y-2 border-t px-3.5 py-3">
                 <p className="text-xs text-muted-foreground">Or ask for a number of your own</p>
                 <div className="flex items-center gap-2">
                     <NativeSelect value={mode} onChange={(event) => setMode(event.target.value as Mode)} aria-label="Kind of count" className="w-28 shrink-0">

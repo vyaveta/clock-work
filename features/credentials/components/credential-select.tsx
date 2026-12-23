@@ -33,9 +33,9 @@ export const CredentialSelect = ({ type, enabled, value, onChange, error }: Prop
                 disabled={isLoading || !credentials?.length}
             >
                 <SelectTrigger className="w-full" aria-invalid={!!error || missing}>
-                    <SelectValue placeholder={isLoading ? "Loading credentials…" : credentials?.length ? "Choose a credential…" : `No ${label} ${noun} saved yet`} />
+                    <SelectValue data-pika="private" placeholder={isLoading ? "Loading credentials…" : credentials?.length ? "Choose a credential…" : `No ${label} ${noun} saved yet`} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent data-pika="private">
                     {credentials?.map((credential) => {
                         const detail = describeCredential(type, credential.details);
                         return (

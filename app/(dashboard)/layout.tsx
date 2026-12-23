@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { MediaDock } from "@/features/media/components/media-dock"
+import { PikaDock } from "@/features/pika/components/pika-dock"
 import { isAdmin } from "@/lib/account-policy"
 import { getSession } from "@/lib/auth-utils"
 
@@ -16,11 +17,12 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
     return (
         <SidebarProvider defaultOpen={defaultOpen}>
             <AppSidebar isAdmin={admin} user={user} />
-            <SidebarInset className="bg-accent/20">
+            <SidebarInset className="min-w-0 bg-accent/20">
                 {children}
             </SidebarInset>
             {/* Outside the pages, so a video or music carries on while they change. */}
             <MediaDock />
+            {session && <PikaDock userId={session.user.id} isAdmin={admin} />}
         </SidebarProvider>
     )
 }

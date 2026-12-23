@@ -1,9 +1,9 @@
 import "server-only";
-import dns from "node:dns";
 import net from "node:net";
 import tls from "node:tls";
 import { isPublicAddress } from "@/lib/safe-fetch";
 import { parseRedisUrl, type RedisTarget } from "../redis";
+import { publicAddressesOf } from "./lookup";
 
 /**
  * A small Redis client for the Redis step: one connection per run, a few commands, then it closes. It speaks RESP2,
@@ -233,25 +233,9 @@ function networkError(error: Error, target: RedisTarget, sent: boolean): RedisEr
 
 /** Every address a host name has, IPv4 first. Throws unless all of them are on the public internet. */
 async function addressesOf(target: RedisTarget, allow: (address: string) => boolean): Promise<string[]> {
-    let addresses: string[];
-    if (net.isIP(target.host)) {
-        addresses = [target.host];
-    } else {
-        try {
-            const found = await dns.promises.lookup(target.host, { all: true });
-            addresses = found.sort((a, b) => a.family - b.family).map((entry) => entry.address);
-        } catch (error) {
-            const code = (error as NodeJS.ErrnoException).code;
-            throw code === "ENOTFOUND" || code === "ENODATA"
-                ? new RedisError(`Could not find ${target.host}. Check the host in the connection URL.`, "connect")
-                : new RedisError(`Could not look up ${target.host} right now.`, "connect");
-        }
-    }
-    const blocked = addresses.find((address) => !allow(address));
-    if (blocked || !addresses.length) {
-        throw new RedisError(`${target.host} points to a private or internal address${blocked ? ` (${blocked})` : ""}. Clock Work can only reach databases on the public internet.`, "address");
-    }
-    return addresses;
+    const found = await publicAddressesOf(target.host, allow);
+    if (!found.ok) throw new RedisError(found.message, found.kind);
+    return found.addresses;
 }
 
 function connectTo(address: string, target: RedisTarget, options: OpenOptions): Promise<net.Socket> {
