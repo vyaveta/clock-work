@@ -1,6 +1,6 @@
 import {
     BriefcaseBusinessIcon, CalendarClockIcon, CloudIcon, CpuIcon, DatabaseIcon, FolderOpenIcon, GlobeIcon, HourglassIcon, MailSearchIcon, MegaphoneIcon, MessageSquareIcon,
-    MousePointerIcon, PlayIcon, RepeatIcon, RouteIcon, ScanSearchIcon, SparklesIcon, SplitIcon, SquareCodeIcon, UserCheckIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
+    MousePointerIcon, PaletteIcon, PlayIcon, RepeatIcon, RouteIcon, ScanSearchIcon, SparklesIcon, SplitIcon, SquareCodeIcon, UserCheckIcon, VariableIcon, WebhookIcon, ZapIcon, type LucideIcon,
 } from "lucide-react"
 import { NodeType } from "@/lib/generated/prisma/enums"
 
@@ -214,9 +214,16 @@ export const NODES: NodeTypeOptions[] = [
     {
         type: NodeType.ASSETS, category: "social", icon: FolderOpenIcon,
         label: "Assets",
-        description: "Pick or delete a stored picture, video or document, for example to post it to Instagram",
-        details: "Picks a picture, short video or document (such as your resume) from your assets: the next unused one, a random one, or one you choose. Later steps get its web address and caption, so a scheduled workflow can post a new picture every day. It can also delete one once it has been posted.",
-        needs: "Files added on the Assets page (free)",
+        description: "Pick a picture, video or document from your Assets page or your own storage, for example to post it to Instagram",
+        details: "Picks a picture, video or document from your Assets page, or from your own storage (your website, S3, Cloudinary, Google Drive or your own database) by its link: the next unused one, a random one, or one you choose. Later steps get its web address and caption, so a scheduled workflow can post a new picture every day. It can also delete one from the Assets page once it has been posted.",
+        needs: "Files added on the Assets page, or links to your own (free)",
+    },
+    {
+        type: NodeType.IMAGE_CARD, category: "social", icon: PaletteIcon,
+        label: "Image card",
+        description: "Turn text into a picture that is ready to post: a quote, a headline, a number or a list",
+        details: "Draws your words as a designed picture in the right size for Instagram, Facebook, LinkedIn or a story, and gives later steps its web address. The words can come from an AI step, so every run makes a new picture. It can also turn any photo into a JPEG in a shape Instagram accepts. Clock Work draws it itself: no AI service, account or key.",
+        needs: "Nothing to set up",
     },
     {
         type: NodeType.DISCORD_MESSAGE, category: "chat", icon: "/logos/discord.svg",

@@ -11,6 +11,8 @@ import type { AssetKind } from "../lib/kinds";
  *   library_chunks   a video's bytes, in parts (a document in MongoDB can be 16 MB at most, and a request is smaller still)
  *   library_uploads  videos that are being added, until their last part arrives
  *   library_folders  the folders
+ *   library_link_uses  which links to a person's own storage an Assets step has used. Not the files, and not the links
+ *                    either: only a fingerprint of each link, so "next unused" can move on
  */
 
 export type ThumbType = "image/jpeg" | "image/webp";
@@ -63,6 +65,15 @@ export type StoredUpload = {
     createdAt: Date;
 };
 
+export type StoredLinkUse = {
+    /** A fingerprint of the person, the step and the link (see link-uses.ts). */
+    _id: string;
+    userId: string;
+    nodeId: string;
+    usedCount: number;
+    lastUsedAt: Date;
+};
+
 /** Something to tell the person: it is safe to show the message. */
 export class AssetError extends Error {
     constructor(message: string, readonly status = 400) {
@@ -91,6 +102,7 @@ async function prepare(db: Db) {
         db.collection<StoredFolder>("library_folders").createIndexes([{ key: { userId: 1, createdAt: 1 }, name: "user_created" }]),
         db.collection<StoredChunk>("library_chunks").createIndexes([{ key: { assetId: 1, index: 1 }, name: "asset_part", unique: true }]),
         db.collection<StoredUpload>("library_uploads").createIndexes([{ key: { createdAt: 1 }, name: "created" }, { key: { userId: 1 }, name: "user" }]),
+        db.collection<StoredLinkUse>("library_link_uses").createIndexes([{ key: { userId: 1, nodeId: 1, lastUsedAt: 1 }, name: "step_last_used" }]),
     ]).catch(() => undefined);
 
     // Pictures saved before there were videos, documents and folders have no kind. This gives them one; it changes
@@ -113,3 +125,4 @@ export const assetsCollection = async (): Promise<Collection<StoredAsset>> => (a
 export const foldersCollection = async (): Promise<Collection<StoredFolder>> => (await ready()).collection<StoredFolder>("library_folders");
 export const chunksCollection = async (): Promise<Collection<StoredChunk>> => (await ready()).collection<StoredChunk>("library_chunks");
 export const uploadsCollection = async (): Promise<Collection<StoredUpload>> => (await ready()).collection<StoredUpload>("library_uploads");
+export const linkUsesCollection = async (): Promise<Collection<StoredLinkUse>> => (await ready()).collection<StoredLinkUse>("library_link_uses");

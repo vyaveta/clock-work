@@ -17,6 +17,7 @@ export const AssetsNode = memo((props: NodeProps<Node<Partial<AssetsData>>>) => 
     return (
         <>
             <AssetsDialog
+                nodeId={props.id}
                 open={open}
                 onOpenChange={setOpen}
                 value={config}

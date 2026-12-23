@@ -8,7 +8,7 @@
  * limit real: QuickJS can stop a loop written in the code, but not one inside a built-in such as `indexOf`, so
  * sandbox.ts ends the whole thread when that happens. Nothing is cleaned up here, because the thread is thrown away.
  *
- * Plain JavaScript on purpose: Node starts it as it is, with no build step. See documentation/CODE_NODE.md.
+ * Plain JavaScript on purpose: Node can start it as it is, with no build step. See documentation/CODE_NODE.md.
  */
 import { parentPort, workerData } from "node:worker_threads";
 import { newQuickJSWASMModuleFromVariant, newVariant } from "quickjs-emscripten-core";

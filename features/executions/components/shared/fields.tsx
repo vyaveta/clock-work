@@ -51,7 +51,7 @@ export function Section({ title, description, step, action, children, className 
 }
 
 /** Arrow keys move between options, as in a native radio group. */
-const radioKeys = (event: KeyboardEvent<HTMLElement>) => {
+export const radioKeys = (event: KeyboardEvent<HTMLElement>) => {
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0
     if (!step) return
     const radios = [...(event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=radio]:not(:disabled)"))]

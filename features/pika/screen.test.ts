@@ -10,6 +10,7 @@ import {
   labelsOf,
   lookText,
   screenText,
+  toPress,
   type Change,
   type Control,
   type Kind,
@@ -695,6 +696,73 @@ describe("using a page without an AI", () => {
     assert.deepEqual(steps("show my credentials", there), [
       "open_page | /credentials",
     ])
+  })
+
+  it("ticks and unticks several at once, like job boards", () => {
+    const boards = ["LinkedIn", "Internshala", "Shine", "Remote OK", "Naukri"]
+    const box = (name: string, on: boolean) =>
+      control("tick box", name, { on, within: "Where to look", inForm: true })
+    const job = (on: string[]): Screen =>
+      screen(
+        [
+          control("field", "Job title", { inForm: true }),
+          ...boards.map((name) => box(name, on.includes(name))),
+          control("tick box", "Descriptions", { on: true, within: "More" }),
+          control("button", "Save", { submits: true }),
+        ],
+        { over: { title: "Job search", text: "" }, settings: true }
+      )
+    const there = scene({
+      path: "/workflows/w1",
+      canvas: [{ id: "a", type: "JOB_SCRAPER" }],
+      screen: () => job(["LinkedIn", "Internshala", "Shine"]),
+    })
+    const only = ["fill_in | Internshala | off", "fill_in | Shine | off"]
+    for (const said of [
+      "only select linked in and untick other job boards",
+      "only select linkedin",
+      "select only LinkedIn and untick the others",
+      "just tick linkedin and uncheck the rest",
+      "keep linkedin and untick all the other job boards",
+      "untick all the others and only select linkedin",
+      "untick everything except linkedin",
+      "deselect all job boards but linkedin",
+      "please select linkedin only",
+    ])
+      assert.deepEqual(steps(said, there), only, said)
+    assert.deepEqual(steps("only select linkedin and save", there), [
+      ...only,
+      "press | save",
+    ])
+    assert.deepEqual(steps("only select naukri and remote ok", there), [
+      "fill_in | Naukri | on",
+      "fill_in | Remote OK | on",
+      "fill_in | LinkedIn | off",
+      ...only,
+    ])
+    assert.deepEqual(steps("untick internshala and shine", there), only)
+    assert.deepEqual(steps("unselect shine", there), ["fill_in | Shine | off"])
+    assert.deepEqual(steps("tick naukri", there), ["fill_in | Naukri | on"])
+    // Selecting what is selected doesn't turn it off.
+    const already = understand("select linkedin", there)
+    assert.ok(already.kind === "say" && /already/.test(already.text))
+
+    // An AI hears their names, and not how the step is set.
+    const heard = screenText(job(["LinkedIn"]))
+    assert.match(heard, /"LinkedIn", "Internshala"/)
+    assert.match(heard, /You aren't told which of these are on/)
+    assert.doesNotMatch(heard, /"(LinkedIn|Shine)" \((on|off)\)/)
+    assert.equal(findControl("linked in", job([]).controls)?.exact, true)
+
+    // "Save" is the button, and not a field that begins with it.
+    const saves = [
+      control("switch", "Save full job descriptions"),
+      control("field", "Save the result as"),
+      control("button", "Save search"),
+      control("list", "Save listings to"),
+    ]
+    const save = toPress(findControl("save", saves)!)
+    assert.ok("item" in save && save.item.name === "Save search")
   })
 
   it("takes the whole name before a part of it", () => {

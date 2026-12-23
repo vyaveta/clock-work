@@ -31,6 +31,60 @@ export function readJpegSize(bytes: Uint8Array): Size | null {
     return null;
 }
 
+const ascii = (bytes: Uint8Array, from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+const u16le = (bytes: Uint8Array, at: number) => bytes[at] | (bytes[at + 1] << 8);
+const u24le = (bytes: Uint8Array, at: number) => bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16);
+const u32be = (bytes: Uint8Array, at: number) => ((bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]) >>> 0;
+
+const sized = (width: number, height: number): Size | null => (width > 0 && height > 0 ? { width, height } : null);
+
+/** WebP comes in three shapes, each with its size in another place. */
+function readWebpSize(bytes: Uint8Array): Size | null {
+    if (bytes.length < 30) return null;
+    const chunk = ascii(bytes, 12, 16);
+    if (chunk === "VP8X") return sized(u24le(bytes, 24) + 1, u24le(bytes, 27) + 1);
+    if (chunk === "VP8 ") return sized(u16le(bytes, 26) & 0x3fff, u16le(bytes, 28) & 0x3fff);
+    if (chunk === "VP8L" && bytes[20] === 0x2f) {
+        const bits = u16le(bytes, 21) | (bytes[23] << 16) | (bytes[24] << 24);
+        return sized((bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1);
+    }
+    return null;
+}
+
+/** AVIF and HEIC: the largest size named in the header. The smaller ones are its thumbnail and the tiles it is made of. */
+function readHeifSize(bytes: Uint8Array): Size | null {
+    let largest: Size | null = null;
+    const end = Math.min(bytes.length, 65_536) - 16;
+    for (let at = 0; at < end; at++) {
+        // An "ispe" box: its name, four bytes that are not needed, then the width and the height.
+        if (bytes[at] !== 0x69 || ascii(bytes, at, at + 4) !== "ispe") continue;
+        const found = sized(u32be(bytes, at + 8), u32be(bytes, at + 12));
+        if (found && (!largest || found.width * found.height > largest.width * largest.height)) largest = found;
+    }
+    return largest;
+}
+
+const AVIF_BRANDS = new Set(["avif", "avis"]);
+const HEIC_BRANDS = new Set(["heic", "heix", "heim", "heis", "hevc", "hevm", "hevs", "mif1", "msf1"]);
+
+export type PictureInfo = { mimeType: string; size: Size | null };
+
+/** What kind of picture the bytes at the start of a file are, and its size when that says so. Null when it is not a picture. */
+export function readPicture(bytes: Uint8Array): PictureInfo | null {
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { mimeType: "image/jpeg", size: readJpegSize(bytes) };
+    if (bytes.length >= 24 && bytes[0] === 0x89 && ascii(bytes, 1, 8) === "PNG\r\n\u001a\n") return { mimeType: "image/png", size: sized(u32be(bytes, 16), u32be(bytes, 20)) };
+    if (bytes.length >= 10 && /^GIF8[79]a$/.test(ascii(bytes, 0, 6))) return { mimeType: "image/gif", size: sized(u16le(bytes, 6), u16le(bytes, 8)) };
+    if (bytes.length >= 16 && ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 12) === "WEBP") return { mimeType: "image/webp", size: readWebpSize(bytes) };
+    if (bytes.length >= 12 && ascii(bytes, 4, 8) === "ftyp") {
+        const brand = ascii(bytes, 8, 12);
+        if (AVIF_BRANDS.has(brand)) return { mimeType: "image/avif", size: readHeifSize(bytes) };
+        if (HEIC_BRANDS.has(brand)) return { mimeType: "image/heic", size: readHeifSize(bytes) };
+    }
+    // An SVG drawing is text. It has no size in pixels.
+    if (/^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)?(?:<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(new TextDecoder().decode(bytes.subarray(0, 2048)))) return { mimeType: "image/svg+xml", size: null };
+    return null;
+}
+
 /** Instagram's rules for a feed photo: a JPEG under 8 MB, at least 320 pixels wide, from 4:5 (tall) to 1.91:1 (wide). */
 export const INSTAGRAM_PHOTO = { minRatio: 4 / 5, maxRatio: 1.91, maxBytes: 8 * 1024 * 1024, minWidth: 320 };
 

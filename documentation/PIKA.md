@@ -29,6 +29,7 @@ Then restart the app. This adds two tables and two kinds of credential (ElevenLa
 | "Save this workflow", "Run it", "Rename it to Invoices" | Asks first |
 | "Press New folder and call it Logos", "Type Weekly news in the title", "Sort by name", "Turn off the minimap" | Does it on the page that is open. See [using a page](#using-any-page) |
 | "Open the Delay settings, set the unit to hours and save" | The same, inside a step |
+| "Only select LinkedIn and untick the other job boards", "Tick Shine and Naukri" | Ticks and unticks several at once |
 | "Open the console", "Hide the sidebar", "Close this" | Opens or closes that part. If it already is, it says so |
 | "What can I press?", "Read this page to me" | Tells you what is on the page, or what it says |
 | "Tell everyone on What's new that dark mode is here" (admins) | Opens the page. An AI also writes the message, and asks before it is sent |

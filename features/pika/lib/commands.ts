@@ -126,7 +126,7 @@ export const COMMANDS = define({
   },
   fill_in: {
     about:
-      'Fill in what is on the screen: put text in a field (it replaces what was there), choose from a list, or turn a switch or tick box "on" or "off". `field` is its name.',
+      'Fill in what is on the screen: put text in a field (it replaces what was there), choose from a list, or turn a switch or tick box "on" or "off". `field` is its name. For "only this one" of several tick boxes, turn that one on and then each of the others off.',
     input: z.object({ field: text(160), text: z.string().trim().max(4000) }),
     examples: ["Type Weekly news in the title", "Turn on snap to grid"],
   },

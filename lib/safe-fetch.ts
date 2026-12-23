@@ -149,6 +149,12 @@ export type SafeFetchOptions = {
     timeoutMs?: number;
     maxBytes?: number;
     maxRedirects?: number;
+    /**
+     * Reads only this many bytes from the start and hangs up, however big the file is (`maxBytes` does not refuse it):
+     * enough to tell what a picture or a video is without downloading it. The site is asked for that part only, and not
+     * to compress it.
+     */
+    onlyFirst?: number;
 };
 
 export type SafeFetchResponse = {
@@ -277,21 +283,34 @@ async function readBody(response: IncomingMessage, maxBytes: number) {
     return Buffer.concat(chunks, size);
 }
 
+/** The first `bytes` of a body. Leaving the loop closes the connection, so the rest is never downloaded. */
+async function readStart(response: IncomingMessage, bytes: number) {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of response) {
+        chunks.push(chunk as Buffer);
+        size += (chunk as Buffer).length;
+        if (size >= bytes) break;
+    }
+    return Buffer.concat(chunks, size).subarray(0, bytes);
+}
+
 const gunzip = promisify(zlib.gunzip);
 const inflate = promisify(zlib.inflate);
 const inflateRaw = promisify(zlib.inflateRaw);
 const brotli = promisify(zlib.brotliDecompress);
 
-async function decompress(body: Buffer, encoding: string | undefined, maxBytes: number) {
+/** `partial`: only the start of the body was read, so it ends in the middle, and what there is of it is wanted. */
+async function decompress(body: Buffer, encoding: string | undefined, maxBytes: number, partial = false) {
     let result = body;
     // Encodings are listed in the order they were applied, so undo them from the end.
     const steps = (encoding ?? "").toLowerCase().split(",").map((value) => value.trim()).filter((value) => value && value !== "identity").reverse();
     try {
         for (const step of steps) {
-            const options = { maxOutputLength: maxBytes };
+            const options = { maxOutputLength: maxBytes, ...(partial ? { finishFlush: zlib.constants.Z_SYNC_FLUSH } : {}) };
             if (step === "gzip" || step === "x-gzip") result = await gunzip(result, options);
             else if (step === "deflate") result = await inflate(result, options).catch(() => inflateRaw(result, options));
-            else if (step === "br") result = await brotli(result, options);
+            else if (step === "br") result = await brotli(result, { maxOutputLength: maxBytes, ...(partial ? { finishFlush: zlib.constants.BROTLI_OPERATION_FLUSH } : {}) });
             else throw new SafeFetchError(`The site sent an unsupported encoding (${step}).`, { transient: false });
         }
     } catch (error) {
@@ -313,7 +332,13 @@ export async function safeFetch(input: string, options: SafeFetchOptions = {}): 
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
     const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
-    const headers: Record<string, string> = { "user-agent": USER_AGENT, "accept-encoding": "gzip, deflate, br", accept: "*/*" };
+    const { onlyFirst } = options;
+    const headers: Record<string, string> = {
+        "user-agent": USER_AGENT,
+        "accept-encoding": onlyFirst ? "identity" : "gzip, deflate, br",
+        accept: "*/*",
+        ...(onlyFirst ? { range: `bytes=0-${onlyFirst - 1}` } : {}),
+    };
     for (const [name, value] of Object.entries(options.headers ?? {})) if (value) headers[name.toLowerCase()] = value;
 
     let url = checkPublicUrl(input);
@@ -358,13 +383,13 @@ export async function safeFetch(input: string, options: SafeFetchOptions = {}): 
 
             let raw: Buffer;
             try {
-                raw = await readBody(response, maxBytes);
+                raw = await (onlyFirst ? readStart(response, onlyFirst) : readBody(response, maxBytes));
             } catch (error) {
                 if (error instanceof SafeFetchError) throw error;
                 const { message, transient } = networkMessage(error as NodeJS.ErrnoException, url.hostname, timeoutMs);
                 throw new SafeFetchError(message, { transient, cause: error });
             }
-            const body = await decompress(raw, headerValue(response.headers, "content-encoding"), maxBytes);
+            const body = await decompress(raw, headerValue(response.headers, "content-encoding"), maxBytes, Boolean(onlyFirst));
             return { status, url: url.toString(), headers: response.headers, body, contentType };
         }
     } finally {

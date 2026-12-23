@@ -42,6 +42,7 @@ import { WhatsAppMessageNode } from "@/features/executions/components/whatsapp-m
 import { SmsMessageNode } from "@/features/executions/components/sms-message/node";
 import { ApifyNode } from "@/features/executions/components/apify/node";
 import { AssetsNode } from "@/features/executions/components/assets/node";
+import { ImageCardNode } from "@/features/executions/components/image-card/node";
 import { SupabaseNode } from "@/features/executions/components/supabase/node";
 import { RedisNode } from "@/features/executions/components/redis/node";
 import { NotionNode } from "@/features/executions/components/notion/node";
@@ -81,6 +82,7 @@ export const nodeComponents = {
     [NodeType.GOOGLE_DOCS]: GoogleDocsNode,
     [NodeType.APIFY]: ApifyNode,
     [NodeType.ASSETS]: AssetsNode,
+    [NodeType.IMAGE_CARD]: ImageCardNode,
     [NodeType.SUPABASE]: SupabaseNode,
     [NodeType.REDIS]: RedisNode,
     [NodeType.NOTION]: NotionNode,

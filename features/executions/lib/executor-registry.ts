@@ -41,6 +41,7 @@ import { whatsappMessageExecutor } from "../components/whatsapp-message/executor
 import { smsMessageExecutor } from "../components/sms-message/executor";
 import { apifyExecutor } from "../components/apify/executor";
 import { assetsExecutor } from "../components/assets/executor";
+import { imageCardExecutor } from "../components/image-card/executor";
 import { supabaseExecutor } from "../components/supabase/executor";
 import { redisExecutor } from "../components/redis/executor";
 import { notionExecutor } from "../components/notion/executor";
@@ -78,6 +79,7 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.GOOGLE_DOCS]: googleDocsExecutor as NodeExecutor,
     [NodeType.APIFY]: apifyExecutor as NodeExecutor,
     [NodeType.ASSETS]: assetsExecutor as NodeExecutor,
+    [NodeType.IMAGE_CARD]: imageCardExecutor as NodeExecutor,
     [NodeType.SUPABASE]: supabaseExecutor as NodeExecutor,
     [NodeType.REDIS]: redisExecutor as NodeExecutor,
     [NodeType.NOTION]: notionExecutor as NodeExecutor,

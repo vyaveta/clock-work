@@ -50,6 +50,10 @@ const ACCOUNT_SETTINGS: Record<string, unknown> = {
     folderName: "",
     // The ID of an asset to delete, when it is written out. "{{image.id}}", which points at an earlier step, is kept.
     deleteTemplate: "",
+    // Links to files in the author's own storage, with their captions (Assets step). "{{row.image}}" is kept.
+    ownLinks: "",
+    // The link of a picture on a card (Image card step). "{{image.url}}" is kept.
+    photo: "",
 };
 
 export const HIDDEN_EMAIL = "[email hidden]";
@@ -80,6 +84,8 @@ function scrub(value: unknown): unknown {
 
 /** "{{drive.files.[0].id}}" or "{{calendar.id}}" points at an earlier step, not at anything of the author's. */
 const isVariableOnly = (value: unknown) => typeof value === "string" && /^\s*\{\{[^{}"']+\}\}\s*$/.test(value);
+/** Links that all come from earlier steps, one or more lines of them, each with or without a caption that does too. */
+const areVariablesOnly = (value: unknown) => typeof value === "string" && /^(?:[\s|]|\{\{[^{}"']+\}\})+$/.test(value);
 
 /** Who a message step writes to: a phone number, or a Telegram chat. Both belong to the author (or to people the author knows). */
 const RECIPIENT_SETTING: Record<string, string> = { [NodeType.WHATSAPP_MESSAGE]: "to", [NodeType.SMS_MESSAGE]: "to", [NodeType.TELEGRAM_MESSAGE]: "chatId", [NodeType.JOB_SCRAPER]: "smsTo" };
@@ -137,7 +143,7 @@ function publicModifyChanges(changes: unknown[]): unknown[] {
 export function publicNodeData(data: unknown, type?: string): Record<string, unknown> {
     const settings = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
     const cleared = Object.fromEntries(Object.entries(settings).map(([key, value]) =>
-        [key, Object.hasOwn(ACCOUNT_SETTINGS, key) && !(/^(drive|calendarEvent|deleteTemplate)/.test(key) && isVariableOnly(value)) ? ACCOUNT_SETTINGS[key] : value]));
+        [key, Object.hasOwn(ACCOUNT_SETTINGS, key) && !(key === "ownLinks" ? areVariablesOnly(value) : /^(drive|calendarEvent|deleteTemplate|photo$)/.test(key) && isVariableOnly(value)) ? ACCOUNT_SETTINGS[key] : value]));
     if (type === NodeType.APIFY && typeof cleared.input === "string") cleared.input = publicInputText(cleared.input);
     // Kept only when it is a variable from an earlier step ("{{trigger.phone}}"), which is not anyone's number.
     const recipient = type ? RECIPIENT_SETTING[type] : undefined;

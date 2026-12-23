@@ -106,7 +106,8 @@ export const NodeType = {
   GITHUB: 'GITHUB',
   GITHUB_TRIGGER: 'GITHUB_TRIGGER',
   CODE: 'CODE',
-  NOTION: 'NOTION'
+  NOTION: 'NOTION',
+  IMAGE_CARD: 'IMAGE_CARD'
 } as const
 
 export type NodeType = (typeof NodeType)[keyof typeof NodeType]

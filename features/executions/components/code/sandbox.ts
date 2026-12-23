@@ -30,7 +30,7 @@ const STARTUP_MS = 15_000;
 /** Runs at the same time in one server instance. Each holds its own engine, so the rest wait their turn. */
 const MAX_PARALLEL = 4;
 
-/** Read from disk by Node, not bundled: next.config.ts lists it, and the engine, for the deployed server. */
+/** Next.js puts its own copy of this file in the bundle. The engine it loads has to stay outside: see next.config.ts. */
 const WORKER_FILE = path.join(/* turbopackIgnore: true */ process.cwd(), "features", "executions", "components", "code", "sandbox-worker.mjs");
 
 export type CodeError = { message: string; line?: number };

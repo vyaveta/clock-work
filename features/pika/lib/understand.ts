@@ -28,6 +28,7 @@ import {
   onScreen,
   pageAsWhole,
   stepSettings,
+  ticking,
   toEveryone,
 } from "./topics/screen"
 import {
@@ -70,6 +71,7 @@ function one(words: Word[], scene: Scene): Understanding {
       : null) ??
     talk(words) ??
     (scene.used ? saveIt(words) : null) ??
+    ticking(words, scene) ??
     foldable(words, scene) ??
     // With a canvas open, "save" and "put a delay in here" are about that.
     (inWindow || !scene.canvas ? onScreen(words, scene, inWindow) : null) ??
@@ -228,7 +230,7 @@ export function understand(sentence: string, scene: Scene): Understanding {
       : { kind: "unknown" }
   }
 
-  const steps = canPika(all) ?? guides(words, scene)
+  const steps = canPika(all) ?? guides(words, scene) ?? ticking(words, scene)
   if (steps) return steps
   const how = matches(
     words,

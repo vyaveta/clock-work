@@ -21,6 +21,8 @@
     "test:notion": "node --conditions=react-server --import tsx --test \"features/executions/components/notion/**/*.test.ts\"",
     "test:learning": "node --conditions=react-server --import tsx --test \"features/learning/**/*.test.ts\"",
     "test:media": "node --conditions=react-server --import tsx --test \"features/media/**/*.test.ts\" \"features/music/**/*.test.ts\"",
+    "test:assets": "node --conditions=react-server --import tsx --test \"features/assets/**/*.test.ts\"",
+    "test:cards": "node --conditions=react-server --import tsx --test \"features/cards/**/*.test.ts\"",
     "test:pika": "node --import tsx --test \"features/pika/*.test.ts\" \"features/editor/**/*.test.ts\" && node --conditions=react-server --import tsx --test \"features/pika/server/*.test.ts\" \"features/credentials/**/*.test.ts\"",
     "test:files": "node --import tsx --test \"features/documents/*.test.ts\" && node --conditions=react-server --import tsx --test \"features/documents/server/*.test.ts\""
   },
@@ -81,6 +83,7 @@
     "recharts": "^3.8.0",
     "server-only": "^0.0.1",
     "shadcn": "^4.11.0",
+    "sharp": "^0.34.5",
     "sonner": "^2.0.7",
     "superjson": "^2.2.6",
     "tailwind-merge": "^3.6.0",
