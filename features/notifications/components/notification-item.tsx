@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { formatDistanceToNowStrict } from "date-fns"
-import { CheckIcon, CircleAlertIcon, CircleCheckIcon, GaugeIcon, MonitorOffIcon, SparklesIcon, StarIcon, UserPlusIcon, XIcon, type LucideIcon } from "lucide-react"
+import { CheckIcon, CircleAlertIcon, CircleCheckIcon, GaugeIcon, MailOpenIcon, MailPlusIcon, MonitorOffIcon, SparklesIcon, StarIcon, UserPlusIcon, XIcon, type LucideIcon } from "lucide-react"
 import type { inferRouterOutputs } from "@trpc/server"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,6 +23,8 @@ const LOOK: Record<NotificationType, { icon: LucideIcon; tone: string }> = {
     LIMIT_REACHED: { icon: GaugeIcon, tone: "bg-orange-500/10 text-orange-600 dark:text-orange-400" },
     ANNOUNCEMENT: { icon: SparklesIcon, tone: "bg-primary/10 text-primary" },
     JOB_SEARCH_WAITING: { icon: MonitorOffIcon, tone: "bg-orange-500/10 text-orange-600 dark:text-orange-400" },
+    JOB_REPLY: { icon: MailOpenIcon, tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+    JOB_FOLLOW_UP: { icon: MailPlusIcon, tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
 }
 
 /** The round picture at the left: the person's photo for a follow or a star, otherwise an icon for the type. */

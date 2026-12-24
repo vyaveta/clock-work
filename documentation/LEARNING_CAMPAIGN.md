@@ -92,10 +92,10 @@ It is free and needs no billing account. The daily quota allows about 100 search
 
 ## Focus music
 
-**Focus music**, in the bottom corner of the Learning pages, is free and needs no key.
+**Focus music**, at the top right of the Learning pages, is free and needs no key. Drag the button wherever you like, or focus it and use the arrow keys. It stays where you leave it.
 
 - **Stations:** Lo-fi beats, Calm, Classical and Rain. **Search** finds other free audio (piano, jazz, ocean…).
-- Once a track is chosen, a small player goes with you to every page of the app until you close it. Drag it wherever you like. In an open topic, **Music** in the bottom bar plays and pauses it.
+- Once a track is chosen, a small player goes with you to every page of the app until you close it. It can be dragged as well. Until you do, it sits in the bottom corner outside the Learning pages, and on a small screen. In an open topic, **Music** in the bottom bar plays and pauses it.
 - One sound at a time: the music pauses while a video plays and comes back afterwards, unless you paused it yourself.
 - It never starts by itself. The station, shuffle and volume are remembered in the browser.
 

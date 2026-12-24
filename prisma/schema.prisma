@@ -376,6 +376,10 @@ enum NotificationType {
   ANNOUNCEMENT
   /// A job search can't reach the computer that runs its browser.
   JOB_SEARCH_WAITING
+  /// A company answered a job email, or the email came back.
+  JOB_REPLY
+  /// A follow-up to a job email was drafted and waits for review.
+  JOB_FOLLOW_UP
 }
 
 /// Something a person is told about, shown on their Notifications page (and pushed to their devices when they asked for that).

@@ -11,19 +11,29 @@ import { getOutreachCollection, markJobMailSent, type OutreachDraft } from "@/li
 import { getCredentialValue } from "@/features/credentials/server/get-credential-value";
 import { extractResumeText } from "@/features/campaigns/server/resume-text";
 import { sendGmailMessage } from "@/features/executions/components/gmail-send/executor";
+import { conversationOf } from "@/features/campaigns/server/follow-ups";
 import { getCampaignProfile } from "@/features/campaigns/server/profile";
+import { checkReplies } from "@/features/campaigns/server/reply-check";
+import { armReplyCheck } from "@/features/campaigns/server/reply-watch";
 import { getDoNotContact, getSendHistory, hasMailServer } from "@/features/campaigns/server/send-guard";
+import { FOLLOW_UP_SYSTEM, followUpPrompt, followUpTemplate, quoteFirst, tidyFollowUp } from "@/features/campaigns/follow-up";
+import { isAnswered, replySubject, sameSubject } from "@/features/campaigns/replies";
 import { checkSend, gmailLimitReason, isGmailLimit, SEND_LIMITS } from "@/features/campaigns/send-limits";
-import { buildSignature, cleanEmailBody, defaultInstructions } from "@/features/campaigns/profile";
+import { buildSignature, cleanEmailBody, defaultInstructions, type CampaignProfile } from "@/features/campaigns/profile";
 import { addressesOf } from "@/features/campaigns/recipients";
 import { MANUAL_LIMITS, MANUAL_SOURCE, NO_TITLE } from "@/features/campaigns/manual-job";
 import { getUploadedFiles, type Attachment } from "@/features/files/server/store";
+import { notifyFollowUpReady } from "@/features/notifications/server/service";
 import { inngest } from "./client";
 import { finishExecution, finishStep, startExecution, startStep } from "@/features/executions/server/history";
 import { nodeLabel } from "@/features/executions/node-labels";
 import { ExecutionStatus } from "@/lib/generated/prisma/enums";
 
-type EventData = { id: string; userId: string; mode: "prepare" | "send"; reuseDraft?: boolean; queueId?: string };
+type EventData = {
+  id: string; userId: string; mode: "prepare" | "send"; reuseDraft?: boolean; queueId?: string;
+  /** Tell the person when the draft is ready: a follow-up nobody is waiting for on the page. */
+  tell?: boolean;
+};
 
 type Sent = { messageId: string; threadId?: string; attachments: string[] };
 /** One try at sending: it went, it has to wait for a gap, or it may not go. */
@@ -32,6 +42,8 @@ type SendOutcome = { sent: Sent } | { waitUntil: number } | { held: string } | {
 // of tries at most however many emails are queued. This only stops a loop that something unexpected keeps going; each
 // try is two steps, which keeps a run far below Inngest's limit on steps.
 const MAX_TURNS = 100;
+/** An address that doesn't exist sends the email back within minutes, so the first look comes soon after it went out. */
+const FIRST_LOOK_MS = 10 * 60_000;
 
 // Fixed rules; the user's own instructions decide tone and structure.
 const SYSTEM_PROMPT = [
@@ -58,7 +70,39 @@ async function getApiKey(draft: Pick<OutreachDraft, "provider" | "credentialId" 
   return key;
 }
 
-/** One task per job (one email, to one of its HR addresses), so a single failure never stops the rest. */
+/** The AI model a draft is written with, on the person's saved key or the server's. */
+async function modelOf(draft: Pick<OutreachDraft, "provider" | "model" | "credentialId" | "userId">) {
+  const apiKey = await getApiKey(draft);
+  return (draft.provider === "gemini" ? createGoogleGenerativeAI({ apiKey })(draft.model) : createGroq({ apiKey })(draft.model)) as unknown as LanguageModel;
+}
+
+/** A follow-up to `first`. When no AI can be reached it gets the app's own words: it waits for review anyway, so that is better than nothing. */
+async function writeFollowUp(draft: OutreachDraft, first: Pick<OutreachDraft, "subject" | "body" | "jobTitle" | "company">, profile: CampaignProfile) {
+  const about = { body: first.body ?? "", jobTitle: first.jobTitle, company: first.company };
+  const written = await (async () => {
+    const { output } = await generateText({
+      model: await modelOf(draft),
+      system: FOLLOW_UP_SYSTEM,
+      output: Output.object({ schema: z.object({ body: z.string().min(40) }) }),
+      prompt: followUpPrompt(about),
+    });
+    return tidyFollowUp(output.body, about);
+  })().catch((error) => {
+    console.error("Could not write the follow-up with AI", error instanceof Error ? error.name : "Error");
+    return null;
+  });
+  return {
+    subject: replySubject(first.subject ?? ""),
+    // The links went out with the first email.
+    body: `${written ?? followUpTemplate(about)}\n\n${buildSignature({ ...profile, linkedin: "", github: "", website: "" })}`,
+    fromTemplate: written === null,
+  };
+}
+
+/**
+ * One task per job (one email, to one of its HR addresses), so a single failure never stops the rest. A follow-up is
+ * such a task too: written from the first email, and sent into the same conversation (documentation/JOB_REPLIES.md).
+ */
 export const processOutreach = inngest.createFunction(
   { id: "process-job-outreach", name: "Job campaign: write or send one email", triggers: { event: "campaign/outreach.process" }, concurrency: { limit: 1, key: "event.data.userId" }, retries: 2 },
   async ({ event, step, runId }) => {
@@ -72,6 +116,8 @@ export const processOutreach = inngest.createFunction(
     // How far the writing has got is only shown on the campaign page, so failing to note it never fails the email.
     const markPhase = (phase: "writing" | "written") =>
       setDraft({ phase }).catch((error) => console.error("Could not note how far the email has got", error));
+    // A job shows why its email failed. A follow-up that could not be sent goes back to the drafts instead, where its reason shows.
+    let afterFailure: "failed" | "drafted" = "failed";
 
     try {
       // A banned account's queued emails are neither written nor sent.
@@ -86,13 +132,22 @@ export const processOutreach = inngest.createFunction(
       // The person chose "Send anyway" when queueing this: the repeat-contact rules are skipped for it.
       const anyway = draft.sendAnyway === true;
 
+      // The email a follow-up goes after, which is quoted below it as mail apps do.
+      const first = draft.followsUp ? await step.run("load-first", async () => {
+        const found = await drafts.findOne({ _id: draft.followsUp, userId: data.userId });
+        if (!found) throw new NonRetriableError("The first email was not found.");
+        const { name } = await getCampaignProfile(data.userId);
+        return { ...found, quote: quoteFirst(found.body ?? "", name, new Date(found.sentAt ?? found.updatedAt)) };
+      }) : null;
+
       // Each task is one entry in the execution history.
       const reuse = Boolean(data.reuseDraft && draft.subject && draft.body);
+      if (first && reuse) afterFailure = "drafted";
       const executionId = await step.run("history-start", () => startExecution({
         runId,
         userId: data.userId,
         source: "campaign",
-        title: `${draft.jobTitle} at ${draft.company}`,
+        title: `${first ? "Follow-up: " : ""}${draft.jobTitle} at ${draft.company}`,
         triggerType: "CAMPAIGN",
         triggerData: {
           job: draft.jobTitle,
@@ -100,7 +155,7 @@ export const processOutreach = inngest.createFunction(
           // A job added by hand may have no link.
           ...(draft.jobUrl ? { jobLink: draft.jobUrl } : {}),
           recipient: draft.contactEmail,
-          task: data.mode === "send" ? "Write and send" : "Write a draft",
+          task: first ? (data.mode === "send" ? "Send a follow-up" : "Write a follow-up") : data.mode === "send" ? "Write and send" : "Write a draft",
           model: `${draft.provider} · ${draft.model}`,
           // Noted, so it is clear afterwards that this one went out past the warning.
           ...(anyway && data.mode === "send" ? { note: "Sent anyway, past the repeat-contact warning" } : {}),
@@ -111,7 +166,7 @@ export const processOutreach = inngest.createFunction(
         ],
       }));
 
-      if (data.mode === "send" && !anyway) {
+      if (data.mode === "send" && !anyway && !first) {
         // Another task may have reached this address since it was queued.
         const alreadySent = await step.run("check-address", async () => Boolean(await drafts.findOne({
           userId: data.userId, contactEmail: draft.contactEmail, status: "sent", _id: { $ne: data.id },
@@ -134,6 +189,13 @@ export const processOutreach = inngest.createFunction(
           // The campaign page lists which email is being written right now. Runs of several emails take turns
           // step by step, so this is noted here, where the AI is called, and not in an earlier step.
           await markPhase("writing");
+          if (first) {
+            const profile = await getCampaignProfile(data.userId);
+            if (!profile.name) throw new NonRetriableError("Add your name in Your details before writing emails.");
+            const written = await writeFollowUp(draft as unknown as OutreachDraft, first, profile);
+            await markPhase("written");
+            return written;
+          }
           const db = await getMongoDatabase();
           const job = await db.collection("matched_jobs").findOne({ _id: new ObjectId(draft.jobId), userId: data.userId });
           if (!job) throw new NonRetriableError("The job was removed.");
@@ -147,8 +209,7 @@ export const processOutreach = inngest.createFunction(
           const profile = await getCampaignProfile(data.userId);
           if (!profile.name) throw new NonRetriableError("Add your name in Your details before writing emails.");
 
-          const apiKey = await getApiKey(draft);
-          const model = (draft.provider === "gemini" ? createGoogleGenerativeAI({ apiKey })(draft.model) : createGroq({ apiKey })(draft.model)) as unknown as LanguageModel;
+          const model = await modelOf(draft);
           // A job the person typed in has the whole post they pasted, not a scraped excerpt, and may carry notes for this email.
           const manual = job.source === MANUAL_SOURCE;
           const notes = manual ? String(job.notes ?? "").trim() : "";
@@ -201,11 +262,14 @@ ${buildSignature(profile)}` };
         data.mode === "send" ? mine : self,
       )).matchedCount > 0);
       if (!saved) return stop("Stopped before it was sent.");
+      if (first) afterFailure = "drafted";
       if (data.mode === "prepare") {
         await step.run("history-finish", () => finishExecution(runId, { status: ExecutionStatus.SUCCESS }));
+        if (data.tell) await step.run("tell", () => notifyFollowUpReady({ userId: data.userId, draftId: data.id, jobTitle: draft.jobTitle, company: draft.company }));
         return { id: data.id, status: "drafted" };
       }
 
+      const body = first ? `${email.body}\n\n${first.quote}` : email.body;
       const attachmentLabel = draft.attachment?.type === "file" ? [draft.attachment.fileName] : draft.attachment?.type === "none" ? [] : ["Resume"];
 
       /** Checks the rules and sends in one step: only one step runs per user at a time, so nothing gets in between. */
@@ -217,7 +281,7 @@ ${buildSignature(profile)}` };
 
         const now = Date.now();
         const history = await getSendHistory(data.userId, now, { except: data.id, waiting: false });
-        const block = checkSend({ email: draft.contactEmail, company: draft.company }, history, await getDoNotContact(data.userId), now, { onceOnly: true, anyway });
+        const block = checkSend({ email: draft.contactEmail, company: draft.company }, history, await getDoNotContact(data.userId), now, { onceOnly: !first, anyway });
         if (block) {
           // Over a limit it goes back to the drafts, to send later.
           await setDraft({ status: block.code === "address" ? "failed" : "drafted", error: block.reason });
@@ -226,7 +290,7 @@ ${buildSignature(profile)}` };
         const domain = draft.contactEmail.slice(draft.contactEmail.lastIndexOf("@") + 1);
         if (!await hasMailServer(domain)) {
           const reason = `${domain} cannot receive email.`;
-          await setDraft({ status: "failed", error: reason });
+          await setDraft({ status: afterFailure, error: reason });
           return { held: reason };
         }
 
@@ -237,6 +301,24 @@ ${buildSignature(profile)}` };
           const ahead = await drafts.countDocuments({ userId: data.userId, status: "queued", sendAt: { $lt: new Date(current!.sendAt ?? now) } });
           await setDraft({ status: "queued" });
           return { waitUntil: lastSentAt + SEND_LIMITS.gapMs * (ahead + 1) };
+        }
+
+        let inReplyTo: Awaited<ReturnType<typeof conversationOf>>;
+        if (first) {
+          // They may have answered since this was written, so Gmail is asked once more before writing to them again.
+          const looked = await checkReplies(data.userId, { followUps: false });
+          // With mail left to look at, their answer may be in the rest: the next try goes on from there.
+          if (looked.state === "busy" || (looked.state === "done" && looked.more)) {
+            await setDraft({ status: "queued" });
+            return { waitUntil: Date.now() + 30_000 };
+          }
+          const latest = await drafts.findOne({ _id: first._id, userId: data.userId });
+          if (isAnswered(latest?.reply)) {
+            await drafts.deleteOne({ ...self, status: "sending" });
+            return { held: "They answered before it went out, so it was not sent." };
+          }
+          // Under another subject Gmail starts a new conversation, so it is sent as an email of its own.
+          if (latest && sameSubject(email.subject, latest.subject ?? "")) inReplyTo = await conversationOf(data.userId, latest);
         }
 
         // The campaign resume unless the user picked another file, or none, for this draft.
@@ -251,7 +333,7 @@ ${buildSignature(profile)}` };
         }
         let result: Awaited<ReturnType<typeof sendGmailMessage>>;
         try {
-          result = await sendGmailMessage(data.userId, draft.contactEmail, email.subject, email.body, attachments);
+          result = await sendGmailMessage(data.userId, draft.contactEmail, email.subject, body, attachments, inReplyTo);
         } catch (error) {
           // The app has no daily limit of its own, so Google's is the only one. When Gmail says it has been reached the
           // email goes back to the drafts with that reason, to be sent again once Google lifts it.
@@ -263,7 +345,7 @@ ${buildSignature(profile)}` };
           throw error;
         }
         // Noted at once, so the next email sees it. A failure here must not send the message again.
-        await setDraft({ sentAt: new Date(), gmailMessageId: result.messageId }, self)
+        await setDraft({ sentAt: new Date(), gmailMessageId: result.messageId, ...(result.threadId ? { gmailThreadId: result.threadId } : {}) }, self)
           .catch((error) => console.error("Could not note the send time", error));
         return { sent: { messageId: result.messageId, threadId: result.threadId, attachments: attachments.map((file) => file.fileName) } };
       };
@@ -279,7 +361,7 @@ ${buildSignature(profile)}` };
             nodeType: "CAMPAIGN_SEND",
             label: nodeLabel("CAMPAIGN_SEND"),
             position: 1,
-            email: { to: draft.contactEmail, subject: email.subject, body: email.body, attachments: attachmentLabel },
+            email: { to: draft.contactEmail, subject: email.subject, body, attachments: attachmentLabel },
           }));
         }
         const result = await step.run(`send-email${suffix}`, attemptSend) as SendOutcome;
@@ -299,11 +381,14 @@ ${buildSignature(profile)}` };
 
       await step.run("mark-sent", async () => {
         await setDraft({ status: "sent", gmailMessageId: sent.messageId }, self);
-        await markJobMailSent(data.userId, draft.jobId, new Date());
+        // The date on the job stays that of the application.
+        if (!first) await markJobMailSent(data.userId, draft.jobId, new Date());
+        // It was sent, so failing to look for an answer must not fail the email.
+        await armReplyCheck(data.userId, FIRST_LOOK_MS).catch((error) => console.error("Could not plan the check for replies", error instanceof Error ? error.name : "Error"));
       });
       await step.run("history-send-end", () => finishStep(executionId, "send-email", {
         status: "success",
-        report: { email: { to: draft.contactEmail, subject: email.subject, body: email.body, attachments: sent.attachments, messageId: sent.messageId, threadId: sent.threadId } },
+        report: { email: { to: draft.contactEmail, subject: email.subject, body, attachments: sent.attachments, messageId: sent.messageId, threadId: sent.threadId } },
         output: { messageId: sent.messageId, threadId: sent.threadId },
       }));
       await step.run("history-finish", () => finishExecution(runId, { status: ExecutionStatus.SUCCESS }));
@@ -311,7 +396,7 @@ ${buildSignature(profile)}` };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Outreach failed";
       // A task that only wrote a draft may have failed after marking it drafted.
-      await setDraft({ status: "failed", error: message }, data.mode === "send" ? mine : self);
+      await setDraft({ status: afterFailure, error: message }, data.mode === "send" ? mine : self);
       await step.run("history-failed", () => finishExecution(runId, { status: ExecutionStatus.FAILED, error: message }));
       throw error;
     }

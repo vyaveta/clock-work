@@ -15,7 +15,7 @@ The new features need two more permissions than sending with Gmail and using She
 | Feature | Permission asked | Google calls it |
 | --- | --- | --- |
 | Google Drive node | `https://www.googleapis.com/auth/drive` (the whole Drive) | restricted |
-| Gmail Trigger | `https://www.googleapis.com/auth/gmail.readonly` | restricted |
+| Gmail Trigger, and the job campaign's [reply tracker](./JOB_REPLIES.md) | `https://www.googleapis.com/auth/gmail.readonly` | restricted |
 
 In Google Cloud Console, for the project whose OAuth client is in `.env`:
 

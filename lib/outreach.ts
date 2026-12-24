@@ -1,6 +1,7 @@
 import "server-only";
 import { ObjectId } from "mongodb";
 import { getMongoDatabase } from "@/lib/mongodb";
+import type { MailReply } from "@/features/campaigns/replies";
 
 export type OutreachDraft = {
   _id: string;
@@ -48,6 +49,18 @@ export type OutreachDraft = {
   body?: string;
   error?: string;
   gmailMessageId?: string;
+  /** The Gmail conversation it is in, which is how an answer is recognised. "" when the mailbox no longer has it. */
+  gmailThreadId?: string;
+  /** What came back for it. Written without touching `updatedAt`, which is the send time of emails that have no `sentAt`. */
+  reply?: MailReply;
+  /** A second email to someone who didn't answer the first. Without it, this is the application itself. */
+  kind?: "follow_up";
+  /** The email a follow-up goes after. */
+  followsUp?: string;
+  /** On the first email: when its follow-up was drafted. It gets no second one, also when that draft was deleted. */
+  followUpAt?: Date;
+  /** No AI could be reached, so the follow-up has the app's own words. */
+  fromTemplate?: boolean;
   createdAt: Date;
   updatedAt: Date;
 };

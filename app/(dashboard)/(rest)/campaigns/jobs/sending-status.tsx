@@ -59,7 +59,7 @@ export function SendingStatus({ status }: { status: SendStatus }) {
         <p className="text-xs text-muted-foreground">
           {status.waiting
             ? `${status.waiting} waiting to go out, one at a time. The last one is due in about ${status.minutes} min.`
-            : `Spam protection: at most ${SEND_LIMITS.perCompany} per company in ${SEND_LIMITS.companyDays} days, never the same address twice, about ${TYPICAL_GAP_MINUTES} minutes apart.`}
+            : `Spam protection: at most ${SEND_LIMITS.perCompany} per company in ${SEND_LIMITS.companyDays} days, one application per address, about ${TYPICAL_GAP_MINUTES} minutes apart.`}
         </p>
       </div>
       {status.waiting > 0 && (

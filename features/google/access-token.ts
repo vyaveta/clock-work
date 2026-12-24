@@ -3,13 +3,13 @@ import { NonRetriableError } from "inngest";
 import prisma from "@/lib/db";
 
 /**
- * A Google access token for a user who granted `scope`, from the account they connected most recently.
- * `missing` is shown when none of their accounts has that permission.
+ * A Google access token for a user who granted `scope`, from the account they connected most recently, or from the one
+ * with this Google `accountId`. `missing` is shown when none of their accounts has that permission.
  */
-export async function getGoogleAccessToken(userId: string, scope: string, missing: string) {
+export async function getGoogleAccessToken(userId: string, scope: string, missing: string, { accountId }: { accountId?: string } = {}) {
     // `contains` also matches longer names (…/auth/drive is part of …/auth/drive.file), so the list is checked word by word.
     const accounts = await prisma.account.findMany({
-        where: { userId, providerId: "google", scope: { contains: scope }, refreshToken: { not: null } },
+        where: { userId, providerId: "google", scope: { contains: scope }, refreshToken: { not: null }, ...(accountId ? { accountId } : {}) },
         orderBy: { updatedAt: "desc" },
     });
     const account = accounts.find((item) => item.scope?.split(/[ ,]+/).includes(scope));

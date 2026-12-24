@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { Pencil, UserRound } from "lucide-react"
 import { toast } from "sonner"
@@ -33,14 +33,23 @@ export function EmailSettingsDialog({ profile, open, onOpenChange, focus = "deta
   const [instructions, setInstructions] = useState("")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  // What was saved when the form opened, to tell the person's changes from the app's (see `doNotContactWas`).
+  const [saved, setSaved] = useState(profile)
 
-  useEffect(() => {
-    if (!open) return
-    setForm(profile)
-    // An empty saved value means "default", shown here so it can be edited.
-    setInstructions(profile.instructions || defaultInstructions(profile))
-    setError("")
-  }, [open, profile])
+  const [wasOpen, setWasOpen] = useState(false)
+
+  // Filled in on opening only. The page refreshes on its own while emails are written and answers come in, which must
+  // not undo what is being typed.
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setForm(profile)
+      setSaved(profile)
+      // An empty saved value means "default", shown here so it can be edited.
+      setInstructions(profile.instructions || defaultInstructions(profile))
+      setError("")
+    }
+  }
 
   const set = (key: keyof CampaignProfile, value: string) => setForm((current) => ({ ...current, [key]: value }))
 
@@ -48,13 +57,14 @@ export function EmailSettingsDialog({ profile, open, onOpenChange, focus = "deta
     setSaving(true)
     setError("")
     // Unchanged default text is stored as empty, so it keeps following the details.
-    const untouchedDefault = !profile.instructions && instructions === defaultInstructions(profile)
+    const untouchedDefault = !saved.instructions && instructions === defaultInstructions(saved)
     const custom = untouchedDefault || instructions.trim() === defaultInstructions(form).trim() ? "" : instructions.trim()
     try {
       const response = await fetch("/api/campaign/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, instructions: custom }),
+        // The app adds addresses to the Never email list too. With the list as it was, those added meanwhile are kept.
+        body: JSON.stringify({ ...form, instructions: custom, doNotContactWas: saved.doNotContact }),
       })
       const result = await response.json() as { error?: string }
       if (!response.ok) throw new Error(result.error || "Could not save.")
@@ -111,7 +121,7 @@ export function EmailSettingsDialog({ profile, open, onOpenChange, focus = "deta
 
         <Row
           label="Never email (optional)"
-          hint="Companies that asked you to stop, or that you don't want to contact. One per line: an address, a domain such as acme.com, or a company name."
+          hint="Companies that asked you to stop, or that you don't want to contact. One per line: an address, a domain such as acme.com, or a company name. The app adds addresses your emails come back from."
         >
           <Textarea
             value={form.doNotContact}

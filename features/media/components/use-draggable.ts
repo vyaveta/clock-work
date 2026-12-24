@@ -6,11 +6,21 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
 } from "react"
-import { keepInView, readOffset, type Offset } from "../lib/position"
+import {
+  keepInView,
+  readPlace,
+  toOffset,
+  toPlace,
+  type Offset,
+  type Place,
+} from "../lib/position"
 
 const KEY_STEP = 16
+/** A press that moves less than this is a click: a finger is never quite still. */
+const SLACK = 5
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [KEY_STEP, 0],
   ArrowRight: [-KEY_STEP, 0],
@@ -25,18 +35,24 @@ const viewport = () => ({
 
 /**
  * A fixed box the person can move by a handle, with the mouse, a finger or the arrow keys. Where they leave it is
- * remembered. `floor` keeps it above something else at the bottom of the screen.
+ * remembered. `floor` keeps it above something else at the bottom of the screen. The handle can be a button: it is
+ * still clicked, but not by a drag.
  *
  * For components that only render in the browser.
  */
-export function useDraggable(storageKey: string, start: Offset, floor = 0) {
+export function useDraggable(
+  storageKey: string,
+  start: Place | ((screenWidth: number) => Place),
+  floor = 0
+) {
   const [chosen, setChosen] = useState(() =>
-    readOffset(localStorage.getItem(storageKey))
+    readPlace(localStorage.getItem(storageKey))
   )
   const [view, setView] = useState(viewport)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [dragging, setDragging] = useState(false)
   const drag = useRef<{ x: number; y: number; from: Offset } | null>(null)
+  const moved = useRef(false)
 
   useEffect(() => {
     const resized = () => setView(viewport())
@@ -54,29 +70,34 @@ export function useDraggable(storageKey: string, start: Offset, floor = 0) {
     return () => observer.disconnect()
   }, [])
 
-  const wanted = chosen ?? start
+  const wanted = chosen ?? (typeof start === "function" ? start(view.width) : start)
+  const offset = toOffset(wanted, size, view)
   const at = keepInView(
-    { right: wanted.right, bottom: Math.max(wanted.bottom, floor) },
+    { right: offset.right, bottom: Math.max(offset.bottom, floor) },
     size,
     view
   )
 
   const move = (next: Offset) => {
-    const kept = keepInView(next, size, view)
+    const kept = toPlace(keepInView(next, size, view), size, view)
     setChosen(kept)
     localStorage.setItem(storageKey, JSON.stringify(kept))
   }
   const drop = () => {
     drag.current = null
     setDragging(false)
+    // The click that ends a drag comes before this.
+    window.setTimeout(() => (moved.current = false))
   }
 
   const handle = {
     tabIndex: 0,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       // The handle also holds buttons, which keep their own clicks.
-      const onControl = (event.target as Element).closest("button, a, input")
+      const control = (event.target as Element).closest("button, a, input")
+      const onControl = control !== null && control !== event.currentTarget
       if (event.button !== 0 || onControl) return
+      moved.current = false
       event.currentTarget.setPointerCapture(event.pointerId)
       drag.current = { x: event.clientX, y: event.clientY, from: at }
       setDragging(true)
@@ -84,10 +105,16 @@ export function useDraggable(storageKey: string, start: Offset, floor = 0) {
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const held = drag.current
       if (!held) return
-      move({
-        right: held.from.right - (event.clientX - held.x),
-        bottom: held.from.bottom - (event.clientY - held.y),
-      })
+      const x = event.clientX - held.x
+      const y = event.clientY - held.y
+      if (!moved.current && Math.hypot(x, y) < SLACK) return
+      moved.current = true
+      move({ right: held.from.right - x, bottom: held.from.bottom - y })
+    },
+    onClickCapture: (event: MouseEvent<HTMLElement>) => {
+      if (!moved.current) return
+      event.preventDefault()
+      event.stopPropagation()
     },
     onPointerUp: drop,
     onPointerCancel: drop,
@@ -101,7 +128,10 @@ export function useDraggable(storageKey: string, start: Offset, floor = 0) {
   }
 
   return {
-    style: { right: at.right, bottom: at.bottom },
+    style:
+      "top" in wanted
+        ? { right: at.right, top: view.height - size.height - at.bottom }
+        : { right: at.right, bottom: at.bottom },
     box,
     handle,
     dragging,

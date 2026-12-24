@@ -12,7 +12,7 @@ export type RenderInput = {
     type: NotificationType
     /** How many events the notification stands for. */
     count: number
-    /** The workflow's name when it happened. */
+    /** The workflow's name when it happened. For an answer to a job email, the whole line. */
     subject: string | null
     detail: string | null
     executionId: string | null
@@ -76,6 +76,19 @@ export function renderNotification(input: RenderInput): Rendered {
                 title: input.subject ? `${quoted(input.subject)}: the job search computer is off` : "The job search computer is off",
                 body: input.detail ? clip(input.detail, 200) : null,
                 href: input.executionId ? runLink(input.executionId) : null,
+            }
+        case NotificationType.JOB_REPLY:
+            return {
+                title: input.subject ? clip(input.subject, 120) : "There is an answer to a job email",
+                body: input.detail ? clip(input.detail, 200) : null,
+                // The panel with the latest answers.
+                href: "/campaigns/jobs#answers",
+            }
+        case NotificationType.JOB_FOLLOW_UP:
+            return {
+                title: input.count > 1 ? `${input.count.toLocaleString("en")} follow-ups are ready to review` : "A follow-up is ready to review",
+                body: input.count > 1 || !input.subject ? "Nothing is sent until you press Send." : `${clip(input.subject, 120)}. Nothing is sent until you press Send.`,
+                href: "/campaigns/jobs/prepared",
             }
         case NotificationType.ANNOUNCEMENT:
             return {

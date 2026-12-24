@@ -10,14 +10,17 @@ export type DraftView = {
     subject: string;
     /** Why the last try to send it was held back; empty when none. */
     error: string;
+    /** Set on a follow-up. */
+    followUp?: unknown;
 };
 
-/** `ready`: nothing holds it back. `held`: a try to send it was refused. `several`: the job stores more than one address. `emailed`: its address was emailed before. */
-export type DraftState = "all" | "ready" | "held" | "several" | "emailed";
+/** `ready`: nothing holds it back. `follow_up`: a second email to someone who didn't answer. `held`: a try to send it was refused. `several`: the job stores more than one address. `emailed`: its address was emailed before. */
+export type DraftState = "all" | "ready" | "follow_up" | "held" | "several" | "emailed";
 
 export const DRAFT_STATES: { value: DraftState; label: string }[] = [
     { value: "all", label: "All" },
     { value: "ready", label: "Ready to send" },
+    { value: "follow_up", label: "Follow-ups" },
     { value: "held", label: "Held back" },
     { value: "several", label: "Several addresses" },
     { value: "emailed", label: "Already emailed" },
@@ -32,6 +35,7 @@ export function normalizeQuery(value: unknown) {
 
 function inState(draft: DraftView, state: DraftState) {
     if (state === "ready") return !draft.error;
+    if (state === "follow_up") return Boolean(draft.followUp);
     if (state === "held") return Boolean(draft.error);
     if (state === "several") return draft.choices.length > 1;
     if (state === "emailed") return draft.emailed.includes(draft.contactEmail);

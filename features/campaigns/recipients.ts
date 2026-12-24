@@ -63,12 +63,12 @@ export function preferFirst(pool: string[], wanted: string | undefined): string[
 /**
  * Drafts of one job, as one. A job gets one draft now; drafts written before that have one per address, and show as one
  * card with the choice. In the order given, the first of a group is the one shown and the rest are its `extras`: the
- * list is newest first, so the one shown is the latest.
+ * list is newest first, so the one shown is the latest. A follow-up is an email of its own and always stands alone.
  */
-export function groupByJob<T extends { _id: string; jobId?: unknown }>(drafts: T[]): { draft: T; extras: T[] }[] {
+export function groupByJob<T extends { _id: string; jobId?: unknown; kind?: unknown }>(drafts: T[]): { draft: T; extras: T[] }[] {
     const groups = new Map<string, { draft: T; extras: T[] }>();
     for (const draft of drafts) {
-        const key = typeof draft.jobId === "string" && draft.jobId ? `job:${draft.jobId}` : `draft:${draft._id}`;
+        const key = typeof draft.jobId === "string" && draft.jobId && draft.kind !== "follow_up" ? `job:${draft.jobId}` : `draft:${draft._id}`;
         const group = groups.get(key);
         if (group) group.extras.push(draft);
         else groups.set(key, { draft, extras: [] });

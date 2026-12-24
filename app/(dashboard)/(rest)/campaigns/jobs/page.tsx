@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { requireAuth } from "@/lib/auth-utils"
 import { getCampaignOverview } from "@/features/campaigns/server/overview"
 import { getEmailQueue } from "@/features/campaigns/server/queue"
+import { getReplyTracker } from "@/features/campaigns/server/reply-watch"
 import { getSendStatus } from "@/features/campaigns/server/send-guard"
 import { emptyQueue } from "@/features/campaigns/queue"
 import type { CampaignCredential } from "@/features/campaigns/types"
@@ -13,6 +14,7 @@ import { CampaignBoard } from "./campaign-board"
 import { EmailQueue } from "./email-queue"
 import { ResumeUpload } from "./resume-upload"
 import { ProfileCard } from "./email-settings"
+import { ReplyTracker } from "./reply-tracker"
 import { SendingStatus } from "./sending-status"
 import type { Metadata } from "next"
 
@@ -30,7 +32,7 @@ function Stat({ label, value, hint }: { label: string; value: number; hint: stri
 
 export default async function JobSearchCampaignPage() {
   const session = await requireAuth()
-  const [overview, sending, queue] = await Promise.all([
+  const [overview, sending, queue, replies] = await Promise.all([
     getCampaignOverview(session.user.id),
     getSendStatus(session.user.id),
     // An extra on this page, so a failure to read it must not take the whole page down.
@@ -38,9 +40,14 @@ export default async function JobSearchCampaignPage() {
       console.error("Could not read the email queue", error)
       return emptyQueue()
     }),
+    getReplyTracker(session.user.id).catch((error) => {
+      console.error("Could not read the reply tracker", error)
+      return null
+    }),
   ])
   const { jobs, workflows, resume, draftsWaiting } = overview
   const count = (...stages: string[]) => jobs.filter((job) => stages.includes(job.stage)).length
+  const interviews = count("interview")
   const credentials = overview.credentials as CampaignCredential[]
   const byHand = jobs.some((job) => job.source === MANUAL_SOURCE)
 
@@ -70,15 +77,20 @@ export default async function JobSearchCampaignPage() {
         </div>
       </header>
 
-      <section className="grid divide-y rounded-xl border bg-card sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+      <section className="grid divide-y rounded-xl border bg-card sm:grid-cols-3 sm:divide-y-0 xl:grid-cols-6 xl:divide-x">
         <Stat label="Jobs found" value={jobs.length} hint={overview.truncated ? "Latest 1,000 shown" : byHand ? "From your workflows and added by you" : "From your workflows"} />
         <Stat label="With an HR email" value={jobs.filter((job) => job.contacts.length).length} hint="Can be contacted" />
         <Stat label="Drafts to review" value={draftsWaiting} hint="Written, not sent" />
-        <Stat label="Sent" value={count("sent")} hint="Emailed with your resume" />
+        <Stat label="Sent" value={jobs.filter((job) => job.mail || job.stage === "sent").length} hint="Emailed with your resume" />
+        <Stat
+          label="Answers"
+          value={count("interview", "replied", "rejected")}
+          hint={interviews ? `${interviews} interview${interviews === 1 ? "" : "s"}` : replies?.on ? "Found in your Gmail" : "Turn on the reply tracker below"}
+        />
         <Stat label="Failed" value={count("failed")} hint="Open the job to see why" />
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <ProfileCard profile={overview.profile} />
         <div className="rounded-xl border bg-card p-4">
           <p className="text-sm font-medium">Resume</p>
@@ -103,6 +115,8 @@ export default async function JobSearchCampaignPage() {
       </section>
 
       <SendingStatus status={sending} />
+
+      {replies && <ReplyTracker tracker={replies} />}
 
       <EmailQueue queue={queue} />
 

@@ -37,7 +37,7 @@ export function NotificationsView() {
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Notifications</h1>
                     <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-                        New followers and stars, how your workflows are doing, and news from the Clock Work team.
+                        New followers and stars, how your workflows are doing, answers to your job emails, and news from the Clock Work team.
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

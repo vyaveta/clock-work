@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowUpRight, ChevronLeft, ChevronRight, Search, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -22,11 +23,13 @@ import { cn } from "@/lib/utils"
 import { jobCount } from "@/features/campaigns/job-cleanup"
 import { canSelect } from "@/features/campaigns/job-rules"
 import { MANUAL_LABEL, MANUAL_SOURCE } from "@/features/campaigns/manual-job"
-import type { CampaignCredential, CampaignJob, ContactStatus, JobStage } from "@/features/campaigns/types"
+import { OUTCOME_LABEL } from "@/features/campaigns/replies"
+import type { CampaignCredential, CampaignJob, ContactStatus, JobMail, JobStage } from "@/features/campaigns/types"
 import type { CampaignProfile } from "@/features/campaigns/profile"
 import { ActionBar } from "./action-bar"
 import { CleanupDialog } from "./cleanup-dialog"
 import { deleteJobsById, restoreDeleted, type DeleteResult } from "./jobs-api"
+import { OUTCOME_CLASS, ReplyDialog, type SentEmail } from "./reply-dialog"
 
 const STAGES: Record<JobStage, { label: string; className: string }> = {
   new: { label: "Checking email", className: "bg-muted text-muted-foreground" },
@@ -36,6 +39,10 @@ const STAGES: Record<JobStage, { label: string; className: string }> = {
   working: { label: "In progress", className: "bg-stone-500/10 text-stone-700 dark:text-stone-300" },
   sent: { label: "Sent", className: "bg-primary/12 text-primary" },
   failed: { label: "Failed", className: "bg-destructive/10 text-destructive" },
+  interview: { label: OUTCOME_LABEL.interview, className: OUTCOME_CLASS.interview },
+  replied: { label: OUTCOME_LABEL.replied, className: OUTCOME_CLASS.replied },
+  rejected: { label: OUTCOME_LABEL.rejected, className: OUTCOME_CLASS.rejected },
+  bounced: { label: OUTCOME_LABEL.bounced, className: OUTCOME_CLASS.bounced },
 }
 
 // Filter tabs; empty ones are hidden except the first two.
@@ -44,7 +51,9 @@ const TABS: { id: string; label: string; stages?: JobStage[] }[] = [
   { id: "ready", label: "Ready to contact", stages: ["ready"] },
   { id: "drafted", label: "Drafts", stages: ["drafted"] },
   { id: "working", label: "In progress", stages: ["working"] },
-  { id: "sent", label: "Sent", stages: ["sent"] },
+  { id: "sent", label: "No answer yet", stages: ["sent"] },
+  { id: "answers", label: "Answers", stages: ["interview", "replied", "rejected"] },
+  { id: "bounced", label: "Bounced", stages: ["bounced"] },
   { id: "failed", label: "Failed", stages: ["failed"] },
   { id: "no_contact", label: "No email", stages: ["new", "no_contact"] },
 ]
@@ -55,7 +64,20 @@ const CONTACT_DOT: Record<ContactStatus, string> = {
   sending: "bg-stone-400",
   drafted: "bg-amber-500",
   sent: "bg-primary",
+  bounced: "bg-orange-500",
   failed: "bg-destructive",
+}
+
+/** What the Stage column says about an email nobody answered yet, under "Sent". */
+function MailNote({ mail }: { mail: JobMail }) {
+  const { followUp, reply } = mail
+  if (followUp?.state === "ready") {
+    return <Link href="/campaigns/jobs/prepared" className="text-xs text-amber-800 underline-offset-2 hover:underline dark:text-amber-300">Follow-up to review</Link>
+  }
+  const text = followUp
+    ? { writing: "Writing a follow-up…", sending: "Follow-up on its way", sent: "Followed up", failed: "No follow-up written" }[followUp.state]
+    : reply?.outcome === "auto" ? OUTCOME_LABEL.auto : ""
+  return text ? <span className="text-xs text-muted-foreground">{text}</span> : null
 }
 
 // A fixed locale and time zone render the same on the server and in the browser.
@@ -104,6 +126,9 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [cleanupOpen, setCleanupOpen] = useState(false)
+  // The email the details are open for. It stays set while they close, like the jobs of the confirmation.
+  const [details, setDetails] = useState<SentEmail | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const sectionRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   // Jobs with a delete under way, so a double click can't send the same request twice.
@@ -129,8 +154,8 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
         : b.foundAt.localeCompare(a.foundAt))
   }, [jobs, tab, query, source, sort])
 
-  // Refresh while emails are being written or sent, so stages move on their own.
-  const working = tabCounts.working > 0
+  // Refresh while emails are being written or sent, follow-ups included, so stages move on their own.
+  const working = tabCounts.working > 0 || jobs.some((job) => job.mail?.followUp?.state === "writing" || job.mail?.followUp?.state === "sending")
   useEffect(() => {
     if (!working) return
     const timer = setInterval(() => router.refresh(), 5000)
@@ -390,9 +415,23 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
                     )}
                   </TableCell>
                   <TableCell>
-                    <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", STAGES[job.stage].className)}>
-                      {STAGES[job.stage].label}
-                    </span>
+                    {job.mail ? (
+                      <button
+                        type="button"
+                        data-pika="free"
+                        aria-haspopup="dialog"
+                        title="See what happened to this email"
+                        onClick={() => { setDetails({ jobTitle: job.title, company: job.company, mail: job.mail! }); setDetailsOpen(true) }}
+                        className={cn("inline-flex items-center gap-0.5 rounded-full py-0.5 pr-1 pl-2 text-xs font-medium whitespace-nowrap outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring", STAGES[job.stage].className)}
+                      >
+                        {STAGES[job.stage].label}<ChevronRight className="size-3" />
+                      </button>
+                    ) : (
+                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", STAGES[job.stage].className)}>
+                        {STAGES[job.stage].label}
+                      </span>
+                    )}
+                    {job.stage === "sent" && job.mail && <div className="mt-1"><MailNote mail={job.mail} /></div>}
                   </TableCell>
                   <TableCell className="hidden text-right text-xs text-muted-foreground lg:table-cell">{shortDate.format(new Date(job.foundAt))}</TableCell>
                   <TableCell className="hidden pr-3 text-right md:table-cell">{rowDelete(job)}</TableCell>
@@ -465,6 +504,8 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
         />
       )}
 
+      <ReplyDialog item={details} open={detailsOpen} onOpenChange={setDetailsOpen} />
+
       <CleanupDialog
         open={cleanupOpen}
         onOpenChange={setCleanupOpen}
@@ -498,7 +539,7 @@ export function CampaignBoard({ jobs: allJobs, credentials, hasResume, profile }
 
 /** What else the person should know before deleting: emailed jobs and waiting drafts are not affected, ready ones are not emailed. */
 function DeleteNotes({ jobs }: { jobs: CampaignJob[] }) {
-  const sent = jobs.filter((job) => job.stage === "sent").length
+  const sent = jobs.filter((job) => job.mail || job.stage === "sent").length
   const drafted = jobs.filter((job) => job.stage === "drafted").length
   const ready = jobs.filter((job) => job.stage === "ready").length
   const notes = [

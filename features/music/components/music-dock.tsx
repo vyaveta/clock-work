@@ -19,10 +19,24 @@ import { MusicPanel } from "./music-panel"
 import { skip, stopMusic, toggleMusic, useMusic } from "./music-player"
 
 const SEEN = "music-seen"
+const CORNER = { right: 16, bottom: 16 }
 
 /**
- * The music in its corner. It is offered on the learning pages, and once something is chosen it follows you around
- * the app until closed. For browser-only rendering.
+ * Where it sits on the learning pages until it is dragged: in the bar at the top, beside Pika, where it covers none of
+ * a page's buttons. A phone has no room there, so it goes right below. The player with a track is wider, and needs a
+ * wide screen for that; otherwise it stays in the bottom corner.
+ */
+function topRight(width: number, player: boolean) {
+  if (width < (player ? 1152 : 640))
+    return player ? CORNER : { right: 8, top: 60 }
+  // The bar's own buttons grow with the text size.
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  return { right: Math.round(15 * rem), top: 7 }
+}
+
+/**
+ * The music. It is offered at the top right of the learning pages, and once something is chosen it follows you around
+ * the app until closed. It can be dragged anywhere, and stays there. For browser-only rendering.
  */
 export function MusicDock() {
   const music = useMusic()
@@ -30,18 +44,20 @@ export function MusicDock() {
   const { timer } = useFocusTimer()
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(() => localStorage.getItem(SEEN) === "yes")
+  const learning = pathname.startsWith("/campaigns/learning")
   // The focus timer's own pill sits in the same corner on its plan's page.
   const pill = timer && pathname === `/campaigns/learning/${timer.planId}`
   // Where a file is talked about, the next question is typed down there.
   const talk = /^\/campaigns\/learning\/files\/./.test(pathname)
+  const track = music.index >= 0 ? music.queue[music.index] : undefined
   const { style, box, handle } = useDraggable(
-    "music-box",
-    { right: 16, bottom: 16 },
+    "music-place",
+    (width) =>
+      learning ? topRight(width, track !== undefined && !open) : CORNER,
     pill || talk ? 100 : 0
   )
-  const track = music.index >= 0 ? music.queue[music.index] : undefined
 
-  if (!track && !open && !pathname.startsWith("/campaigns/learning"))
+  if (!track && !open && !learning)
     return null
 
   const show = () => {
@@ -128,15 +144,17 @@ export function MusicDock() {
       ) : (
         <button
           type="button"
+          {...handle}
           onClick={show}
+          title="Open the music player, or drag to move it"
           className={cn(
-            "flex items-center gap-2 rounded-full border bg-popover py-2.5 pr-4 pl-3.5 text-sm font-medium text-popover-foreground shadow-lg transition-colors hover:border-primary/60",
+            "flex cursor-grab touch-none items-center gap-2 select-none active:cursor-grabbing rounded-full border bg-popover py-2.5 pr-4 pl-3.5 text-sm font-medium text-popover-foreground shadow-lg transition-colors hover:border-primary/60",
             !seen && "border-primary/60 ring-4 ring-primary/20",
-            talk && "max-sm:pr-3 max-sm:pl-3"
+            "max-lg:px-3"
           )}
         >
           <HeadphonesIcon className="size-4 text-primary" />
-          <span className={cn(talk && "max-sm:sr-only")}>Focus music</span>
+          <span className={"max-lg:sr-only"}>Focus music</span>
           {!seen && (
             <span aria-hidden className="relative flex size-2">
               <span className="absolute inline-flex size-full rounded-full bg-primary opacity-75 motion-safe:animate-ping" />

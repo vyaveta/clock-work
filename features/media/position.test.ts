@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { EDGE, keepInView, readOffset } from "./lib/position"
+import { EDGE, keepInView, readPlace, toOffset, toPlace } from "./lib/position"
 
 const box = { width: 356, height: 232 }
 const view = { width: 1280, height: 720 }
@@ -31,11 +31,30 @@ describe("where a floating box sits", () => {
   })
 
   it("reads only a saved position that is one", () => {
-    assert.deepEqual(readOffset('{"right":1,"bottom":2}'), {
+    assert.deepEqual(readPlace('{"right":1,"bottom":2}'), {
       right: 1,
       bottom: 2,
     })
-    for (const saved of [null, "", "nonsense", "null", '{"right":"1"}'])
-      assert.equal(readOffset(saved), null, String(saved))
+    assert.deepEqual(readPlace('{"right":1,"top":2}'), { right: 1, top: 2 })
+    for (const saved of [
+      null,
+      "",
+      "nonsense",
+      "null",
+      '{"right":"1"}',
+      '{"right":1}',
+    ])
+      assert.equal(readPlace(saved), null, String(saved))
+  })
+
+  it("measures from the nearer edge, so a box near the top opens downwards", () => {
+    const pill = { width: 150, height: 42 }
+    const place = toPlace({ right: 16, bottom: 598 }, pill, view)
+    assert.deepEqual(place, { right: 16, top: 80 })
+    assert.deepEqual(toOffset(place, pill, view), { right: 16, bottom: 598 })
+    // Bigger, with its top where it was.
+    assert.equal(toOffset(place, box, view).bottom + box.height + 80, 720)
+    const low = { right: 16, bottom: 16 }
+    assert.deepEqual(toPlace(low, pill, view), low)
   })
 })

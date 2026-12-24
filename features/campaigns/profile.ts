@@ -15,6 +15,20 @@ export const EMPTY_PROFILE: CampaignProfile = { name: "", phone: "", website: ""
 
 const LINKS = [["linkedin", "LinkedIn"], ["github", "GitHub"], ["website", "Portfolio"]] as const;
 
+/** The most characters the Never email list may have: about 800 addresses. */
+export const MAX_DO_NOT_CONTACT = 20_000;
+
+/**
+ * The Never email list to save after someone edited it. The app may have added addresses while the form was open
+ * (an email came back), and those stay: `was` is the list the form opened with, `saved` the one stored now.
+ */
+export function mergeDoNotContact({ edited, was, saved }: { edited: string; was: string; saved: string }) {
+    const split = (text: string) => text.split(/[\n,;]+/).map((entry) => entry.trim()).filter(Boolean);
+    const known = new Set([...split(was), ...split(edited)].map((entry) => entry.toLowerCase()));
+    const added = split(saved).filter((entry) => !known.has(entry.toLowerCase()));
+    return [edited.trimEnd(), ...added].filter(Boolean).join("\n");
+}
+
 /** Default instructions, written from what the user filled in. */
 export function defaultInstructions(profile: CampaignProfile) {
     const links = LINKS.filter(([key]) => profile[key]).map(([, label]) => label);
@@ -65,7 +79,7 @@ export function parseProfile(input: Record<string, unknown>): { profile: Campaig
         github: text("github", 300),
         linkedin: text("linkedin", 300),
         instructions: text("instructions", 3000),
-        doNotContact: text("doNotContact", 5000),
+        doNotContact: text("doNotContact", MAX_DO_NOT_CONTACT),
     };
     if (!profile.name) return { error: "Add your name." };
     if (profile.phone && !/^[+\d][\d\s().-]{5,}$/.test(profile.phone)) return { error: "Enter a valid phone number." };
