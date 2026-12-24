@@ -100,6 +100,8 @@ export function describeStep(step: Step): string {
       return `Search ${step.with.where} for ${quoted(step.with.words)}`
     case "start_learning":
       return `Plan how to learn ${step.with.subject}`
+    case "open_language":
+      return `${{ practice: "Practise", talk: "Talk in", learn: "Learn" }[step.with.part ?? "learn"]} ${step.with.name}`
     case "open_learning_plan":
       return `Open your ${step.with.name} plan`
     case "open_file":

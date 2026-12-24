@@ -1,7 +1,5 @@
 import "server-only"
 import { after } from "next/server"
-import type { ProviderId } from "@/features/learning/types"
-import { chainFor } from "@/features/pika/lib/chain"
 import { loadSetup } from "@/features/pika/server/setup"
 import { rest, wake } from "@/features/pika/server/state"
 import type { Message as Turn } from "@/features/pika/server/think"
@@ -9,7 +7,7 @@ import { cited, withoutCites } from "../lib/cite"
 import { filePrompt, passagesText, ROOM } from "../lib/prompt"
 import { keyOf } from "../lib/rank"
 import type { Aim, AnswerLine, LearningFile, Message, Source } from "../types"
-import { answerFrom, askAi, type Speaker } from "./answer"
+import { answerFrom, askAi, speakersOf } from "./answer"
 import { databasesFor, inDatabase, inDatabases } from "./databases"
 import { embedQuestion } from "./embed"
 import { embeddersOf } from "./embedders"
@@ -18,44 +16,6 @@ import { read, search, type Choice } from "./look"
 import { conversationId, filesOf } from "./service"
 
 /** A question about someone's files, from finding the right passages to keeping the answer. */
-
-type Setup = Awaited<ReturnType<typeof loadSetup>>
-
-/** The person's AI services that can answer now, in their order. */
-export function speakersOf({ settings, keys, statuses }: Setup) {
-  const links = chainFor("think", settings.think, { keys, statuses }).flatMap(
-    ({ service, slot, key, problem }) => {
-      const model = slot.model ?? service.models?.[0]?.id
-      return key && model
-        ? [
-            {
-              resting: problem?.kind === "resting" ? problem.reason : null,
-              speaker: {
-                provider: service.id as ProviderId,
-                name: service.name,
-                credentialId: key.id,
-                model,
-              } satisfies Speaker,
-            },
-          ]
-        : []
-    }
-  )
-  const ready = links.filter(({ resting }) => !resting)
-  // One that only had too much to do a moment ago is better than none.
-  const usable = ready.length
-    ? ready
-    : links.filter(({ resting }) => resting === "busy")
-  return {
-    speakers: usable.map(({ speaker }) => speaker),
-    why: links.length ? ("resting" as const) : ("none" as const),
-    wasResting: new Set(
-      usable.flatMap(({ resting, speaker }) =>
-        resting ? [speaker.provider] : []
-      )
-    ),
-  }
-}
 
 /** The end of the conversation, as much of it as an AI gets beside the passages. */
 export function turnsOf(history: Message[], room: number): Turn[] {

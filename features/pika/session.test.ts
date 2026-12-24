@@ -74,6 +74,7 @@ function set(
       workflow: null,
       workflows: [],
       plans: [],
+      languages: [],
       files: [],
       file: null,
       screen: "",

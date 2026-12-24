@@ -74,7 +74,15 @@ function record(
 }
 
 export function listen(
-  { links, language, onFail }: Omit<Walk, "speed">,
+  {
+    links,
+    language,
+    learning,
+    onFail,
+  }: Omit<Walk, "speed"> & {
+    /** They are learning this language, so what they say has mistakes that count. */
+    learning?: boolean
+  },
   { onWords, onPhase }: Watch
 ): Listening {
   const cancelling = new AbortController()
@@ -108,7 +116,12 @@ export function listen(
           if (!recording) return ""
         }
         onPhase("hearing")
-        return await askToListen(link, recording, language, signal)
+        return await askToListen(
+          link,
+          recording,
+          { language, learning },
+          signal
+        )
       } catch (error) {
         if (signal.aborted) return ""
         last = failureOf(error)

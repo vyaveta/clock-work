@@ -18,6 +18,7 @@ import { CLEAR, CREDENTIAL_CHOICES, pick } from "./names"
 import { matches, rawOf, readWords, trimWords, type Word } from "./text"
 import { credentials } from "./topics/credentials"
 import { canPika, files, guides } from "./topics/files"
+import { languages } from "./topics/languages"
 import { learning, readPlan, WHAT_TO_LEARN } from "./topics/learning"
 import { music, theme } from "./topics/music"
 import { pages, questions, search } from "./topics/pages"
@@ -77,6 +78,7 @@ function one(words: Word[], scene: Scene): Understanding {
     (inWindow || !scene.canvas ? onScreen(words, scene, inWindow) : null) ??
     refusals(words) ??
     theme(words) ??
+    languages(words) ??
     guides(words, scene) ??
     files(words, scene) ??
     questions(words) ??

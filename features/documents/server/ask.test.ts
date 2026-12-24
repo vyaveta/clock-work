@@ -15,10 +15,11 @@ import {
   answerFrom,
   withoutThoughts,
   type Outcome,
+  speakersOf,
   type Said,
   type Speaker,
 } from "./answer"
-import { speakersOf, turnsOf } from "./ask"
+import { turnsOf } from "./ask"
 import * as library from "./library"
 import { read, search, talkedAbout, type Search } from "./look"
 

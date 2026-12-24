@@ -239,6 +239,37 @@ describe("learning plans", () =>
       "open_learning_plan public speaking",
   }))
 
+describe("languages to learn", () =>
+  table(home, {
+    "learn mandarin": "open_language Mandarin",
+    "I want to learn Spanish": "open_language Spanish",
+    "teach me chinese": "open_language Chinese",
+    "start learning japanese from scratch": "open_language Japanese",
+    "help me learn the Hindi language": "open_language Hindi",
+    "learn a new language": "open_page /campaigns/learning/languages",
+    "what languages can I learn?": "open_page /campaigns/learning/languages",
+    "show my languages": "open_page /campaigns/learning/languages",
+    "open my flashcards": "open_page /campaigns/learning/languages",
+    "let's talk in Spanish": "open_language Spanish part=talk",
+    "can you talk to me in French?": "open_language French part=talk",
+    "speak German with me": "open_language German part=talk",
+    "have a conversation in Italian": "open_language Italian part=talk",
+    "practise my mandarin": "open_language Mandarin part=practice",
+    "quiz me on my Mandarin words": "open_language Mandarin part=practice",
+    "practise my Mandarin tones": "open_language Mandarin part=practice",
+    "work on my French pronunciation": "open_language French part=practice",
+    "practise speaking Spanish": "open_language Spanish part=talk",
+    "review my japanese vocabulary": "open_language Japanese",
+    "open Mandarin": "open_language Mandarin",
+    // With hours, a date or the word for it, it is a plan they want.
+    "learn Spanish for 5 hours a week": "start_learning Spanish hoursPerWeek=5",
+    "start a learning plan for Spanish": "start_learning Spanish",
+    // Something else with a language in its name.
+    "learn chinese cooking": "start_learning Chinese cooking",
+    "learn how to speak in public": "start_learning How to speak in public",
+    "talk to me": "set_speech on=true",
+  }))
+
 const reading: Scene = { ...home, path: "/campaigns/learning/files/abc" }
 
 describe("files to talk about", () => {

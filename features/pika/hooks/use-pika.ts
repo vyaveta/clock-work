@@ -75,7 +75,7 @@ export function usePika({
     const screen = () => screenText(readScreen(), forAi).slice(0, MOST_SCREEN)
 
     const view = async (): Promise<View> => {
-      const [workflows, plans, files] = await Promise.all([
+      const [workflows, plans, languages, files] = await Promise.all([
         namesOf(
           queryClient
             .fetchQuery({
@@ -96,6 +96,15 @@ export function usePika({
               staleTime: FRESH_MS,
             })
             .then((items) => items.map((item) => item.title)),
+          20
+        ),
+        namesOf(
+          queryClient
+            .fetchQuery({
+              ...trpc.languages.list.queryOptions(),
+              staleTime: FRESH_MS,
+            })
+            .then((items) => items.map((item) => item.name)),
           20
         ),
         queryClient
@@ -129,6 +138,7 @@ export function usePika({
         },
         workflows,
         plans,
+        languages,
         files: files.slice(0, 20).map(({ name }) => name.slice(0, 200)),
         file: files.find(({ id }) => id === fileId)?.name.slice(0, 200) ?? null,
       }

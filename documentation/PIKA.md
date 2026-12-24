@@ -1,6 +1,6 @@
 # Pika
 
-**Pika** is the assistant built into Clock Work. Type or say what you want, and it does it on the page in front of you. It can use every page of the app the way you do: open it, press its buttons, fill in its forms, change its settings. It also builds workflows, starts learning plans, explains your PDFs and Word files, looks things up and plays music.
+**Pika** is the assistant built into Clock Work. Type or say what you want, and it does it on the page in front of you. It can use every page of the app the way you do: open it, press its buttons, fill in its forms, change its settings. It also builds workflows, starts learning plans, talks with you in the language you learn, explains your PDFs and Word files, looks things up and plays music.
 
 It works for everyone with no key and at no cost. An AI, better voices and live conversations are optional, and run only on each person's own keys, saved under **Credentials**. There is nothing to add to `.env`.
 
@@ -34,6 +34,7 @@ Then restart the app. This adds two tables and two kinds of credential (ElevenLa
 | "What can I press?", "Read this page to me" | Tells you what is on the page, or what it says |
 | "Tell everyone on What's new that dark mode is here" (admins) | Opens the page. An AI also writes the message, and asks before it is sent |
 | "Start learning Python, 5 hours a week, by June" | Opens the new-plan form, filled in. You press the button that builds it |
+| "Teach me Mandarin", "Let's talk in Spanish", "Quiz me on my French words" | Opens the [language](./LANGUAGES.md), at the right place |
 | "Open credentials", "Find my invoice workflows", "Add my Gemini key" | Goes there |
 | "How many runs do I have left?", "What should I study next?" | Looks it up |
 | "Explain my lease PDF", "What does my lease say about the deposit?" | Reads the [files you gave it](./FILE_CHATS.md), and says which page it is on |
@@ -118,7 +119,7 @@ When there are several keys for one service, the newest is used unless you pick 
 ## Privacy
 
 - **Keys stay on the server**, encrypted. Only a live conversation connects the browser to a service directly, with a token that works once and for half an hour.
-- **An AI gets** the last few messages, the page you are on, the time, and the names of your workflows, learning plans and the open workflow's steps. When you ask about a file, also the parts of it that matter. Never a key or a run's data. A password or a key that you type to Pika isn't passed on either.
+- **An AI gets** the last few messages, the page you are on, the time, and the names of your workflows, learning plans and languages, and the open workflow's steps. When you ask about a file, also the parts of it that matter. Never a key or a run's data. A password or a key that you type to Pika isn't passed on either.
 - **To use a page, an AI is told what is on it:** the names of its buttons, fields and lists, and whether a field is filled in, not with what. The text of a page only after you say yes. It isn't told the names in lists of people, sent emails, runs and saved credentials, only how many there are. It learns one when you say it, or when you open a window about it.
 - **Your voice goes to the service that listens.** With **This browser** that is the browser's maker: Google, for Chrome. Kokoro speaks on your device and sends nothing.
 - Google may use what is said on Gemini's free tier to improve its products.
@@ -141,6 +142,7 @@ When there are several keys for one service, the newest is used unless you pick 
 | `features/pika/services.ts` | The services, their models, voices and limits |
 | `features/pika/lib/guides.ts` | Setting things up step by step: a vector database, an AI, files |
 | `features/documents/` | Files ([FILE_CHATS.md](./FILE_CHATS.md)) |
+| `features/languages/` | Languages, and Pika's part in a conversation ([LANGUAGES.md](./LANGUAGES.md)) |
 | `features/pika/server/`, `app/api/pika/` | Calls to the services, with the person's own key |
 | `public/pika/` | The microphone reader and the Kokoro worker, which run outside the page |
 

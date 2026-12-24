@@ -16,4 +16,5 @@ export const CAMPAIGN_PAGES: Record<string, string> = {
     "/campaigns/jobs/prepared": "Drafts to review",
     "/campaigns/jobs/profile": "Career profile",
     "/campaigns/learning/files": "Files",
+    "/campaigns/learning/languages": "Languages",
 }

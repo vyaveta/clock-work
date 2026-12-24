@@ -422,6 +422,7 @@ const VIEW = {
   workflow: { name: 'My "daily" jobs', steps: ["Schedule", "Gmail"] },
   workflows: ["Invoices"],
   plans: [],
+  languages: [],
   files: [],
   file: null,
 }
@@ -447,6 +448,10 @@ test("an AI is told what it can do, and only that", () => {
   assert.match(
     chatPrompt({ ...VIEW, screen: 'Buttons: "Send".' }),
     /On the screen now:\nButtons: "Send"\.$/
+  )
+  assert.match(
+    chatPrompt({ ...VIEW, languages: ["Mandarin Chinese"] }),
+    /Languages they learn: "Mandarin Chinese"\./
   )
   assert.match(prompt, /Files they gave you to read: none\.\n?/)
   assert.match(
@@ -513,7 +518,10 @@ test("only what Pika can do is taken from an AI's answer", () => {
   )
   // At the first thing it made up it stops, and hears why.
   const upTo = (step: unknown) =>
-    readThought({ say: "", steps: [{ do: "go_back" }, step, { do: "help" }] }, "")
+    readThought(
+      { say: "", steps: [{ do: "go_back" }, step, { do: "help" }] },
+      ""
+    )
   for (const [step, wrong] of [
     [
       { do: "open_page", with: { page: "https://evil.example" } },

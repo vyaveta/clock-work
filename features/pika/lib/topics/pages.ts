@@ -13,6 +13,7 @@ import { isAdminPage, pickPage } from "../names"
 import { findControl, type Control, type Kind } from "../screen"
 import { matches, rawOf, textOf, type Word } from "../text"
 import { bare } from "../words"
+import { languageIn } from "./languages"
 
 const PLACES: [
   where: "workflows" | "credentials" | "templates",
@@ -299,6 +300,8 @@ export function pages(words: Word[], scene: Scene): Understanding | null {
     .controls.filter(({ kind, frame }) => LEADS_ON.has(kind) && !frame)
   if (links && findControl(name, links))
     return act({ do: "press", with: { name } }, 0.8)
+  const language = languageIn(what)
+  if (language) return act({ do: "open_language", with: { name: language } })
   // "Open invoices" may well be a workflow. If there is none, that is what Pika says.
   return act({ do: "open_workflow", with: { name } }, GUESS)
 }

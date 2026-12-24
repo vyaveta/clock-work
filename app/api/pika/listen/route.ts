@@ -16,6 +16,7 @@ const LARGEST = 4_000_000
 
 const input = slotShape.extend({
   language: z.string().max(20).regex(LANGUAGE).or(z.literal("")),
+  learning: z.boolean().default(false),
 })
 
 /** Turns a recording into words. It is sent as a form: the sound, and which service hears it. */
@@ -30,7 +31,7 @@ export const POST = pikaRoute(async (userId, request) => {
   } catch {
     // Refused below, like any other request that can't be read.
   }
-  const { language, ...slot } = readInput(input, options)
+  const { language, learning, ...slot } = readInput(input, options)
   const audio = new Uint8Array(await sound.arrayBuffer())
   const text = await withService(
     userId,
@@ -40,7 +41,7 @@ export const POST = pikaRoute(async (userId, request) => {
       const transcribe = TRANSCRIBERS[service.id]
       if (!transcribe)
         throw fail("refused", `${service.name} can't listen from here.`)
-      return transcribe({ key: key.value, audio, model, language })
+      return transcribe({ key: key.value, audio, model, language, learning })
     }
   )
   return Response.json({ text: heardText(text) })
