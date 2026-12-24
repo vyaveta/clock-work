@@ -23,6 +23,8 @@ export const viewShape = z.object({
     .nullable(),
   workflows: z.array(z.string().max(200)).max(40),
   plans: z.array(z.string().max(200)).max(20),
+  /** The languages they learn. */
+  languages: z.array(z.string().max(200)).max(20).default([]),
   /** The PDFs and Word files they talk to Pika about, and the one they are looking at. */
   files: z.array(z.string().max(200)).max(20).default([]),
   file: z.string().max(200).nullable().default(null),
@@ -82,6 +84,7 @@ function seen({
   workflow,
   workflows,
   plans,
+  languages,
   files,
   file,
   screen,
@@ -93,7 +96,7 @@ function seen({
 - They are on the page ${path}.
 - ${workflow ? `The workflow ${JSON.stringify(workflow.name)} is open. Its steps: ${list(workflow.steps)}.` : "No workflow is open, so steps can't be added: create one."}
 - Their latest workflows: ${list(workflows)}.
-- Their learning plans: ${list(plans)}.
+- Their learning plans: ${list(plans)}. Languages they learn: ${list(languages)}.
 - Files they gave you to read: ${list(files)}.${file ? ` They are looking at ${JSON.stringify(file)}, so "this" or "it" can mean that file.` : ""}${screen ? `\n\nOn the screen now:\n${screen}` : ""}`
 }
 

@@ -69,12 +69,12 @@ export async function askToSpeak(
 export async function askToListen(
   link: Link,
   recording: Uint8Array<ArrayBuffer>,
-  language: string,
+  { language, learning }: { language: string; learning?: boolean },
   signal?: AbortSignal
 ): Promise<string> {
   const form = new FormData()
   form.set("audio", new File([recording], "speech.wav", { type: "audio/wav" }))
-  form.set("options", JSON.stringify({ ...slotOf(link), language }))
+  form.set("options", JSON.stringify({ ...slotOf(link), language, learning }))
   const response = await ask("listen", form, signal)
   const { text } = (await response.json()) as { text: string }
   return text

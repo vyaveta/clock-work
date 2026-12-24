@@ -1,13 +1,15 @@
 import Link from "next/link"
+import { LANGUAGES_PAGE } from "@/features/languages/lib/pages"
 import { FILES_PAGE } from "@/features/pika/lib/guides"
 import { cn } from "@/lib/utils"
 
 const PARTS = [
   { id: "plans", label: "Plans", href: "/campaigns/learning" },
+  { id: "languages", label: "Languages", href: LANGUAGES_PAGE },
   { id: "files", label: "Files", href: FILES_PAGE },
 ] as const
 
-/** The two parts of the Learning campaign: plans to follow, and files to talk to Pika about. */
+/** The parts of the Learning campaign: plans to follow, languages to learn, and files to talk to Pika about. */
 export function LearningNav({
   current,
 }: {

@@ -20,6 +20,9 @@ import { placeIn, shortName } from "@/features/documents/lib/cite"
 import { roomLeftText } from "@/features/documents/limits"
 import type { FilesOverview } from "@/features/documents/server/service"
 import { ALL_FILES } from "@/features/documents/types"
+import { dueBy, freshLeft } from "@/features/languages/lib/cards"
+import { languageCalled, languageOf } from "@/features/languages/lib/catalog"
+import { LANGUAGES_PAGE, languagePage } from "@/features/languages/lib/pages"
 import { localDay } from "@/features/learning/lib/dates"
 import { summarize } from "@/features/learning/lib/schedule"
 import {
@@ -351,6 +354,15 @@ export function useRunner({
             },
           },
         }
+      }
+
+      /** A language by its name, best of all one they learn: "Mandarin" has two ways to be written. */
+      const findLanguage = async (name: string) => {
+        const learned = (
+          await queryClient.fetchQuery(trpc.languages.list.queryOptions())
+        ).flatMap(({ language }) => languageOf(language) ?? [])
+        const mine = languageCalled(name, learned)
+        return { mine, language: mine ?? languageCalled(name) }
       }
 
       const findWorkflow = async (
@@ -731,11 +743,33 @@ export function useRunner({
             )
           }
 
+          case "open_language": {
+            const { name, part } = step.with
+            const { mine, language } = await findLanguage(name)
+            if (!language)
+              return open(
+                `${LANGUAGES_PAGE}?add`,
+                `I couldn't find ${quoted(name)}. These are the languages there are.`
+              )
+            if (!mine)
+              return open(
+                `${LANGUAGES_PAGE}?add=${language.id}`,
+                `Choose where to start with ${language.name}, and your first words are ready.`
+              )
+            return open(
+              `${languagePage(mine.id)}${part ? `?tab=${part}` : ""}`,
+              part === "talk"
+                ? `Pick what to talk about, and we'll talk in ${mine.name}.`
+                : `Opening ${mine.name}.`
+            )
+          }
+
           case "open_learning_plan": {
             const plans = await queryClient.fetchQuery(
               trpc.learning.list.queryOptions()
             )
-            if (!plans.length)
+            const { mine } = await findLanguage(step.with.name)
+            if (!plans.length && !mine)
               return failed(
                 "You have no learning plans yet. What do you want to learn?"
               )
@@ -757,6 +791,9 @@ export function useRunner({
                 "learning plan",
                 (label) => ({ do: "open_learning_plan", with: { name: label } })
               )
+              // No plan is about it, but they learn it as a language.
+              if ("outcome" in about && found.unsure && about.unsure && mine)
+                return open(languagePage(mine.id), `Opening ${mine.name}.`)
               if ("outcome" in about) return found.outcome
               return open(
                 `/campaigns/learning/${about.item.id}`,
@@ -1104,18 +1141,44 @@ export function useRunner({
             return { say: roomLeftText(used, limits) }
           }
           case "learning": {
-            const plans = await queryClient.fetchQuery(
-              trpc.learning.list.queryOptions()
-            )
+            const [plans, courses] = await Promise.all([
+              queryClient.fetchQuery(trpc.learning.list.queryOptions()),
+              queryClient.fetchQuery(trpc.languages.list.queryOptions()),
+            ])
             const today = localDay()
             const next = plans
               .map((plan) => summarize(plan, today))
               .filter((plan) => plan.nextTopic || plan.dueReviews)
+            const [words] = courses
+              .map((course) => ({
+                name: course.name,
+                due: dueBy(course.due, today),
+                fresh: freshLeft(course, today),
+              }))
+              .filter(({ due, fresh }) => due || fresh)
+              .sort((one, other) => other.due - one.due)
+            // Words come back on their day. A plan can wait, so it comes after them.
+            if (words && (words.due || !next.length)) {
+              const waiting = words.due
+                ? `${count(words.due, "word")} in ${words.name} ${words.due === 1 ? "is" : "are"} due for another look`
+                : `${count(words.fresh, "new word")} in ${words.name} ${words.fresh === 1 ? "is" : "are"} ready`
+              const question = `${waiting}. Shall I open ${words.name}?`
+              return {
+                say: question,
+                waiting: {
+                  for: "yes",
+                  question,
+                  steps: [{ do: "open_language", with: { name: words.name } }],
+                },
+              }
+            }
             if (!next.length)
               return {
-                say: plans.length
-                  ? "You've finished everything in your learning plans."
-                  : "You have no learning plan yet. Tell me what you want to learn.",
+                say: courses.length
+                  ? "You're done for today. Your words come back when it's time."
+                  : plans.length
+                    ? "You've finished everything in your learning plans."
+                    : "You have nothing to study yet. Tell me what you want to learn.",
               }
             const [plan] = next
             const question = `Next in ${quoted(plan.title)} is ${plan.nextTopic ?? "your reviews"}${plan.dueReviews && plan.nextTopic ? `, and ${count(plan.dueReviews, "review")} ${plan.dueReviews === 1 ? "is" : "are"} due` : ""}. Shall I open it?`

@@ -51,9 +51,12 @@ export const NEW_AI = "/credentials/new?type=GEMINI&for=files"
 export function ConnectAi({
   ai,
   variant = "default",
+  href = NEW_AI,
 }: {
   ai: AiState
   variant?: "default" | "outline"
+  /** Where a key is added. */
+  href?: string
 }) {
   if (ai.kind === "unused")
     return (
@@ -70,12 +73,18 @@ export function ConnectAi({
     )
   return (
     <Button asChild size="sm" variant={variant}>
-      <Link href={NEW_AI}>Connect Gemini</Link>
+      <Link href={href}>Connect Gemini</Link>
     </Button>
   )
 }
 
-function HowTo({ label, children }: { label: string; children: ReactNode }) {
+export function HowTo({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>

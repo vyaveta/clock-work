@@ -20,14 +20,12 @@ export function commonsSearchUrl(query: string) {
     gsrnamespace: "6",
     gsrlimit: "40",
     gsrsearch: `filetype:audio ${query}`,
-    prop: "videoinfo",
-    viprop: "url|mime|size|extmetadata|derivatives",
-    viextmetadatafilter: "LicenseShortName|LicenseUrl|Artist",
+    ...COMMONS_FILE,
   })
   return `https://commons.wikimedia.org/w/api.php?${params}`
 }
 
-type Page = {
+export type Page = {
   title?: string
   index?: number
   videoinfo?: {
@@ -57,33 +55,51 @@ const plain = (value: unknown) =>
     .replace(/\s+/g, " ")
     .trim()
 
-function track(page: Page): Track[] {
+/** What to ask for about a file, to be able to play it and to credit it. */
+export const COMMONS_FILE = {
+  prop: "videoinfo",
+  viprop: "url|mime|size|extmetadata|derivatives",
+  viextmetadatafilter: "LicenseShortName|LicenseUrl|Artist",
+}
+
+/** A sound on Commons as it can be played, with its credit. Null without an MP3 or a licence. */
+export function commonsFile(page: Page) {
   const info = page.videoinfo?.[0]
   const file = page.title ?? ""
-  if (!info || !file || (info.duration ?? 0) < MIN_SECONDS) return []
+  if (!info || !file) return null
   // Most uploads are OGG or FLAC, which not every browser plays; Commons makes an MP3 of each.
   const mp3 =
     info.derivatives?.find((item) => item.type?.startsWith("audio/mpeg"))
       ?.src ?? (info.mime === "audio/mpeg" ? info.url : undefined)
   const license = plain(info.extmetadata?.LicenseShortName?.value)
-  if (!mp3?.startsWith("https://upload.wikimedia.org/") || !license) return []
+  if (!mp3?.startsWith("https://upload.wikimedia.org/") || !license) return null
   const licenseUrl = String(info.extmetadata?.LicenseUrl?.value ?? "")
+  return {
+    name: file.replace(/^File:/, ""),
+    artist: plain(info.extmetadata?.Artist?.value).slice(0, 80),
+    seconds: info.duration ?? 0,
+    license,
+    licenseUrl: /^https?:\/\//.test(licenseUrl)
+      ? licenseUrl.replace(/^http:/, "https:")
+      : "",
+    url: mp3.split("?")[0],
+    page: commonsPage(file),
+  }
+}
+
+function track(page: Page): Track[] {
+  const file = commonsFile(page)
+  if (!file || file.seconds < MIN_SECONDS) return []
+  const { name, artist, seconds, ...rest } = file
   return [
     {
-      id: file.replace(/^File:/, ""),
-      title: file
-        .replace(/^File:/, "")
+      ...rest,
+      id: name,
+      title: name
         .replace(/\.[a-z0-9]+$/i, "")
         .replace(/ \(ISRC [A-Z0-9]+\)$/, ""),
-      artist:
-        plain(info.extmetadata?.Artist?.value).slice(0, 80) || "Unknown artist",
-      seconds: Math.round(info.duration ?? 0),
-      license,
-      licenseUrl: /^https?:\/\//.test(licenseUrl)
-        ? licenseUrl.replace(/^http:/, "https:")
-        : "",
-      url: mp3.split("?")[0],
-      page: commonsPage(file),
+      artist: artist || "Unknown artist",
+      seconds: Math.round(seconds),
     },
   ]
 }

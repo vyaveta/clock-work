@@ -91,6 +91,13 @@ const PAGE_NAMES: Record<string, string[]> = {
     "plans",
     "studies",
   ],
+  "/campaigns/learning/languages": [
+    "language",
+    "language learning",
+    "language campaign",
+    "flashcards",
+    "vocabulary",
+  ],
   "/campaigns/learning/files": [
     "files",
     "file list",
@@ -153,6 +160,8 @@ const PAGE_ABOUT: Record<string, string> = {
   "/executions": "past runs of all their workflows",
   "/emails": "emails their workflows sent",
   "/campaigns/jobs": "their job list, writing and sending applications",
+  "/campaigns/learning/languages":
+    "words, practice and role-plays in languages they learn",
   "/campaigns/jobs/prepared": "applications that are written and not sent",
   "/campaigns/jobs/profile": "their resume, and answers for applications",
   "/explore": "workflows other people shared",

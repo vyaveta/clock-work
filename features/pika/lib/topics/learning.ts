@@ -2,8 +2,17 @@
 import type { Step } from "../commands"
 import { act, ask, type Scene, type Understanding } from "../meaning"
 import { takeDate, takeWeeklyHours } from "../phrases"
-import { matches, rawOf, takeOut, textOf, trimWords, type Word } from "../text"
+import {
+  matches,
+  rawOf,
+  readWords,
+  takeOut,
+  textOf,
+  trimWords,
+  type Word,
+} from "../text"
 import { bare, title } from "../words"
+import { languageIn } from "./languages"
 
 const LEVEL_WORDS: [
   level: "beginner" | "intermediate" | "advanced",
@@ -175,5 +184,13 @@ export function learning(words: Word[], scene: Scene): Understanding | null {
       with: known,
     })
   }
+  // A language has a place of its own, unless they say how a plan should be, or that it is a plan they want.
+  const language = languageIn(readWords(plan.subject))
+  if (
+    language &&
+    !(plan.hoursPerWeek || plan.finishBy || plan.goal || plan.depth) &&
+    !matches(words, `{x}? ${PLAN} {y}?`)
+  )
+    return act({ do: "open_language", with: { name: language } })
   return act({ do: "start_learning", with: plan })
 }

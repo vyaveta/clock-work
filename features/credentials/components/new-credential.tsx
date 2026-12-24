@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation"
 import { useQueryStates } from "nuqs"
 import { ArrowLeftIcon } from "lucide-react"
 import type { CredentialType } from "@/lib/generated/prisma/enums"
+import { languageOf } from "@/features/languages/lib/catalog"
+import { talkPage } from "@/features/languages/lib/pages"
 import { FILES_PAGE } from "@/features/pika/lib/guides"
 import { SERVICES, readNeed, type Job } from "@/features/pika/services"
 import { CREDENTIAL_TYPES } from "../credential-types"
@@ -16,7 +18,23 @@ import { CredentialGallery } from "./credential-gallery"
 
 const DOES: Record<Job, string> = { think: "think", listen: "listen", speak: "speak", live: "talk with you live" }
 
-/** What is waiting for the new key: something Pika does (`?for=speak:gemini`), or someone's files (`?for=files`). */
+/** A conversation in a language someone learns, which needs an AI: `?for=language:zh`. */
+function talkNeed(wanted: string | null, type: CredentialType | null) {
+    const language = wanted?.startsWith("language:") ? languageOf(wanted.slice("language:".length)) : undefined
+    const ai = SERVICES.think.find((service) => service.credential === type)
+    if (!language || !ai) return null
+    const page = talkPage(language.id)
+    return {
+        back: { label: language.name, href: page },
+        purpose: `Pika starts using it as soon as it is saved, and you go back to talk in ${language.name}.`,
+        href: `${page}&use=think:${ai.id}`,
+    }
+}
+
+/**
+ * What is waiting for the new key: something Pika does (`?for=speak:gemini`), someone's files (`?for=files`), or a
+ * conversation in a language.
+ */
 function needOf(wanted: string | null, type: CredentialType | null) {
     if (wanted === "files" && type) {
         const ai = SERVICES.think.find((service) => service.credential === type)
@@ -28,6 +46,8 @@ function needOf(wanted: string | null, type: CredentialType | null) {
             href: ai ? `${FILES_PAGE}?use=think:${ai.id}` : FILES_PAGE,
         }
     }
+    const talk = talkNeed(wanted, type)
+    if (talk) return talk
     const need = readNeed(wanted)
     if (!need || need.service.credential !== type) return null
     return {

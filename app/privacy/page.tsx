@@ -65,6 +65,7 @@ export default function PrivacyPage() {
           <li><strong>Error monitoring</strong> (Sentry), which receives error reports with limited technical detail.</li>
           <li><strong>Payments</strong> (Polar), which handles checkout for plans.</li>
           <li><strong>Services you connect or choose.</strong> When a step uses an AI provider (such as Google Gemini, Groq, OpenAI or Anthropic), a chat or messaging service (Slack, Discord, Telegram, WhatsApp, Twilio), a database, GitHub or any other service, the data you put in that step is sent to it, using your own account or key. Those services have their own privacy policies.</li>
+          <li><strong>Sources for learning a language.</strong> Words you look up are sent to a dictionary (FreeDictionaryAPI.com, Wiktionary) and to Tatoeba for examples, without anything about you. Your browser plays recordings straight from Wikimedia and jsDelivr, which see its IP address. When you talk with Pika in a language, what is said goes to the AI you connected, and we do not keep it.</li>
           <li><strong>Other people</strong> only when you choose: a workflow you make public can be seen and copied by others. Private details in it (accounts, addresses, values you typed into some steps) are removed from the public copy, but check what you publish. Your public profile shows only what you choose to show.</li>
           <li><strong>Authorities</strong> where the law requires it.</li>
         </List>

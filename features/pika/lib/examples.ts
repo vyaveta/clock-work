@@ -1,4 +1,5 @@
 /** Things to say, for people who don't know yet what Pika can do. Every one works without an AI. */
+import { languageOf } from "@/features/languages/lib/catalog"
 import type { CommandId } from "./commands"
 
 /** Everything Pika can do, by what it is about. */
@@ -15,7 +16,10 @@ export const ABILITIES: { title: string; commands: CommandId[] }[] = [
       "rename_workflow",
     ],
   },
-  { title: "Learning", commands: ["start_learning", "open_learning_plan"] },
+  {
+    title: "Learning",
+    commands: ["start_learning", "open_learning_plan", "open_language"],
+  },
   {
     title: "Your files",
     commands: ["open_file", "ask_files", "show_guide"],
@@ -77,6 +81,15 @@ const BY_PAGE: [RegExp, string[]][] = [
     ],
   ],
   [
+    /^\/campaigns\/learning\/languages/,
+    [
+      "Teach me Mandarin",
+      "Let's talk in Spanish",
+      "What should I study next?",
+      "Play lo-fi",
+    ],
+  ],
+  [
     /^\/campaigns\/learning/,
     [
       "What should I study next?",
@@ -115,5 +128,16 @@ const BY_PAGE: [RegExp, string[]][] = [
 ]
 
 /** A few that fit the page someone is on. */
-export const suggestionsFor = (path: string) =>
-  BY_PAGE.find(([page]) => page.test(path))?.[1] ?? ANYWHERE
+export function suggestionsFor(path: string) {
+  const [, id = ""] =
+    /^\/campaigns\/learning\/languages\/([^/]+)/.exec(path) ?? []
+  const language = languageOf(id)?.name
+  if (language)
+    return [
+      `Let's talk in ${language}`,
+      `Quiz me on my ${language} words`,
+      "What should I study next?",
+      "Play lo-fi",
+    ]
+  return BY_PAGE.find(([page]) => page.test(path))?.[1] ?? ANYWHERE
+}

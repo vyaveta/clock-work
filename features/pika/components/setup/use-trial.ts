@@ -66,6 +66,7 @@ export function useTrial(job: ListedJob, setup: PikaSetup) {
             workflow: null,
             workflows: [],
             plans: [],
+            languages: [],
             files: [],
             file: null,
           },

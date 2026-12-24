@@ -172,6 +172,15 @@ export const COMMANDS = define({
       "Teach me Spanish as a beginner, by June",
     ],
   },
+  open_language: {
+    about:
+      "Open a language they learn, or add it: everyday words, practice, and role-plays with you in it. Use it, not start_learning, unless they want a plan with hours or a date.",
+    input: z.object({
+      name: text(60).describe("The language, in English"),
+      part: z.enum(["practice", "talk"]).optional(),
+    }),
+    examples: ["Teach me Mandarin", "Let's talk in Spanish"],
+  },
   open_learning_plan: {
     about: "Open one of the person's learning plans by its subject.",
     input: z.object({ name: text(120) }),
@@ -245,7 +254,7 @@ export const COMMANDS = define({
   },
   check: {
     about:
-      "Look something up: runs left, approvals waiting, unread notifications, how many workflows or credentials there are, what to study next, how many files they have and can still add, or the time or date.",
+      "Look something up: runs left, approvals waiting, unread notifications, how many workflows or credentials there are, what to study next in their plans and languages, how many files they have and can still add, or the time or date.",
     input: z.object({
       what: z.enum([
         "runs",

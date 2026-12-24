@@ -3,9 +3,15 @@ import { streamText } from "ai"
 import { LEARNING_AI } from "@/features/learning/ai-providers"
 import { resolveAi } from "@/features/learning/server/ai"
 import type { ProviderId } from "@/features/learning/types"
-import { fail, switchedText, type Failure } from "@/features/pika/lib/chain"
+import {
+  chainFor,
+  fail,
+  switchedText,
+  type Failure,
+} from "@/features/pika/lib/chain"
 import { explainAi } from "@/features/pika/server/explain-ai"
 import { emptyAnswer } from "@/features/pika/server/failure"
+import type { loadSetup } from "@/features/pika/server/setup"
 import type { Message } from "@/features/pika/server/think"
 
 /** Getting an answer out of the person's own AI services, word by word: the first in their list that has one. */
@@ -15,6 +21,44 @@ export type Speaker = {
   name: string
   credentialId: string
   model: string
+}
+
+type Setup = Awaited<ReturnType<typeof loadSetup>>
+
+/** The person's AI services that can answer now, in their order. */
+export function speakersOf({ settings, keys, statuses }: Setup) {
+  const links = chainFor("think", settings.think, { keys, statuses }).flatMap(
+    ({ service, slot, key, problem }) => {
+      const model = slot.model ?? service.models?.[0]?.id
+      return key && model
+        ? [
+            {
+              resting: problem?.kind === "resting" ? problem.reason : null,
+              speaker: {
+                provider: service.id as ProviderId,
+                name: service.name,
+                credentialId: key.id,
+                model,
+              } satisfies Speaker,
+            },
+          ]
+        : []
+    }
+  )
+  const ready = links.filter(({ resting }) => !resting)
+  // One that only had too much to do a moment ago is better than none.
+  const usable = ready.length
+    ? ready
+    : links.filter(({ resting }) => resting === "busy")
+  return {
+    speakers: usable.map(({ speaker }) => speaker),
+    why: links.length ? ("resting" as const) : ("none" as const),
+    wasResting: new Set(
+      usable.flatMap(({ resting, speaker }) =>
+        resting ? [speaker.provider] : []
+      )
+    ),
+  }
 }
 
 export type Request = {
