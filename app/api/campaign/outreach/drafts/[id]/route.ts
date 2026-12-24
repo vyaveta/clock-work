@@ -21,7 +21,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   // Only a written draft is reviewed, so only then are the choices looked up: a page waiting for it asks every 2 seconds.
   let choices: string[] = [];
   let emailed: string[] = [];
-  if (draft.status === "drafted") {
+  if (draft.status === "drafted" && draft.kind === "follow_up") {
+    choices = [draft.contactEmail];
+  } else if (draft.status === "drafted") {
     const listed = await jobAddresses(session.user.id, [draft.jobId]).catch(() => new Map<string, string[]>());
     choices = choicesFor(listed.get(draft.jobId) ?? [], draft.contactEmail);
     const contacted = await getContactedAddresses(session.user.id);
@@ -73,9 +75,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const current = draft.contactEmail.trim().toLowerCase();
   const wanted = typeof rawContact === "string" ? rawContact.trim().toLowerCase() : current;
   const changed = wanted !== current;
-  const hasJob = typeof draft.jobId === "string" && draft.jobId !== "";
+  // A follow-up goes to whoever got the first email.
+  if (changed && draft.kind === "follow_up") return Response.json({ error: "A follow-up goes to the address of the first email." }, { status: 400 });
+  const hasJob = typeof draft.jobId === "string" && draft.jobId !== "" && draft.kind !== "follow_up";
   if (changed) {
-    const others = hasJob ? await collection.find({ userId, jobId: draft.jobId, _id: { $ne: id }, status: "drafted" }).project<{ contactEmail: string }>({ contactEmail: 1 }).toArray() : [];
+    const others = hasJob ? await collection.find({ userId, jobId: draft.jobId, _id: { $ne: id }, kind: { $ne: "follow_up" }, status: "drafted" }).project<{ contactEmail: string }>({ contactEmail: 1 }).toArray() : [];
     const listed = hasJob ? (await jobAddresses(userId, [draft.jobId])).get(draft.jobId) ?? [] : [];
     if (!choicesFor(listed, current, others.map((other) => other.contactEmail)).includes(wanted)) {
       return Response.json({ error: "That address is not one of this job's HR emails." }, { status: 400 });
@@ -86,6 +90,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const result = await collection.updateOne({ _id: id, userId, status: "drafted" }, { $set: { subject: subject.trim(), body: body.trim(), attachment, updatedAt: new Date(), ...(changed ? { contactEmail: wanted, error: "" } : {}) } });
   if (!result.matchedCount) return Response.json({ error: "Draft not found or no longer editable." }, { status: 404 });
   // An unsent draft that reached Gmail (it has a `sentAt`) is a record of a real email and is never removed.
-  if (hasJob) await collection.deleteMany({ userId, jobId: draft.jobId, _id: { $ne: id }, status: "drafted", sentAt: { $exists: false } });
+  if (hasJob) await collection.deleteMany({ userId, jobId: draft.jobId, _id: { $ne: id }, kind: { $ne: "follow_up" }, status: "drafted", sentAt: { $exists: false } });
   return Response.json({ saved: true, contactEmail: wanted });
 }

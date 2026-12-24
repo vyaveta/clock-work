@@ -41,7 +41,12 @@ type Draft = {
   /** Why the last try to send it was held back. */
   error: string
   attachment: DraftAttachment
+  /** Set on a follow-up: the email it goes after. `fromTemplate` when no AI could be reached and the app wrote it. */
+  followUp: { sentAt: string; subject: string; body: string; fromTemplate: boolean } | null
 }
+
+// A fixed locale and time zone render the same on the server and in the browser.
+const longDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })
 
 export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resumeName: string | null }) {
   const router = useRouter()
@@ -350,15 +355,26 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
                     {draft.contactEmail}
                   </p>
                 </div>
-                <Badge variant="secondary" className="capitalize">
-                  {draft.provider}
-                </Badge>
-                <Badge
-                  variant="outline"
-                  className="max-w-full font-mono text-xs"
-                >
-                  {draft.model}
-                </Badge>
+                {draft.followUp && (
+                  <Badge className="bg-sky-500/12 text-sky-800 dark:text-sky-300">Follow-up</Badge>
+                )}
+                {draft.followUp?.fromTemplate ? (
+                  <Badge variant="secondary" title="The AI could not be reached, so the app wrote this one. Change it as you like.">
+                    Written without AI
+                  </Badge>
+                ) : (
+                  <>
+                    <Badge variant="secondary" className="capitalize">
+                      {draft.provider}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className="max-w-full font-mono text-xs"
+                    >
+                      {draft.model}
+                    </Badge>
+                  </>
+                )}
               </header>
 
               {draft.error && (
@@ -405,6 +421,15 @@ export function PreparedMailList({ drafts, resumeName }: { drafts: Draft[]; resu
                       placeholder="Your personalized message"
                     />
                   </label>
+                  {draft.followUp?.sentAt && (
+                    <details className="rounded-xl border bg-muted/20 px-3.5 py-2.5 text-sm">
+                      <summary className="cursor-pointer text-muted-foreground">
+                        Your first email, sent {longDate.format(new Date(draft.followUp.sentAt))}, is quoted below this one
+                      </summary>
+                      <p className="mt-2.5 font-medium">{draft.followUp.subject}</p>
+                      <p className="mt-1 leading-6 break-words whitespace-pre-wrap text-muted-foreground">{draft.followUp.body}</p>
+                    </details>
+                  )}
                   <div className="flex justify-end">
                     <Button
                       variant="outline"

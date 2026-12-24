@@ -47,6 +47,16 @@ export const NOTIFICATION_TYPES: Record<NotificationType, Entry> = {
         description: "A scheduled or triggered job search can't reach the computer that searches some job boards.",
         defaults: { inApp: true, push: true },
     },
+    JOB_REPLY: {
+        label: "Answers to job emails",
+        description: "A company answers one of your job emails, or an email comes back because it couldn't be delivered.",
+        defaults: { inApp: true, push: true },
+    },
+    JOB_FOLLOW_UP: {
+        label: "Follow-ups to review",
+        description: "A follow-up to a job email nobody answered is written and waits for you. It is only sent when you press Send.",
+        defaults: { inApp: true, push: false },
+    },
     ANNOUNCEMENT: {
         label: "What's new",
         description: "News about new features from the Clock Work team. It only appears in your notifications, never as a pop-up.",
@@ -58,6 +68,7 @@ export const NOTIFICATION_TYPES: Record<NotificationType, Entry> = {
 export const NOTIFICATION_GROUPS: readonly { id: string; label: string; types: readonly NotificationType[] }[] = [
     { id: "people", label: "People", types: [NotificationType.FOLLOW, NotificationType.STAR] },
     { id: "runs", label: "Your workflows", types: [NotificationType.RUN_FAILED, NotificationType.RUN_SUCCEEDED, NotificationType.LIMIT_REACHED, NotificationType.JOB_SEARCH_WAITING] },
+    { id: "jobs", label: "Your job search", types: [NotificationType.JOB_REPLY, NotificationType.JOB_FOLLOW_UP] },
     { id: "news", label: "Clock Work", types: [NotificationType.ANNOUNCEMENT] },
 ]
 

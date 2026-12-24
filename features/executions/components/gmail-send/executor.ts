@@ -15,10 +15,23 @@ type GmailSendData = {
   attachments?: { id: string; name: string }[];
 };
 
+/** The email this one answers, so mail apps show them together. */
+export type InReplyTo = {
+  /** Its conversation in the sender's Gmail. */
+  threadId: string;
+  /** Its Message-ID header, angle brackets included. */
+  messageId: string;
+};
+
 /** RFC 822 message: plain text, plus a multipart wrapper when there are attachments. */
-export function buildMimeMessage(to: string, subject: string, body: string, attachments: Attachment[] = []) {
+export function buildMimeMessage(to: string, subject: string, body: string, attachments: Attachment[] = [], inReplyTo?: InReplyTo) {
   const encodedSubject = Buffer.from(subject.replace(/[\r\n]/g, " "), "utf8").toString("base64");
-  const headers = [`To: ${to}`, `Subject: =?UTF-8?B?${encodedSubject}?=`, "MIME-Version: 1.0"];
+  const headers = [
+    `To: ${to}`,
+    `Subject: =?UTF-8?B?${encodedSubject}?=`,
+    ...(inReplyTo ? [`In-Reply-To: ${inReplyTo.messageId}`, `References: ${inReplyTo.messageId}`] : []),
+    "MIME-Version: 1.0",
+  ];
   const textPart = ["Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", body];
   if (attachments.length) {
     const boundary = "clockwork-" + crypto.randomUUID();
@@ -40,7 +53,11 @@ export function buildMimeMessage(to: string, subject: string, body: string, atta
   }
 }
 
-export async function sendGmailMessage(userId: string, to: string, subject: string, body: string, attachments: Attachment[] = []) {
+/**
+ * Sends an email from the person's Gmail. With `inReplyTo` it goes into that conversation, for which Gmail also wants
+ * the subject to stay the same (apart from "Re:").
+ */
+export async function sendGmailMessage(userId: string, to: string, subject: string, body: string, attachments: Attachment[] = [], inReplyTo?: InReplyTo) {
   const totalBytes = attachments.reduce((total, file) => total + file.content.byteLength, 0);
   if (totalBytes > MAX_ATTACHMENTS_BYTES) throw new NonRetriableError("Attachments are too large for Gmail. Keep them under 18 MB in total.");
 
@@ -51,6 +68,8 @@ export async function sendGmailMessage(userId: string, to: string, subject: stri
       scope: { contains: "https://www.googleapis.com/auth/gmail.send" },
       refreshToken: { not: null },
     },
+    // The one connected last, which is also where the campaign looks for answers (see replyMailbox in reply-watch.ts).
+    orderBy: { updatedAt: "desc" },
   });
   if (!account?.refreshToken) throw new NonRetriableError("Connect a Google account with Gmail send access before running this node.");
 
@@ -73,12 +92,25 @@ export async function sendGmailMessage(userId: string, to: string, subject: stri
     });
   }
 
-  const mime = buildMimeMessage(to, subject, body, attachments);
+  const mime = buildMimeMessage(to, subject, body, attachments, inReplyTo);
+  // Naming the conversation takes a second part, next to the message itself.
+  const boundary = "clockwork-upload-" + crypto.randomUUID();
+  const upload = inReplyTo
+    ? {
+      type: "multipart",
+      contentType: `multipart/related; boundary="${boundary}"`,
+      body: [
+        `--${boundary}`, "Content-Type: application/json; charset=UTF-8", "", JSON.stringify({ threadId: inReplyTo.threadId }),
+        `--${boundary}`, "Content-Type: message/rfc822", "", mime,
+        `--${boundary}--`, "",
+      ].join("\r\n"),
+    }
+    : { type: "media", contentType: "message/rfc822", body: mime };
   // The upload endpoint accepts messages up to 35 MB; the JSON one is far smaller.
-  const response = await fetch("https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media", {
+  const response = await fetch(`https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=${upload.type}`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "message/rfc822" },
-    body: mime,
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": upload.contentType },
+    body: upload.body,
   });
   const result = await response.json() as { id?: string; threadId?: string; error?: { message?: string } };
   if (response.status === 403 && /insufficient.*scope/i.test(result.error?.message ?? "")) {

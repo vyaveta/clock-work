@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { parseProfile } from "@/features/campaigns/profile";
+import { MAX_DO_NOT_CONTACT, mergeDoNotContact, parseProfile } from "@/features/campaigns/profile";
 import { getCampaignProfile, saveCampaignProfile } from "@/features/campaigns/server/profile";
 
 export async function GET() {
@@ -12,8 +12,16 @@ export async function GET() {
 export async function PUT(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
-  const parsed = parseProfile(await request.json().catch(() => ({})));
+  const input = await request.json().catch(() => ({})) as Record<string, unknown>;
+  const parsed = parseProfile(input);
   if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
-  await saveCampaignProfile(session.user.id, parsed.profile);
-  return Response.json(parsed.profile);
+  let { profile } = parsed;
+  // The list the form opened with, when it says so: addresses the app added since are kept.
+  if (typeof input.doNotContactWas === "string") {
+    const { doNotContact: saved } = await getCampaignProfile(session.user.id);
+    const merged = mergeDoNotContact({ edited: profile.doNotContact, was: input.doNotContactWas, saved });
+    profile = { ...profile, doNotContact: merged.slice(0, MAX_DO_NOT_CONTACT) };
+  }
+  await saveCampaignProfile(session.user.id, profile);
+  return Response.json(profile);
 }

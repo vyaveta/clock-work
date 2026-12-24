@@ -42,26 +42,43 @@ async function call<T>(token: string, path: string, params: URLSearchParams): Pr
     return response.json() as Promise<T>;
 }
 
-/** Ids of the messages matching a Gmail search, as Gmail lists them (newest first). Spam and trash are left out. */
-export async function listMessageIds(token: string, query: string, { pages = 3, pageSize = 100 } = {}) {
-    const ids: string[] = [];
+/**
+ * The messages matching a Gmail search with the conversation each is in, as Gmail lists them (newest first). A page of
+ * up to 500 costs Gmail's quota no more than a page of one. Spam and trash are left out unless `spam` is set.
+ */
+export async function listMessages(token: string, query: string, { pages = 3, pageSize = 100, spam = false } = {}) {
+    const messages: { id: string; threadId: string }[] = [];
     let pageToken: string | undefined;
     for (let page = 0; page < pages; page++) {
-        const params = new URLSearchParams({ q: query, maxResults: String(pageSize), fields: "messages(id),nextPageToken" });
+        const params = new URLSearchParams({ q: query, maxResults: String(pageSize), fields: "messages(id,threadId),nextPageToken" });
+        if (spam) params.set("includeSpamTrash", "true");
         if (pageToken) params.set("pageToken", pageToken);
-        const result = await call<{ messages?: { id: string }[]; nextPageToken?: string }>(token, "/messages", params);
-        ids.push(...(result.messages ?? []).map((message) => message.id));
+        const result = await call<{ messages?: { id: string; threadId: string }[]; nextPageToken?: string }>(token, "/messages", params);
+        messages.push(...(result.messages ?? []));
         pageToken = result.nextPageToken;
         if (!pageToken) break;
     }
-    return { ids, more: !!pageToken };
+    return { messages, more: !!pageToken };
 }
 
-/** One message: whole (`full`) or with only the headers a list needs (`metadata`). */
-export function getMessage(token: string, id: string, format: "full" | "metadata" = "full") {
+/** Ids of the messages matching a Gmail search, newest first. Spam and trash are left out. */
+export async function listMessageIds(token: string, query: string, options: { pages?: number; pageSize?: number } = {}) {
+    const { messages, more } = await listMessages(token, query, options);
+    return { ids: messages.map((message) => message.id), more };
+}
+
+const LIST_HEADERS = ["From", "To", "Subject", "Date", "Reply-To", "Auto-Submitted", "X-Autoreply", "X-Autorespond", "X-Failed-Recipients", "Precedence"];
+
+/** One message: whole (`full`) or with only the `headers` asked for (`metadata`). */
+export function getMessage(token: string, id: string, format: "full" | "metadata" = "full", headers = LIST_HEADERS) {
     const params = new URLSearchParams({ format });
-    if (format === "metadata") {
-        for (const name of ["From", "To", "Subject", "Date", "Reply-To", "Auto-Submitted", "X-Autoreply", "X-Autorespond", "X-Failed-Recipients", "Precedence"]) params.append("metadataHeaders", name);
-    }
+    if (format === "metadata") for (const name of headers) params.append("metadataHeaders", name);
     return call<GmailMessage>(token, `/messages/${encodeURIComponent(id)}`, params);
+}
+
+/** The messages of a conversation, with their labels and times but nothing they say. */
+export async function getThreadMessages(token: string, threadId: string) {
+    const params = new URLSearchParams({ format: "minimal", fields: "messages(id,labelIds,internalDate)" });
+    const thread = await call<{ messages?: GmailMessage[] }>(token, `/threads/${encodeURIComponent(threadId)}`, params);
+    return thread.messages ?? [];
 }

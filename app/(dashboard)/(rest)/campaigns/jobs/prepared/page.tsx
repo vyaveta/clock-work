@@ -36,8 +36,9 @@ export default async function PreparedMailsPage() {
             Prepared mails
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Edit and review each message before sending it to the recruiter with
-            your resume attached.
+            Edit and review each message before sending it to the recruiter.
+            Applications go out with your resume attached, follow-ups in the
+            same conversation as the first email.
           </p>
         </div>
         <Link

@@ -3,7 +3,7 @@ import { ObjectId } from "mongodb";
 import prisma from "@/lib/db";
 import { getMongoDatabase } from "@/lib/mongodb";
 import { inngest } from "@/inngest/client";
-import { getOutreachCollection, outreachId } from "@/lib/outreach";
+import { getOutreachCollection, outreachId, type OutreachDraft } from "@/lib/outreach";
 import { addressesOf, preferFirst, recipientPool } from "../recipients";
 import { blockedBy, describeHeld, planJobSends, type Block } from "../send-limits";
 import { listingLink } from "../manual-job";
@@ -54,13 +54,20 @@ export async function resolveQueue(userId: string, request: QueueRequest): Promi
   return { ...rest, credentialId };
 }
 
-/** The jobs that already have an email queued, being sent or sent. */
-async function settledJobIds(userId: string, jobIds: string[]) {
+/** The emails these jobs have already: queued, being sent or sent. */
+async function earlierEmails(userId: string, jobIds: string[]) {
   const found = await (await getOutreachCollection())
-    .find({ userId, jobId: { $in: jobIds }, $or: [{ status: { $in: ["queued", "sending", "sent"] } }, { sentAt: { $exists: true } }] })
-    .project<{ jobId: string }>({ jobId: 1 })
+    .find({ userId, jobId: { $in: jobIds }, kind: { $ne: "follow_up" }, $or: [{ status: { $in: ["queued", "sending", "sent"] } }, { sentAt: { $exists: true } }] })
+    .project<Pick<OutreachDraft, "_id" | "jobId" | "contactEmail" | "reply">>({ jobId: 1, contactEmail: 1, reply: 1 })
     .toArray();
-  return new Set(found.map((draft) => draft.jobId));
+  const cameBack = (draft: (typeof found)[number]) => draft.reply?.outcome === "bounced";
+  return {
+    /** The jobs that need no other email. One that came back reached nobody, so its job can be written to at another address. */
+    settled: new Set(found.filter((draft) => !cameBack(draft)).map((draft) => draft.jobId)),
+    /** The addresses emails came back from, as "job:address". */
+    bounced: new Set(found.filter(cameBack).map((draft) => `${draft.jobId}:${draft.contactEmail.trim().toLowerCase()}`)),
+    ids: new Set(found.map((draft) => draft._id)),
+  };
 }
 
 /**
@@ -69,7 +76,7 @@ async function settledJobIds(userId: string, jobIds: string[]) {
  */
 async function chosenAddresses(userId: string, jobIds: string[]) {
   const unsent = await (await getOutreachCollection())
-    .find({ userId, jobId: { $in: jobIds }, status: { $in: ["drafted", "failed"] }, sentAt: { $exists: false } })
+    .find({ userId, jobId: { $in: jobIds }, kind: { $ne: "follow_up" }, status: { $in: ["drafted", "failed"] }, sentAt: { $exists: false } })
     .project<{ jobId: string; contactEmail?: string; updatedAt?: Date }>({ jobId: 1, contactEmail: 1, updatedAt: 1 })
     .toArray();
   const chosen = new Map<string, string>();
@@ -95,7 +102,7 @@ export async function runQueue(userId: string, { jobIds, provider, model, mode, 
   // Never email the same address twice, even for a different job at the same company.
   const contacted = await getContactedAddresses(userId);
   // A job that already has an email queued, being sent or sent gets no second one, whatever its other addresses.
-  const settled = await settledJobIds(userId, jobs.map((job) => String(job._id)));
+  const { settled, bounced, ids } = await earlierEmails(userId, jobs.map((job) => String(job._id)));
   const chosen = await chosenAddresses(userId, jobs.map((job) => String(job._id)));
   // A draft is written even when all of a job's addresses were emailed for another job only when asked for (see `includeEmailed`).
   const writeEmailed = includeEmailed && mode === "prepare";
@@ -106,9 +113,10 @@ export async function runQueue(userId: string, { jobIds, provider, model, mode, 
   let skipped = 0;
   const held: Pick<Block, "code">[] = [];
   for (const job of jobs) {
-    const emails = addressesOf(job.hrEmails);
-    if (!emails.length) continue;
-    if (settled.has(String(job._id))) { skipped++; continue; }
+    const listed = addressesOf(job.hrEmails);
+    if (!listed.length) continue;
+    const emails = listed.filter((email) => !bounced.has(`${job._id}:${email}`));
+    if (settled.has(String(job._id)) || !emails.length) { skipped++; continue; }
     const company = String(job.company ?? "");
     const found = recipientPool(emails, {
       isBlocked: (email) => Boolean(blockedBy(doNotContact, { email, company })),
@@ -151,7 +159,10 @@ export async function runQueue(userId: string, { jobIds, provider, model, mode, 
   // One id for this press of the button, so the campaign page can list what it queued and how far each has got.
   const batchId = crypto.randomUUID();
   for (const [place, { email, job, sendAt }] of accepted.entries()) {
-    const id = outreachId(userId, String(job._id), email);
+    // The id is made from the address a draft is first queued for. It may be taken by an email that was then sent to
+    // another address and came back: that one is kept, as every email that was sent is.
+    let id = outreachId(userId, String(job._id), email);
+    for (let next = 2; ids.has(id); next++) id = `${outreachId(userId, String(job._id), email)}:${next}`;
     const queueId = crypto.randomUUID();
     await drafts.updateOne({ _id: id }, {
       $set: {
@@ -166,7 +177,7 @@ export async function runQueue(userId: string, { jobIds, provider, model, mode, 
     }, { upsert: true });
     // One unsent draft per job: those written earlier for the job's other addresses give way to this one. A draft that
     // reached Gmail (it has a `sentAt`) is a record of a real email and is never removed.
-    await drafts.deleteMany({ userId, jobId: String(job._id), _id: { $ne: id }, status: { $in: ["drafted", "failed"] }, sentAt: { $exists: false } });
+    await drafts.deleteMany({ userId, jobId: String(job._id), _id: { $ne: id }, kind: { $ne: "follow_up" }, status: { $in: ["drafted", "failed"] }, sentAt: { $exists: false } });
     events.push({ name: "campaign/outreach.process", data: { id, userId, mode, queueId } });
     draftIds.push(id);
   }

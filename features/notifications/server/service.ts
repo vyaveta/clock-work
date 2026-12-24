@@ -1,6 +1,7 @@
 import "server-only";
 import prisma from "@/lib/db";
 import { ExecutionStatus, NotificationType } from "@/lib/generated/prisma/enums";
+import { headlineOf, jobName, type ReplyOutcome } from "@/features/campaigns/replies";
 import { describeReset, type LimitHit } from "@/features/executions/limits";
 import { isProfilePublic } from "@/features/explore/server/public-data";
 import { NOTIFICATION_KEEP_DAYS, PUSH_COOLDOWN_MS } from "../lib/constants";
@@ -39,6 +40,8 @@ type Draft = {
     eventKey?: string;
     /** Add to the person's unread notification about the same workflow, if there is one, instead of making another. */
     merge?: boolean;
+    /** The same for a kind that is about no workflow: all of them add up in one while it is unread. */
+    mergeAll?: boolean;
     fields: {
         actorId?: string;
         workflowId?: string | null;
@@ -77,7 +80,7 @@ async function deliver(draft: Draft) {
     const eventKey = draft.eventKey ?? draft.dedupeKey;
     // While a notification of this kind about this workflow is unread it stays "open", and the next event joins it.
     // The database allows one open notification for each key, so events that arrive at the same moment can't each make one.
-    const mergeKey = draft.merge && draft.fields.workflowId ? `${draft.type}:${draft.fields.workflowId}` : null;
+    const mergeKey = draft.mergeAll ? draft.type : draft.merge && draft.fields.workflowId ? `${draft.type}:${draft.fields.workflowId}` : null;
 
     /** Adds the event to the open notification. Null when there is none, `DUPLICATE` when this event is already counted in it. */
     const join = async () => {
@@ -289,6 +292,27 @@ export function notifyJobSearchComputer(input: {
         }),
         ...input.adminIds.map((userId) => tell({ userId, dedupeKey: `job-wait-admin:${day}`, fields: { detail: "Someone else's job search needs it." } })),
     ]);
+}
+
+/** Tells someone what came back for one of their job emails. Once for each message. */
+export function notifyJobReply(input: { userId: string; messageId: string; outcome: ReplyOutcome; jobTitle: string; company: string; email: string; excerpt?: string }) {
+    return attempt("job reply", async () => {
+        const type = NotificationType.JOB_REPLY;
+        const fields = { subject: headlineOf(input), detail: input.excerpt ? clip(input.excerpt, 200) : null };
+        await deliver({ type, userId: input.userId, dedupeKey: `job-reply:${input.messageId}`, fields, text: () => renderNotification({ ...BLANK, type, ...fields }) });
+    });
+}
+
+/** Tells someone a follow-up waits for them. While that is unread, the next one adds to it. */
+export function notifyFollowUpReady(input: { userId: string; draftId: string; jobTitle: string; company: string }) {
+    return attempt("follow-up", async () => {
+        const type = NotificationType.JOB_FOLLOW_UP;
+        const fields = { subject: jobName(input) };
+        await deliver({
+            type, userId: input.userId, dedupeKey: `job-follow-up:${input.draftId}`, mergeAll: true, fields,
+            text: (count) => renderNotification({ ...BLANK, type, count, ...fields }),
+        });
+    });
 }
 
 /** What the notification says about a limit. Written once, when it happens, so it doesn't count down hours that are gone by the time it is read. */

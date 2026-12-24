@@ -1,5 +1,5 @@
 import "server-only";
-import { listOutreachDrafts, type OutreachDraft } from "@/lib/outreach";
+import { getOutreachCollection, listOutreachDrafts, type OutreachDraft } from "@/lib/outreach";
 import { choicesFor, groupByJob } from "../recipients";
 import { currentReason } from "../send-limits";
 import { jobAddresses } from "./recipients";
@@ -25,6 +25,8 @@ export type ReviewDraft = {
     /** Why the last try to send it was held back. */
     error: string;
     attachment: NonNullable<OutreachDraft["attachment"]>;
+    /** Set on a follow-up: the email it goes after, and whether an AI wrote it or the app itself. */
+    followUp: { sentAt: string; subject: string; body: string; fromTemplate: boolean } | null;
 };
 
 /**
@@ -33,23 +35,30 @@ export type ReviewDraft = {
  */
 export async function getReviewDrafts(userId: string): Promise<ReviewDraft[]> {
     const groups = groupByJob((await listOutreachDrafts(userId)).filter((draft) => draft.status === "drafted"));
-    const [listed, contacted] = await Promise.all([
+    const followed = groups.flatMap(({ draft }) => draft.followsUp ?? []);
+    const [listed, contacted, firsts] = await Promise.all([
         jobAddresses(userId, groups.map(({ draft }) => draft.jobId)).catch((error) => {
             // Without the job's addresses a card offers the ones its drafts have, and the page still opens.
             console.error("Could not read the addresses of the jobs", error instanceof Error ? error.name : "Error");
             return new Map<string, string[]>();
         }),
         getContactedAddresses(userId),
+        followed.length ? (await getOutreachCollection()).find({ _id: { $in: followed }, userId }).toArray() : [],
     ]);
+    const firstOf = new Map(firsts.map((first) => [first._id, first]));
     return groups.map(({ draft, extras }) => {
-        const choices = choicesFor(listed.get(draft.jobId) ?? [], draft.contactEmail, extras.map((extra) => extra.contactEmail));
+        const first = firstOf.get(draft.followsUp ?? "");
+        // A follow-up goes to whoever got the first email, so there is nothing to choose and "already emailed" is no warning.
+        const choices = draft.kind === "follow_up"
+            ? [draft.contactEmail.trim().toLowerCase()]
+            : choicesFor(listed.get(draft.jobId) ?? [], draft.contactEmail, extras.map((extra) => extra.contactEmail));
         return {
             id: draft._id,
             jobTitle: draft.jobTitle,
             company: draft.company,
             contactEmail: draft.contactEmail.trim().toLowerCase(),
             choices,
-            emailed: choices.filter((email) => contacted.has(email)),
+            emailed: draft.kind === "follow_up" ? [] : choices.filter((email) => contacted.has(email)),
             jobUrl: draft.jobUrl,
             provider: draft.provider,
             model: draft.model,
@@ -59,6 +68,9 @@ export async function getReviewDrafts(userId: string): Promise<ReviewDraft[]> {
             // A draft held back while the app still had a daily limit keeps those words in the database; they are not shown.
             error: currentReason(draft.error),
             attachment: draft.attachment ?? { type: "resume" as const },
+            followUp: draft.kind === "follow_up"
+                ? { sentAt: first ? new Date(first.sentAt ?? first.updatedAt).toISOString() : "", subject: first?.subject ?? "", body: first?.body ?? "", fromTemplate: draft.fromTemplate === true }
+                : null,
         };
     });
 }

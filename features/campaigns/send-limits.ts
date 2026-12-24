@@ -152,13 +152,16 @@ export function checkSend(to: Recipient, history: PastSend[], doNotContact: stri
 export const nextTurn = (lastAt: number, now: number, random = Math.random) =>
     lastAt ? Math.max(now, lastAt + SEND_LIMITS.gapMs + Math.round(random() * SEND_LIMITS.jitterMs)) : now;
 
-/** Splits recipients into those that can be queued, each with its send time, and those held back. */
-export function planSends<T extends Recipient>(recipients: T[], history: PastSend[], doNotContact: string[], now: number, random = Math.random, { anyway = false } = {}) {
+/**
+ * Splits recipients into those that can be queued, each with its send time, and those held back. `again` marks a
+ * follow-up: its address was emailed before, on purpose. The limit per company still counts it.
+ */
+export function planSends<T extends Recipient & { again?: boolean }>(recipients: T[], history: PastSend[], doNotContact: string[], now: number, random = Math.random, { anyway = false } = {}) {
     const sends = [...history];
     const accepted: (T & { sendAt: number })[] = [];
     const held: (T & Block)[] = [];
     for (const to of recipients) {
-        const block = checkSend(to, sends, doNotContact, now, { onceOnly: true, anyway });
+        const block = checkSend(to, sends, doNotContact, now, { onceOnly: !to.again, anyway });
         if (block) {
             held.push({ ...to, ...block });
             continue;

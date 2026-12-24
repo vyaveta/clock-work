@@ -79,6 +79,9 @@ const PAGE_NAMES: Record<string, string[]> = {
     "job listings",
     "job applications",
     "applications",
+    "job replies",
+    "job answers",
+    "reply tracker",
   ],
   "/campaigns/learning": [
     "learning campaign",
@@ -159,10 +162,10 @@ const PAGE_ABOUT: Record<string, string> = {
   "/assets": "their pictures, videos and files for posts",
   "/executions": "past runs of all their workflows",
   "/emails": "emails their workflows sent",
-  "/campaigns/jobs": "their job list, writing and sending applications",
+  "/campaigns/jobs": "their job list, sending applications, answers",
   "/campaigns/learning/languages":
     "words, practice and role-plays in languages they learn",
-  "/campaigns/jobs/prepared": "applications that are written and not sent",
+  "/campaigns/jobs/prepared": "applications and follow-ups still to send",
   "/campaigns/jobs/profile": "their resume, and answers for applications",
   "/explore": "workflows other people shared",
   "/pika": "your voice, your AI, how you answer",

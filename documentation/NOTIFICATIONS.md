@@ -1,6 +1,6 @@
 # Notifications, following and What's new
 
-People can **follow** each other from their profiles. Clock Work tells you when someone **follows you** or **stars your workflow**, when a **run of your workflow fails** (or finishes, if you ask for that), and when you **reach your run limit**. An admin can post **What's new** for everyone when a feature is added. Each of these is a *notification*: it appears in a list on the **Notifications** page, and, if you turn it on, also as a **push message** on your phone or computer, even when Clock Work isn't open.
+People can **follow** each other from their profiles. Clock Work tells you when someone **follows you** or **stars your workflow**, when a company **answers one of your job emails**, when a **run of your workflow fails** (or finishes, if you ask for that), and when you **reach your run limit**. An admin can post **What's new** for everyone when a feature is added. Each of these is a *notification*: it appears in a list on the **Notifications** page, and, if you turn it on, also as a **push message** on your phone or computer, even when Clock Work isn't open.
 
 **Everything here is free**: push messages are carried by the browsers' own push services, so there is no account to pay for. **Nothing ever pops up inside the app**: no toast, no dialog, no banner when you open Clock Work, not even for What's new. A number appears on a bell and in the sidebar, and you look when you want to.
 
@@ -26,6 +26,8 @@ People can **follow** each other from their profiles. Clock Work tells you when 
 | **Finished runs** | A run of one of your workflows finishes without a problem. | **Off.** A workflow on a schedule would fill your list, so you opt in. |
 | **Run limit reached** | Your schedules and triggers are paused because you used up your daily or monthly runs. Once for each day or month. | In the app and push |
 | **Job search computer off** | A scheduled or triggered job search can't reach the computer that searches some job boards: when it starts waiting, and if it goes on without it. While unread, later ones about the same workflow join it. Admins are told too, at most once a day. See [the job scraper](JOB_SCRAPER.md#when-it-is-not-running). | In the app and push |
+| **Answers to job emails** | A company answers one of your job emails, or an email comes back because it couldn't be delivered. It shows the first words of the answer. Only while the [reply tracker](JOB_REPLIES.md) is on, and only for answers of the last two days. | In the app and push |
+| **Follow-ups to review** | A follow-up to a job email nobody answered is written and waits for you. While unread, later ones join it. | In the app only |
 | **What's new** | News from the Clock Work team about new features. | In the app and push |
 
 Runs mean runs of your workflows. Job-search campaign emails are not runs of a workflow, and a run you cancelled is not news.
@@ -115,10 +117,10 @@ Push needs a pair of **VAPID keys**, which tell push services who is sending. It
 
 ## How it works
 
-- **One place makes notifications.** `features/notifications/server/service.ts` has `notifyFollow`, `notifyStar`, `notifyRunFinished` and `notifyLimitReached`. Each one first reads the person's own settings, makes the notification and, if they allow push and it is set up, sends it. **None of them ever throws:** a notification that can't be made is logged and dropped, and never costs anybody a follow, a star or a run.
-- **Where they are called.** `people.setFollow` and `explore.setStar` (only when the follow or star was really new). `finishExecution` in `features/executions/server/history.ts`, which every way a run can end passes through, for runs whose source is `workflow`. `recordSkippedRun` in the same file, for a run skipped by a limit.
-- **Once is once.** Each notification has a `dedupeKey` (`follow:<person>`, `star:<person>:<workflow>`, `run:<run>`, `limit:<day|month>:<reset time>`, `announcement:<id>`) that is unique for each person, so a double click or a retried step can't make two.
-- **Runs join.** An unread run notification has a `mergeKey` (`RUN_FAILED:<workflow>`), unique for each person. The next failure of that workflow adds to it instead of making another: the count goes up, the time and the error are replaced. Because the **database** enforces it, failures that arrive at the same moment still make one notification and one push. Reading a notification clears its key, so the next failure starts a new one. The count is a tally, not an audit: the same event arriving again right after is ignored, but a retry that arrives after other runs joined may count twice.
+- **One place makes notifications.** `features/notifications/server/service.ts` has `notifyFollow`, `notifyStar`, `notifyRunFinished`, `notifyLimitReached`, `notifyJobReply` and `notifyFollowUpReady`. Each one first reads the person's own settings, makes the notification and, if they allow push and it is set up, sends it. **None of them ever throws:** a notification that can't be made is logged and dropped, and never costs anybody a follow, a star or a run.
+- **Where they are called.** `people.setFollow` and `explore.setStar` (only when the follow or star was really new). `finishExecution` in `features/executions/server/history.ts`, which every way a run can end passes through, for runs whose source is `workflow`. `recordSkippedRun` in the same file, for a run skipped by a limit. For the job campaign, the check for answers (`features/campaigns/server/reply-check.ts`) and the background task that writes follow-ups (`inngest/outreach.ts`).
+- **Once is once.** Each notification has a `dedupeKey` (`follow:<person>`, `star:<person>:<workflow>`, `run:<run>`, `limit:<day|month>:<reset time>`, `announcement:<id>`, `job-reply:<message>`, `job-follow-up:<draft>`) that is unique for each person, so a double click or a retried step can't make two.
+- **Runs join.** An unread run notification has a `mergeKey` (`RUN_FAILED:<workflow>`), unique for each person. The next failure of that workflow adds to it instead of making another: the count goes up, the time and the error are replaced. Because the **database** enforces it, failures that arrive at the same moment still make one notification and one push. Reading a notification clears its key, so the next failure starts a new one. Follow-ups join in the same way, all of them in one (`JOB_FOLLOW_UP`). The count is a tally, not an audit: the same event arriving again right after is ignored, but a retry that arrives after other runs joined may count twice.
 - **Push is claimed.** Before sending, the row is claimed with one update (`pushedAt` must be empty or older than 15 minutes), so a push goes out once however many events arrive together.
 - **Push goes after the response.** A click on Star or Follow never waits for someone's phone: delivery runs through `after()` once the response is sent (`server/after.ts`), and inline where there is no request (scripts, tests).
 - **Names respect profiles.** A person's name is used only while their profile is public (`visibleActor`, and `author()` when listing). A notification stores who did it, not their name, so a later change of name or of privacy applies at once.
@@ -149,10 +151,10 @@ Push needs a pair of **VAPID keys**, which tell push services who is sending. It
 
 | File | What it holds |
 | --- | --- |
-| `features/notifications/lib/types.ts` | The seven kinds, their wording, their defaults and groups, and how "push needs the list" is applied. Shared by Settings and the server, so what Settings shows is what the server does |
+| `features/notifications/lib/types.ts` | The nine kinds, their wording, their defaults and groups, and how "push needs the list" is applied. Shared by Settings and the server, so what Settings shows is what the server does |
 | `features/notifications/lib/copy.ts` | What each notification says, from what was recorded. The list and the push read the same |
 | `features/notifications/lib/link.ts`, `endpoint.ts`, `constants.ts` | The link rule, the push-address rule, and the numbers |
-| `features/notifications/server/service.ts` | `notifyFollow`, `notifyStar`, `notifyRunFinished`, `notifyLimitReached`, `notifyJobSearchComputer` |
+| `features/notifications/server/service.ts` | `notifyFollow`, `notifyStar`, `notifyRunFinished`, `notifyLimitReached`, `notifyJobSearchComputer`, `notifyJobReply`, `notifyFollowUpReady` |
 | `features/notifications/server/push.ts` | VAPID settings, `sendPush`, `sendPushToUser` |
 | `features/notifications/server/after.ts` | Runs work after the response |
 | `features/notifications/server/routers.ts` | `notifications`: `list`, `unreadCount`, `markRead`, `markAllRead`, `dismiss`, `settings`, `setSetting`, `pushStatus`, `subscribe`, `unsubscribe`, `sendTest` |

@@ -33,8 +33,9 @@ export async function POST(request: Request) {
   const now = Date.now();
   // An address emailed long ago is outside the history window, but still counts as already emailed.
   const contacted = await getContactedAddresses(userId);
-  const candidates = drafts.map((draft) => ({ id: draft._id, email: draft.contactEmail, company: draft.company }));
-  const fresh = anyway ? candidates : candidates.filter((draft) => !contacted.has(draft.email.toLowerCase()));
+  // A follow-up goes to an address that was emailed before, which is the point of it.
+  const candidates = drafts.map((draft) => ({ id: draft._id, email: draft.contactEmail, company: draft.company, again: draft.kind === "follow_up" }));
+  const fresh = anyway ? candidates : candidates.filter((draft) => draft.again || !contacted.has(draft.email.toLowerCase()));
   const plan = planSends(fresh, await getSendHistory(userId, now), await getDoNotContact(userId), now, Math.random, { anyway });
   const held = [
     ...candidates.filter((draft) => !fresh.includes(draft)).map((draft) => ({ ...draft, code: "address" as const, reason: addressReason(draft.email) })),

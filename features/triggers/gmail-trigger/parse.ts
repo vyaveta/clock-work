@@ -70,10 +70,11 @@ export function parseAddress(value: string) {
     return { name, email };
 }
 
-const headerOf = (part: GmailPart | undefined, name: string) =>
+export const headerOf = (part: GmailPart | undefined, name: string) =>
     part?.headers?.find((header) => header.name.toLowerCase() === name)?.value;
 
-function decodeBody(part: GmailPart) {
+/** The text of one part, in its own character set. "" when Gmail left it out, as it does with attachments. */
+export function decodeBody(part: GmailPart) {
     const data = part.body?.data;
     if (!data) return "";
     const bytes = Buffer.from(data, "base64url");
