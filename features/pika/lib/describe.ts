@@ -1,5 +1,7 @@
 /** Steps in words: on the buttons to choose between, and in the question before something is done. */
 import { describeDelay } from "@/features/executions/components/delay/config"
+import { clockHere } from "@/features/quests/lib/clock"
+import { NO_DAY, readQuest, whenOf } from "@/features/quests/lib/quick-add"
 import type { Step, StepSpec } from "./commands"
 import { GUIDES } from "./guides"
 import {
@@ -104,6 +106,17 @@ export function describeStep(step: Step): string {
       return `${{ practice: "Practise", talk: "Talk in", learn: "Learn" }[step.with.part ?? "learn"]} ${step.with.name}`
     case "open_learning_plan":
       return `Open your ${step.with.name} plan`
+    case "plan_life":
+      return "Talk about it in Life Quests"
+    case "add_quest": {
+      const clock = clockHere()
+      const quest = readQuest(step.with, clock)
+      if (!quest) return "Add a quest"
+      const when = whenOf(quest, clock.today)
+      return `Add ${quoted(quest.title)} to your quests${when === NO_DAY ? "" : ` (${when})`}`
+    }
+    case "finish_quest":
+      return `Mark ${quoted(step.with.name)} as done`
     case "open_file":
       return step.with.name
         ? `Open ${quoted(step.with.name)}`
@@ -139,7 +152,9 @@ export function describeStep(step: Step): string {
         ? "Switch the theme"
         : `Use the ${step.with.theme} theme`
     case "check":
-      return `Check ${step.with.what}`
+      return step.with.what === "quests"
+        ? "See what is on today"
+        : `Check ${step.with.what}`
     case "go_back":
       return "Go back"
     case "set_speech":

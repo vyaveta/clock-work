@@ -159,7 +159,7 @@ export function explainPostgres(
 }
 
 export const NO_VECTOR =
-  "This Postgres doesn't have pgvector, the part that makes it a vector database. Neon and Supabase have it on their free plans."
+  "This Postgres doesn't have pgvector, which finds the right parts of a file. Neon and Supabase have it on their free plans."
 
 const certificateFor = ({
   host,
@@ -299,8 +299,8 @@ export type PostgresCheck =
   | { ok: true; note: string }
   | { ok: false; message: string }
 
-/** Connects, signs in and looks for pgvector, without changing anything in the database. */
-export async function checkVectorDatabase(
+/** Connects, signs in and looks at what it can do, without changing anything in the database. */
+export async function checkPostgres(
   url: string,
   options: OpenOptions = {}
 ): Promise<PostgresCheck> {
@@ -319,7 +319,6 @@ export async function checkVectorDatabase(
         ),
       options
     )
-    if (!found.vector) return { ok: false, message: NO_VECTOR }
     if (!found.creates)
       return {
         ok: false,
@@ -329,7 +328,9 @@ export async function checkVectorDatabase(
     const version = found.version.split(/[ .]/)[0]
     return {
       ok: true,
-      note: `Works: Postgres ${version} with pgvector ${found.vector}`,
+      note: found.vector
+        ? `Works: Postgres ${version} with pgvector ${found.vector}`
+        : `Works for quests: Postgres ${version}. Talking about files also needs pgvector, which it doesn't have.`,
     }
   } catch (error) {
     return {

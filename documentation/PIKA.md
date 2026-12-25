@@ -1,6 +1,6 @@
 # Pika
 
-**Pika** is the assistant built into Clock Work. Type or say what you want, and it does it on the page in front of you. It can use every page of the app the way you do: open it, press its buttons, fill in its forms, change its settings. It also builds workflows, starts learning plans, talks with you in the language you learn, explains your PDFs and Word files, looks things up and plays music.
+**Pika** is the assistant built into Clock Work. Type or say what you want, and it does it on the page in front of you. It can use every page of the app the way you do: open it, press its buttons, fill in its forms, change its settings. It also builds workflows, starts learning plans, turns what is going on in your life into quests, talks with you in the language you learn, explains your PDFs and Word files, looks things up and plays music.
 
 It works for everyone with no key and at no cost. An AI, better voices and live conversations are optional, and run only on each person's own keys, saved under **Credentials**. There is nothing to add to `.env`.
 
@@ -38,7 +38,9 @@ Then restart the app. This adds two tables and two kinds of credential (ElevenLa
 | "Open credentials", "Find my invoice workflows", "Add my Gemini key" | Goes there |
 | "How many runs do I have left?", "What should I study next?" | Looks it up |
 | "Explain my lease PDF", "What does my lease say about the deposit?" | Reads the [files you gave it](./FILE_CHATS.md), and says which page it is on |
-| "How do I make a vector database?", "How do I connect an AI?" | Shows the steps, with a button to where they end |
+| "Help me plan my semester", "I need to renew my passport by March", "Remind me to call the bank tomorrow at 10" | Talks it through in [Life Quests](./LIFE_QUESTS.md), or adds the quest once you say yes |
+| "What's on my list today?", "I finished the eye test" | Reads it to you, or ticks it off once you say yes |
+| "How do I make a free database?", "How do I connect an AI?" | Shows the steps, with a button to where they end |
 | "Play lo-fi", "Volume 30", "Dark mode", "Mute yourself" | Does it |
 
 **It always asks before** it saves, sends, runs or renames something, or makes a new workflow with steps in it. **It can't delete anything**, and it never asks for a key: "add my Gemini key" opens the form for it. If the open workflow has unsaved changes, it asks whether to save them before it leaves.
@@ -119,7 +121,7 @@ When there are several keys for one service, the newest is used unless you pick 
 ## Privacy
 
 - **Keys stay on the server**, encrypted. Only a live conversation connects the browser to a service directly, with a token that works once and for half an hour.
-- **An AI gets** the last few messages, the page you are on, the time, and the names of your workflows, learning plans and languages, and the open workflow's steps. When you ask about a file, also the parts of it that matter. Never a key or a run's data. A password or a key that you type to Pika isn't passed on either.
+- **An AI gets** the last few messages, the page you are on, the time, and the names of your workflows, learning plans and languages, and the open workflow's steps. When you ask about a file, also the parts of it that matter. Your quests go to it only when you talk about them in Life Quests. Never a key or a run's data. A password or a key that you type to Pika isn't passed on either.
 - **To use a page, an AI is told what is on it:** the names of its buttons, fields and lists, and whether a field is filled in, not with what. The text of a page only after you say yes. It isn't told the names in lists of people, sent emails, runs and saved credentials, only how many there are. It learns one when you say it, or when you open a window about it.
 - **Your voice goes to the service that listens.** With **This browser** that is the browser's maker: Google, for Chrome. Kokoro speaks on your device and sends nothing.
 - Google may use what is said on Gemini's free tier to improve its products.
@@ -140,8 +142,9 @@ When there are several keys for one service, the newest is used unless you pick 
 | `features/pika/lib/screen.ts` | Names for what is on a page: finding one by what people say, and what an AI is told |
 | `features/pika/lib/chain.ts`, `client/{listen,speak}.ts` | Falling through to the next service |
 | `features/pika/services.ts` | The services, their models, voices and limits |
-| `features/pika/lib/guides.ts` | Setting things up step by step: a vector database, an AI, files |
+| `features/pika/lib/guides.ts` | Setting things up step by step: a database, an AI, files, quests |
 | `features/documents/` | Files ([FILE_CHATS.md](./FILE_CHATS.md)) |
+| `features/quests/` | Quests ([LIFE_QUESTS.md](./LIFE_QUESTS.md)) |
 | `features/languages/` | Languages, and Pika's part in a conversation ([LANGUAGES.md](./LANGUAGES.md)) |
 | `features/pika/server/`, `app/api/pika/` | Calls to the services, with the person's own key |
 | `public/pika/` | The microphone reader and the Kokoro worker, which run outside the page |

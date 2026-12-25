@@ -128,6 +128,7 @@ test("every example works without an AI", () => {
       "/campaigns/learning/languages",
       "/campaigns/learning/languages/zh",
       "/campaigns/learning/languages/zh-Hant",
+      "/campaigns/quests",
       "/assets",
       "/admin",
       "/settings",

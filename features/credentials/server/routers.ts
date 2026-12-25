@@ -14,7 +14,7 @@ import { isWebhookType, maskWebhook, parseWebhookUrl } from "@/features/chat/web
 import { PHONE_NUMBER_ID_PATTERN } from "@/features/chat/whatsapp";
 import { maskPostgresUrl, parsePostgresUrl } from "@/features/databases/postgres";
 import { maskRedisUrl, parseRedisUrl } from "@/features/databases/redis";
-import { checkVectorDatabase } from "@/features/databases/server/postgres";
+import { checkPostgres } from "@/features/databases/server/postgres";
 import { checkRedis } from "@/features/databases/server/redis";
 import { checkSupabase } from "@/features/databases/server/supabase";
 import { KEY_CHARACTERS, parseProjectUrl, supabaseKeyRole } from "@/features/databases/supabase";
@@ -193,11 +193,11 @@ async function verifyRedis(url: string): Promise<CredentialDetails> {
     return { hint: maskRedisUrl(parsed.target) };
 }
 
-/** The same for a vector database. What is saved is only the URL, also when it was pasted inside a command. */
-async function verifyVectorDatabase(pasted: string) {
+/** The same for a Postgres database. What is saved is only the URL, also when it was pasted inside a command. */
+async function verifyPostgres(pasted: string) {
     const parsed = parsePostgresUrl(pasted);
     if (!parsed.ok) throw fieldError("value", parsed.message);
-    const check = await checkVectorDatabase(parsed.url);
+    const check = await checkPostgres(parsed.url);
     if (!check.ok) throw fieldError("value", check.message);
     return { value: encrypt(parsed.url), details: compact({ hint: maskPostgresUrl(parsed.target) }) };
 }
@@ -378,7 +378,7 @@ export const credentialsRouter = createTRPCRouter({
 
             if (input.type === CredentialType.VECTOR_DB) {
                 // The whole URL is the secret here too.
-                const found = await verifyVectorDatabase(input.value);
+                const found = await verifyPostgres(input.value);
                 return prisma.credential.create({ data: { name: input.name, type: input.type, userId, ...found }, select: publicFields }).catch(needsUpdate);
             }
 
@@ -512,7 +512,7 @@ export const credentialsRouter = createTRPCRouter({
                     details = compact(found);
                 }
             } else if (existing.type === CredentialType.VECTOR_DB) {
-                if (input.value) ({ value, details } = await verifyVectorDatabase(input.value));
+                if (input.value) ({ value, details } = await verifyPostgres(input.value));
             } else if (existing.type === CredentialType.TWILIO) {
                 const secret = input.value ? checkedSecret(existing.type, input.value) : undefined;
                 const accountSid = input.accountSid ?? saved.accountSid ?? "";

@@ -55,7 +55,8 @@ export const NotificationType = {
   ANNOUNCEMENT: 'ANNOUNCEMENT',
   JOB_SEARCH_WAITING: 'JOB_SEARCH_WAITING',
   JOB_REPLY: 'JOB_REPLY',
-  JOB_FOLLOW_UP: 'JOB_FOLLOW_UP'
+  JOB_FOLLOW_UP: 'JOB_FOLLOW_UP',
+  QUEST_REMINDER: 'QUEST_REMINDER'
 } as const
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]

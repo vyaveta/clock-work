@@ -37,7 +37,7 @@ export function NotificationsView() {
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Notifications</h1>
                     <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-                        New followers and stars, how your workflows are doing, answers to your job emails, and news from the Clock Work team.
+                        New followers and stars, how your workflows are doing, answers to your job emails, your quests for the day, and news from the Clock Work team.
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -120,7 +120,7 @@ function Empty({ filter }: { filter: Filter }) {
             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
                 {filter === "unread"
                     ? "Everything has been read."
-                    : "When someone follows you or stars one of your workflows, when a run fails, or when there's news from the team, it shows up here."}
+                    : "When someone follows you or stars one of your workflows, when a run fails, when a quest is due, or when there's news from the team, it shows up here."}
             </p>
         </div>
     )

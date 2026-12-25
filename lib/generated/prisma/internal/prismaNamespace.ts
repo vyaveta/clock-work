@@ -3392,7 +3392,8 @@ export const PushSubscriptionScalarFieldEnum = {
   p256dh: 'p256dh',
   auth: 'auth',
   userAgent: 'userAgent',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  sessionId: 'sessionId'
 } as const
 
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]

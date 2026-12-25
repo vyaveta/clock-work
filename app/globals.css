@@ -331,6 +331,25 @@
     }
 }
 
+/* Paper that falls when a quest is finished (features/quests/components/celebration.tsx). */
+.quest-confetti {
+    position: absolute;
+    top: -0.75rem;
+    width: 0.4rem;
+    height: 0.65rem;
+    opacity: 0;
+    animation: quest-confetti 1.9s cubic-bezier(0.2, 0.5, 0.6, 1) both;
+}
+@keyframes quest-confetti {
+    0% { opacity: 1; transform: translateY(0) rotate(var(--turn)); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(26rem) rotate(calc(var(--turn) + 540deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .quest-confetti { display: none; }
+}
+:root[data-motion="reduce"] .quest-confetti { display: none; }
+
 /* A ring around what Pika presses, fills in or means (features/pika/client/page.ts). */
 .pika-point {
     position: fixed;

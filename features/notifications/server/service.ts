@@ -51,6 +51,8 @@ type Draft = {
     };
     /** What it says, for a push. `count` is how many events the notification stands for now. */
     text: (count: number) => Rendered;
+    /** Only these of the person's devices get a push, by id. Left out: all of them. */
+    devices?: string[] | null;
 };
 
 const isUniqueViolation = (error: unknown) => (error as { code?: string } | null)?.code === "P2002";
@@ -167,7 +169,7 @@ async function deliver(draft: Draft) {
         body: text.body,
         url: text.href ?? "/notifications",
         tag: notificationId,
-    }));
+    }, draft.devices));
 }
 
 /** The person who did something, as someone else may see them: null when their profile is private or they are gone. */
@@ -311,6 +313,29 @@ export function notifyFollowUpReady(input: { userId: string; draftId: string; jo
         await deliver({
             type, userId: input.userId, dedupeKey: `job-follow-up:${input.draftId}`, mergeAll: true, fields,
             text: (count) => renderNotification({ ...BLANK, type, count, ...fields }),
+        });
+    });
+}
+
+/** A reminder of a quest says what is due that day, so an unread one from the day before is old news. */
+const QUEST_NEWS_MS = 12 * 60 * 60_000;
+
+/**
+ * Reminds someone of their quests, on the devices they chose. `key` names the reminder ("quest:morning:2026-12-24"),
+ * so it is never sent twice. Older ones are marked as read, or a few days away would fill the list with them.
+ */
+export function notifyQuests(input: { userId: string; key: string; title: string; body: string; href: string; devices: string[] | null }) {
+    return attempt("quest", async () => {
+        const type = NotificationType.QUEST_REMINDER;
+        await prisma.notification.updateMany({
+            where: { userId: input.userId, type, readAt: null, occurredAt: { lt: new Date(Date.now() - QUEST_NEWS_MS) } },
+            data: { readAt: new Date() },
+        });
+        const fields = { subject: clip(input.title, 160), detail: clip(input.body, 300) || null };
+        await deliver({
+            type, userId: input.userId, dedupeKey: input.key, fields, devices: input.devices,
+            // A push opens the very quest. The list has no room for its address, and opens the day.
+            text: () => ({ ...renderNotification({ ...BLANK, type, ...fields }), href: input.href }),
         });
     });
 }

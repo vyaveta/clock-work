@@ -10,6 +10,7 @@ import { languageOf } from "@/features/languages/lib/catalog"
 import { talkPage } from "@/features/languages/lib/pages"
 import { FILES_PAGE } from "@/features/pika/lib/guides"
 import { SERVICES, readNeed, type Job } from "@/features/pika/services"
+import { MOVE_QUESTS, QUESTS_PAGE } from "@/features/quests/options"
 import { CREDENTIAL_TYPES } from "../credential-types"
 import { useOwnedCredentials } from "../hooks/use-credentials"
 import { newCredentialParams } from "../params"
@@ -32,8 +33,8 @@ function talkNeed(wanted: string | null, type: CredentialType | null) {
 }
 
 /**
- * What is waiting for the new key: something Pika does (`?for=speak:gemini`), someone's files (`?for=files`), or a
- * conversation in a language.
+ * What is waiting for the new key: something Pika does (`?for=speak:gemini`), someone's files (`?for=files`) or
+ * quests (`?for=quests`, or `?for=quests:move` to take them to another database), or a conversation in a language.
  */
 function needOf(wanted: string | null, type: CredentialType | null) {
     if (wanted === "files" && type) {
@@ -44,6 +45,23 @@ function needOf(wanted: string | null, type: CredentialType | null) {
                 : type === "VECTOR_DB" ? "The text of your files is kept here. Once it is saved, you go back and add your first file."
                     : null,
             href: ai ? `${FILES_PAGE}?use=think:${ai.id}` : FILES_PAGE,
+        }
+    }
+    if (wanted === "quests:move" && type === "VECTOR_DB") {
+        return {
+            back: { label: "Life Quests", href: `${QUESTS_PAGE}?tab=settings` },
+            purpose: "Once it is saved, you go back and can bring your quests along.",
+            href: MOVE_QUESTS,
+        }
+    }
+    if (wanted === "quests" && type) {
+        const ai = SERVICES.think.find((service) => service.credential === type)
+        return {
+            back: { label: "Life Quests", href: QUESTS_PAGE },
+            purpose: ai ? "Pika starts using it as soon as it is saved, and you go back to talk about what is going on."
+                : type === "VECTOR_DB" ? "Your quests, your points and what you tell Pika are kept here. Once it is saved, you go back and start."
+                    : null,
+            href: ai ? `${QUESTS_PAGE}?use=think:${ai.id}` : QUESTS_PAGE,
         }
     }
     const talk = talkNeed(wanted, type)

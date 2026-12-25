@@ -12,7 +12,7 @@ export type RenderInput = {
     type: NotificationType
     /** How many events the notification stands for. */
     count: number
-    /** The workflow's name when it happened. For an answer to a job email, the whole line. */
+    /** The workflow's name when it happened. For an answer to a job email or a quest, the whole line. */
     subject: string | null
     detail: string | null
     executionId: string | null
@@ -89,6 +89,12 @@ export function renderNotification(input: RenderInput): Rendered {
                 title: input.count > 1 ? `${input.count.toLocaleString("en")} follow-ups are ready to review` : "A follow-up is ready to review",
                 body: input.count > 1 || !input.subject ? "Nothing is sent until you press Send." : `${clip(input.subject, 120)}. Nothing is sent until you press Send.`,
                 href: "/campaigns/jobs/prepared",
+            }
+        case NotificationType.QUEST_REMINDER:
+            return {
+                title: input.subject ? clip(input.subject, 160) : "Your quests for today",
+                body: input.detail ? clip(input.detail, 200) : null,
+                href: "/campaigns/quests",
             }
         case NotificationType.ANNOUNCEMENT:
             return {

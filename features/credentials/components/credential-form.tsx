@@ -8,7 +8,7 @@ import { TRPCClientError } from "@trpc/client"
 import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form"
 import z from "zod"
 import {
-    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, FileTextIcon, Loader2Icon, SendIcon, ShieldCheckIcon, SparklesIcon, Trash2Icon,
+    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, FileTextIcon, Loader2Icon, ScrollTextIcon, SendIcon, ShieldCheckIcon, SparklesIcon, Trash2Icon,
     TriangleAlertIcon, WorkflowIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -29,6 +29,8 @@ import { CopyRedirectUri, DEVELOPMENT_MODE_NOTE, MetaSetupSteps } from "@/featur
 import { LINKEDIN_CALLBACK_PATH, LinkedInSetupSteps, SIGN_IN_LIMIT_NOTE } from "@/features/linkedin/components/linkedin-setup"
 import { GuideSteps } from "@/features/pika/components/guide"
 import { useFilesIn } from "@/features/documents/hooks/use-files-in"
+import { useQuestsIn } from "@/features/quests/hooks/use-quests-in"
+import { QUESTS_PAGE } from "@/features/quests/options"
 import { usePikaUses } from "@/features/pika/hooks/use-pika-uses"
 import { listed } from "@/features/pika/lib/describe"
 import { FILES_PAGE, GUIDES } from "@/features/pika/lib/guides"
@@ -210,12 +212,12 @@ function HelpLink({ href, children }: { href: string; children: string }) {
     )
 }
 
-/** Two ways to a free vector database, step by step. Pika tells the same steps to anyone who asks. */
+/** Two ways to a free database, step by step. Pika tells the same steps to anyone who asks. */
 function DatabaseHelp() {
     const [way, setWay] = useState<"neon" | "supabase">("neon")
     return (
         <section className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
-            <h2 className="font-medium">Making a free vector database</h2>
+            <h2 className="font-medium">Making a free database</h2>
             <Tabs value={way} onValueChange={(next) => setWay(next as typeof way)}>
                 <TabsList className="w-full" aria-label="Where to make it">
                     <TabsTrigger value="neon">Neon</TabsTrigger>
@@ -224,9 +226,9 @@ function DatabaseHelp() {
             </Tabs>
             <GuideSteps guide={GUIDES[way]} />
             <p className="text-xs text-muted-foreground">
-                Any other Postgres works too, if it has the <span className="font-mono text-foreground">vector</span>{" "}
-                extension and can be reached over the internet. Clock Work only uses a part of its own there, called{" "}
-                <span className="font-mono text-foreground">clock_work</span>.
+                Any other Postgres that can be reached over the internet works too. To talk about files, it also needs the{" "}
+                <span className="font-mono text-foreground">vector</span> extension. Clock Work only uses a part of its own there,
+                called <span className="font-mono text-foreground">clock_work</span>.
             </p>
             <p className="text-xs text-muted-foreground">Keep the URL private: anyone who has it can read and change everything in the database.</p>
         </section>
@@ -862,7 +864,7 @@ export const CredentialForm = ({ type, pasted = "", number = 1, fromStep = false
                 <CredentialTile type={type} className="size-12 rounded-2xl" />
                 <div className="min-w-0">
                     <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight">
-                        Connect {type === "VECTOR_DB" ? "your vector database" : info.label}<CostBadge cost={info.cost} />
+                        Connect {type === "VECTOR_DB" ? "your database" : info.label}<CostBadge cost={info.cost} />
                     </h1>
                     <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{info.usedBy}</p>
                 </div>
@@ -919,6 +921,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
     const steps = credential.workflows.reduce((total, workflow) => total + workflow.steps, 0)
     const pika = usePikaUses(credential.id)
     const files = useFilesIn(credential)
+    const hasQuests = useQuestsIn(credential)
     const check = useKeyCheck(credential.id)
 
     const form = useForm<FormValues>({
@@ -1000,11 +1003,22 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                     <section className="rounded-xl border bg-card p-4">
                         <h2 className="text-sm font-medium">{credential.type === "VECTOR_DB" ? "Kept in it" : "Used by"}</h2>
                         {credential.type === "VECTOR_DB" ? (
-                            <Link href={FILES_PAGE} className="mt-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
-                                <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
-                                <span className="min-w-0 flex-1 truncate">Files you talk to Pika about</span>
-                                <span className="shrink-0 text-xs text-muted-foreground">{files || "none yet"}</span>
-                            </Link>
+                            <ul className="mt-2 space-y-1">
+                                <li>
+                                    <Link href={QUESTS_PAGE} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
+                                        <ScrollTextIcon className="size-4 shrink-0 text-muted-foreground" />
+                                        <span className="min-w-0 flex-1 truncate">Your life quests</span>
+                                        <span className="shrink-0 text-xs text-muted-foreground">{hasQuests ? "in here" : "not in here"}</span>
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href={FILES_PAGE} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
+                                        <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
+                                        <span className="min-w-0 flex-1 truncate">Files you talk to Pika about</span>
+                                        <span className="shrink-0 text-xs text-muted-foreground">{files || "none yet"}</span>
+                                    </Link>
+                                </li>
+                            </ul>
                         ) : credential.workflows.length || pika.length ? (
                             <ul className="mt-2 space-y-1">
                                 {pika.length > 0 && (
@@ -1134,6 +1148,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                 steps={steps}
                 pika={pika.length > 0}
                 files={files}
+                quests={hasQuests}
                 workflows={credential.workflows.length}
                 pages={credential.pages.length}
                 profiles={credential.profiles.length}

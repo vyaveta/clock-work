@@ -5,7 +5,7 @@ import { ArrowUpIcon, SquareIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { Phase } from "@/features/pika/client/session"
 import { Orb } from "@/features/pika/components/orb"
-import type { Talk, TalkState } from "../client/talk"
+import type { TalkState } from "../client/talk"
 import { QUESTION } from "../types"
 
 const DOING: Record<Phase, string> = {
@@ -27,10 +27,19 @@ export function AskBox({
   talk,
   state,
   placeholder,
+  label = "Your question",
+  limit = QUESTION,
 }: {
-  talk: Talk
-  state: TalkState
+  talk: {
+    ask: (text: string) => unknown
+    stop: () => void
+    toggleMic: () => void
+  }
+  state: Pick<TalkState, "phase" | "heard">
   placeholder: string
+  label?: string
+  /** The most characters there can be. */
+  limit?: number
 }) {
   const [text, setText] = useState("")
   const field = useRef<HTMLTextAreaElement>(null)
@@ -92,10 +101,10 @@ export function AskBox({
           ref={field}
           value={text}
           rows={1}
-          maxLength={QUESTION}
+          maxLength={limit}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={typed}
-          aria-label="Your question"
+          aria-label={label}
           placeholder={placeholder}
           className="field-sizing-content max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 outline-none placeholder:text-muted-foreground sm:text-sm"
         />

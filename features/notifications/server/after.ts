@@ -7,12 +7,12 @@ import { after } from "next/server";
  * done; anywhere else (a script, a test) there is no response to wait for, so it runs at once and the
  * returned promise is the work. Either way a failure is logged and goes no further.
  */
-export function afterResponse(task: () => Promise<unknown>): Promise<void> {
+export function afterResponse(task: () => Promise<unknown>, label = "Notifications"): Promise<void> {
     const run = async () => {
         try {
             await task();
         } catch (error) {
-            console.error("Notifications: background work failed", error);
+            console.error(`${label}: background work failed`, error);
         }
     };
     try {

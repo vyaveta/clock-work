@@ -109,7 +109,7 @@ For a whole-day event, `end` (given or returned) is the **last day**, not the da
 | `dialog.tsx`, `node.tsx` | The editor |
 | `form-parts.tsx` | The length and time zone fields, shared with Meet |
 
-The Meet node is in `features/executions/components/google-meet/` and uses the Calendar node's checks and calls (node type `GOOGLE_MEET`, migration `20261212120000_google_meet`).
+The Meet node is in `features/executions/components/google-meet/` and uses the Calendar node's checks and calls (node type `GOOGLE_MEET`, migration `20261212120000_google_meet`). [Life Quests](./LIFE_QUESTS.md) uses the same calls to keep the days of a quest in someone's calendar.
 
 Also: the scopes in `features/executions/components/google-sheets/scope.ts`, the connect panel in `features/google/`, the node type `GOOGLE_CALENDAR` (migration `20261212090000_google_calendar`; run `npx prisma migrate deploy` on every database), and the usual node registrations (`executor-registry.ts`, `node-components.ts`, `node-selector.tsx`, `node-labels.ts`, history `meta.tsx`, `lib/workflow-variables.ts`).
 

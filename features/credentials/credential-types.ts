@@ -259,14 +259,14 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
         getLabel: "Upstash console",
     },
     VECTOR_DB: {
-        label: "Vector database",
+        label: "Postgres database",
         kind: "Connection URL",
         logo: null,
         category: "data",
         cost: "free tier",
-        blurb: "Files you talk to Pika about",
-        also: "postgres postgresql pgvector neon supabase sql rag pdf word docx embeddings learning",
-        usedBy: "Used by the Learning campaign to keep the text of the files you talk to Pika about. Neon and Supabase both have a free plan.",
+        blurb: "Your life quests, and files you talk to Pika about",
+        also: "vector vectordb postgresql pgvector neon supabase sql rag pdf word docx embeddings learning goals to-do",
+        usedBy: "Your life quests are kept in it, and the text of the files you talk to Pika about. Neon and Supabase both have a free plan.",
         // Checked as an address (parsePostgresUrl), not by a loose shape.
         placeholder: "postgresql://user:password@host/database",
         getUrl: "https://console.neon.tech",
@@ -486,7 +486,7 @@ const maskRedis = (url: string) => {
     return parsed.ok ? maskRedisUrl(parsed.target) : "…";
 };
 
-/** The same for a vector database. */
+/** The same for a Postgres database. */
 const maskPostgres = (url: string) => {
     const parsed = parsePostgresUrl(url);
     return parsed.ok ? maskPostgresUrl(parsed.target) : "…";

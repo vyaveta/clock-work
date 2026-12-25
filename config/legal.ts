@@ -1,7 +1,7 @@
 import { APP_NAME } from "@/config/site"
 
 /** When the policies below last changed. Update it whenever the text of either page changes. */
-export const LEGAL_UPDATED = "24 December 2026"
+export const LEGAL_UPDATED = "25 December 2026"
 
 /**
  * Who people write to about privacy and the terms. Set NEXT_PUBLIC_CONTACT_EMAIL in the deployment; without it the

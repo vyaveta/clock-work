@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
 import { formatCount } from "@/features/executions/limits"
-import { FILES_PAGE, NEW_DATABASE } from "@/features/pika/lib/guides"
+import { FILES_PAGE, newDatabaseFrom } from "@/features/pika/lib/guides"
 import { cn } from "@/lib/utils"
 import { embedMore } from "../client/api"
 import {
@@ -99,7 +99,7 @@ function Row({
             <span className="text-destructive">
               Its database isn&apos;t connected any more.{" "}
               <Link
-                href={NEW_DATABASE}
+                href={newDatabaseFrom(FILES_PAGE)}
                 className="relative z-10 font-medium text-primary hover:underline"
               >
                 Connect it again

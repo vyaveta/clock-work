@@ -10,13 +10,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import type { Connected } from "@/features/databases/server/connected"
 import { formatCount } from "@/features/executions/limits"
 import { Meter } from "@/features/learning/components/figures"
 import { cn } from "@/lib/utils"
 import { dismissAdding, useAdding, type Adding } from "../client/adding"
 import { ACCEPTED } from "../client/read"
 import { filesProblem, type FileLimits } from "../limits"
-import type { Connected } from "../server/databases"
 
 const DOING: Record<Adding["phase"], string> = {
   waiting: "Waiting for the one before it",
