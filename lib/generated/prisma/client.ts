@@ -233,3 +233,14 @@ export type PikaSettings = Prisma.PikaSettingsModel
  * How a service Pika uses for someone is doing, so one that has run out is passed over until it is back.
  */
 export type PikaService = Prisma.PikaServiceModel
+/**
+ * Model Computer
+ * A computer someone connected to their account, to run their browser searches on. It gets its owner's work and
+ * nobody else's. See documentation/MY_COMPUTER.md.
+ */
+export type Computer = Prisma.ComputerModel
+/**
+ * Model ComputerTask
+ * Something a workflow run asks its owner's computer to do. Rows are deleted a few hours after they are done.
+ */
+export type ComputerTask = Prisma.ComputerTaskModel

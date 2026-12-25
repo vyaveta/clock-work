@@ -4,7 +4,13 @@
  */
 import { QUESTS_PAGE } from "@/features/quests/options"
 
-export type GuideId = "neon" | "supabase" | "files" | "quests" | "ai"
+export type GuideId =
+  | "neon"
+  | "supabase"
+  | "files"
+  | "quests"
+  | "ai"
+  | "computer"
 
 export type Guide = {
   id: GuideId
@@ -125,6 +131,22 @@ export const GUIDES: Record<GuideId, Guide> = {
       label: "Paste the key",
       href: "/credentials/new?type=GEMINI&for=think:gemini",
     },
+  },
+  computer: {
+    id: "computer",
+    title: "Let your own computer search for jobs",
+    intro:
+      "Internshala and Shine are searched with a real browser. It runs on your own computer, for your own searches and nobody else's, and it is free.",
+    steps: [
+      "Get [Node.js](https://nodejs.org/en/download) on that computer, if it isn't there yet.",
+      "Open **Settings**, go to **Your computers** and press **Connect my computer**.",
+      "Copy the command you see there. Paste it into PowerShell on Windows, or into Terminal on a Mac, and press Enter.",
+      "Leave that window open while you want your computer to search.",
+    ],
+    after:
+      "The first time it downloads a browser of about 320 MB. Without a computer, your job searches still run and leave those two boards out.",
+    say: "Open Settings, go to Your computers, and press Connect my computer. You get a command to paste into PowerShell or Terminal. Then leave that window open while you want your computer to search. The steps are on your screen.",
+    open: { label: "Open Your computers", href: "/settings#computers" },
   },
 }
 

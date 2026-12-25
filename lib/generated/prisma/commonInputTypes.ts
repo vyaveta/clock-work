@@ -484,6 +484,23 @@ export type EnumFeedbackStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumFeedbackStatusFilter<$PrismaModel>
 }
 
+export type EnumComputerTaskStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ComputerTaskStatus | Prisma.EnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ComputerTaskStatus[] | Prisma.ListEnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ComputerTaskStatus[] | Prisma.ListEnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumComputerTaskStatusFilter<$PrismaModel> | $Enums.ComputerTaskStatus
+}
+
+export type EnumComputerTaskStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ComputerTaskStatus | Prisma.EnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ComputerTaskStatus[] | Prisma.ListEnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ComputerTaskStatus[] | Prisma.ListEnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumComputerTaskStatusWithAggregatesFilter<$PrismaModel> | $Enums.ComputerTaskStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumComputerTaskStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumComputerTaskStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -911,6 +928,23 @@ export type NestedEnumFeedbackStatusWithAggregatesFilter<$PrismaModel = never> =
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumFeedbackStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumFeedbackStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumComputerTaskStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ComputerTaskStatus | Prisma.EnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ComputerTaskStatus[] | Prisma.ListEnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ComputerTaskStatus[] | Prisma.ListEnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumComputerTaskStatusFilter<$PrismaModel> | $Enums.ComputerTaskStatus
+}
+
+export type NestedEnumComputerTaskStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ComputerTaskStatus | Prisma.EnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ComputerTaskStatus[] | Prisma.ListEnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ComputerTaskStatus[] | Prisma.ListEnumComputerTaskStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumComputerTaskStatusWithAggregatesFilter<$PrismaModel> | $Enums.ComputerTaskStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumComputerTaskStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumComputerTaskStatusFilter<$PrismaModel>
 }
 
 

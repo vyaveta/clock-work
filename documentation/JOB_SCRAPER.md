@@ -2,10 +2,10 @@
 
 **Job search** collects new listings from job sites on every run and saves them to MongoDB or a Google Sheet. It is free: no paid APIs or scraping services.
 
-Some sites are read with a real browser. A browser is too heavy to run inside the app on Vercel, so it runs in a small **worker** on your own computer. The app hands it the search through Inngest and gets the listings back. The worker is part of this project: it has no pages and no web address. In the Inngest dashboard it shows as a second app, `clockwork-scraper`.
+Some sites are read with a real browser. A browser is too heavy to run inside the app on Vercel, so it runs on the computer of **the person whose search it is**, in a small program they connect once. Nobody's searches run on anyone else's computer. [Your computers](./MY_COMPUTER.md) explains how to connect one, what it takes from the computer, and how it works.
 
 ```text
-your app on Vercel ──asks──> Inngest ──> the worker on your computer ──> job sites
+someone's workflow on Vercel ──asks──> the program on their own computer ──> job sites
 ```
 
 ## Sources
@@ -14,10 +14,10 @@ As tried on 22 December 2026, searching for "Software Developer" in Bangalore wi
 
 | Source | Searched by | How | Result |
 | --- | --- | --- | --- |
-| Internshala | worker (browser) | Jobs and internships, up to 3 pages of each | Works: 60 listings, the most one source gives (45 before) |
-| Shine | worker (browser) | Up to 3 result pages | Works: 24 listings, the same links as before |
-| Indeed | worker (browser) | The search page | **Blocked** (HTTP 403) |
-| Naukri | worker (browser) | The search page | **Blocked** (HTTP 403) |
+| Internshala | your own computer (browser) | Jobs and internships, up to 3 pages of each | Works: 60 listings, the most one source gives (45 before) |
+| Shine | your own computer (browser) | Up to 3 result pages | Works: 24 listings, the same links as before |
+| Indeed | your own computer (browser) | The search page | **Blocked** (HTTP 403) |
+| Naukri | your own computer (browser) | The search page | **Blocked** (HTTP 403) |
 | LinkedIn | app | A plain request for the public search page, as before | Not tried: its `robots.txt` does not allow automated visits |
 | Remotive, Remote OK, Jobicy | app | Their public JSON APIs, made for this | Work |
 
@@ -25,51 +25,16 @@ Indeed and Naukri refuse automated visits, from a browser as much as from a plai
 
 Internshala has no address for "this job title in this city", so it is searched by title and the listings are filtered by city here. Remotive asks that its jobs link back to it and name it, and are not submitted to other job sites.
 
-## Run the worker
+## Connecting your computer
 
-Once, on the computer that will run it (Node.js 22.4 or newer):
+**Settings → Your computers → Connect my computer** shows the one command to run. You do that once for each computer. [Your computers](./MY_COMPUTER.md) has the details:
 
-```powershell
-npm install
-npm run scraper:install
-```
+- [Connecting, stopping and starting again](./MY_COMPUTER.md#connect-a-computer)
+- [The memory, disk and internet it takes](./MY_COMPUTER.md#what-it-takes-from-a-computer)
+- [What a run does when the computer is off](./MY_COMPUTER.md#when-a-computer-is-off), and how you are told
+- [Running it while developing](./MY_COMPUTER.md#while-developing)
 
-`scraper:install` downloads Playwright's Chromium (about 320 MB).
-
-**For the deployed app**, create `.env.scraper` in the project folder (git ignores it) with the signing key of the Inngest environment your Vercel app uses (Inngest dashboard → **Manage → Signing Key**). The worker reads this file only, not `.env`, and needs no other key.
-
-```text
-INNGEST_SIGNING_KEY=signkey-prod-...
-```
-
-Then start it and leave it running. `Ctrl+C` finishes what it is doing and stops.
-
-```powershell
-npm run scraper
-```
-
-**For local development**, `npm run dev:all` starts it with the app and Inngest. On its own:
-
-```powershell
-npm run scraper:dev
-```
-
-### When it is not running
-
-The step finds out within a minute. What it does then depends on how the run was started. LinkedIn and the remote boards are searched either way.
-
-**A run from the Run button** finishes at once, and each of the other sources says it *needs the job search worker, which is not running*.
-
-**A run a trigger started** (a schedule, a webhook and so on) waits for the worker, unless the step is set to **Skip those boards**:
-
-- It looks again every 10 minutes for an hour, then every half hour, until 12 hours after the run was asked for. It sleeps in between, so waiting uses no server time. A full wait adds about 60 steps to the run.
-- When the worker answers, the run searches and carries on. If the workflow was deleted or its owner banned meanwhile, it stops there.
-- If the worker does not come back, those sources say it *did not come back in time*, and the run carries on without them.
-- A schedule that runs more often than the computer is off has several runs waiting, and they all search when it is back.
-
-**Being told.** The workflow's owner gets a notification when a triggered run starts waiting or goes on without the worker, and a push if **Job search computer off** has Push on in **Settings → Notifications**. Admins, whose computer it is, get one too, at most once a day. With **Text me too** on, the step also sends a text through the owner's Twilio account: at most one a run, and none while that workflow's notification is unread. (With the notification switched off in the app there is nothing to read, so each such run sends one.)
-
-Every user's browser searches go through your computer and your internet connection while the worker runs.
+Without a connected computer the step still works. Internshala, Shine, Indeed and Naukri are left out, and the result says why.
 
 ## Browser settings
 
@@ -88,22 +53,22 @@ One setup for every search ([`worker/browser.ts`](../worker/browser.ts)), so wha
 
 There is no stealth or anti-detection package, and nothing hides that the browser is automated. Those tools exist to get past a site's defences. A site that refuses is reported instead.
 
-If you upgrade `playwright-core`, run `npm run scraper:install` again and then the tests.
+If you upgrade `playwright-core`, run the tests. The program and the tests need the Chromium that belongs to it: `npm run computer` downloads it when it is missing, and so does `npx playwright-core install chromium --no-shell`.
 
 ## Limits and failures
 
-- The worker reads a site's `robots.txt` before opening any page on it.
-- One browser, a separate context for each board, at most 3 boards open at once, and 1.5 seconds between pages of the same site.
+- The program reads a site's `robots.txt` before opening any page on it.
+- On each computer: one browser, a separate context for each board, at most 3 boards open at once, and 1.5 seconds between pages of the same site.
 - 30 seconds to load a page, 10 for its listings to show, 2 minutes for a whole board.
 - Slow loads, network failures and server errors are tried 3 times, waiting 2 and then 4 seconds.
 - A refusal is never tried again: HTTP 401, 403, 429 or 999, a `robots.txt` rule, a sign-in page or a verification page.
 - One board failing does not stop the others. The step's summary says what each one gave, or why nothing.
 - A crashed browser is started again. An idle one closes after 2 minutes.
-- The worker prints one line of JSON for each event.
+- The program's window says in plain words what it is doing. With `--verbose` it also prints one line of JSON for each event.
 
 ## Descriptions, duplicates and deleted jobs
 
-With **Save full job descriptions** on, the worker opens each new listing's page, 10 at a time and at most 60 in a run, where `robots.txt` allows it. LinkedIn's does not. A site that refuses or limits requests is left until the next run.
+With **Save full job descriptions** on, your computer opens each new listing's page, one after another and at most 60 in a run, where `robots.txt` allows it. LinkedIn's does not. It stops after 8 minutes. What is left then, and any site that refuses or limits requests, waits for the next run.
 
 Duplicates and deletion work as before. A job is known by its link, and the same title, company and city on two boards is kept once. A deleted job stays deleted, because its link is built the same way as before and saving never clears `deletedAt`.
 
@@ -113,7 +78,7 @@ In a Google Sheet, row 1 holds the column names and new jobs go right below the 
 
 Each source is one module in [`features/executions/components/job-scraper/boards/`](../features/executions/components/job-scraper/boards) with the same shape (`types.ts`): `initialize`, `searchJobs`, `extractJobs`, `normalizeJob`, `select` and `close`. A site's addresses and selectors live only there.
 
-To add one, add its id to `JobSource` in `types.ts`, name it in `catalog.ts`, list it in `boards/app.ts` (no browser) or `boards/browser.ts`, and add it to the two lists in `dialog.tsx`. A browser source also needs its host names in `catalog.ts` and its id in `worker-contract.ts`.
+To add one, add its id to `JobSource` in `types.ts`, name it in `catalog.ts`, list it in `boards/app.ts` (no browser) or `boards/browser.ts`, and add it to the two lists in `dialog.tsx`. A browser source also needs its host names in `catalog.ts`, its id in `worker-contract.ts`, and `CONTRACT` raised in `features/computers/protocol.ts`: programs on people's computers that don't know the new source are then told to update.
 
 Cheerio is still used to read LinkedIn's page and to turn description HTML into text, and outside job search by the RSS step, the Gmail trigger and the HR email finder.
 
@@ -123,4 +88,4 @@ Cheerio is still used to read LinkedIn's page and to turn description HTML into 
 npm run test:scraper
 ```
 
-They need Chromium (`npm run scraper:install`) and use made-up pages only, so they never touch a job site.
+They need Chromium (`npx playwright-core install chromium --no-shell`) and use made-up pages only, so they never touch a job site.

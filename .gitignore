@@ -18,6 +18,9 @@
 # production
 /build
 
+# made by npm run computer:build
+/public/computer/
+
 # misc
 .DS_Store
 *.pem

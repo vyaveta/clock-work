@@ -484,6 +484,9 @@ describe("showing how to set things up", () =>
     "save my connection string": "add_credential VECTOR_DB",
     "add my neon database": "add_credential VECTOR_DB",
     "how do i save files to google drive": "unknown",
+    "how do I connect my computer?": "show_guide computer",
+    "how can i link another laptop": "show_guide computer",
+    "how do i use my own computer for job searches": "show_guide computer",
   }))
 
 describe("music and theme", () =>

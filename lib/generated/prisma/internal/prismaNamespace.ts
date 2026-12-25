@@ -419,7 +419,9 @@ export const ModelName = {
   Feedback: 'Feedback',
   FeedbackScreenshot: 'FeedbackScreenshot',
   PikaSettings: 'PikaSettings',
-  PikaService: 'PikaService'
+  PikaService: 'PikaService',
+  Computer: 'Computer',
+  ComputerTask: 'ComputerTask'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -435,7 +437,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "fileLimits" | "userFileLimits" | "payment" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "follow" | "notification" | "notificationPreference" | "pushSubscription" | "announcement" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot" | "pikaSettings" | "pikaService"
+    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "fileLimits" | "userFileLimits" | "payment" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "follow" | "notification" | "notificationPreference" | "pushSubscription" | "announcement" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot" | "pikaSettings" | "pikaService" | "computer" | "computerTask"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3103,6 +3105,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Computer: {
+      payload: Prisma.$ComputerPayload<ExtArgs>
+      fields: Prisma.ComputerFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ComputerFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ComputerFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload>
+        }
+        findFirst: {
+          args: Prisma.ComputerFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ComputerFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload>
+        }
+        findMany: {
+          args: Prisma.ComputerFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload>[]
+        }
+        create: {
+          args: Prisma.ComputerCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload>
+        }
+        createMany: {
+          args: Prisma.ComputerCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ComputerCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload>[]
+        }
+        delete: {
+          args: Prisma.ComputerDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload>
+        }
+        update: {
+          args: Prisma.ComputerUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload>
+        }
+        deleteMany: {
+          args: Prisma.ComputerDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ComputerUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ComputerUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload>[]
+        }
+        upsert: {
+          args: Prisma.ComputerUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerPayload>
+        }
+        aggregate: {
+          args: Prisma.ComputerAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateComputer>
+        }
+        groupBy: {
+          args: Prisma.ComputerGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ComputerGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ComputerCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ComputerCountAggregateOutputType> | number
+        }
+      }
+    }
+    ComputerTask: {
+      payload: Prisma.$ComputerTaskPayload<ExtArgs>
+      fields: Prisma.ComputerTaskFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ComputerTaskFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ComputerTaskFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload>
+        }
+        findFirst: {
+          args: Prisma.ComputerTaskFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ComputerTaskFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload>
+        }
+        findMany: {
+          args: Prisma.ComputerTaskFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload>[]
+        }
+        create: {
+          args: Prisma.ComputerTaskCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload>
+        }
+        createMany: {
+          args: Prisma.ComputerTaskCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ComputerTaskCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload>[]
+        }
+        delete: {
+          args: Prisma.ComputerTaskDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload>
+        }
+        update: {
+          args: Prisma.ComputerTaskUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload>
+        }
+        deleteMany: {
+          args: Prisma.ComputerTaskDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ComputerTaskUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ComputerTaskUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload>[]
+        }
+        upsert: {
+          args: Prisma.ComputerTaskUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ComputerTaskPayload>
+        }
+        aggregate: {
+          args: Prisma.ComputerTaskAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateComputerTask>
+        }
+        groupBy: {
+          args: Prisma.ComputerTaskGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ComputerTaskGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ComputerTaskCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ComputerTaskCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3684,6 +3834,50 @@ export const PikaServiceScalarFieldEnum = {
 export type PikaServiceScalarFieldEnum = (typeof PikaServiceScalarFieldEnum)[keyof typeof PikaServiceScalarFieldEnum]
 
 
+export const ComputerScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  place: 'place',
+  name: 'name',
+  platform: 'platform',
+  version: 'version',
+  codeHash: 'codeHash',
+  codeExpiresAt: 'codeExpiresAt',
+  tokenHash: 'tokenHash',
+  linkedAt: 'linkedAt',
+  session: 'session',
+  live: 'live',
+  seenAt: 'seenAt',
+  onlineUntil: 'onlineUntil',
+  createdAt: 'createdAt'
+} as const
+
+export type ComputerScalarFieldEnum = (typeof ComputerScalarFieldEnum)[keyof typeof ComputerScalarFieldEnum]
+
+
+export const ComputerTaskScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  workflowId: 'workflowId',
+  executionId: 'executionId',
+  place: 'place',
+  kind: 'kind',
+  input: 'input',
+  status: 'status',
+  patient: 'patient',
+  computerId: 'computerId',
+  claimedAt: 'claimedAt',
+  attempts: 'attempts',
+  claimBy: 'claimBy',
+  result: 'result',
+  error: 'error',
+  createdAt: 'createdAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type ComputerTaskScalarFieldEnum = (typeof ComputerTaskScalarFieldEnum)[keyof typeof ComputerTaskScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3942,6 +4136,20 @@ export type ListEnumFeedbackStatusFieldRefInput<$PrismaModel> = FieldRefInputTyp
 
 
 /**
+ * Reference to a field of type 'ComputerTaskStatus'
+ */
+export type EnumComputerTaskStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ComputerTaskStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ComputerTaskStatus[]'
+ */
+export type ListEnumComputerTaskStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ComputerTaskStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -4100,6 +4308,8 @@ export type GlobalOmitConfig = {
   feedbackScreenshot?: Prisma.FeedbackScreenshotOmit
   pikaSettings?: Prisma.PikaSettingsOmit
   pikaService?: Prisma.PikaServiceOmit
+  computer?: Prisma.ComputerOmit
+  computerTask?: Prisma.ComputerTaskOmit
 }
 
 /* Types for Logging */

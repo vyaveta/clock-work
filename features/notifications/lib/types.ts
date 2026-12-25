@@ -43,8 +43,8 @@ export const NOTIFICATION_TYPES: Record<NotificationType, Entry> = {
         defaults: { inApp: true, push: true },
     },
     JOB_SEARCH_WAITING: {
-        label: "Job search computer off",
-        description: "A scheduled or triggered job search can't reach the computer that searches some job boards.",
+        label: "Your computer is off",
+        description: "A scheduled or triggered job search can't reach your computer, which searches some job boards for you.",
         defaults: { inApp: true, push: true },
     },
     JOB_REPLY: {

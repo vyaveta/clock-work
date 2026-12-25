@@ -11,6 +11,16 @@ const nextConfig: NextConfig = {
       }
     ]
   },
+  async rewrites() {
+    return [
+      {
+        // The program for people's own computers (documentation/MY_COMPUTER.md). Whichever version is asked for, the
+        // current one is given: a command that was copied before an update keeps working.
+        source: "/computer/:version([a-z0-9]+).tgz",
+        destination: "/computer/program.tgz",
+      },
+    ]
+  },
   async headers() {
     return [
       {

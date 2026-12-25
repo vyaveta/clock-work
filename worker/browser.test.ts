@@ -1,4 +1,4 @@
-/** The worker's browser: what it sends, what it refuses, what it tries again and how it recovers. */
+/** The program's browser: what it sends, what it refuses, what it tries again and how it recovers. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Browser } from "playwright-core";

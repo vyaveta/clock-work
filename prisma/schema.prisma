@@ -71,6 +71,9 @@ model User {
   pikaServices          PikaService[]
   /// How many files this account may talk to Pika about, when an admin set its own numbers.
   fileLimits            UserFileLimits?
+  /// Their own computers, which run their browser searches, and what those were asked to do.
+  computers             Computer[]
+  computerTasks         ComputerTask[]
 
   @@unique([email])
   @@map("user")
@@ -327,6 +330,7 @@ model WorkFlow {
   stars         Star[]
   approvals     Approval[]
   notifications Notification[]
+  computerTasks ComputerTask[]
 
   @@index([userId])
   @@index([isPublic, popularity])
@@ -934,4 +938,82 @@ model PikaService {
   updatedAt    DateTime  @updatedAt
 
   @@id([userId, job, service])
+}
+
+/// A computer someone connected to their account, to run their browser searches on. It gets its owner's work and
+/// nobody else's. See documentation/MY_COMPUTER.md.
+model Computer {
+  id            String         @id @default(cuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Which copy of the app it is connected to ("production", "development", a preview and its branch), because
+  /// those can share this database. See features/computers/server/place.ts.
+  place         String
+  /// What the computer is called, its system ("win32", "darwin", "linux") and the program's version on it.
+  name          String?
+  platform      String?
+  version       String?
+  /// SHA-256 of the code it is connected with. The code works once, for a few minutes; null after that.
+  codeHash      String?        @unique
+  codeExpiresAt DateTime?
+  /// SHA-256 of the computer's own key. Null until it is connected.
+  tokenHash     String?        @unique
+  linkedAt      DateTime?
+  /// The latest start of the program. Starting it again ends the one before.
+  session       String?
+  /// Whether it hears of new work at once. Otherwise it asks every now and then.
+  live          Boolean        @default(false)
+  /// When it last asked for work, and until when it counts as on.
+  seenAt        DateTime?
+  onlineUntil   DateTime?
+  createdAt     DateTime       @default(now())
+  tasks         ComputerTask[]
+
+  @@index([userId, place])
+  @@map("computer")
+}
+
+enum ComputerTaskStatus {
+  /// No computer has taken it yet.
+  WAITING
+  CLAIMED
+  DONE
+  FAILED
+  /// The run doesn't need it any more.
+  CANCELLED
+}
+
+/// Something a workflow run asks its owner's computer to do. Rows are deleted a few hours after they are done.
+model ComputerTask {
+  /// Worked out from the run and the step, so a step that runs again asks for the same task.
+  id          String             @id
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workflowId  String
+  workflow    WorkFlow           @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  /// The run's history. A computer does not start on a run that has ended.
+  executionId String?
+  place       String
+  /// What to do, and with what: see features/computers/protocol.ts.
+  kind        String
+  input       Json
+  status      ComputerTaskStatus @default(WAITING)
+  /// Whether it stays in line while every computer is off.
+  patient     Boolean            @default(false)
+  /// The computer that took it.
+  computerId  String?
+  computer    Computer?          @relation(fields: [computerId], references: [id], onDelete: SetNull)
+  claimedAt   DateTime?
+  /// How many times a computer has started on it.
+  attempts    Int                @default(0)
+  /// It is not given out after this.
+  claimBy     DateTime
+  /// JSON, as text: a web page can hold characters that a JSON column refuses.
+  result      String?
+  error       String?
+  createdAt   DateTime           @default(now())
+  finishedAt  DateTime?
+
+  @@index([userId, place, status])
+  @@map("computer_task")
 }

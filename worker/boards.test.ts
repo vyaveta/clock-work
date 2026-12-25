@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { browserBoards } from "@/features/executions/components/job-scraper/boards/browser";
 import { readListingPages } from "@/features/executions/components/job-scraper/boards/listing-page";
 import { runBoard } from "@/features/executions/components/job-scraper/boards/run";
-import { searchBoards } from "./functions";
 import { fixtureSite, testPool, type Fixture } from "./fixtures";
+import { searchBoards } from "./tasks";
 
 const today = new Date().toISOString().slice(0, 10);
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60_000).toISOString().slice(0, 10);
@@ -154,14 +154,13 @@ test("listing pages give full descriptions, and a site that refuses is left alon
     "https://www.shine.com/jobs/2": "<p>Nothing to see</p>",
     "https://internshala.com/job/detail/1": "<div class='internship_details'><p>Selected intern's day-to-day responsibilities include testing.</p></div>",
     "https://www.naukri.com/job-listings-1": { status: 403, body: "<title>Access Denied</title>" },
-    "https://www.indeed.com/viewjob?jk=1": "<div id='jobDescriptionText'>Skipped because this site refused earlier.</div>",
   });
   const pool = testPool(site);
   try {
     const batch = await readListingPages(
-      ["https://www.shine.com/jobs/1", "https://www.shine.com/jobs/2", "https://internshala.com/job/detail/1", "https://www.naukri.com/job-listings-1", "https://www.naukri.com/job-listings-2", "https://www.indeed.com/viewjob?jk=1"],
-      ["www.indeed.com"],
+      ["https://www.shine.com/jobs/1", "https://www.shine.com/jobs/2", "https://internshala.com/job/detail/1", "https://www.naukri.com/job-listings-1", "https://www.naukri.com/job-listings-2", "https://www.example.com/jobs/1"],
       (source) => pool.open(source),
+      { deadline: Date.now() + 60_000 },
     );
     assert.deepEqual(batch, {
       descriptions: {
@@ -169,9 +168,23 @@ test("listing pages give full descriptions, and a site that refuses is left alon
         "https://internshala.com/job/detail/1": "Selected intern's day-to-day responsibilities include testing.",
       },
       limited: ["www.naukri.com"],
+      left: 0,
     });
     assert.ok(!site.requests.includes("https://www.naukri.com/job-listings-2"));
-    assert.ok(!site.requests.some((url) => url.includes("indeed.com")));
+    // Only the job boards are opened, whatever is asked for.
+    assert.ok(!site.requests.some((url) => url.includes("example.com")));
+  } finally {
+    await pool.close();
+  }
+});
+
+test("pages there is no time for are counted, so the run can say that they are left", async () => {
+  const site = fixtureSite({});
+  const pool = testPool(site);
+  try {
+    const urls = ["https://www.shine.com/jobs/1", "https://www.shine.com/jobs/2", "https://internshala.com/job/detail/1"];
+    assert.deepEqual(await readListingPages(urls, (source) => pool.open(source), { deadline: Date.now() - 1 }), { descriptions: {}, limited: [], left: 3 });
+    assert.deepEqual(site.requests, []);
   } finally {
     await pool.close();
   }

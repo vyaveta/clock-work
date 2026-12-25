@@ -205,7 +205,7 @@ Requirements: Node.js, npm, and a PostgreSQL database.
 
    The app is available at [http://localhost:3000](http://localhost:3000). Alternatively, run `npm run dev` and `npm run inngest:dev` in separate terminals.
 
-   The Job search step reads some sites with a browser: run `npm run scraper:install` once. `dev:all` then starts its worker too (or run `npm run scraper:dev`). See [the Job Scraper guide](./documentation/JOB_SCRAPER.md).
+   The Job search step reads some sites with a browser, on your own computer. `dev:all` starts the program for that too. The first time it asks for a code: get one under **Settings → Your computers**. See [Your computers](./documentation/MY_COMPUTER.md#while-developing).
 
 ## Documentation
 
@@ -222,7 +222,8 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 | [For each and Webhook trigger](./documentation/LOOP_AND_WEBHOOK_NODES.md) | Repeating steps per item, and starting a workflow over HTTP. |
 | [Modify node](./documentation/MODIFY_NODE.md) | Adding and changing variables. |
 | [Code node](./documentation/CODE_NODE.md) | Running your own JavaScript: what it can read and return, what it can't do, limits, sharing, how the sandbox works and the one migration to run. |
-| [Job Scraper](./documentation/JOB_SCRAPER.md) | Where each job source is searched, the browser worker you run on your computer, its browser settings and limits, and which sites block automated visits. |
+| [Job Scraper](./documentation/JOB_SCRAPER.md) | Where each job source is searched, the browser's settings and limits, which sites block automated visits, and adding a source. |
+| [Your computers](./documentation/MY_COMPUTER.md) | Why everyone's browser searches run on their own computer and never on yours: turning it on for your site, connecting a computer, the memory it uses, what happens when it is off, how it works, safety, limits, problems, and the one migration to run. |
 | [LinkedIn node](./documentation/LINKEDIN_NODE.md) | Posting to your own LinkedIn profile. |
 | [Approval node](./documentation/APPROVAL_NODE.md) | Pausing a run until someone approves or rejects it. |
 | [Discord and Slack nodes](./documentation/DISCORD_AND_SLACK_NODES.md) | Posting a message in a channel through a webhook. |
@@ -251,6 +252,7 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 - `npm run start` — run the production build.
 - `npm run lint` — check the code with ESLint.
 - `npm run typecheck` — run the TypeScript type checker.
+- `npm run computer` — search the job boards that need a browser on this computer, while developing. `npm run build` packs the same program for the people who use your site.
 - `npm run format` — format TypeScript and TSX files.
 
 ## Credits

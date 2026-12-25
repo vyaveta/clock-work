@@ -142,7 +142,7 @@ When there are several keys for one service, the newest is used unless you pick 
 | `features/pika/lib/screen.ts` | Names for what is on a page: finding one by what people say, and what an AI is told |
 | `features/pika/lib/chain.ts`, `client/{listen,speak}.ts` | Falling through to the next service |
 | `features/pika/services.ts` | The services, their models, voices and limits |
-| `features/pika/lib/guides.ts` | Setting things up step by step: a database, an AI, files, quests |
+| `features/pika/lib/guides.ts` | Setting things up step by step: a database, an AI, files, quests, your own computer |
 | `features/documents/` | Files ([FILE_CHATS.md](./FILE_CHATS.md)) |
 | `features/quests/` | Quests ([LIFE_QUESTS.md](./LIFE_QUESTS.md)) |
 | `features/languages/` | Languages, and Pika's part in a conversation ([LANGUAGES.md](./LANGUAGES.md)) |

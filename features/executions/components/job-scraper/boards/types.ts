@@ -27,7 +27,7 @@ export type JobBoard<Raw = unknown, Input = unknown> = {
   close?(): Promise<void>;
 };
 
-/** A board's own browser context, given by the worker (worker/browser.ts). */
+/** A board's own browser context, given by the program on the person's computer (worker/browser.ts). */
 export type BoardSession = {
   /**
    * Opens a page and waits for `ready` to show on it. Throws SiteRefusedError when robots.txt or the site does
