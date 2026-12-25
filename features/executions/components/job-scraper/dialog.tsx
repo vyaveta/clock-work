@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { normalizeSmsNumber } from "@/features/chat/sms";
+import { ComputerNote } from "@/features/computers/components/computer-note";
 import { CredentialSelect } from "@/features/credentials/components/credential-select";
 import { ResultVariable, Section, Segmented, ToggleRow, VARIABLE_NAME_HINT, isVariableName } from "../shared/fields";
 import { NodeDialog } from "../shared/node-dialog";
@@ -180,7 +181,7 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
     }
   };
 
-  // The chosen boards that the job search computer reads with its browser.
+  // The chosen boards that need a browser, which runs on the person's own computer.
   const computerBoards = sources.filter(needsBrowser).map((source) => boardNames[source]);
 
   const suggestions = commonRoles.filter((role) => !title.trim() || role.toLowerCase().includes(title.trim().toLowerCase())).slice(0, 6);
@@ -288,17 +289,18 @@ export function JobScraperDialog({ open, onOpenChange, onSubmit, defaultValues }
 
       {computerBoards.length > 0 && (
         <Section
-          title="If the job search computer is off"
-          description={`${listNames.format(computerBoards)} ${computerBoards.length === 1 ? "is" : "are"} searched by that computer's browser. This is for runs a schedule or trigger starts.`}
+          title="If your computer is off"
+          description={`${listNames.format(computerBoards)} ${computerBoards.length === 1 ? "is" : "are"} searched by a browser on your own computer. This is for runs a schedule or trigger starts.`}
         >
+          <ComputerNote enabled={open} />
           <Segmented
-            label="If the job search computer is off"
+            label="If your computer is off"
             value={waitForComputer ? "wait" : "skip"}
             onChange={(next) => setWaitForComputer(next === "wait")}
             options={[{ value: "wait", label: "Wait for it" }, { value: "skip", label: "Skip those boards" }]}
           />
           <p className="text-xs text-muted-foreground">
-            {waitForComputer ? "The run waits up to 12 hours and searches once it is back." : "The run carries on at once with the other boards."}{" "}
+            {waitForComputer ? "The run waits up to 12 hours and searches once it is back on." : "The run carries on at once with the other boards."}{" "}
             You get a notification either way, and a push if that is on in Settings.
           </p>
           <ToggleRow checked={smsAlert} onChange={(next) => { setSmsAlert(next); clear("smsCredentialId"); clear("smsTo"); }} title="Text me too">

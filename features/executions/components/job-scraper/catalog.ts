@@ -1,9 +1,9 @@
-/** Every job source the step can search. Pure, so the app and the browser worker read the same list. */
+/** Every job source the step can search. Pure, so the app and the program on people's computers read the same list. */
 import type { JobSource } from "./types";
 
 export const jobSources: Record<JobSource, {
   name: string;
-  /** Read with a real browser, by the worker on your computer (documentation/JOB_SCRAPER.md). The others run in the app. */
+  /** Read with a real browser, on the workflow owner's own computer (documentation/MY_COMPUTER.md). The others run in the app. */
   browser: boolean;
 }> = {
   linkedin: { name: "LinkedIn", browser: false },

@@ -9,8 +9,6 @@ import { matchesTitle, toPostedDate } from "./filters";
 import { canonicalJobUrl, extractHrEmails, type JobListing } from "./listing";
 import { describeFailure, mergeOutcomes } from "./merge";
 import { normalizeJobSources, searchInApp } from "./scrape";
-import { readOnWorker, searchOnWorker } from "./worker-client";
-import type { StepTools } from "@/features/executions/types";
 
 const today = new Date().toISOString().slice(0, 10);
 const query = { title: "Software Developer", location: "Bangalore", freshness: "week" as const };
@@ -144,48 +142,4 @@ test("listing pages are planned only where robots.txt allows, taking boards in t
     refused: [{ source: "indeed", count: 1 }],
     waiting: 1,
   });
-});
-
-/** A step whose invoke answers from `reply`, by step id; `undefined` stands for a failed invocation. */
-function fakeStep(reply: Record<string, unknown>) {
-  const calls: Array<{ id: string; data: unknown; to: string }> = [];
-  const step = {
-    async invoke(id: string, options: { function: { opts: { appId: string; functionId: string } }; data: unknown }) {
-      calls.push({ id, data: options.data, to: `${options.function.opts.appId}-${options.function.opts.functionId}` });
-      if (reply[id] === undefined) throw new Error("invocation failed");
-      return reply[id];
-    },
-  } as unknown as StepTools;
-  return { step, calls };
-}
-
-const input = { ...query, sources: ["shine", "indeed"] as Array<"shine" | "indeed"> };
-
-test("without the worker, its sources say so and no search is asked of it", async () => {
-  const { step, calls } = fakeStep({});
-  const outcomes = await searchOnWorker(step, "n1", input);
-  assert.deepEqual(outcomes.map((outcome) => outcome.error), [
-    "Shine needs the job search worker, which is not running",
-    "Indeed needs the job search worker, which is not running",
-  ]);
-  assert.deepEqual(calls.map((call) => call.to), ["clockwork-scraper-ping"]);
-});
-
-test("with the worker, its results come back; a search or a page batch that fails is reported", async () => {
-  const found = [{ source: "shine", jobs: [], note: "No listings for this title" }];
-  const { step, calls } = fakeStep({
-    "job-scraper-worker-ping-n1": { ok: true },
-    "job-scraper-worker-search-n1": { outcomes: found },
-    "job-scraper-worker-read-n1-0": { descriptions: {}, limited: [] },
-  });
-  assert.deepEqual(await searchOnWorker(step, "n1", input), found);
-  assert.deepEqual(calls[1], { id: "job-scraper-worker-search-n1", data: input, to: "clockwork-scraper-search-boards" });
-  assert.deepEqual(await readOnWorker(step, "n1", 0, { urls: ["https://www.shine.com/jobs/1"], skipHosts: [] }), { descriptions: {}, limited: [] });
-  assert.equal(await readOnWorker(step, "n1", 1, { urls: ["https://www.shine.com/jobs/2"], skipHosts: [] }), undefined);
-
-  const failing = fakeStep({ "job-scraper-worker-ping-n1": { ok: true } });
-  assert.deepEqual((await searchOnWorker(failing.step, "n1", input)).map((outcome) => outcome.error), [
-    "Shine was not searched: the job search worker did not finish",
-    "Indeed was not searched: the job search worker did not finish",
-  ]);
 });

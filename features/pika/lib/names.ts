@@ -192,7 +192,7 @@ const PAGE_ABOUT: Record<string, string> = {
   "/pika": "your voice, your AI, how you answer",
   "/feedback": "report a problem or an idea",
   "/settings":
-    "theme, colors, font, text size, canvas, which notifications they get",
+    "theme, colors, font, text size, canvas, which notifications they get, their computers",
   "/profile": "name, photo, public profile, sign-in methods, password",
 }
 

@@ -153,3 +153,14 @@ export const FeedbackStatus = {
 } as const
 
 export type FeedbackStatus = (typeof FeedbackStatus)[keyof typeof FeedbackStatus]
+
+
+export const ComputerTaskStatus = {
+  WAITING: 'WAITING',
+  CLAIMED: 'CLAIMED',
+  DONE: 'DONE',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type ComputerTaskStatus = (typeof ComputerTaskStatus)[keyof typeof ComputerTaskStatus]

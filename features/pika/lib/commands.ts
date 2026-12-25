@@ -234,7 +234,7 @@ export const COMMANDS = define({
   },
   show_guide: {
     about:
-      "Show how to set something up, step by step: neon (a free database of their own, for their quests and the text of their files, the easiest way), supabase (the same at Supabase), files (talking with you about a PDF or Word file), quests (Life Quests), ai (connecting a free AI). Use it whenever they ask how to do one of these.",
+      "Show how to set something up, step by step: neon (a free database of their own, for their quests and the text of their files, the easiest way), supabase (the same at Supabase), files (talking with you about a PDF or Word file), quests (Life Quests), ai (connecting a free AI), computer (their own, for job searches). Use it whenever they ask how to do one of these.",
     input: z.object({
       topic: z.enum(Object.keys(GUIDES) as [GuideId, ...GuideId[]]),
     }),

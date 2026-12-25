@@ -41,6 +41,8 @@ export interface NodeExecutorParams<TData = Record<string, unknown>>{
     context: WorkflowContext,
     step: StepTools,
     workflowId: string,
+    /** The Inngest run this is part of. */
+    runId: string,
     /** The run's history row, if it could be saved. */
     executionId?: string | null,
     /** "" on the main path; in a For each loop, which item this is (see ExecutionStep.scope). */

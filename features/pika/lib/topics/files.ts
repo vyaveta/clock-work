@@ -94,6 +94,13 @@ export function guides(all: Word[], scene: Scene): Understanding | null {
     return show(/\bsupabase\b/.test(said) ? "supabase" : "neon")
   if (!HOW.test(said) || /^how (many|much|long|big|large)\b/.test(said))
     return null
+  // Their own computer, which searches some job boards. "How do I upload a file from my computer?" isn't about that.
+  if (
+    /\b(connect|link|pair)\b.*\b(computer|laptop|pc)\b/.test(said) ||
+    (/\b(computer|laptop|pc)\b/.test(said) &&
+      /\b(jobs?|boards?|internshala|shine|naukri|indeed)\b/.test(said))
+  )
+    return show("computer")
   // "How do I add a Notion database step?" and "how do I save files to Drive?" are about something else.
   if (
     /\b(nodes?|steps? to|workflows?|canvas|notion|redis|sheets?|google|drive|assets?|pictures?|images?|emails?|slack|telegram|discord)\b/.test(

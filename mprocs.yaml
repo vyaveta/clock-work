@@ -9,8 +9,8 @@ procs:
     autostart: true
     stop: "SIGTERM"
 
-  # The Job Scraper's browser worker (documentation/JOB_SCRAPER.md).
-  scraper:
-    shell: "npm run scraper:dev"
+  # Searches the job boards that need a browser, on this computer (documentation/MY_COMPUTER.md).
+  computer:
+    shell: "npm run computer"
     autostart: true
     stop: "SIGTERM"

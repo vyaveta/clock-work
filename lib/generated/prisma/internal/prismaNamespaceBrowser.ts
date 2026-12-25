@@ -86,7 +86,9 @@ export const ModelName = {
   Feedback: 'Feedback',
   FeedbackScreenshot: 'FeedbackScreenshot',
   PikaSettings: 'PikaSettings',
-  PikaService: 'PikaService'
+  PikaService: 'PikaService',
+  Computer: 'Computer',
+  ComputerTask: 'ComputerTask'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -645,6 +647,50 @@ export const PikaServiceScalarFieldEnum = {
 } as const
 
 export type PikaServiceScalarFieldEnum = (typeof PikaServiceScalarFieldEnum)[keyof typeof PikaServiceScalarFieldEnum]
+
+
+export const ComputerScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  place: 'place',
+  name: 'name',
+  platform: 'platform',
+  version: 'version',
+  codeHash: 'codeHash',
+  codeExpiresAt: 'codeExpiresAt',
+  tokenHash: 'tokenHash',
+  linkedAt: 'linkedAt',
+  session: 'session',
+  live: 'live',
+  seenAt: 'seenAt',
+  onlineUntil: 'onlineUntil',
+  createdAt: 'createdAt'
+} as const
+
+export type ComputerScalarFieldEnum = (typeof ComputerScalarFieldEnum)[keyof typeof ComputerScalarFieldEnum]
+
+
+export const ComputerTaskScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  workflowId: 'workflowId',
+  executionId: 'executionId',
+  place: 'place',
+  kind: 'kind',
+  input: 'input',
+  status: 'status',
+  patient: 'patient',
+  computerId: 'computerId',
+  claimedAt: 'claimedAt',
+  attempts: 'attempts',
+  claimBy: 'claimBy',
+  result: 'result',
+  error: 'error',
+  createdAt: 'createdAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type ComputerTaskScalarFieldEnum = (typeof ComputerTaskScalarFieldEnum)[keyof typeof ComputerTaskScalarFieldEnum]
 
 
 export const SortOrder = {

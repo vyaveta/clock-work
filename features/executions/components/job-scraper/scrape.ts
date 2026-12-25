@@ -1,6 +1,7 @@
 /**
- * The part of a job search that runs in the app: the sources that need no browser. Sources read with a browser
- * run in the worker on your computer (worker-client.ts asks it). documentation/JOB_SCRAPER.md has the whole picture.
+ * The part of a job search that runs in the app: the sources that need no browser. Sources read with a browser are
+ * searched on the workflow owner's own computer (own-computer.ts asks it). documentation/JOB_SCRAPER.md has the
+ * whole picture.
  */
 import "server-only";
 

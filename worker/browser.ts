@@ -1,5 +1,5 @@
 /**
- * The one browser the worker drives. Each search gets its own context (cookies and storage are not shared), a few
+ * The one browser the program drives. Each search gets its own context (cookies and storage are not shared), a few
  * at a time, and pages of one site are opened one after another with a pause between.
  *
  * The browser says what it is: its own user agent, with the app's name added. Nothing hides that it is automated,
@@ -62,7 +62,7 @@ export const launchChromium = () => chromium.launch({
   // The full Chromium build in its new headless mode, which renders like a window would.
   channel: "chromium",
   headless: true,
-  // The worker closes the browser itself, after letting running searches finish.
+  // The program closes the browser itself, after letting running searches finish.
   handleSIGINT: false,
   handleSIGTERM: false,
 });
@@ -109,7 +109,7 @@ export function createBrowserPool({
   function running() {
     starting ??= start().catch((error: Error) => {
       starting = undefined;
-      throw new Error(`The job search worker's browser could not start (run npm run scraper:install): ${error.message.split("\n")[0]}`);
+      throw new Error(`The browser on your computer could not start: ${error.message.split("\n")[0]}`, { cause: error });
     });
     return starting;
   }
@@ -156,7 +156,7 @@ export function createBrowserPool({
   }
 
   async function open(source: JobSource): Promise<BoardSession> {
-    if (closed) throw new Error("The job search worker is stopping");
+    if (closed) throw new Error("The program on your computer is being closed");
     const name = boardNames[source];
     const hosts = boardHosts[source];
     if (!hosts) throw new Error(`${name} is not read with the browser`);

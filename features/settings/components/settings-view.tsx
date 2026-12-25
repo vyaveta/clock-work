@@ -19,6 +19,7 @@ import {
     isDefaultPreferences,
     type Preferences,
 } from "@/lib/preferences"
+import { ComputerSettings } from "@/features/computers/components/computer-settings"
 import { NotificationSettings } from "@/features/notifications/components/notification-settings"
 import { resetPreferences, updatePreferences, usePreferences } from "../hooks/use-preferences"
 import { Section, Setting } from "./section"
@@ -230,7 +231,7 @@ export function SettingsView() {
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
                     <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-                        Make Clock Work look and work the way you like. Changes apply at once and are saved in this browser, except your notification choices, which are saved to your account.
+                        Make Clock Work look and work the way you like. Changes apply at once and are saved in this browser, except your notification choices and your computers, which are saved to your account.
                     </p>
                 </div>
                 <Button variant="outline" data-pika="ask" onClick={reset} disabled={isDefault}>
@@ -274,6 +275,10 @@ export function SettingsView() {
 
             <div data-pika="ask">
                 <NotificationSettings />
+            </div>
+
+            <div data-pika="ask">
+                <ComputerSettings />
             </div>
 
             <Section title="Workflow editor" description="How the canvas behaves while you build a workflow.">

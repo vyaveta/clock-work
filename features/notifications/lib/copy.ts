@@ -73,7 +73,7 @@ export function renderNotification(input: RenderInput): Rendered {
             }
         case NotificationType.JOB_SEARCH_WAITING:
             return {
-                title: input.subject ? `${quoted(input.subject)}: the job search computer is off` : "The job search computer is off",
+                title: input.subject ? `${quoted(input.subject)}: your computer is off` : "Your computer is off",
                 body: input.detail ? clip(input.detail, 200) : null,
                 href: input.executionId ? runLink(input.executionId) : null,
             }

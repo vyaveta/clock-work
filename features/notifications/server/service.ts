@@ -257,13 +257,11 @@ export function notifyRunFinished(input: {
 }
 
 /**
- * Tells a workflow's owner, and the admins whose computer it is, that the job search computer is off. While
- * the owner's notification is unread, the next one about the same workflow joins it. Admins hear it at most
- * once a day, without the name of someone else's workflow.
+ * Tells a workflow's owner that their own computer, which searches some job boards for them, is off. While the
+ * notification is unread, the next one about the same workflow joins it.
  */
 export function notifyJobSearchComputer(input: {
     userId: string;
-    adminIds: string[];
     workflowId: string;
     workflowName: string;
     executionId: string | null;
@@ -272,28 +270,15 @@ export function notifyJobSearchComputer(input: {
     detail: string;
 }) {
     const type = NotificationType.JOB_SEARCH_WAITING;
-    const tell = (draft: Pick<Draft, "userId" | "dedupeKey" | "merge" | "fields">) => attempt("job search", () => deliver({
+    const { userId, workflowId, workflowName: subject, executionId, detail } = input;
+    return attempt("job search", () => deliver({
         type,
-        ...draft,
-        text: (count) => renderNotification({
-            ...BLANK,
-            type,
-            count,
-            subject: draft.fields.subject ?? null,
-            detail: draft.fields.detail ?? null,
-            executionId: draft.fields.executionId ?? null,
-        }),
+        userId,
+        dedupeKey: `job-wait:${input.runKey}`,
+        merge: true,
+        fields: { workflowId, subject, executionId, detail },
+        text: (count) => renderNotification({ ...BLANK, type, count, subject, detail, executionId }),
     }));
-    const day = new Date().toISOString().slice(0, 10);
-    return Promise.all([
-        tell({
-            userId: input.userId,
-            dedupeKey: `job-wait:${input.runKey}`,
-            merge: true,
-            fields: { workflowId: input.workflowId, subject: input.workflowName, executionId: input.executionId, detail: input.detail },
-        }),
-        ...input.adminIds.map((userId) => tell({ userId, dedupeKey: `job-wait-admin:${day}`, fields: { detail: "Someone else's job search needs it." } })),
-    ]);
 }
 
 /** Tells someone what came back for one of their job emails. Once for each message. */

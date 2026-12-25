@@ -221,6 +221,8 @@ export async function planDescriptions(jobs: Array<{ url: string; source: JobSou
 export type DescriptionBatch = {
   /** Description by listing link. */
   descriptions: Record<string, string>;
-  /** Sites that refused or limited requests; later batches in the run leave them alone. */
+  /** Sites that refused or limited requests, so the rest of their pages were left alone. */
   limited: string[];
+  /** Pages there was no time for. */
+  left: number;
 };

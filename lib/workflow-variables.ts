@@ -218,7 +218,8 @@ const NODE_OUTPUT_SCHEMA: Record<string, (data: Record<string, unknown>, outputs
             { path: `${varName}.jobs`, description: "Job listings with title, company, location, URL, source, description, and any public HR emails found", nodeId: "", nodeLabel: "" },
             { path: `${varName}.descriptions`, description: "Listings whose full description was read on this run", nodeId: "", nodeLabel: "" },
             { path: `${varName}.descriptionsNote`, description: "How many descriptions were read, and why some listings have none", nodeId: "", nodeLabel: "" },
-            { path: `${varName}.alertNote`, description: "Why a text about the job search computer could not be sent, if it could not", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.computer`, description: "Which of your computers searched the boards that need a browser", nodeId: "", nodeLabel: "" },
+            { path: `${varName}.alertNote`, description: "Why a text about your computer could not be sent, if it could not", nodeId: "", nodeLabel: "" },
             { path: `${varName}.summary`, description: "Listings found on each board, and why a board found none", nodeId: "", nodeLabel: "" },
             { path: `${varName}.sourceErrors`, description: "Job boards that could not be reached", nodeId: "", nodeLabel: "" },
         ];

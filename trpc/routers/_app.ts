@@ -20,6 +20,7 @@ import { languagesRouter } from "@/features/languages/server/routers"
 import { pikaRouter } from "@/features/pika/server/routers"
 import { filesRouter } from "@/features/documents/server/routers"
 import { questsRouter } from "@/features/quests/server/routers"
+import { computersRouter } from "@/features/computers/server/routers"
 
 export const appRouter = createTRPCRouter({
   workflows: workflowsRouter,
@@ -42,6 +43,7 @@ export const appRouter = createTRPCRouter({
   pika: pikaRouter,
   files: filesRouter,
   quests: questsRouter,
+  computers: computersRouter,
 })
 
 // export type definition of API

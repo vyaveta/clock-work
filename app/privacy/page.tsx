@@ -30,6 +30,7 @@ export default function PrivacyPage() {
         <p><strong>Data your workflows handle.</strong> When a workflow runs it reads and writes data in the services you connected: for example a Google Sheet row, the text of an email, or a message to send. That data passes through Clock Work while the workflow runs, and the parts needed to show you what happened are kept in the run history.</p>
         <p><strong>Payment information.</strong> If you buy a plan, payment is handled by our payment provider (Polar). We receive the status of your plan and a reference to the purchase. We never see or store your card number.</p>
         <p><strong>Technical information.</strong> Error reports and basic diagnostics (the page, the kind of error, the browser) so we can fix problems. If you report a problem from an error screen, we receive what you choose to send.</p>
+        <p><strong>Your computer, if you connect one.</strong> Some job boards are searched by a small program that you run on your own computer. We store the computer&apos;s name and system, the version of the program, when it was last on, and a fingerprint of its key. We send it only your own searches, and what it finds, or why it could not, comes back to your workflow. The program sends us nothing else from your computer.</p>
         <p><strong>Push notifications.</strong> If you turn them on, we store the address your browser gives us to deliver notifications to it, the kind of browser and device, and which of your sign-ins it belongs to, so that you can choose your devices.</p>
       </Section>
 
@@ -66,6 +67,7 @@ export default function PrivacyPage() {
           <li><strong>Error monitoring</strong> (Sentry), which receives error reports with limited technical detail.</li>
           <li><strong>Payments</strong> (Polar), which handles checkout for plans.</li>
           <li><strong>Services you connect or choose.</strong> When a step uses an AI provider (such as Google Gemini, Groq, OpenAI or Anthropic), a chat or messaging service (Slack, Discord, Telegram, WhatsApp, Twilio), a database, GitHub or any other service, the data you put in that step is sent to it, using your own account or key. Those services have their own privacy policies.</li>
+          <li><strong>Job boards that your own computer searches.</strong> If you connect a computer, it opens those boards itself. They see its IP address and what you search for, as when you visit them yourself, but not who you are.</li>
           <li><strong>Sources for learning a language.</strong> Words you look up are sent to a dictionary (FreeDictionaryAPI.com, Wiktionary) and to Tatoeba for examples, without anything about you. Your browser plays recordings straight from Wikimedia and jsDelivr, which see its IP address. When you talk with Pika in a language, what is said goes to the AI you connected, and we do not keep it.</li>
           <li><strong>The AI you talk with about your life.</strong> When you talk with Pika in Life Quests, what you say, the end of that talk, your open quests and what you asked Pika to remember go to the AI you connected, with your own key. Your quests and reminders work without an AI.</li>
           <li><strong>Other people</strong> only when you choose: a workflow you make public can be seen and copied by others. Private details in it (accounts, addresses, values you typed into some steps) are removed from the public copy, but check what you publish. Your public profile shows only what you choose to show.</li>
@@ -84,7 +86,7 @@ export default function PrivacyPage() {
       <Section id="choices" title="7. Your choices and rights">
         <List>
           <li>See, change and delete your workflows, credentials, files, job campaign data and life quests inside the app. Your quests are in your own database, so they stay there when you delete your account here, until you delete them.</li>
-          <li>Disconnect Google at any time (section 2), and choose which notifications you receive.</li>
+          <li>Disconnect Google at any time (section 2), disconnect a computer in Settings, and choose which notifications you receive.</li>
           <li>Ask for a copy of your information, a correction, or deletion of your account.</li>
           <li>Stop emails from job campaigns by adding addresses to your own Never email list. People who receive an email sent through Clock Work can ask the sender to stop.</li>
         </List>
