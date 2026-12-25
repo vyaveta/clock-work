@@ -35,6 +35,22 @@ import {
 } from "@/features/music/components/music-player"
 import { STATIONS } from "@/features/music/lib/stations"
 import {
+  createQuests,
+  isLost,
+  openBoard,
+  QuestsProblem,
+  tickItem,
+} from "@/features/quests/client/api"
+import { questsChanged } from "@/features/quests/client/board"
+import { tellSoon } from "@/features/quests/client/told"
+import { clockHere } from "@/features/quests/lib/clock"
+import { dayName } from "@/features/quests/lib/days"
+import { levelOf, streakOf } from "@/features/quests/lib/game"
+import { dueOn, nextStep, overdue } from "@/features/quests/lib/quest"
+import { NO_DAY, readQuest, whenOf } from "@/features/quests/lib/quick-add"
+import { QUESTS_PAGE } from "@/features/quests/options"
+import type { Board } from "@/features/quests/types"
+import {
   useExecuteWorkflow,
   useUpdateWorkflow,
   useUpdateWorkflowName,
@@ -62,7 +78,7 @@ import {
   FILES_PAGE,
   GUIDES,
   guideText,
-  NEW_DATABASE,
+  newDatabaseFrom,
   type GuideId,
 } from "../lib/guides"
 import {
@@ -75,9 +91,10 @@ import {
 } from "../lib/names"
 import { readWords, textOf } from "../lib/text"
 import { fileNames, openFileId } from "../lib/topics/files"
+import { doing } from "../lib/topics/quests"
 import { askedFirst, onPage } from "./hands"
 import { arrived, closeSidebar, loaded, settled, type Watch } from "./page"
-import { besidePanel } from "./panel"
+import { besidePanel, shrinkPanel } from "./panel"
 
 export type Outcome = {
   say: string
@@ -166,6 +183,7 @@ const CLEAR_CODES = new Set([
 ])
 
 function problemOf(error: unknown) {
+  if (error instanceof QuestsProblem) return error.message
   // The routes for files say what is wrong in words for people. Anything unexpected is another kind of error.
   if (error instanceof Error && error.constructor === Error)
     return error.message
@@ -181,6 +199,45 @@ function problemOf(error: unknown) {
 const quoted = (name: string) => `“${name}”`
 const count = (number: number, one: string, many = `${one}s`) =>
   `${number === 0 ? "no" : number} ${number === 1 ? one : many}`
+
+/** There is no database for quests yet, or not any more. */
+const NO_QUESTS: Outcome = {
+  say: `Life Quests needs a database of your own first. ${GUIDES.quests.intro}`,
+  heard: `Life Quests needs a database of your own first. ${GUIDES.quests.say}`,
+  tell: `They have no database for Life Quests yet. This is how it works, and the steps are on their screen:\n${guideText(GUIDES.quests)}`,
+  failed: true,
+  guide: "quests",
+}
+
+/** Something about the quests, in the database of the person. */
+async function withQuests(work: () => Promise<Outcome>): Promise<Outcome> {
+  try {
+    return await work()
+  } catch (error) {
+    if (isLost(error)) return NO_QUESTS
+    throw error
+  }
+}
+
+/** What can be ticked off now: what is late, what is on today, and else the next step of every quest. */
+function openItems({ quests }: Board, today: string) {
+  const due = [...overdue(quests, today), ...dueOn(quests, today)].filter(
+    ({ done }) => !done
+  )
+  const has = new Set(due.map(({ quest, item }) => `${quest.id} ${item}`))
+  const next = quests.flatMap((quest) => {
+    const step = quest.status === "active" ? nextStep(quest) : null
+    return step && !has.has(`${quest.id} ${step.id}`)
+      ? [{ quest, item: step.id, title: step.title }]
+      : []
+  })
+  return [...due, ...next].map(({ quest, item, title }) => ({
+    id: `${quest.id} ${item}`,
+    quest,
+    item,
+    title,
+  }))
+}
 
 export function useRunner({
   setSpeech,
@@ -398,7 +455,10 @@ export function useRunner({
             outcome: {
               say: "The database with your files isn't connected any more. Save its connection URL again, and I can read them.",
               failed: true,
-              link: { label: "Connect it again", href: NEW_DATABASE },
+              link: {
+                label: "Connect it again",
+                href: newDatabaseFrom(FILES_PAGE),
+              },
             },
           }
         if (!databases.length)
@@ -806,6 +866,91 @@ export function useRunner({
             )
           }
 
+          case "plan_life": {
+            const { about } = step.with
+            return leaving(() => {
+              if (about) tellSoon(about, aloud && !live)
+              // It goes on over there, and the panel would be in front of it.
+              shrinkPanel(true)
+              goTo(`${QUESTS_PAGE}?tab=talk`)
+              return {
+                say: about
+                  ? "Let's look at it together, in Life Quests."
+                  : "I'm listening. Tell me what is going on.",
+                tell: "The talk in Life Quests is open now, with what they said in it. An answer and quests to pick from come on that page. Tell them to look there.",
+              }
+            })
+          }
+
+          case "add_quest":
+            return withQuests(async () => {
+              const clock = clockHere()
+              const draft = readQuest(step.with, clock)
+              if (!draft)
+                return failed(
+                  "I didn't get what it is. Say it like “remind me to call the dentist tomorrow at 10”."
+                )
+              const [quest] = (await createQuests([draft])).quests
+              questsChanged()
+              const when = whenOf(draft, clock.today)
+              const added = `${quoted(quest.title)} is in your quests${when === NO_DAY ? "" : `, ${when}`}.`
+              // A reminder that reaches no device is of little use, and nobody would know.
+              const reached = await queryClient
+                .fetchQuery(trpc.quests.devices.queryOptions())
+                .then(({ devices }) =>
+                  devices.some(({ push, chosen }) => push && chosen)
+                )
+                .catch(() => true)
+              const isThere = window.location.pathname === QUESTS_PAGE
+              return {
+                say: reached
+                  ? added
+                  : `${added} No device gets your reminders yet, so turn on notifications where you want them.`,
+                ...(!reached
+                  ? {
+                      link: {
+                        label: "Turn them on",
+                        href: `${QUESTS_PAGE}?tab=settings`,
+                      },
+                    }
+                  : isThere
+                    ? {}
+                    : {
+                        link: {
+                          label: "Look at it",
+                          href: `${QUESTS_PAGE}?quest=${quest.id}`,
+                        },
+                      }),
+              }
+            })
+
+          case "finish_quest":
+            return withQuests(async () => {
+              const today = localDay()
+              const items = openItems(await openBoard(), today)
+              if (!items.length)
+                return failed("Nothing is open in your quests.")
+              const found = choose(
+                items,
+                step.with.name,
+                ({ title }) => title,
+                ({ quest }) => quest.title,
+                "quest",
+                (label) => ({ do: "finish_quest", with: { name: label } }),
+                ({ title }) =>
+                  [title, doing(title)].map((name) => textOf(readWords(name)))
+              )
+              if ("outcome" in found) return found.outcome
+              const { quest, item, title } = found.item
+              const { earned } = await tickItem(quest.id, item, true)
+              questsChanged()
+              const xp = earned.reduce((sum, one) => sum + one.xp, 0)
+              const all = earned.some(({ kind }) => kind === "quest")
+              return {
+                say: `${quoted(title)} is done. That's ${xp} XP${all && quest.title !== title ? `, and all of ${quoted(quest.title)} is finished` : ""}.`,
+              }
+            })
+
           case "open_file": {
             const { name, start } = step.with
             const known = await readable()
@@ -953,7 +1098,7 @@ export function useRunner({
             const { service } = step.with
             if (service === "VECTOR_DB")
               return open(
-                NEW_DATABASE,
+                newDatabaseFrom(window.location.pathname),
                 "Paste the connection URL of your database here. The steps to get one are beside it."
               )
             return open(
@@ -1134,6 +1279,42 @@ export function useRunner({
             )
             return { say: `You have ${count(allCount, "saved credential")}.` }
           }
+          case "quests":
+            return withQuests(async () => {
+              const { quests, totals, days } = await openBoard()
+              const today = localDay()
+              const { level, title } = levelOf(totals.xp)
+              const streak = streakOf(days, today).current
+              const score = `You're on level ${level}, ${title}, with ${totals.xp} XP${streak > 1 ? ` and ${streak} days in a row` : ""}.`
+              const late = overdue(quests, today)
+              const due = dueOn(quests, today)
+              const open = [...late, ...due.filter(({ done }) => !done)]
+              if (!quests.length)
+                return {
+                  say: "You have no quests yet. Tell me what is going on, and I make some with you.",
+                }
+              if (!open.length)
+                return {
+                  say: `${due.length ? "Everything for today is done." : "Nothing has to be done today."} ${score}`,
+                }
+              const named = open
+                .slice(0, 3)
+                .map(
+                  ({ title, day, time }) =>
+                    `${quoted(title)}${day < today ? ` (since ${dayName(day, today)})` : time ? ` at ${time}` : ""}`
+                )
+              const more = open.length - named.length
+              const said = `${count(open.length, "thing")} to do today: ${listed([...named, ...(more ? [`${more} more`] : [])])}. ${score}`
+              if (window.location.pathname === QUESTS_PAGE) return { say: said }
+              return {
+                say: `${said} Shall I open your quests?`,
+                waiting: {
+                  for: "yes",
+                  question: "Shall I open your quests?",
+                  steps: [{ do: "open_page", with: { page: QUESTS_PAGE } }],
+                },
+              }
+            })
           case "files": {
             const { limits, used } = await queryClient.fetchQuery(
               trpc.files.overview.queryOptions()

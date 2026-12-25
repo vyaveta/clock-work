@@ -2,6 +2,7 @@ import "server-only"
 import { streamText } from "ai"
 import { LEARNING_AI } from "@/features/learning/ai-providers"
 import { resolveAi } from "@/features/learning/server/ai"
+import { LearningError } from "@/features/learning/server/errors"
 import type { ProviderId } from "@/features/learning/types"
 import {
   chainFor,
@@ -213,4 +214,42 @@ export async function* answerFrom(
     }
   }
   return { by: null, failures }
+}
+
+const LOST = "Pika lost the thread. Try again."
+
+/** What the first AI says that keeps to the form it was asked for, for an answer that is needed as a whole. */
+export async function firstReply<T>(
+  speakers: Speaker[],
+  ask: (speaker: Speaker, signal: AbortSignal) => AsyncIterable<string>,
+  /** Null for an answer that can't be used. */
+  read: (answer: string) => T | null,
+  {
+    until,
+    onFailure,
+  }: {
+    until: number
+    onFailure: (speaker: Speaker, failure: Failure) => void
+  }
+): Promise<{ by: Speaker; said: T; note: string }> {
+  const nobodyLeaves = new AbortController().signal
+  let left = speakers
+  let note = ""
+  while (left.length) {
+    const answers = answerFrom(left, ask, {
+      left: nobodyLeaves,
+      until,
+      onFailure,
+    })
+    let step = await answers.next()
+    for (; !step.done; step = await answers.next())
+      if (step.value.kind === "switched") note = step.value.note
+    const { value } = step
+    if (!value.by)
+      throw new LearningError(value.failures.at(-1)?.message ?? LOST, 503)
+    const said = read(value.text)
+    if (said) return { by: value.by, said, note }
+    left = left.slice(left.indexOf(value.by) + 1)
+  }
+  throw new LearningError(LOST, 503)
 }

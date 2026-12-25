@@ -1,17 +1,15 @@
 import "server-only"
 import {
-  answerFrom,
   askAi,
-  type Speaker,
+  firstReply,
   speakersOf,
 } from "@/features/documents/server/answer"
 import { LearningError } from "@/features/learning/server/errors"
-import type { Failure } from "@/features/pika/lib/chain"
 import { loadSetup } from "@/features/pika/server/setup"
 import { rest, wake } from "@/features/pika/server/state"
 import { type Language, levelOf, scriptOf, wordsBefore } from "../lib/catalog"
 import { sceneOf } from "../lib/scenes"
-import { readReply, type Said, talkMessage, talkPrompt } from "../lib/talk"
+import { readReply, talkMessage, talkPrompt } from "../lib/talk"
 import type { Phrase, TalkReply, TalkTurn } from "../types"
 import { readChinese, wordFinder } from "./chinese"
 import { characters } from "./graded"
@@ -42,43 +40,6 @@ async function phrases(
       reading: "",
     }
   }
-}
-
-const LOST = "Pika lost the thread. Try again."
-
-/** What the first AI says that keeps to the form it was asked for. */
-export async function firstReply(
-  speakers: Speaker[],
-  ask: (speaker: Speaker, signal: AbortSignal) => AsyncIterable<string>,
-  read: (answer: string) => Said | null,
-  {
-    until,
-    onFailure,
-  }: {
-    until: number
-    onFailure: (speaker: Speaker, failure: Failure) => void
-  }
-): Promise<{ by: Speaker; said: Said; note: string }> {
-  const nobodyLeaves = new AbortController().signal
-  let left = speakers
-  let note = ""
-  while (left.length) {
-    const answers = answerFrom(left, ask, {
-      left: nobodyLeaves,
-      until,
-      onFailure,
-    })
-    let step = await answers.next()
-    for (; !step.done; step = await answers.next())
-      if (step.value.kind === "switched") note = step.value.note
-    const { value } = step
-    if (!value.by)
-      throw new LearningError(value.failures.at(-1)?.message ?? LOST, 503)
-    const said = read(value.text)
-    if (said) return { by: value.by, said, note }
-    left = left.slice(left.indexOf(value.by) + 1)
-  }
-  throw new LearningError(LOST, 503)
 }
 
 export type TalkRequest = {

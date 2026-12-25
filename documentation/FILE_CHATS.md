@@ -2,7 +2,7 @@
 
 **Campaigns → Learning → Files** is where people add a PDF or a Word file and talk about it with [Pika](./PIKA.md). Pika explains it, answers questions by text or by voice, quizzes them on it, and shows the page each answer comes from.
 
-The text of the files is kept in a **vector database that belongs to the person**, not to Clock Work. They make one for free, and paste its connection URL under **Credentials**. The AI that explains is their own too. Nothing is added to `.env`.
+The text of the files is kept in a **vector database that belongs to the person**, not to Clock Work. They make one for free, and paste its connection URL under **Credentials**, as a **Postgres database**. [Life Quests](./LIFE_QUESTS.md) can use the same one. The AI that explains is their own too. Nothing is added to `.env`.
 
 ## Set up once
 
@@ -10,13 +10,13 @@ The text of the files is kept in a **vector database that belongs to the person*
 npx prisma migrate deploy
 ```
 
-Then restart the app. Migration `20261223180000_file_chats` adds a kind of credential (Vector database) and two tables for the limits. It changes no data that is there. Until it has run, nobody can save a vector database, and the limits stay at 10 files and 50 pages.
+Then restart the app. Migration `20261223180000_file_chats` adds a kind of credential (Postgres database) and two tables for the limits. It changes no data that is there. Until it has run, nobody can save a database, and the limits stay at 10 files and 50 pages.
 
 ---
 
 ## For people who use it
 
-The page asks for two things the first time, one after the other. Pika explains both when asked: "How do I make a vector database?" or "How do I connect an AI?"
+The page asks for two things the first time, one after the other. Pika explains both when asked: "How do I make a free database?" or "How do I connect an AI?"
 
 ### 1. A vector database
 

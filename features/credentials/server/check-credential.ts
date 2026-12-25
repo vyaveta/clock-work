@@ -3,7 +3,7 @@ import { checkTelegramToken } from "@/features/chat/server/telegram";
 import { checkTwilio } from "@/features/chat/server/twilio";
 import { checkWhatsAppToken } from "@/features/chat/server/whatsapp";
 import { parseSender } from "@/features/chat/sms";
-import { checkVectorDatabase } from "@/features/databases/server/postgres";
+import { checkPostgres } from "@/features/databases/server/postgres";
 import { checkRedis } from "@/features/databases/server/redis";
 import { checkSupabase } from "@/features/databases/server/supabase";
 import { checkToken as checkApifyToken } from "@/features/executions/components/apify/api";
@@ -60,7 +60,7 @@ export async function checkCredential(type: CredentialType, secret: string, deta
             return found.ok ? { ok: true } : { ...found, definitive: false };
         }
         case "VECTOR_DB": {
-            const found = await checkVectorDatabase(secret);
+            const found = await checkPostgres(secret);
             // The same here: a free database can be paused.
             return found.ok ? found : { ...found, definitive: false };
         }

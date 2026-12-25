@@ -130,8 +130,10 @@ async function getEvent(token: string, calendarId: string, eventId: string) {
 }
 
 type Change = { calendarId: string; zone: string; location: string; description: string; guests: string[]; notify: boolean; meet: boolean };
-type NewEvent = Change & { operation: "create"; title: string; span: EventSpan };
-type EventChange = Change & { operation: "update"; eventId: string; title: string; start: When | null; end: When | null };
+/** `recurrence`: how it repeats, as in "RRULE:FREQ=WEEKLY;BYDAY=MO". Steps of a workflow don't use it; quests do. */
+type Repeats = { recurrence?: string[] };
+type NewEvent = Change & Repeats & { operation: "create"; title: string; span: EventSpan };
+type EventChange = Change & Repeats & { operation: "update"; eventId: string; title: string; start: When | null; end: When | null };
 type Search = { operation: "find"; calendarId: string; zone: string; timeMin: number; timeMax: number; search: string; limit: number };
 type Removal = { operation: "delete"; calendarId: string; eventId: string; notify: boolean };
 
@@ -179,6 +181,7 @@ export async function createEvent(token: string, input: Omit<NewEvent, "operatio
         ...times(input.span, input.zone),
         ...(input.location ? { location: input.location } : {}),
         ...(input.description ? { description: input.description } : {}),
+        ...(input.recurrence?.length ? { recurrence: input.recurrence } : {}),
         ...(input.guests.length ? { attendees: input.guests.map((email) => ({ email })) } : {}),
         ...(input.meet ? { conferenceData: meetRequest(input.eventId) } : {}),
     };
@@ -212,6 +215,7 @@ export async function updateEvent(token: string, input: Omit<EventChange, "opera
         ...(input.title ? { summary: input.title } : {}),
         ...(input.location ? { location: input.location } : {}),
         ...(input.description ? { description: input.description } : {}),
+        ...(input.recurrence ? { recurrence: input.recurrence } : {}),
     };
     if (input.start || input.end) {
         const span = movedSpan(current, input.start, input.end);

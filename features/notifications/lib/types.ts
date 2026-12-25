@@ -57,6 +57,11 @@ export const NOTIFICATION_TYPES: Record<NotificationType, Entry> = {
         description: "A follow-up to a job email nobody answered is written and waits for you. It is only sent when you press Send.",
         defaults: { inApp: true, push: false },
     },
+    QUEST_REMINDER: {
+        label: "Quest reminders",
+        description: "What your quests have for today, at the times you chose in Life Quests. There you also choose the devices.",
+        defaults: { inApp: true, push: true },
+    },
     ANNOUNCEMENT: {
         label: "What's new",
         description: "News about new features from the Clock Work team. It only appears in your notifications, never as a pop-up.",
@@ -69,6 +74,7 @@ export const NOTIFICATION_GROUPS: readonly { id: string; label: string; types: r
     { id: "people", label: "People", types: [NotificationType.FOLLOW, NotificationType.STAR] },
     { id: "runs", label: "Your workflows", types: [NotificationType.RUN_FAILED, NotificationType.RUN_SUCCEEDED, NotificationType.LIMIT_REACHED, NotificationType.JOB_SEARCH_WAITING] },
     { id: "jobs", label: "Your job search", types: [NotificationType.JOB_REPLY, NotificationType.JOB_FOLLOW_UP] },
+    { id: "quests", label: "Your life quests", types: [NotificationType.QUEST_REMINDER] },
     { id: "news", label: "Clock Work", types: [NotificationType.ANNOUNCEMENT] },
 ]
 

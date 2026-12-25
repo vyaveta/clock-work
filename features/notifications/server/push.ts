@@ -99,11 +99,11 @@ export async function sendPush(devices: readonly StoredDevice[], message: PushMe
     return { devices: devices.length, sent, removed: gone.length };
 }
 
-/** Sends a message to every device one person turned push on for. */
-export async function sendPushToUser(userId: string, message: PushMessage): Promise<PushResult> {
+/** Sends a message to every device one person turned push on for, or only to those with an id in `only`. */
+export async function sendPushToUser(userId: string, message: PushMessage, only?: string[] | null): Promise<PushResult> {
     if (!isPushConfigured()) return { devices: 0, sent: 0, removed: 0 };
     const devices = await prisma.pushSubscription.findMany({
-        where: { userId },
+        where: { userId, ...(only ? { id: { in: only } } : {}) },
         orderBy: { createdAt: "desc" },
         take: MAX_PUSH_DEVICES,
         select: { endpoint: true, p256dh: true, auth: true },

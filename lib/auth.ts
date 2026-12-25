@@ -1,6 +1,7 @@
 import prisma from "@/lib/db";
 import { assertNotBanned, assertSignupAllowed, clearInvites, promoteFirstAccount } from "@/lib/account-policy";
 import { PRO_PRODUCT_ID, PRO_SLUG } from "@/features/billing/plan";
+import { forgetSessions } from "@/features/notifications/server/devices";
 import { checkout, polar, portal } from "@polar-sh/better-auth";
 import { createPolarCore } from "@polar-sh/sdk/2026-10";
 import { betterAuth } from "better-auth";
@@ -30,6 +31,15 @@ export const auth = betterAuth({
             create: {
                 before: async (session) => {
                     await assertNotBanned(session.userId);
+                },
+            },
+            delete: {
+                // A device that is signed out, also by a new password, gets no push messages either. One whose sign-in
+                // only ran out keeps them, and so does the one the password is changed on: it is signed in again at once.
+                before: async (session, context) => {
+                    const isHere = context?.path === "/change-password" && context.context.session?.session.id === session.id;
+                    if (isHere || session.expiresAt < new Date()) return;
+                    await forgetSessions(session.userId, { id: session.id }).catch((error) => console.error("Could not forget the push address of a signed-out device", error));
                 },
             },
         },

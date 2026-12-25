@@ -21,6 +21,10 @@ export const ABILITIES: { title: string; commands: CommandId[] }[] = [
     commands: ["start_learning", "open_learning_plan", "open_language"],
   },
   {
+    title: "Your life",
+    commands: ["plan_life", "add_quest", "finish_quest"],
+  },
+  {
     title: "Your files",
     commands: ["open_file", "ask_files", "show_guide"],
   },
@@ -39,11 +43,20 @@ export const ABILITIES: { title: string; commands: CommandId[] }[] = [
 const ANYWHERE = [
   "Create a workflow called Daily jobs with a schedule, job search and Gmail",
   "Start learning Spanish, 5 hours a week",
-  "How many runs do I have left?",
+  "Remind me to call the dentist tomorrow at 10",
   "Play lo-fi",
 ]
 
 const BY_PAGE: [RegExp, string[]][] = [
+  [
+    /^\/campaigns\/quests/,
+    [
+      "What's on for today?",
+      "Remind me to call the dentist tomorrow at 10",
+      "Help me plan my week",
+      "How do life quests work?",
+    ],
+  ],
   [
     /^\/campaigns\/learning\/files\/./,
     [
@@ -57,7 +70,7 @@ const BY_PAGE: [RegExp, string[]][] = [
     /^\/campaigns\/learning\/files/,
     [
       "How do I talk to you about a PDF?",
-      "How do I make a vector database?",
+      "How do I make a database?",
       "How many files can I add?",
       "How do I connect an AI?",
     ],

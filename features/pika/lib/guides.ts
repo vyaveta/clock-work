@@ -2,8 +2,9 @@
  * How to set things up, step by step. Pika says these without an AI, tells them to one so that it doesn't have to
  * guess, and the pages where it is done show the same steps. The text is light Markdown: **bold**, `code` and links.
  */
+import { QUESTS_PAGE } from "@/features/quests/options"
 
-export type GuideId = "neon" | "supabase" | "files" | "ai"
+export type GuideId = "neon" | "supabase" | "files" | "quests" | "ai"
 
 export type Guide = {
   id: GuideId
@@ -23,19 +24,26 @@ export type Guide = {
   other?: { id: GuideId; label: string }
 }
 
-/** Where a new vector database is saved. Afterwards the files open. */
-export const NEW_DATABASE = "/credentials/new?type=VECTOR_DB&for=files"
+/** Where a new database is saved. `for`: what it is for, which opens afterwards. */
+export const NEW_DATABASE = "/credentials/new?type=VECTOR_DB"
 export const FILES_PAGE = "/campaigns/learning/files"
 
+/** The same from the page someone is on: they go back there once it is saved. */
+export function newDatabaseFrom(path: string) {
+  if (path.startsWith(FILES_PAGE)) return `${NEW_DATABASE}&for=files`
+  if (path.startsWith(QUESTS_PAGE)) return `${NEW_DATABASE}&for=quests`
+  return NEW_DATABASE
+}
+
 const PASTE =
-  "Paste it under **Credentials**, as a **Vector database**. Clock Work checks it, and makes what it needs the first time you add a file."
+  "Paste it under **Credentials**, as a **Postgres database**. Clock Work checks it, and makes what it needs the first time you use it."
 
 export const GUIDES: Record<GuideId, Guide> = {
   neon: {
     id: "neon",
-    title: "Make a free vector database with Neon",
+    title: "Make a free database with Neon",
     intro:
-      "The files you talk to me about are kept in a database that is yours. Neon gives you one with 1 GB for free, without a card and without an end date.",
+      "Your life quests, and the files you talk to me about, are kept in a database that is yours. Neon gives you one with 1 GB for free, without a card and without an end date.",
     steps: [
       "Open [Neon](https://console.neon.tech/signup) and sign up, for example with your Google account.",
       "Make a project: give it any name and leave the rest as it is.",
@@ -43,16 +51,16 @@ export const GUIDES: Record<GuideId, Guide> = {
     ],
     last: PASTE,
     after:
-      "It falls asleep after 5 minutes without use, so the first question can take a few seconds longer. When it is full, adding a file fails, but nothing is charged.",
-    say: "The easiest is Neon, which is free and takes about two minutes. Sign up, make a project, press Connect, and copy the connection string. Then paste it under Credentials, as a vector database. The steps are on your screen.",
+      "It falls asleep after 5 minutes without use, so opening it can take a few seconds. When it is full, nothing more can be added, but nothing is charged either.",
+    say: "The easiest is Neon, which is free and takes about two minutes. Sign up, make a project, press Connect, and copy the connection string. Then paste it under Credentials, as a Postgres database. The steps are on your screen.",
     open: { label: "Paste the connection URL", href: NEW_DATABASE },
     other: { id: "supabase", label: "Use Supabase instead" },
   },
   supabase: {
     id: "supabase",
-    title: "Make a free vector database with Supabase",
+    title: "Make a free database with Supabase",
     intro:
-      "The files you talk to me about are kept in a database that is yours. Supabase's free plan has room for 500 MB, and a project you already have works too.",
+      "Your life quests, and the files you talk to me about, are kept in a database that is yours. Supabase's free plan has room for 500 MB, and a project you already have works too.",
     steps: [
       "Open [Supabase](https://supabase.com/dashboard) and make a project. Choose a database password and keep it: you need it in the last step.",
       "When the project is ready, press **Connect** at the top and pick **Session pooler**. The direct connection needs IPv6 on the free plan.",
@@ -61,7 +69,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     last: PASTE,
     after:
       "Supabase pauses a free project after about a week without use. You start it again from its dashboard, and nothing is lost.",
-    say: "In Supabase, make a project and keep its database password. Press Connect, pick the session pooler, and copy the connection string, with your password filled in. Then paste it under Credentials, as a vector database. The steps are on your screen.",
+    say: "In Supabase, make a project and keep its database password. Press Connect, pick the session pooler, and copy the connection string, with your password filled in. Then paste it under Credentials, as a Postgres database. The steps are on your screen.",
     open: { label: "Paste the connection URL", href: NEW_DATABASE },
     other: { id: "neon", label: "Use Neon instead" },
   },
@@ -71,22 +79,40 @@ export const GUIDES: Record<GuideId, Guide> = {
     intro:
       "Give me a file and I explain it, answer your questions about it, and show you the page each answer comes from.",
     steps: [
-      "Connect a vector database, once. It is free and it is yours: the text of your files is kept there.",
+      "Connect a database, once. It is free and it is yours: the text of your files is kept there.",
       "Connect an AI, like Gemini or Groq. Both have a free tier.",
       "Open **Files** in the Learning campaign and drop a PDF or a Word file there. I read it and start explaining.",
       "Ask me anything about it, by typing or by talking. You can also ask about all your files at once.",
     ],
     after:
       "The file itself stays on your device. Only its text goes to your database, and the parts that matter to the AI you connected. A scan has no text in it, so I can't read those.",
-    say: "Connect a vector database once, connect an AI, then open Files in the Learning campaign and drop a PDF or a Word file there. I read it, explain it, and answer your questions about it.",
+    say: "Connect a database once, connect an AI, then open Files in the Learning campaign and drop a PDF or a Word file there. I read it, explain it, and answer your questions about it.",
     open: { label: "Open Files", href: FILES_PAGE },
+    other: { id: "neon", label: "Make a database" },
+  },
+  quests: {
+    id: "quests",
+    title: "Turn your life into quests",
+    intro:
+      "Tell me what is going on, and I make quests from it: small steps with a day. You tick them off for points, and I remind you at the right time.",
+    steps: [
+      "Connect a database, once. It is free and it is yours: your quests, your points and our talk are kept there.",
+      "Open **Life Quests** and tell me what is on your mind. Or write down a quest yourself, like `call mom tomorrow 5pm`.",
+      "Look at what I suggest, change what doesn't fit, and add it. Nothing is added before you say so.",
+      "Choose the devices that should remind you, if you are signed in on more than one.",
+      "Put your quests into Google Calendar, if you use it. They move there when you move them here.",
+    ],
+    after:
+      "To talk with me about it you need an AI. Gemini and Groq both have a free tier. Writing quests yourself works without one.",
+    say: "Connect a free database once, then open Life Quests and tell me what is on your mind. I suggest quests with small steps, you tick them off for points, and I remind you on the devices you choose.",
+    open: { label: "Open Life Quests", href: QUESTS_PAGE },
     other: { id: "neon", label: "Make a database" },
   },
   ai: {
     id: "ai",
     title: "Connect a free AI",
     intro:
-      "With an AI connected I can explain your files and answer anything you ask. Google's Gemini has a free tier, and you don't need a card.",
+      "With an AI connected I can plan your life with you, explain your files and answer anything you ask. Google's Gemini has a free tier, and you don't need a card.",
     steps: [
       "Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in with your Google account.",
       "Press **Create API key** and copy the key.",

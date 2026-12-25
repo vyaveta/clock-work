@@ -9,6 +9,7 @@ import { emailFromIdToken } from "@/features/google/id-token";
 import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
 import { keySkillsForProfile } from "@/features/career/server/store";
 import { isProfilePublic } from "@/features/explore/server/public-data";
+import { forgetSessions } from "@/features/notifications/server/devices";
 import {
     AVATAR_DATA_URL,
     MAX_AVATAR_LENGTH,
@@ -165,12 +166,15 @@ export const profileRouter = createTRPCRouter({
             if (input.id === ctx.auth.session.id) {
                 throw new TRPCError({ code: "BAD_REQUEST", message: "To sign out of this device, use Sign out in the menu." });
             }
+            // A device that is signed out gets no push messages either.
+            await forgetSessions(ctx.auth.user.id, { id: input.id });
             const { count } = await prisma.session.deleteMany({ where: { id: input.id, userId: ctx.auth.user.id } });
             if (!count) throw new TRPCError({ code: "NOT_FOUND", message: "That device was already signed out." });
             return { ok: true };
         }),
 
     revokeOtherSessions: protectedProcedure.mutation(async ({ ctx }) => {
+        await forgetSessions(ctx.auth.user.id, { not: ctx.auth.session.id });
         const { count } = await prisma.session.deleteMany({
             where: { userId: ctx.auth.user.id, id: { not: ctx.auth.session.id } },
         });

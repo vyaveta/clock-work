@@ -57,11 +57,12 @@ export function GoogleAccountPanel({ need, onAccess, className }: {
     const state = !access ? "checking" : !access.signedIn ? "signed-out" : allowed ? "ok" : access.linked ? "missing" : "none"
 
     return (
-        <section className={cn("flex items-center gap-3 rounded-xl border bg-card px-4 py-3", state === "missing" && "border-amber-500/40", className)}>
+        <section className={cn("flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3", state === "missing" && "border-amber-500/40", className)}>
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
                 <Image src="/logos/google.svg" alt="" width={18} height={18} className="size-4.5" />
             </span>
-            <div className="min-w-0 flex-1">
+            {/* On a phone there is no room for the button next to it. */}
+            <div className="min-w-0 flex-1 basis-36">
                 <p className="flex items-center gap-1.5 text-sm font-medium">
                     {state === "ok" && <CheckCircle2Icon className="size-3.5 shrink-0 text-primary" />}
                     {state === "missing" && <AlertTriangleIcon className="size-3.5 shrink-0 text-amber-600" />}
@@ -73,7 +74,7 @@ export function GoogleAccountPanel({ need, onAccess, className }: {
                                         : "Google not connected"}
                     </span>
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground sm:truncate">
                     {state === "checking" ? "Checking your connection…"
                         : state === "ok" ? NEEDS[need].can
                             : state === "missing" ? `Connected${access?.email ? ` as ${access.email}` : ""}, but not allowed to ${NEEDS[need].missing}. Tick every box Google shows.`

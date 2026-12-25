@@ -3,6 +3,7 @@
  * the names in names.ts, forgives typos, and asks when something is missing or could be more than one thing. When it
  * isn't sure it says so, and an AI the person has connected can take over.
  */
+import { CARE_ANSWER, needsCare } from "@/features/quests/lib/care"
 import type { Step } from "./commands"
 import {
   act,
@@ -22,6 +23,7 @@ import { languages } from "./topics/languages"
 import { learning, readPlan, WHAT_TO_LEARN } from "./topics/learning"
 import { music, theme } from "./topics/music"
 import { pages, questions, search } from "./topics/pages"
+import { questGuide, quests, wish } from "./topics/quests"
 import {
   foldable,
   inSettings,
@@ -76,6 +78,7 @@ function one(words: Word[], scene: Scene): Understanding {
     foldable(words, scene) ??
     // With a canvas open, "save" and "put a delay in here" are about that.
     (inWindow || !scene.canvas ? onScreen(words, scene, inWindow) : null) ??
+    quests(words, scene) ??
     refusals(words) ??
     theme(words) ??
     languages(words) ??
@@ -232,7 +235,15 @@ export function understand(sentence: string, scene: Scene): Understanding {
       : { kind: "unknown" }
   }
 
-  const steps = canPika(all) ?? guides(words, scene) ?? ticking(words, scene)
+  // What to say to someone in danger comes before anything the app can do.
+  if (needsCare(sentence)) return say(CARE_ANSWER)
+  const steps =
+    canPika(all) ??
+    questGuide(words) ??
+    guides(words, scene) ??
+    ticking(words, scene) ??
+    // What someone has to do can have any word in it: "remind me to take the bins out and open a window".
+    quests(words, scene, all)
   if (steps) return steps
   const how = matches(
     words,
@@ -255,12 +266,11 @@ export function understand(sentence: string, scene: Scene): Understanding {
   const meant = (isButton ? button : several(parts, scene)) ?? one(words, scene)
   if ("sure" in meant && meant.sure >= CLEAR) return meant
   // "Open settings then dark mode": no verb to split at, but both halves are clear.
-  return (
-    several(
-      split(words, () => true),
-      scene
-    ) ?? meant
+  const both = several(
+    split(words, () => true),
+    scene
   )
+  return both ?? (meant.kind === "unknown" ? wish(all, scene) : null) ?? meant
 }
 
 /** Puts an answer into the step that was waiting for it. */

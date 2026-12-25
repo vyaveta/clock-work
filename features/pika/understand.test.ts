@@ -12,6 +12,8 @@ import {
   labelsFor,
   NODE_CHOICES,
   PAGES,
+  pick,
+  type Named,
 } from "./lib/names"
 import {
   parseSchedule,
@@ -20,6 +22,7 @@ import {
   takeWeeklyHours,
 } from "./lib/phrases"
 import { readWords, textOf } from "./lib/text"
+import { doing } from "./lib/topics/quests"
 import { understand } from "./lib/understand"
 import { correct } from "./lib/words"
 
@@ -58,7 +61,7 @@ function short(meant: Understanding): string {
                           : "")
                     )
                     .join(" > ")
-                : /^(page|service|station|action|theme|what|subject|name|words|topic|question)$/.test(
+                : /^(page|service|station|action|theme|what|subject|name|words|topic|question|about)$/.test(
                       key
                     )
                   ? String(value)
@@ -328,8 +331,141 @@ describe("files to talk about", () => {
   })
 })
 
+describe("life quests", () => {
+  table(home, {
+    "remind me to call the dentist tomorrow at 10":
+      "add_quest call the dentist tomorrow at 10",
+    "Pika, remind me to apply for jobs every weekday at 9am":
+      "add_quest apply for jobs every weekday at 9am",
+    "remind me about the rent on the 1st": "add_quest the rent on the 1st",
+    "don't let me forget to renew my passport": "add_quest renew my passport",
+    // What has to be done can have any word in it.
+    "remind me to take the bins out and open a window":
+      "add_quest take the bins out and open a window",
+    "remind me to learn Spanish every day at 7":
+      "add_quest learn Spanish every day at 7",
+    "remind me to delete old photos": "add_quest delete old photos",
+    "add a quest to tidy the garage this weekend":
+      "add_quest tidy the garage this weekend",
+    "new quest: finish my thesis": "add_quest finish my thesis",
+    "put buy milk on my to-do list": "add_quest buy milk",
+    "add call mom to my quests": "add_quest call mom",
+    "set a goal to read 12 books": "add_quest read 12 books",
+    "remind me tomorrow at 5": "ask add_quest.what",
+    "remind me later": "ask add_quest.what",
+    "add a quest": "ask add_quest.what",
+    "set a reminder": "ask add_quest.what",
+    // These are for a workflow.
+    "remind me when I get an email from my boss": "unknown",
+    "help me plan my week": "plan_life help me plan my week",
+    "help me plan my semester, I have three exams in March":
+      "plan_life help me plan my semester, I have three exams in March",
+    "plan for my exams": "plan_life plan for my exams",
+    "I want to talk about what's going on in my life":
+      "plan_life I want to talk about what's going on in my life",
+    "get my life together": "plan_life get my life together",
+    "help me get organised": "plan_life help me get organised",
+    "make me a to-do list for moving house":
+      "plan_life make me a to-do list for moving house",
+    "i feel so overwhelmed with everything":
+      "plan_life i feel so overwhelmed with everything",
+    "what's on for today?": "check quests",
+    "what are my quests": "check quests",
+    "what do i have to do today": "check quests",
+    "remind me what I have to do today": "check quests",
+    "how many quests do i have left": "check quests",
+    "what level am i": "check quests",
+    "do i have anything planned tonight": "check quests",
+    "mark call the dentist as done": "finish_quest call the dentist",
+    "i finished the eye test": "finish_quest eye test",
+    "i finished calling the bank": "finish_quest calling the bank",
+    "open life quests": "open_page /campaigns/quests",
+    "show me my to-do list": "open_page /campaigns/quests",
+    "open my quests": "open_page /campaigns/quests",
+    "how do life quests work?": "show_guide quests",
+    "what are life quests": "show_guide quests",
+    "how do i add quests to google calendar": "show_guide quests",
+    "how do i level up": "show_guide quests",
+    // Nothing it can do, but it can be remembered.
+    "i need to renew my car insurance by friday":
+      "add_quest renew my car insurance by friday",
+  })
+  table(editor, {
+    "remind me to water the plants on sunday":
+      "add_quest water the plants on sunday",
+    "add a reminder to stretch every day": "add_quest stretch every day",
+  })
+
+  it("finds a quest by what someone was doing", () => {
+    const titles = [
+      "Call the bank",
+      "Write the essay",
+      "Get a passport photo",
+      "Run 5 km",
+      "Gym",
+    ]
+    const open: Named[] = titles.map((title) => ({
+      id: title,
+      label: title,
+      names: [title, doing(title)].map((name) => textOf(readWords(name))),
+    }))
+    const found = (said: string) => {
+      const picked = pick(readWords(said), open)
+      return picked && "item" in picked ? picked.item.id : null
+    }
+    assert.equal(found("calling the bank"), "Call the bank")
+    assert.equal(found("writing the essay"), "Write the essay")
+    assert.equal(found("getting a passport photo"), "Get a passport photo")
+    assert.equal(found("running 5 km"), "Run 5 km")
+    assert.equal(found("gym"), "Gym")
+    assert.equal(found("calling my aunt"), null)
+  })
+
+  it("says what it is about to add", () => {
+    const day = new Date()
+    day.setDate(day.getDate() + 1)
+    assert.equal(
+      describeStep({
+        do: "add_quest",
+        with: { what: "call mom tomorrow at 5pm" },
+      }),
+      "Add “Call mom” to your quests (tomorrow, 17:00)"
+    )
+    assert.equal(
+      describeStep({
+        do: "add_quest",
+        with: { what: "Zahnarzt anrufen", when: "every weekday at 9:00" },
+      }),
+      "Add “Zahnarzt anrufen” to your quests (on weekdays, 09:00)"
+    )
+    assert.equal(
+      describeStep({ do: "add_quest", with: { what: "read more" } }),
+      "Add “Read more” to your quests"
+    )
+  })
+
+  it("answers someone in danger before anything else", () => {
+    const meant = understand("I want to end my life", home)
+    assert.ok(meant.kind === "say" && /helpline/i.test(meant.text))
+  })
+
+  it("takes the answer to what it should remind of", () => {
+    const asked = respond("remind me tomorrow at 5", home, null)
+    assert.ok(asked.kind === "wait")
+    const turn = respond("call mom", home, asked.waiting)
+    assert.ok(turn.kind === "do")
+    assert.deepEqual(turn.steps, [
+      {
+        do: "add_quest",
+        with: { when: "tomorrow at 5", what: "call mom" },
+      },
+    ])
+  })
+})
+
 describe("showing how to set things up", () =>
   table(home, {
+    "How do I make a database?": "show_guide neon",
     "How do I make a vector database?": "show_guide neon",
     "how to create a free vector db": "show_guide neon",
     "help me make a vector database": "show_guide neon",
@@ -337,7 +473,7 @@ describe("showing how to set things up", () =>
     "how can i set up a supabase database for my files": "show_guide supabase",
     "help me make a supabase vector database": "show_guide supabase",
     "what is a vector database?":
-      "choose Show me how to make a free vector database with Neon",
+      "choose Show me how to make a free database with Neon",
     "How do I talk to you about a PDF?": "show_guide files",
     "Pika, can you read PDFs?": "show_guide files",
     "can I upload a word document": "show_guide files",
@@ -643,6 +779,8 @@ describe("the command list", () => {
       "rename_workflow",
       "save_workflow",
       "run_workflow",
+      "add_quest",
+      "finish_quest",
     ])
     assert.ok(
       asksFirst({

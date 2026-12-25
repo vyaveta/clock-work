@@ -9,6 +9,7 @@ import { renderNotification } from "../lib/copy";
 import { MAX_ENDPOINT_LENGTH, isPushEndpoint, isSubscriptionKey } from "../lib/endpoint";
 import { cleanLink } from "../lib/link";
 import { normalizeChannels, settingsFrom } from "../lib/types";
+import { linkToSession } from "./devices";
 import { isPushConfigured, publicVapidKey, sendPushToUser } from "./push";
 
 /**
@@ -157,12 +158,14 @@ export const notificationsRouter = createTRPCRouter({
                 throw fieldError("keys", "The browser sent a push subscription that can't be used. Try turning it on again.");
             }
 
-            const device = { userId, p256dh: input.keys.p256dh, auth: input.keys.auth, userAgent: input.userAgent?.trim() || null, createdAt: new Date() };
+            const device = { userId, p256dh: input.keys.p256dh, auth: input.keys.auth, userAgent: input.userAgent?.trim() || ctx.auth.session.userAgent || null, createdAt: new Date() };
             await prisma.pushSubscription.upsert({
                 where: { endpoint: input.endpoint },
                 create: { endpoint: input.endpoint, ...device },
                 update: device,
+                select: { id: true },
             });
+            await linkToSession(userId, input.endpoint, ctx.auth.session);
 
             // One account keeps up to MAX_PUSH_DEVICES devices; turning on one more replaces the one used least recently.
             const extra = await prisma.pushSubscription.findMany({

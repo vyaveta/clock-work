@@ -1,5 +1,9 @@
 import "server-only"
 import { randomUUID } from "node:crypto"
+import {
+  connectedDatabases,
+  databaseOf,
+} from "@/features/databases/server/connected"
 import { LearningError } from "@/features/learning/server/errors"
 import { failureOf, restFor } from "@/features/pika/lib/chain"
 import type { Section } from "../lib/document"
@@ -12,13 +16,7 @@ import {
   type LearningFile,
   type Message,
 } from "../types"
-import {
-  connectedDatabases,
-  databaseForNew,
-  databaseOf,
-  databasesFor,
-  inDatabase,
-} from "./databases"
+import { databaseForNew, databasesFor, inDatabase } from "./databases"
 import { embedPassages } from "./embed"
 import { embeddersOf } from "./embedders"
 import * as library from "./library"

@@ -17,14 +17,14 @@ export type CalendarPlan = {
   milestones: { title: string; date: string }[]
 }
 
-const escapeText = (text: string) =>
+export const escapeText = (text: string) =>
   text
     .replace(/\\/g, "\\\\")
     .replace(/([,;])/g, "\\$1")
     .replace(/\r?\n/g, "\\n")
 
 /** Lines longer than 75 bytes are continued with a leading space. */
-function fold(line: string) {
+export function fold(line: string) {
   const encoder = new TextEncoder()
   const parts: string[] = []
   let part = ""

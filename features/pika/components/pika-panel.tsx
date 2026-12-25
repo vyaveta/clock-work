@@ -53,7 +53,12 @@ import type { StepSpec } from "../lib/commands"
 import type { Waiting } from "../lib/conversation"
 import { describeSpec } from "../lib/describe"
 import { suggestionsFor } from "../lib/examples"
-import { GUIDES, type GuideId } from "../lib/guides"
+import {
+  GUIDES,
+  NEW_DATABASE,
+  newDatabaseFrom,
+  type GuideId,
+} from "../lib/guides"
 import type { Mode } from "../settings"
 import { Abilities, Example } from "./abilities"
 import { Afloat } from "./afloat"
@@ -232,7 +237,9 @@ function Answers({ waiting }: { waiting: Waiting }) {
 /** How to set something up, with a button to where it is finished. */
 function Guide({ id }: { id: GuideId }) {
   const guide = GUIDES[id]
-  const { other } = guide
+  const path = usePathname()
+  const { open, other } = guide
+  const href = open.href === NEW_DATABASE ? newDatabaseFrom(path) : open.href
   return (
     <section className="space-y-3 rounded-xl border bg-background/60 p-3">
       <h3 className="text-xs font-medium text-muted-foreground">
@@ -241,7 +248,7 @@ function Guide({ id }: { id: GuideId }) {
       <GuideSteps guide={guide} whole />
       <div className="flex flex-wrap gap-1.5">
         <Button asChild size="sm">
-          <Link href={guide.open.href}>{guide.open.label}</Link>
+          <Link href={href}>{open.label}</Link>
         </Button>
         {other && (
           <Button

@@ -1,69 +1,19 @@
 import "server-only"
-import { readDetails } from "@/features/credentials/credential-types"
+import {
+  databaseOf,
+  openable,
+  savedDatabases,
+  type Opened,
+} from "@/features/databases/server/connected"
 import {
   PostgresError,
   withPostgres,
   type Database,
 } from "@/features/databases/server/postgres"
 import { LearningError } from "@/features/learning/server/errors"
-import prisma from "@/lib/db"
-import { decrypt } from "@/lib/encryption"
 import type { LearningFile } from "../types"
 
-/** The vector databases someone has connected, and opening the right one. */
-
-export type Connected = {
-  id: string
-  name: string
-  /** Where it is, without the password. The same address is the same database, whichever credential it is saved in. */
-  address: string
-}
-
-type Saved = Connected & { value: string }
-
-/** The one saved last first. */
-async function saved(userId: string): Promise<Saved[]> {
-  const credentials = await prisma.credential.findMany({
-    where: { userId },
-    orderBy: { updatedAt: "desc" },
-    select: { id: true, name: true, type: true, details: true, value: true },
-  })
-  // Picked out here and not by the database, which doesn't know this kind of credential until it is updated.
-  return credentials
-    .filter(({ type }) => type === "VECTOR_DB")
-    .map(({ id, name, details, value }) => ({
-      id,
-      name,
-      address: readDetails(details).hint ?? "",
-      value,
-    }))
-}
-
-export const connectedDatabases = async (
-  userId: string
-): Promise<Connected[]> =>
-  (await saved(userId)).map(({ id, name, address }) => ({ id, name, address }))
-
-/** The database a file is in: the one it was saved to, or another credential for the same one. */
-export const databaseOf = <T extends Connected>(
-  { credentialId, database }: Pick<LearningFile, "credentialId" | "database">,
-  connected: T[]
-): T | undefined =>
-  connected.find(
-    ({ id, address }) => id === credentialId && address === database
-  ) ?? connected.find(({ address }) => address === database)
-
-export type Opened = { url: string; address: string; id: string }
-
-const openable = ({ id, address, value }: Saved): Opened => {
-  try {
-    return { id, address, url: decrypt(value) }
-  } catch {
-    throw new LearningError(
-      "The saved connection URL could not be read. Open it under Credentials and paste it again."
-    )
-  }
-}
+/** Opening the database that someone's files are in. */
 
 /** Where a new file goes: the database picked, else the one used last, else the one saved last. */
 export async function databaseForNew(
@@ -71,10 +21,10 @@ export async function databaseForNew(
   wanted: string | null,
   last: Pick<LearningFile, "credentialId" | "database"> | undefined
 ): Promise<Opened> {
-  const connected = await saved(userId)
+  const connected = await savedDatabases(userId)
   if (!connected.length)
     throw new LearningError(
-      "Connect a vector database first: it is where your files are kept.",
+      "Connect a database first: it is where your files are kept.",
       409
     )
   if (wanted) {
@@ -93,7 +43,7 @@ export async function databaseForNew(
 export async function databasesFor<
   T extends Pick<LearningFile, "credentialId" | "database">,
 >(userId: string, files: T[]): Promise<(Opened & { files: T[] })[]> {
-  const connected = await saved(userId)
+  const connected = await savedDatabases(userId)
   const groups = new Map<string, Opened & { files: T[] }>()
   for (const file of files) {
     const found = databaseOf(file, connected)

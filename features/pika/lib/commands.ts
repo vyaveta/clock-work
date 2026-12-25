@@ -186,6 +186,31 @@ export const COMMANDS = define({
     input: z.object({ name: text(120) }),
     examples: ["Continue my Python plan"],
   },
+  plan_life: {
+    about:
+      "Talk about what is going on in their life, or plan something bigger in it: a driving licence, a move, college, their week. It opens the talk in Life Quests, where you suggest quests with steps and days. `about`: what they told you, in their words.",
+    input: z.object({ about: text(1000).optional() }),
+    examples: [
+      "Help me plan my week",
+      "I want to talk about what's going on in my life",
+    ],
+  },
+  add_quest: {
+    about:
+      'Put one thing to do in their Life Quests, with a reminder. `what` in their language. `when`, if they said, in English: "2027-01-08 17:00", or how often: "every weekday at 9:00". With more than one step: plan_life.',
+    input: z.object({ what: text(300), when: text(80).optional() }),
+    examples: [
+      "Remind me to call the dentist tomorrow at 10",
+      "Add a quest to apply for jobs every weekday at 9",
+    ],
+    asksFirst: true,
+  },
+  finish_quest: {
+    about: "Tick off something they did in their Life Quests, by its name.",
+    input: z.object({ name: text(160) }),
+    examples: ["Mark call the dentist as done"],
+    asksFirst: true,
+  },
   open_file: {
     about:
       "Open one of the PDFs or Word files they gave you to read, to talk about it one on one. Without a name: the one file they have, or the page with all of them, where new ones are added. `start` begins right away: explain all of it simply, give its key points, or quiz them on it.",
@@ -209,13 +234,14 @@ export const COMMANDS = define({
   },
   show_guide: {
     about:
-      "Show how to set something up, step by step: neon (a free vector database, where the text of their files is kept, the easiest way), supabase (the same at Supabase), files (talking with you about a PDF or Word file), ai (connecting a free AI). Use it whenever they ask how to do one of these.",
+      "Show how to set something up, step by step: neon (a free database of their own, for their quests and the text of their files, the easiest way), supabase (the same at Supabase), files (talking with you about a PDF or Word file), quests (Life Quests), ai (connecting a free AI). Use it whenever they ask how to do one of these.",
     input: z.object({
       topic: z.enum(Object.keys(GUIDES) as [GuideId, ...GuideId[]]),
     }),
     examples: [
-      "How do I make a vector database?",
+      "How do I make a database?",
       "How do I talk to you about a PDF?",
+      "How do life quests work?",
     ],
   },
   add_credential: {
@@ -254,7 +280,7 @@ export const COMMANDS = define({
   },
   check: {
     about:
-      "Look something up: runs left, approvals waiting, unread notifications, how many workflows or credentials there are, what to study next in their plans and languages, how many files they have and can still add, or the time or date.",
+      "Look something up: runs left, approvals waiting, unread notifications, how many workflows or credentials there are, what to study next in their plans and languages, what is on in their Life Quests today, how many files they have and can still add, or the time or date.",
     input: z.object({
       what: z.enum([
         "runs",
@@ -263,12 +289,13 @@ export const COMMANDS = define({
         "workflows",
         "credentials",
         "learning",
+        "quests",
         "files",
         "time",
         "date",
       ]),
     }),
-    examples: ["How many runs do I have left?", "Any approvals waiting?"],
+    examples: ["How many runs do I have left?", "What's on for today?"],
   },
   go_back: {
     about: "Go back to the previous page.",

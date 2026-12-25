@@ -1,11 +1,10 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import type { Speaker } from "@/features/documents/server/answer"
+import { firstReply, type Speaker } from "@/features/documents/server/answer"
 import { LearningError } from "@/features/learning/server/errors"
 import { fail, type Failure } from "@/features/pika/lib/chain"
 import { languageOf } from "../lib/catalog"
 import { readReply } from "../lib/talk"
-import { firstReply } from "./talk"
 
 const speaker = (provider: Speaker["provider"], name: string): Speaker => ({
   provider,

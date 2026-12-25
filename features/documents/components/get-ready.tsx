@@ -18,7 +18,7 @@ import {
   type PikaSetup,
 } from "@/features/pika/hooks/use-pika-setup"
 import { arrange, inUse } from "@/features/pika/lib/arrange"
-import { GUIDES, NEW_DATABASE } from "@/features/pika/lib/guides"
+import { FILES_PAGE, GUIDES, newDatabaseFrom } from "@/features/pika/lib/guides"
 import { serviceFor } from "@/features/pika/services"
 import { cn } from "@/lib/utils"
 
@@ -99,7 +99,8 @@ export function HowTo({
   )
 }
 
-function Step({
+/** One of the things a page needs before it can start. */
+export function Step({
   number,
   done,
   title,
@@ -195,7 +196,7 @@ export function GetReady({
           }
           action={
             <Button asChild size="sm">
-              <Link href={NEW_DATABASE}>Paste its URL</Link>
+              <Link href={newDatabaseFrom(FILES_PAGE)}>Paste its URL</Link>
             </Button>
           }
         >

@@ -32,6 +32,7 @@ export type PushSubscriptionMinAggregateOutputType = {
   auth: string | null
   userAgent: string | null
   createdAt: Date | null
+  sessionId: string | null
 }
 
 export type PushSubscriptionMaxAggregateOutputType = {
@@ -42,6 +43,7 @@ export type PushSubscriptionMaxAggregateOutputType = {
   auth: string | null
   userAgent: string | null
   createdAt: Date | null
+  sessionId: string | null
 }
 
 export type PushSubscriptionCountAggregateOutputType = {
@@ -52,6 +54,7 @@ export type PushSubscriptionCountAggregateOutputType = {
   auth: number
   userAgent: number
   createdAt: number
+  sessionId: number
   _all: number
 }
 
@@ -64,6 +67,7 @@ export type PushSubscriptionMinAggregateInputType = {
   auth?: true
   userAgent?: true
   createdAt?: true
+  sessionId?: true
 }
 
 export type PushSubscriptionMaxAggregateInputType = {
@@ -74,6 +78,7 @@ export type PushSubscriptionMaxAggregateInputType = {
   auth?: true
   userAgent?: true
   createdAt?: true
+  sessionId?: true
 }
 
 export type PushSubscriptionCountAggregateInputType = {
@@ -84,6 +89,7 @@ export type PushSubscriptionCountAggregateInputType = {
   auth?: true
   userAgent?: true
   createdAt?: true
+  sessionId?: true
   _all?: true
 }
 
@@ -167,6 +173,7 @@ export type PushSubscriptionGroupByOutputType = {
   auth: string
   userAgent: string | null
   createdAt: Date
+  sessionId: string | null
   _count: PushSubscriptionCountAggregateOutputType | null
   _min: PushSubscriptionMinAggregateOutputType | null
   _max: PushSubscriptionMaxAggregateOutputType | null
@@ -198,7 +205,9 @@ export type PushSubscriptionWhereInput = {
   auth?: Prisma.StringFilter<"PushSubscription"> | string
   userAgent?: Prisma.StringNullableFilter<"PushSubscription"> | string | null
   createdAt?: Prisma.DateTimeFilter<"PushSubscription"> | Date | string
+  sessionId?: Prisma.StringNullableFilter<"PushSubscription"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  session?: Prisma.XOR<Prisma.SessionNullableScalarRelationFilter, Prisma.SessionWhereInput> | null
 }
 
 export type PushSubscriptionOrderByWithRelationInput = {
@@ -209,7 +218,9 @@ export type PushSubscriptionOrderByWithRelationInput = {
   auth?: Prisma.SortOrder
   userAgent?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  sessionId?: Prisma.SortOrderInput | Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  session?: Prisma.SessionOrderByWithRelationInput
 }
 
 export type PushSubscriptionWhereUniqueInput = Prisma.AtLeast<{
@@ -223,7 +234,9 @@ export type PushSubscriptionWhereUniqueInput = Prisma.AtLeast<{
   auth?: Prisma.StringFilter<"PushSubscription"> | string
   userAgent?: Prisma.StringNullableFilter<"PushSubscription"> | string | null
   createdAt?: Prisma.DateTimeFilter<"PushSubscription"> | Date | string
+  sessionId?: Prisma.StringNullableFilter<"PushSubscription"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  session?: Prisma.XOR<Prisma.SessionNullableScalarRelationFilter, Prisma.SessionWhereInput> | null
 }, "id" | "endpoint">
 
 export type PushSubscriptionOrderByWithAggregationInput = {
@@ -234,6 +247,7 @@ export type PushSubscriptionOrderByWithAggregationInput = {
   auth?: Prisma.SortOrder
   userAgent?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  sessionId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PushSubscriptionCountOrderByAggregateInput
   _max?: Prisma.PushSubscriptionMaxOrderByAggregateInput
   _min?: Prisma.PushSubscriptionMinOrderByAggregateInput
@@ -250,6 +264,7 @@ export type PushSubscriptionScalarWhereWithAggregatesInput = {
   auth?: Prisma.StringWithAggregatesFilter<"PushSubscription"> | string
   userAgent?: Prisma.StringNullableWithAggregatesFilter<"PushSubscription"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"PushSubscription"> | Date | string
+  sessionId?: Prisma.StringNullableWithAggregatesFilter<"PushSubscription"> | string | null
 }
 
 export type PushSubscriptionCreateInput = {
@@ -260,6 +275,7 @@ export type PushSubscriptionCreateInput = {
   userAgent?: string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutPushSubscriptionsInput
+  session?: Prisma.SessionCreateNestedOneWithoutDevicesInput
 }
 
 export type PushSubscriptionUncheckedCreateInput = {
@@ -270,6 +286,7 @@ export type PushSubscriptionUncheckedCreateInput = {
   auth: string
   userAgent?: string | null
   createdAt?: Date | string
+  sessionId?: string | null
 }
 
 export type PushSubscriptionUpdateInput = {
@@ -280,6 +297,7 @@ export type PushSubscriptionUpdateInput = {
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutPushSubscriptionsNestedInput
+  session?: Prisma.SessionUpdateOneWithoutDevicesNestedInput
 }
 
 export type PushSubscriptionUncheckedUpdateInput = {
@@ -290,6 +308,7 @@ export type PushSubscriptionUncheckedUpdateInput = {
   auth?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PushSubscriptionCreateManyInput = {
@@ -300,6 +319,7 @@ export type PushSubscriptionCreateManyInput = {
   auth: string
   userAgent?: string | null
   createdAt?: Date | string
+  sessionId?: string | null
 }
 
 export type PushSubscriptionUpdateManyMutationInput = {
@@ -319,6 +339,7 @@ export type PushSubscriptionUncheckedUpdateManyInput = {
   auth?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PushSubscriptionListRelationFilter = {
@@ -339,6 +360,7 @@ export type PushSubscriptionCountOrderByAggregateInput = {
   auth?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  sessionId?: Prisma.SortOrder
 }
 
 export type PushSubscriptionMaxOrderByAggregateInput = {
@@ -349,6 +371,7 @@ export type PushSubscriptionMaxOrderByAggregateInput = {
   auth?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  sessionId?: Prisma.SortOrder
 }
 
 export type PushSubscriptionMinOrderByAggregateInput = {
@@ -359,6 +382,7 @@ export type PushSubscriptionMinOrderByAggregateInput = {
   auth?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  sessionId?: Prisma.SortOrder
 }
 
 export type PushSubscriptionCreateNestedManyWithoutUserInput = {
@@ -403,6 +427,48 @@ export type PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.PushSubscriptionScalarWhereInput | Prisma.PushSubscriptionScalarWhereInput[]
 }
 
+export type PushSubscriptionCreateNestedManyWithoutSessionInput = {
+  create?: Prisma.XOR<Prisma.PushSubscriptionCreateWithoutSessionInput, Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput> | Prisma.PushSubscriptionCreateWithoutSessionInput[] | Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput[]
+  connectOrCreate?: Prisma.PushSubscriptionCreateOrConnectWithoutSessionInput | Prisma.PushSubscriptionCreateOrConnectWithoutSessionInput[]
+  createMany?: Prisma.PushSubscriptionCreateManySessionInputEnvelope
+  connect?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+}
+
+export type PushSubscriptionUncheckedCreateNestedManyWithoutSessionInput = {
+  create?: Prisma.XOR<Prisma.PushSubscriptionCreateWithoutSessionInput, Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput> | Prisma.PushSubscriptionCreateWithoutSessionInput[] | Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput[]
+  connectOrCreate?: Prisma.PushSubscriptionCreateOrConnectWithoutSessionInput | Prisma.PushSubscriptionCreateOrConnectWithoutSessionInput[]
+  createMany?: Prisma.PushSubscriptionCreateManySessionInputEnvelope
+  connect?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+}
+
+export type PushSubscriptionUpdateManyWithoutSessionNestedInput = {
+  create?: Prisma.XOR<Prisma.PushSubscriptionCreateWithoutSessionInput, Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput> | Prisma.PushSubscriptionCreateWithoutSessionInput[] | Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput[]
+  connectOrCreate?: Prisma.PushSubscriptionCreateOrConnectWithoutSessionInput | Prisma.PushSubscriptionCreateOrConnectWithoutSessionInput[]
+  upsert?: Prisma.PushSubscriptionUpsertWithWhereUniqueWithoutSessionInput | Prisma.PushSubscriptionUpsertWithWhereUniqueWithoutSessionInput[]
+  createMany?: Prisma.PushSubscriptionCreateManySessionInputEnvelope
+  set?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+  disconnect?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+  delete?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+  connect?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+  update?: Prisma.PushSubscriptionUpdateWithWhereUniqueWithoutSessionInput | Prisma.PushSubscriptionUpdateWithWhereUniqueWithoutSessionInput[]
+  updateMany?: Prisma.PushSubscriptionUpdateManyWithWhereWithoutSessionInput | Prisma.PushSubscriptionUpdateManyWithWhereWithoutSessionInput[]
+  deleteMany?: Prisma.PushSubscriptionScalarWhereInput | Prisma.PushSubscriptionScalarWhereInput[]
+}
+
+export type PushSubscriptionUncheckedUpdateManyWithoutSessionNestedInput = {
+  create?: Prisma.XOR<Prisma.PushSubscriptionCreateWithoutSessionInput, Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput> | Prisma.PushSubscriptionCreateWithoutSessionInput[] | Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput[]
+  connectOrCreate?: Prisma.PushSubscriptionCreateOrConnectWithoutSessionInput | Prisma.PushSubscriptionCreateOrConnectWithoutSessionInput[]
+  upsert?: Prisma.PushSubscriptionUpsertWithWhereUniqueWithoutSessionInput | Prisma.PushSubscriptionUpsertWithWhereUniqueWithoutSessionInput[]
+  createMany?: Prisma.PushSubscriptionCreateManySessionInputEnvelope
+  set?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+  disconnect?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+  delete?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+  connect?: Prisma.PushSubscriptionWhereUniqueInput | Prisma.PushSubscriptionWhereUniqueInput[]
+  update?: Prisma.PushSubscriptionUpdateWithWhereUniqueWithoutSessionInput | Prisma.PushSubscriptionUpdateWithWhereUniqueWithoutSessionInput[]
+  updateMany?: Prisma.PushSubscriptionUpdateManyWithWhereWithoutSessionInput | Prisma.PushSubscriptionUpdateManyWithWhereWithoutSessionInput[]
+  deleteMany?: Prisma.PushSubscriptionScalarWhereInput | Prisma.PushSubscriptionScalarWhereInput[]
+}
+
 export type PushSubscriptionCreateWithoutUserInput = {
   id?: string
   endpoint: string
@@ -410,6 +476,7 @@ export type PushSubscriptionCreateWithoutUserInput = {
   auth: string
   userAgent?: string | null
   createdAt?: Date | string
+  session?: Prisma.SessionCreateNestedOneWithoutDevicesInput
 }
 
 export type PushSubscriptionUncheckedCreateWithoutUserInput = {
@@ -419,6 +486,7 @@ export type PushSubscriptionUncheckedCreateWithoutUserInput = {
   auth: string
   userAgent?: string | null
   createdAt?: Date | string
+  sessionId?: string | null
 }
 
 export type PushSubscriptionCreateOrConnectWithoutUserInput = {
@@ -458,6 +526,53 @@ export type PushSubscriptionScalarWhereInput = {
   auth?: Prisma.StringFilter<"PushSubscription"> | string
   userAgent?: Prisma.StringNullableFilter<"PushSubscription"> | string | null
   createdAt?: Prisma.DateTimeFilter<"PushSubscription"> | Date | string
+  sessionId?: Prisma.StringNullableFilter<"PushSubscription"> | string | null
+}
+
+export type PushSubscriptionCreateWithoutSessionInput = {
+  id?: string
+  endpoint: string
+  p256dh: string
+  auth: string
+  userAgent?: string | null
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutPushSubscriptionsInput
+}
+
+export type PushSubscriptionUncheckedCreateWithoutSessionInput = {
+  id?: string
+  userId: string
+  endpoint: string
+  p256dh: string
+  auth: string
+  userAgent?: string | null
+  createdAt?: Date | string
+}
+
+export type PushSubscriptionCreateOrConnectWithoutSessionInput = {
+  where: Prisma.PushSubscriptionWhereUniqueInput
+  create: Prisma.XOR<Prisma.PushSubscriptionCreateWithoutSessionInput, Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput>
+}
+
+export type PushSubscriptionCreateManySessionInputEnvelope = {
+  data: Prisma.PushSubscriptionCreateManySessionInput | Prisma.PushSubscriptionCreateManySessionInput[]
+  skipDuplicates?: boolean
+}
+
+export type PushSubscriptionUpsertWithWhereUniqueWithoutSessionInput = {
+  where: Prisma.PushSubscriptionWhereUniqueInput
+  update: Prisma.XOR<Prisma.PushSubscriptionUpdateWithoutSessionInput, Prisma.PushSubscriptionUncheckedUpdateWithoutSessionInput>
+  create: Prisma.XOR<Prisma.PushSubscriptionCreateWithoutSessionInput, Prisma.PushSubscriptionUncheckedCreateWithoutSessionInput>
+}
+
+export type PushSubscriptionUpdateWithWhereUniqueWithoutSessionInput = {
+  where: Prisma.PushSubscriptionWhereUniqueInput
+  data: Prisma.XOR<Prisma.PushSubscriptionUpdateWithoutSessionInput, Prisma.PushSubscriptionUncheckedUpdateWithoutSessionInput>
+}
+
+export type PushSubscriptionUpdateManyWithWhereWithoutSessionInput = {
+  where: Prisma.PushSubscriptionScalarWhereInput
+  data: Prisma.XOR<Prisma.PushSubscriptionUpdateManyMutationInput, Prisma.PushSubscriptionUncheckedUpdateManyWithoutSessionInput>
 }
 
 export type PushSubscriptionCreateManyUserInput = {
@@ -467,6 +582,7 @@ export type PushSubscriptionCreateManyUserInput = {
   auth: string
   userAgent?: string | null
   createdAt?: Date | string
+  sessionId?: string | null
 }
 
 export type PushSubscriptionUpdateWithoutUserInput = {
@@ -476,6 +592,7 @@ export type PushSubscriptionUpdateWithoutUserInput = {
   auth?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  session?: Prisma.SessionUpdateOneWithoutDevicesNestedInput
 }
 
 export type PushSubscriptionUncheckedUpdateWithoutUserInput = {
@@ -485,10 +602,52 @@ export type PushSubscriptionUncheckedUpdateWithoutUserInput = {
   auth?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PushSubscriptionUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  endpoint?: Prisma.StringFieldUpdateOperationsInput | string
+  p256dh?: Prisma.StringFieldUpdateOperationsInput | string
+  auth?: Prisma.StringFieldUpdateOperationsInput | string
+  userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type PushSubscriptionCreateManySessionInput = {
+  id?: string
+  userId: string
+  endpoint: string
+  p256dh: string
+  auth: string
+  userAgent?: string | null
+  createdAt?: Date | string
+}
+
+export type PushSubscriptionUpdateWithoutSessionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  endpoint?: Prisma.StringFieldUpdateOperationsInput | string
+  p256dh?: Prisma.StringFieldUpdateOperationsInput | string
+  auth?: Prisma.StringFieldUpdateOperationsInput | string
+  userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutPushSubscriptionsNestedInput
+}
+
+export type PushSubscriptionUncheckedUpdateWithoutSessionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  endpoint?: Prisma.StringFieldUpdateOperationsInput | string
+  p256dh?: Prisma.StringFieldUpdateOperationsInput | string
+  auth?: Prisma.StringFieldUpdateOperationsInput | string
+  userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type PushSubscriptionUncheckedUpdateManyWithoutSessionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
   endpoint?: Prisma.StringFieldUpdateOperationsInput | string
   p256dh?: Prisma.StringFieldUpdateOperationsInput | string
   auth?: Prisma.StringFieldUpdateOperationsInput | string
@@ -506,7 +665,9 @@ export type PushSubscriptionSelect<ExtArgs extends runtime.Types.Extensions.Inte
   auth?: boolean
   userAgent?: boolean
   createdAt?: boolean
+  sessionId?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  session?: boolean | Prisma.PushSubscription$sessionArgs<ExtArgs>
 }, ExtArgs["result"]["pushSubscription"]>
 
 export type PushSubscriptionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -517,7 +678,9 @@ export type PushSubscriptionSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   auth?: boolean
   userAgent?: boolean
   createdAt?: boolean
+  sessionId?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  session?: boolean | Prisma.PushSubscription$sessionArgs<ExtArgs>
 }, ExtArgs["result"]["pushSubscription"]>
 
 export type PushSubscriptionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -528,7 +691,9 @@ export type PushSubscriptionSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   auth?: boolean
   userAgent?: boolean
   createdAt?: boolean
+  sessionId?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  session?: boolean | Prisma.PushSubscription$sessionArgs<ExtArgs>
 }, ExtArgs["result"]["pushSubscription"]>
 
 export type PushSubscriptionSelectScalar = {
@@ -539,23 +704,28 @@ export type PushSubscriptionSelectScalar = {
   auth?: boolean
   userAgent?: boolean
   createdAt?: boolean
+  sessionId?: boolean
 }
 
-export type PushSubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "endpoint" | "p256dh" | "auth" | "userAgent" | "createdAt", ExtArgs["result"]["pushSubscription"]>
+export type PushSubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "endpoint" | "p256dh" | "auth" | "userAgent" | "createdAt" | "sessionId", ExtArgs["result"]["pushSubscription"]>
 export type PushSubscriptionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  session?: boolean | Prisma.PushSubscription$sessionArgs<ExtArgs>
 }
 export type PushSubscriptionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  session?: boolean | Prisma.PushSubscription$sessionArgs<ExtArgs>
 }
 export type PushSubscriptionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  session?: boolean | Prisma.PushSubscription$sessionArgs<ExtArgs>
 }
 
 export type $PushSubscriptionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PushSubscription"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    session: Prisma.$SessionPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -572,6 +742,11 @@ export type $PushSubscriptionPayload<ExtArgs extends runtime.Types.Extensions.In
     auth: string
     userAgent: string | null
     createdAt: Date
+    /**
+     * Where this browser is signed in, so a person can choose their devices by sign-in. Null for one that was
+     * turned on before this was kept and has not been opened since. Signing a device out in Profile deletes the row.
+     */
+    sessionId: string | null
   }, ExtArgs["result"]["pushSubscription"]>
   composites: {}
 }
@@ -967,6 +1142,7 @@ readonly fields: PushSubscriptionFieldRefs;
 export interface Prisma__PushSubscriptionClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  session<T extends Prisma.PushSubscription$sessionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PushSubscription$sessionArgs<ExtArgs>>): Prisma.Prisma__SessionClient<runtime.Types.Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1003,6 +1179,7 @@ export interface PushSubscriptionFieldRefs {
   readonly auth: Prisma.FieldRef<"PushSubscription", 'String'>
   readonly userAgent: Prisma.FieldRef<"PushSubscription", 'String'>
   readonly createdAt: Prisma.FieldRef<"PushSubscription", 'DateTime'>
+  readonly sessionId: Prisma.FieldRef<"PushSubscription", 'String'>
 }
     
 
@@ -1401,6 +1578,25 @@ export type PushSubscriptionDeleteManyArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many PushSubscriptions to delete.
    */
   limit?: number
+}
+
+/**
+ * PushSubscription.session
+ */
+export type PushSubscription$sessionArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Session
+   */
+  select?: Prisma.SessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Session
+   */
+  omit?: Prisma.SessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SessionInclude<ExtArgs> | null
+  where?: Prisma.SessionWhereInput
 }
 
 /**
