@@ -29,9 +29,12 @@ const PikaPanel = dynamic(
 export function PikaDock({
   userId,
   isAdmin,
+  home,
 }: {
   userId: string
   isAdmin: boolean
+  /** The page that opens first for them. */
+  home: string
 }) {
   const { open } = usePanel()
 
@@ -69,7 +72,7 @@ export function PikaDock({
         </div>
       )}
     >
-      <PikaPanel userId={userId} isAdmin={isAdmin} />
+      <PikaPanel userId={userId} isAdmin={isAdmin} home={home} />
     </ErrorBoundary>
   )
 }

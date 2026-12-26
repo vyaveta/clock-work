@@ -32,6 +32,9 @@ import {
 
 export type Named = { id: string; label: string; names: string[] }
 
+/** Whichever page opens first for them (features/welcome/lib/focus.ts). */
+export const HOME_PAGE = "/"
+
 /** The names as the patterns read them: "Lo-fi beats" is "lofi beats". */
 const named = (id: string, label: string, names: string[]): Named => ({
   id,
@@ -40,16 +43,8 @@ const named = (id: string, label: string, names: string[]): Named => ({
 })
 
 const PAGE_NAMES: Record<string, string[]> = {
-  "/workflows": [
-    "home",
-    "homepage",
-    "dashboard",
-    "main page",
-    "start page",
-    "workflow list",
-    "automations",
-    "all workflows",
-  ],
+  [HOME_PAGE]: ["homepage", "dashboard", "main page", "start page"],
+  "/workflows": ["workflow list", "automations", "all workflows"],
   "/credentials": [
     "keys",
     "api keys",
@@ -189,6 +184,7 @@ const PAGE_NAMES: Record<string, string[]> = {
 
 /** For an AI: what is on a page, where its title doesn't tell. */
 const PAGE_ABOUT: Record<string, string> = {
+  [HOME_PAGE]: "their first page",
   "/assets": "their pictures, videos and files for posts",
   "/executions": "past runs of all their workflows",
   "/emails": "emails their workflows sent",
@@ -285,6 +281,7 @@ export const PAGES: Named[] = [
     FEEDBACK,
     SETTINGS,
     { url: "/profile", title: "Profile" },
+    { url: HOME_PAGE, title: "Home" },
   ].map(({ url, title }) =>
     named(url, title, [title, ...(PAGE_NAMES[url] ?? [])])
   ),

@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   Profile: 'Profile',
+  UserFocus: 'UserFocus',
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
@@ -146,6 +147,16 @@ export const ProfileScalarFieldEnum = {
 } as const
 
 export type ProfileScalarFieldEnum = (typeof ProfileScalarFieldEnum)[keyof typeof ProfileScalarFieldEnum]
+
+
+export const UserFocusScalarFieldEnum = {
+  userId: 'userId',
+  focus: 'focus',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserFocusScalarFieldEnum = (typeof UserFocusScalarFieldEnum)[keyof typeof UserFocusScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {

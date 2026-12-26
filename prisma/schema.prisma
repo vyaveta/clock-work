@@ -55,6 +55,7 @@ model User {
   linkedInAccounts      LinkedInAccount[]
   approvals             Approval[]
   profile               Profile?
+  focus                 UserFocus?
   stars                 Star[]
   feedback              Feedback[]
   /// The people this account follows, and the people who follow it.
@@ -98,6 +99,19 @@ model Profile {
   updatedAt DateTime @updatedAt
 
   @@map("profile")
+}
+
+/// What someone uses Clock Work for, asked once after their first sign-in. It decides which pages lead their sidebar and
+/// which one opens first. No row: not asked yet. See documentation/WELCOME_AND_SIDEBAR.md.
+model UserFocus {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// One of the ids in features/welcome/lib/focus.ts: "learning".
+  focus     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user_focus")
 }
 
 model Session {

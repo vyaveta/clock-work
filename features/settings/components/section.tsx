@@ -1,3 +1,5 @@
+import { CheckIcon } from "lucide-react"
+import { RadioGroup as RadioGroupPrimitive } from "radix-ui"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
@@ -34,5 +36,31 @@ export function Setting({ label, description, htmlFor, wide, children }: {
             </div>
             <div className={cn(wide ? "mt-3" : "shrink-0")}>{children}</div>
         </div>
+    )
+}
+
+/** A card-style radio button: radix gives it arrow-key navigation and `data-state`. */
+export function OptionCard({ value, label, className, children }: {
+    value: string
+    label: string
+    className?: string
+    children: React.ReactNode
+}) {
+    return (
+        <RadioGroupPrimitive.Item
+            value={value}
+            aria-label={label}
+            className={cn(
+                "group/option relative rounded-lg border bg-background text-left outline-none transition-colors",
+                "hover:border-foreground/25 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                "data-[state=checked]:border-primary data-[state=checked]:ring-1 data-[state=checked]:ring-primary",
+                className,
+            )}
+        >
+            {children}
+            <span className="absolute top-2 right-2 hidden size-5 items-center justify-center rounded-full bg-primary text-primary-foreground group-data-[state=checked]/option:flex">
+                <CheckIcon className="size-3" />
+            </span>
+        </RadioGroupPrimitive.Item>
     )
 }

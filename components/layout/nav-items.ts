@@ -15,20 +15,24 @@ import {
     type LucideIcon,
 } from "lucide-react"
 
-/** `also`: other sections that count as this item, for pages reached from it. */
-export type NavItem = { title: string; url: string; icon: LucideIcon; also?: string[] }
+/**
+ * `also`: other sections that count as this item, for pages reached from it.
+ * `tab`: for a page with tabs, the one this item opens, as `?tab=` in the page's address calls it.
+ */
+export type NavItem = { title: string; url: string; icon: LucideIcon; also?: string[]; tab?: string }
 
 /**
- * The pages in the sidebar, apart from the campaigns (see campaigns.ts). Pika opens them by name
- * (features/pika/lib/names.ts), so a page added here should get the words people call it there.
+ * The pages in the sidebar, apart from the campaigns (see campaigns.ts). Which of them someone sees first is decided
+ * in sidebar-lists.ts. Pika opens them by name (features/pika/lib/names.ts), so a page added here should get the words
+ * people call it there.
  */
-export const WORKSPACE: NavItem[] = [
-    { title: "Workflows", url: "/workflows", icon: WorkflowIcon },
-    { title: "Credentials", url: "/credentials", icon: KeyRoundIcon },
-    { title: "Assets", url: "/assets", icon: ImagesIcon },
-    { title: "Executions", url: "/executions", icon: HistoryIcon },
-    { title: "Sent emails", url: "/emails", icon: MailIcon },
-]
+export const WORKFLOWS: NavItem = { title: "Workflows", url: "/workflows", icon: WorkflowIcon }
+export const CREDENTIALS: NavItem = { title: "Credentials", url: "/credentials", icon: KeyRoundIcon }
+export const ASSETS: NavItem = { title: "Assets", url: "/assets", icon: ImagesIcon }
+export const EXECUTIONS: NavItem = { title: "Executions", url: "/executions", icon: HistoryIcon }
+export const EMAILS: NavItem = { title: "Sent emails", url: "/emails", icon: MailIcon }
+
+export const WORKSPACE: NavItem[] = [WORKFLOWS, CREDENTIALS, ASSETS, EXECUTIONS, EMAILS]
 
 export const APPROVALS: NavItem = { title: "Approvals", url: "/approvals", icon: UserCheckIcon }
 

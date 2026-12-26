@@ -21,41 +21,15 @@ import {
 } from "@/lib/preferences"
 import { ComputerSettings } from "@/features/computers/components/computer-settings"
 import { NotificationSettings } from "@/features/notifications/components/notification-settings"
+import { FocusSettings } from "@/features/welcome/components/focus-settings"
+import type { Focus } from "@/features/welcome/lib/focus"
 import { resetPreferences, updatePreferences, usePreferences } from "../hooks/use-preferences"
-import { Section, Setting } from "./section"
+import { OptionCard, Section, Setting } from "./section"
 
 const noop = () => () => {}
 /** False on the server and during hydration, true after: for values only the browser knows. */
 const useIsClient = () => useSyncExternalStore(noop, () => true, () => false)
 const useIsMac = () => useSyncExternalStore(noop, () => /Mac|iPhone|iPad/.test(navigator.userAgent), () => false)
-
-/* ---------- Layout ---------- */
-
-/** A card-style radio button: radix gives it arrow-key navigation and `data-state`. */
-function OptionCard({ value, label, className, children }: {
-    value: string
-    label: string
-    className?: string
-    children: React.ReactNode
-}) {
-    return (
-        <RadioGroupPrimitive.Item
-            value={value}
-            aria-label={label}
-            className={cn(
-                "group/option relative rounded-lg border bg-background text-left outline-none transition-colors",
-                "hover:border-foreground/25 focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                "data-[state=checked]:border-primary data-[state=checked]:ring-1 data-[state=checked]:ring-primary",
-                className,
-            )}
-        >
-            {children}
-            <span className="absolute top-2 right-2 hidden size-5 items-center justify-center rounded-full bg-primary text-primary-foreground group-data-[state=checked]/option:flex">
-                <CheckIcon className="size-3" />
-            </span>
-        </RadioGroupPrimitive.Item>
-    )
-}
 
 /* ---------- Appearance ---------- */
 
@@ -201,7 +175,7 @@ function Shortcut({ label, keys }: { label: string; keys: string[] }) {
     )
 }
 
-export function SettingsView() {
+export function SettingsView({ focus }: { focus: Focus | null }) {
     const preferences = usePreferences()
     const { theme, setTheme } = useTheme()
     const isClient = useIsClient()
@@ -231,13 +205,17 @@ export function SettingsView() {
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
                     <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-                        Make Clock Work look and work the way you like. Changes apply at once and are saved in this browser, except your notification choices and your computers, which are saved to your account.
+                        Make Clock Work look and work the way you like. Changes apply at once and are saved in this browser, except what you use Clock Work for, your notification choices and your computers, which are saved to your account.
                     </p>
                 </div>
                 <Button variant="outline" data-pika="ask" onClick={reset} disabled={isDefault}>
                     <RotateCcwIcon />Reset to defaults
                 </Button>
             </header>
+
+            <div data-pika="ask">
+                <FocusSettings focus={focus} />
+            </div>
 
             <Section title="Appearance" description="Theme, color and type.">
                 <Setting label="Theme" description="System follows your device's light or dark mode." wide>

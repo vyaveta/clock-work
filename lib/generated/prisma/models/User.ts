@@ -336,6 +336,7 @@ export type UserWhereInput = {
   linkedInAccounts?: Prisma.LinkedInAccountListRelationFilter
   approvals?: Prisma.ApprovalListRelationFilter
   profile?: Prisma.XOR<Prisma.ProfileNullableScalarRelationFilter, Prisma.ProfileWhereInput> | null
+  focus?: Prisma.XOR<Prisma.UserFocusNullableScalarRelationFilter, Prisma.UserFocusWhereInput> | null
   stars?: Prisma.StarListRelationFilter
   feedback?: Prisma.FeedbackListRelationFilter
   followsMade?: Prisma.FollowListRelationFilter
@@ -383,6 +384,7 @@ export type UserOrderByWithRelationInput = {
   linkedInAccounts?: Prisma.LinkedInAccountOrderByRelationAggregateInput
   approvals?: Prisma.ApprovalOrderByRelationAggregateInput
   profile?: Prisma.ProfileOrderByWithRelationInput
+  focus?: Prisma.UserFocusOrderByWithRelationInput
   stars?: Prisma.StarOrderByRelationAggregateInput
   feedback?: Prisma.FeedbackOrderByRelationAggregateInput
   followsMade?: Prisma.FollowOrderByRelationAggregateInput
@@ -433,6 +435,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   linkedInAccounts?: Prisma.LinkedInAccountListRelationFilter
   approvals?: Prisma.ApprovalListRelationFilter
   profile?: Prisma.XOR<Prisma.ProfileNullableScalarRelationFilter, Prisma.ProfileWhereInput> | null
+  focus?: Prisma.XOR<Prisma.UserFocusNullableScalarRelationFilter, Prisma.UserFocusWhereInput> | null
   stars?: Prisma.StarListRelationFilter
   feedback?: Prisma.FeedbackListRelationFilter
   followsMade?: Prisma.FollowListRelationFilter
@@ -530,6 +533,7 @@ export type UserCreateInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -577,6 +581,7 @@ export type UserUncheckedCreateInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -624,6 +629,7 @@ export type UserUpdateInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -671,6 +677,7 @@ export type UserUncheckedUpdateInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -877,6 +884,20 @@ export type UserUpdateOneRequiredWithoutProfileNestedInput = {
   upsert?: Prisma.UserUpsertWithoutProfileInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutProfileInput, Prisma.UserUpdateWithoutProfileInput>, Prisma.UserUncheckedUpdateWithoutProfileInput>
+}
+
+export type UserCreateNestedOneWithoutFocusInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFocusInput, Prisma.UserUncheckedCreateWithoutFocusInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFocusInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutFocusNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFocusInput, Prisma.UserUncheckedCreateWithoutFocusInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFocusInput
+  upsert?: Prisma.UserUpsertWithoutFocusInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFocusInput, Prisma.UserUpdateWithoutFocusInput>, Prisma.UserUncheckedUpdateWithoutFocusInput>
 }
 
 export type UserCreateNestedOneWithoutSessionsInput = {
@@ -1265,6 +1286,7 @@ export type UserCreateWithoutProfileInput = {
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -1311,6 +1333,7 @@ export type UserUncheckedCreateWithoutProfileInput = {
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -1373,6 +1396,7 @@ export type UserUpdateWithoutProfileInput = {
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -1419,6 +1443,211 @@ export type UserUncheckedUpdateWithoutProfileInput = {
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUncheckedUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUncheckedUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedUpdateOneWithoutUserNestedInput
+  computers?: Prisma.ComputerUncheckedUpdateManyWithoutUserNestedInput
+  computerTasks?: Prisma.ComputerTaskUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutFocusInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsCreateNestedOneWithoutUserInput
+  computers?: Prisma.ComputerCreateNestedManyWithoutUserInput
+  computerTasks?: Prisma.ComputerTaskCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutFocusInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  role?: $Enums.UserRole
+  banned?: boolean
+  bannedAt?: Date | string | null
+  banReason?: string | null
+  dailyExecutionLimit?: number | null
+  monthlyExecutionLimit?: number | null
+  proUntil?: Date | string | null
+  proStatus?: string | null
+  proRenews?: boolean
+  proSubscriptionId?: string | null
+  planSyncedAt?: Date | string | null
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  workflows?: Prisma.WorkFlowUncheckedCreateNestedManyWithoutUserInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedCreateNestedManyWithoutUserInput
+  resume?: Prisma.ResumeAssetUncheckedCreateNestedOneWithoutUserInput
+  credentials?: Prisma.CredentialUncheckedCreateNestedManyWithoutUserInput
+  executions?: Prisma.ExecutionUncheckedCreateNestedManyWithoutUserInput
+  metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
+  profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
+  feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
+  followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  notificationsCaused?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  notificationSettings?: Prisma.NotificationPreferenceUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  announcementsSent?: Prisma.AnnouncementUncheckedCreateNestedManyWithoutCreatedByInput
+  pikaSettings?: Prisma.PikaSettingsUncheckedCreateNestedOneWithoutUserInput
+  pikaServices?: Prisma.PikaServiceUncheckedCreateNestedManyWithoutUserInput
+  fileLimits?: Prisma.UserFileLimitsUncheckedCreateNestedOneWithoutUserInput
+  computers?: Prisma.ComputerUncheckedCreateNestedManyWithoutUserInput
+  computerTasks?: Prisma.ComputerTaskUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutFocusInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFocusInput, Prisma.UserUncheckedCreateWithoutFocusInput>
+}
+
+export type UserUpsertWithoutFocusInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFocusInput, Prisma.UserUncheckedUpdateWithoutFocusInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFocusInput, Prisma.UserUncheckedCreateWithoutFocusInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFocusInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFocusInput, Prisma.UserUncheckedUpdateWithoutFocusInput>
+}
+
+export type UserUpdateWithoutFocusInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  stars?: Prisma.StarUpdateManyWithoutUserNestedInput
+  feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
+  followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  notificationsCaused?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  notificationSettings?: Prisma.NotificationPreferenceUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  announcementsSent?: Prisma.AnnouncementUpdateManyWithoutCreatedByNestedInput
+  pikaSettings?: Prisma.PikaSettingsUpdateOneWithoutUserNestedInput
+  pikaServices?: Prisma.PikaServiceUpdateManyWithoutUserNestedInput
+  fileLimits?: Prisma.UserFileLimitsUpdateOneWithoutUserNestedInput
+  computers?: Prisma.ComputerUpdateManyWithoutUserNestedInput
+  computerTasks?: Prisma.ComputerTaskUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFocusInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  banned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bannedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  banReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dailyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyExecutionLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proRenews?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  proSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  workflows?: Prisma.WorkFlowUncheckedUpdateManyWithoutUserNestedInput
+  outreachTasks?: Prisma.OutreachTaskUncheckedUpdateManyWithoutUserNestedInput
+  resume?: Prisma.ResumeAssetUncheckedUpdateOneWithoutUserNestedInput
+  credentials?: Prisma.CredentialUncheckedUpdateManyWithoutUserNestedInput
+  executions?: Prisma.ExecutionUncheckedUpdateManyWithoutUserNestedInput
+  metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
+  linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
+  profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -1465,6 +1694,7 @@ export type UserCreateWithoutSessionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -1511,6 +1741,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -1573,6 +1804,7 @@ export type UserUpdateWithoutSessionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -1619,6 +1851,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -1665,6 +1898,7 @@ export type UserCreateWithoutAccountsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -1711,6 +1945,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -1773,6 +2008,7 @@ export type UserUpdateWithoutAccountsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -1819,6 +2055,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -1866,6 +2103,7 @@ export type UserCreateWithoutFileLimitsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -1912,6 +2150,7 @@ export type UserUncheckedCreateWithoutFileLimitsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -1974,6 +2213,7 @@ export type UserUpdateWithoutFileLimitsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -2020,6 +2260,7 @@ export type UserUncheckedUpdateWithoutFileLimitsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -2065,6 +2306,7 @@ export type UserCreateWithoutPaymentsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -2111,6 +2353,7 @@ export type UserUncheckedCreateWithoutPaymentsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -2173,6 +2416,7 @@ export type UserUpdateWithoutPaymentsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -2219,6 +2463,7 @@ export type UserUncheckedUpdateWithoutPaymentsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -2265,6 +2510,7 @@ export type UserCreateWithoutCredentialsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -2311,6 +2557,7 @@ export type UserUncheckedCreateWithoutCredentialsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -2373,6 +2620,7 @@ export type UserUpdateWithoutCredentialsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -2419,6 +2667,7 @@ export type UserUncheckedUpdateWithoutCredentialsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -2465,6 +2714,7 @@ export type UserCreateWithoutWorkflowsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -2511,6 +2761,7 @@ export type UserUncheckedCreateWithoutWorkflowsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -2573,6 +2824,7 @@ export type UserUpdateWithoutWorkflowsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -2619,6 +2871,7 @@ export type UserUncheckedUpdateWithoutWorkflowsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -2666,6 +2919,7 @@ export type UserCreateWithoutStarsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
   followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -2712,6 +2966,7 @@ export type UserUncheckedCreateWithoutStarsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
   followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -2774,6 +3029,7 @@ export type UserUpdateWithoutStarsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
   followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -2820,6 +3076,7 @@ export type UserUncheckedUpdateWithoutStarsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
   followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -2866,6 +3123,7 @@ export type UserCreateWithoutFollowsMadeInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -2912,6 +3170,7 @@ export type UserUncheckedCreateWithoutFollowsMadeInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -2963,6 +3222,7 @@ export type UserCreateWithoutFollowsReceivedInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -3009,6 +3269,7 @@ export type UserUncheckedCreateWithoutFollowsReceivedInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -3071,6 +3332,7 @@ export type UserUpdateWithoutFollowsMadeInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -3117,6 +3379,7 @@ export type UserUncheckedUpdateWithoutFollowsMadeInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -3174,6 +3437,7 @@ export type UserUpdateWithoutFollowsReceivedInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -3220,6 +3484,7 @@ export type UserUncheckedUpdateWithoutFollowsReceivedInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -3266,6 +3531,7 @@ export type UserCreateWithoutNotificationsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -3312,6 +3578,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -3363,6 +3630,7 @@ export type UserCreateWithoutNotificationsCausedInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -3409,6 +3677,7 @@ export type UserUncheckedCreateWithoutNotificationsCausedInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -3471,6 +3740,7 @@ export type UserUpdateWithoutNotificationsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -3517,6 +3787,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -3574,6 +3845,7 @@ export type UserUpdateWithoutNotificationsCausedInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -3620,6 +3892,7 @@ export type UserUncheckedUpdateWithoutNotificationsCausedInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -3666,6 +3939,7 @@ export type UserCreateWithoutNotificationSettingsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -3712,6 +3986,7 @@ export type UserUncheckedCreateWithoutNotificationSettingsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -3774,6 +4049,7 @@ export type UserUpdateWithoutNotificationSettingsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -3820,6 +4096,7 @@ export type UserUncheckedUpdateWithoutNotificationSettingsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -3866,6 +4143,7 @@ export type UserCreateWithoutPushSubscriptionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -3912,6 +4190,7 @@ export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -3974,6 +4253,7 @@ export type UserUpdateWithoutPushSubscriptionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -4020,6 +4300,7 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -4066,6 +4347,7 @@ export type UserCreateWithoutAnnouncementsSentInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -4112,6 +4394,7 @@ export type UserUncheckedCreateWithoutAnnouncementsSentInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -4174,6 +4457,7 @@ export type UserUpdateWithoutAnnouncementsSentInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -4220,6 +4504,7 @@ export type UserUncheckedUpdateWithoutAnnouncementsSentInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -4265,6 +4550,7 @@ export type UserCreateWithoutOutreachTasksInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -4311,6 +4597,7 @@ export type UserUncheckedCreateWithoutOutreachTasksInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -4373,6 +4660,7 @@ export type UserUpdateWithoutOutreachTasksInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -4419,6 +4707,7 @@ export type UserUncheckedUpdateWithoutOutreachTasksInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -4465,6 +4754,7 @@ export type UserCreateWithoutResumeInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -4511,6 +4801,7 @@ export type UserUncheckedCreateWithoutResumeInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -4573,6 +4864,7 @@ export type UserUpdateWithoutResumeInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -4619,6 +4911,7 @@ export type UserUncheckedUpdateWithoutResumeInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -4665,6 +4958,7 @@ export type UserCreateWithoutExecutionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -4711,6 +5005,7 @@ export type UserUncheckedCreateWithoutExecutionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -4773,6 +5068,7 @@ export type UserUpdateWithoutExecutionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -4819,6 +5115,7 @@ export type UserUncheckedUpdateWithoutExecutionsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -4865,6 +5162,7 @@ export type UserCreateWithoutMetaPagesInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -4911,6 +5209,7 @@ export type UserUncheckedCreateWithoutMetaPagesInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -4973,6 +5272,7 @@ export type UserUpdateWithoutMetaPagesInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -5019,6 +5319,7 @@ export type UserUncheckedUpdateWithoutMetaPagesInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -5065,6 +5366,7 @@ export type UserCreateWithoutLinkedInAccountsInput = {
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -5111,6 +5413,7 @@ export type UserUncheckedCreateWithoutLinkedInAccountsInput = {
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -5173,6 +5476,7 @@ export type UserUpdateWithoutLinkedInAccountsInput = {
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -5219,6 +5523,7 @@ export type UserUncheckedUpdateWithoutLinkedInAccountsInput = {
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -5265,6 +5570,7 @@ export type UserCreateWithoutApprovalsInput = {
   metaPages?: Prisma.MetaPageCreateNestedManyWithoutUserInput
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -5311,6 +5617,7 @@ export type UserUncheckedCreateWithoutApprovalsInput = {
   metaPages?: Prisma.MetaPageUncheckedCreateNestedManyWithoutUserInput
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -5373,6 +5680,7 @@ export type UserUpdateWithoutApprovalsInput = {
   metaPages?: Prisma.MetaPageUpdateManyWithoutUserNestedInput
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -5419,6 +5727,7 @@ export type UserUncheckedUpdateWithoutApprovalsInput = {
   metaPages?: Prisma.MetaPageUncheckedUpdateManyWithoutUserNestedInput
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -5466,6 +5775,7 @@ export type UserCreateWithoutFeedbackInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
   followsReceived?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -5512,6 +5822,7 @@ export type UserUncheckedCreateWithoutFeedbackInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
   followsReceived?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -5574,6 +5885,7 @@ export type UserUpdateWithoutFeedbackInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
   followsReceived?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -5620,6 +5932,7 @@ export type UserUncheckedUpdateWithoutFeedbackInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
   followsReceived?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -5666,6 +5979,7 @@ export type UserCreateWithoutPikaSettingsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -5712,6 +6026,7 @@ export type UserUncheckedCreateWithoutPikaSettingsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -5774,6 +6089,7 @@ export type UserUpdateWithoutPikaSettingsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -5820,6 +6136,7 @@ export type UserUncheckedUpdateWithoutPikaSettingsInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -5866,6 +6183,7 @@ export type UserCreateWithoutPikaServicesInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -5912,6 +6230,7 @@ export type UserUncheckedCreateWithoutPikaServicesInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -5974,6 +6293,7 @@ export type UserUpdateWithoutPikaServicesInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -6020,6 +6340,7 @@ export type UserUncheckedUpdateWithoutPikaServicesInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -6066,6 +6387,7 @@ export type UserCreateWithoutComputersInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -6112,6 +6434,7 @@ export type UserUncheckedCreateWithoutComputersInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -6174,6 +6497,7 @@ export type UserUpdateWithoutComputersInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -6220,6 +6544,7 @@ export type UserUncheckedUpdateWithoutComputersInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -6266,6 +6591,7 @@ export type UserCreateWithoutComputerTasksInput = {
   linkedInAccounts?: Prisma.LinkedInAccountCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusCreateNestedOneWithoutUserInput
   stars?: Prisma.StarCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -6312,6 +6638,7 @@ export type UserUncheckedCreateWithoutComputerTasksInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedCreateNestedManyWithoutUserInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutUserInput
   profile?: Prisma.ProfileUncheckedCreateNestedOneWithoutUserInput
+  focus?: Prisma.UserFocusUncheckedCreateNestedOneWithoutUserInput
   stars?: Prisma.StarUncheckedCreateNestedManyWithoutUserInput
   feedback?: Prisma.FeedbackUncheckedCreateNestedManyWithoutUserInput
   followsMade?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -6374,6 +6701,7 @@ export type UserUpdateWithoutComputerTasksInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -6420,6 +6748,7 @@ export type UserUncheckedUpdateWithoutComputerTasksInput = {
   linkedInAccounts?: Prisma.LinkedInAccountUncheckedUpdateManyWithoutUserNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutUserNestedInput
   profile?: Prisma.ProfileUncheckedUpdateOneWithoutUserNestedInput
+  focus?: Prisma.UserFocusUncheckedUpdateOneWithoutUserNestedInput
   stars?: Prisma.StarUncheckedUpdateManyWithoutUserNestedInput
   feedback?: Prisma.FeedbackUncheckedUpdateManyWithoutUserNestedInput
   followsMade?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -6686,6 +7015,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   linkedInAccounts?: boolean | Prisma.User$linkedInAccountsArgs<ExtArgs>
   approvals?: boolean | Prisma.User$approvalsArgs<ExtArgs>
   profile?: boolean | Prisma.User$profileArgs<ExtArgs>
+  focus?: boolean | Prisma.User$focusArgs<ExtArgs>
   stars?: boolean | Prisma.User$starsArgs<ExtArgs>
   feedback?: boolean | Prisma.User$feedbackArgs<ExtArgs>
   followsMade?: boolean | Prisma.User$followsMadeArgs<ExtArgs>
@@ -6780,6 +7110,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   linkedInAccounts?: boolean | Prisma.User$linkedInAccountsArgs<ExtArgs>
   approvals?: boolean | Prisma.User$approvalsArgs<ExtArgs>
   profile?: boolean | Prisma.User$profileArgs<ExtArgs>
+  focus?: boolean | Prisma.User$focusArgs<ExtArgs>
   stars?: boolean | Prisma.User$starsArgs<ExtArgs>
   feedback?: boolean | Prisma.User$feedbackArgs<ExtArgs>
   followsMade?: boolean | Prisma.User$followsMadeArgs<ExtArgs>
@@ -6814,6 +7145,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     linkedInAccounts: Prisma.$LinkedInAccountPayload<ExtArgs>[]
     approvals: Prisma.$ApprovalPayload<ExtArgs>[]
     profile: Prisma.$ProfilePayload<ExtArgs> | null
+    focus: Prisma.$UserFocusPayload<ExtArgs> | null
     stars: Prisma.$StarPayload<ExtArgs>[]
     feedback: Prisma.$FeedbackPayload<ExtArgs>[]
     /**
@@ -7298,6 +7630,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   linkedInAccounts<T extends Prisma.User$linkedInAccountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$linkedInAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LinkedInAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   approvals<T extends Prisma.User$approvalsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$approvalsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApprovalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   profile<T extends Prisma.User$profileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$profileArgs<ExtArgs>>): Prisma.Prisma__ProfileClient<runtime.Types.Result.GetResult<Prisma.$ProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  focus<T extends Prisma.User$focusArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$focusArgs<ExtArgs>>): Prisma.Prisma__UserFocusClient<runtime.Types.Result.GetResult<Prisma.$UserFocusPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   stars<T extends Prisma.User$starsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$starsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StarPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   feedback<T extends Prisma.User$feedbackArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$feedbackArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeedbackPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   followsMade<T extends Prisma.User$followsMadeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$followsMadeArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FollowPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -8027,6 +8360,25 @@ export type User$profileArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
    */
   include?: Prisma.ProfileInclude<ExtArgs> | null
   where?: Prisma.ProfileWhereInput
+}
+
+/**
+ * User.focus
+ */
+export type User$focusArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserFocus
+   */
+  select?: Prisma.UserFocusSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserFocus
+   */
+  omit?: Prisma.UserFocusOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserFocusInclude<ExtArgs> | null
+  where?: Prisma.UserFocusWhereInput
 }
 
 /**

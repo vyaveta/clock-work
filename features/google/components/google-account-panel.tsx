@@ -66,7 +66,7 @@ export function GoogleAccountPanel({ need, onAccess, className }: {
                 <p className="flex items-center gap-1.5 text-sm font-medium">
                     {state === "ok" && <CheckCircle2Icon className="size-3.5 shrink-0 text-primary" />}
                     {state === "missing" && <AlertTriangleIcon className="size-3.5 shrink-0 text-amber-600" />}
-                    <span className="truncate">
+                    <span className="min-w-0 break-words">
                         {state === "checking" ? "Google account"
                             : state === "ok" ? (access?.email ? `Connected as ${access.email}` : "Google connected")
                                 : state === "missing" ? "Google needs one more permission"
@@ -74,7 +74,7 @@ export function GoogleAccountPanel({ need, onAccess, className }: {
                                         : "Google not connected"}
                     </span>
                 </p>
-                <p className="text-xs text-muted-foreground sm:truncate">
+                <p className="text-xs break-words text-muted-foreground">
                     {state === "checking" ? "Checking your connection…"
                         : state === "ok" ? NEEDS[need].can
                             : state === "missing" ? `Connected${access?.email ? ` as ${access.email}` : ""}, but not allowed to ${NEEDS[need].missing}. Tick every box Google shows.`

@@ -82,6 +82,7 @@ import {
   type GuideId,
 } from "../lib/guides"
 import {
+  HOME_PAGE,
   isAdminPage,
   labelsFor,
   pick,
@@ -242,9 +243,12 @@ function openItems({ quests }: Board, today: string) {
 export function useRunner({
   setSpeech,
   isAdmin,
+  home,
 }: {
   setSpeech: (on: boolean) => void
   isAdmin: boolean
+  /** The page that opens first for them. */
+  home: string
 }) {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -518,7 +522,8 @@ export function useRunner({
         "Open a workflow first, or ask me to create one with the steps you want."
       )
 
-      const openPage = async (page: string): Promise<Outcome> => {
+      const openPage = async (named: string): Promise<Outcome> => {
+        const page = named === HOME_PAGE ? home : named
         const label = pageLabel(page)
         if (isAdminPage(page) && !isAdmin)
           return failed("That page is only for admins.")
@@ -1386,6 +1391,7 @@ export function useRunner({
     [
       client,
       execute,
+      home,
       isAdmin,
       queryClient,
       rename,

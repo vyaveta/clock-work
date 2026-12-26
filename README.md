@@ -31,6 +31,7 @@ Clock Work is a visual workflow automation app. Build workflows in a node editor
 - Give Pika a [PDF or a Word file](./documentation/FILE_CHATS.md) in the Learning campaign and talk about it: it explains the file, quizzes you on it, and answers questions by text or by voice, with the page each answer comes from. The text is kept in your own Postgres database, which is free at Neon or Supabase. Everyone can keep 10 files of up to 50 pages, and an admin can change both numbers for everyone or for one account.
 - Add some code, or only its readme, as a [codebase](./documentation/CODEBASES.md) in the Learning campaign to understand it: Clock Work draws its parts, what happens on each request, and its tables, without an AI. Pika then explains any part of it for a beginner, a developer or a job interview, with your own AI, and answers questions with the file and the line. The code is only read, never run, and it is kept in your own Postgres database.
 - Turn what is going on in your life into [Life Quests](./documentation/LIFE_QUESTS.md): tell Pika about it, or write it in one line, and a driver's licence, college work or applying for jobs becomes small steps with days, points, levels and badges. You choose which of the devices you are signed in on get the reminders, the days can go into your Google Calendar, and all of it is kept in a free database of your own, which you connect with its URL.
+- Say what you came for once, on a [welcome page](./documentation/WELCOME_AND_SIDEBAR.md) after the first sign-in: learning, automation, a job, your goals, or a bit of everything. It leads your sidebar and opens first, the rest is under **More tools**, and you can change it in Settings.
 - Store users and workflow data in PostgreSQL with Prisma.
 
 ## Job emails: protection against spam reports
@@ -246,6 +247,7 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 | [Files: talking to Pika about a PDF or a Word file](./documentation/FILE_CHATS.md) | Making a free database, what can be added, asking about it, the limits and how an admin changes them, what is kept where, how an answer is found, and the one migration to run. |
 | [Codebases](./documentation/CODEBASES.md) | Adding code or a readme, the diagrams, the three levels of explanation, asking about it, what it costs, which languages and frameworks it reads, and what is kept where. |
 | [Life Quests](./documentation/LIFE_QUESTS.md) | Telling Pika what is going on, quests with steps and days, points and badges, connecting your own database, reminders on the devices you choose, Google Calendar, what is kept where, and the one migration to run. |
+| [Welcome question and sidebar](./documentation/WELCOME_AND_SIDEBAR.md) | What people are asked after their first sign-in, the sidebar for each answer, adding a choice or a page, and the one migration to run. |
 | [Waiting list](./documentation/WAITING_LIST.md) | Sign-up limits, the waiting list and invitations. |
 
 ## Useful scripts

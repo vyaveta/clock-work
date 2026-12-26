@@ -11,7 +11,7 @@ What a browser, a phone or a chat app shows for Clock Work: the **title and icon
 | `app/icon.svg` | The logo, as a vector. Modern browsers use it for the tab icon, so it stays sharp on high-resolution Windows screens and in dark mode. |
 | `app/favicon.ico` | The same logo at 16, 32 and 48 px, for browsers and tools that ask for `/favicon.ico` (older browsers, the Windows taskbar's pinned sites, bookmark bars). |
 | `app/apple-icon.png` | 180 × 180 px, the icon when someone adds the site to an iPhone or iPad home screen. |
-| `app/manifest.ts` | Makes Clock Work **installable** (served as `/manifest.webmanifest`): its own window, an icon on the desktop or home screen, a start page (`/workflows`) and colours for the splash screen. |
+| `app/manifest.ts` | Makes Clock Work **installable** (served as `/manifest.webmanifest`): its own window, an icon on the desktop or home screen, a start page (`/`, which opens [what someone came for](./WELCOME_AND_SIDEBAR.md)) and colours for the splash screen. |
 | `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | The installed app's icons. The **maskable** one fills the whole square so a phone can cut it to any shape. |
 | `app/opengraph-image.png`, `app/twitter-image.png` (and their `.alt.txt`) | The **1200 × 630 px** card shown when a link is pasted in Slack, Discord, WhatsApp, X and similar. The `.alt.txt` file is the card's description for screen readers. |
 
