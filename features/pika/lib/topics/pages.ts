@@ -9,7 +9,7 @@ import {
   type Scene,
   type Understanding,
 } from "../meaning"
-import { isAdminPage, pickPage } from "../names"
+import { HOME_PAGE, isAdminPage, pickPage } from "../names"
 import { findControl, type Control, type Kind } from "../screen"
 import { matches, rawOf, textOf, type Word } from "../text"
 import { bare } from "../words"
@@ -224,6 +224,8 @@ export function pages(words: Word[], scene: Scene): Understanding | null {
     )
   )
     return act({ do: "go_back", with: {} })
+  if (matches(words, "(go|take me|bring me|get me) (back)? home"))
+    return act({ do: "open_page", with: { page: HOME_PAGE } })
 
   if (
     matches(

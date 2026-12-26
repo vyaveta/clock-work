@@ -44,9 +44,12 @@ const namesOf = async (names: Promise<string[]>, most: number) =>
 export function usePika({
   userId,
   isAdmin,
+  home,
 }: {
   userId: string
   isAdmin: boolean
+  /** The page that opens first for them. */
+  home: string
 }) {
   const setup = usePikaSetup()
   const { now, noteFailure, save, wake } = setup
@@ -58,7 +61,7 @@ export function usePika({
     (on: boolean) => save({ replies: on ? "always" : "never" }),
     [save]
   )
-  const run = useRunner({ setSpeech, isAdmin })
+  const run = useRunner({ setSpeech, isAdmin, home })
 
   useEffect(() => {
     /** The steps on the canvas, in the order they are laid out. */

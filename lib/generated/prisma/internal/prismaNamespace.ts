@@ -386,6 +386,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   User: 'User',
   Profile: 'Profile',
+  UserFocus: 'UserFocus',
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
@@ -437,7 +438,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "profile" | "session" | "account" | "appSettings" | "fileLimits" | "userFileLimits" | "payment" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "follow" | "notification" | "notificationPreference" | "pushSubscription" | "announcement" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot" | "pikaSettings" | "pikaService" | "computer" | "computerTask"
+    modelProps: "user" | "profile" | "userFocus" | "session" | "account" | "appSettings" | "fileLimits" | "userFileLimits" | "payment" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "follow" | "notification" | "notificationPreference" | "pushSubscription" | "announcement" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot" | "pikaSettings" | "pikaService" | "computer" | "computerTask"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -586,6 +587,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ProfileCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ProfileCountAggregateOutputType> | number
+        }
+      }
+    }
+    UserFocus: {
+      payload: Prisma.$UserFocusPayload<ExtArgs>
+      fields: Prisma.UserFocusFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserFocusFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserFocusFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload>
+        }
+        findFirst: {
+          args: Prisma.UserFocusFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserFocusFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload>
+        }
+        findMany: {
+          args: Prisma.UserFocusFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload>[]
+        }
+        create: {
+          args: Prisma.UserFocusCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload>
+        }
+        createMany: {
+          args: Prisma.UserFocusCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UserFocusCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload>[]
+        }
+        delete: {
+          args: Prisma.UserFocusDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload>
+        }
+        update: {
+          args: Prisma.UserFocusUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserFocusDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserFocusUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserFocusUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload>[]
+        }
+        upsert: {
+          args: Prisma.UserFocusUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserFocusPayload>
+        }
+        aggregate: {
+          args: Prisma.UserFocusAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserFocus>
+        }
+        groupBy: {
+          args: Prisma.UserFocusGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserFocusGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserFocusCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserFocusCountAggregateOutputType> | number
         }
       }
     }
@@ -3333,6 +3408,16 @@ export const ProfileScalarFieldEnum = {
 export type ProfileScalarFieldEnum = (typeof ProfileScalarFieldEnum)[keyof typeof ProfileScalarFieldEnum]
 
 
+export const UserFocusScalarFieldEnum = {
+  userId: 'userId',
+  focus: 'focus',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserFocusScalarFieldEnum = (typeof UserFocusScalarFieldEnum)[keyof typeof UserFocusScalarFieldEnum]
+
+
 export const SessionScalarFieldEnum = {
   id: 'id',
   expiresAt: 'expiresAt',
@@ -4274,6 +4359,7 @@ export type PrismaClientOptions = ({
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   profile?: Prisma.ProfileOmit
+  userFocus?: Prisma.UserFocusOmit
   session?: Prisma.SessionOmit
   account?: Prisma.AccountOmit
   appSettings?: Prisma.AppSettingsOmit

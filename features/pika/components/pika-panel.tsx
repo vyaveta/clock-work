@@ -475,11 +475,13 @@ function SmallPanel({
 export function PikaPanel({
   userId,
   isAdmin,
+  home,
 }: {
   userId: string
   isAdmin: boolean
+  home: string
 }) {
-  const setup = usePika({ userId, isAdmin })
+  const setup = usePika({ userId, isAdmin, home })
   const { small, draft } = usePanel()
   const { entries, waiting, phase } = usePikaState()
   const path = usePathname()

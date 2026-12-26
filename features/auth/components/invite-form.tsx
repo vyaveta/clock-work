@@ -61,7 +61,7 @@ function SetPassword({ token, invite }: { token: string; invite: Invite }) {
                 setSignInProblem(getAuthErrorMessage(signInError, "We couldn’t sign you in automatically."))
                 return
             }
-            router.push("/workflows")
+            router.push("/")
             router.refresh()
         } catch (caught) {
             setError(getAuthErrorMessage(caught, "We couldn’t set your password. Please try again."))
@@ -197,7 +197,7 @@ function SignedInAsSomeoneElse({ invite, signedInAs }: { invite: Invite; signedI
                     Sign out and continue
                 </Button>
                 <Button variant="ghost" asChild>
-                    <Link href="/workflows">Back to my workflows</Link>
+                    <Link href="/">Back to Clock Work</Link>
                 </Button>
             </CardContent>
         </Card>

@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: APP_NAME,
     short_name: APP_NAME,
     description: APP_DESCRIPTION,
-    start_url: "/workflows",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     background_color: "#f7f8f3",
