@@ -331,6 +331,30 @@ describe("files to talk about", () => {
   })
 })
 
+describe("code to understand", () => {
+  table(home, {
+    "open my codebases": "open_page /campaigns/learning/codebases",
+    "go to the codebases page": "open_page /campaigns/learning/codebases",
+    "explain my codebase": "open_page /campaigns/learning/codebases",
+    "draw a diagram of my code": "open_page /campaigns/learning/codebases",
+    "upload my code": "open_page /campaigns/learning/codebases",
+    "help me understand this repo": "open_page /campaigns/learning/codebases",
+    "show me how my code works": "open_page /campaigns/learning/codebases",
+    "how do codebases work?": "show_guide codebases",
+    "how do i add my code": "show_guide codebases",
+    "can you explain my code?": "show_guide codebases",
+    "can you read a codebase": "show_guide codebases",
+    // Something else with that word in it.
+    "how do i connect a database for my codebases": "show_guide neon",
+    "how do I make a database?": "show_guide neon",
+  })
+  table(editor, {
+    "add a code step": "add_steps CODE",
+    "open my codebases": "open_page /campaigns/learning/codebases",
+    "how do codebases work?": "show_guide codebases",
+  })
+})
+
 describe("life quests", () => {
   table(home, {
     "remind me to call the dentist tomorrow at 10":

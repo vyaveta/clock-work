@@ -46,10 +46,11 @@ export const useCreateCredential = () => {
         onSuccess: (data) => {
             toast.success(`${data.name} saved`);
             queryClient.invalidateQueries(trpc.credentials.pathFilter());
-            // Pika may use it, and files or quests may be kept in it.
+            // Pika may use it, and files, quests or codebases may be kept in it.
             queryClient.invalidateQueries(trpc.pika.pathFilter());
             queryClient.invalidateQueries(trpc.files.pathFilter());
             queryClient.invalidateQueries(trpc.quests.pathFilter());
+            queryClient.invalidateQueries(trpc.codebases.pathFilter());
         },
         onError: (error) => {
             if (!shownByForm(error)) toast.error("Could not save the credential", { description: error.message });
@@ -73,6 +74,7 @@ export const useUpdateCredential = () => {
             queryClient.invalidateQueries(trpc.pika.pathFilter());
             queryClient.invalidateQueries(trpc.files.pathFilter());
             queryClient.invalidateQueries(trpc.quests.pathFilter());
+            queryClient.invalidateQueries(trpc.codebases.pathFilter());
         },
         onError: (error) => {
             if (!shownByForm(error)) toast.error("Could not save the credential", { description: error.message });
@@ -117,6 +119,7 @@ export const useRemoveCredential = () => {
                 queryClient.invalidateQueries(trpc.credentials.owned.queryFilter()),
                 queryClient.invalidateQueries(trpc.pika.pathFilter()),
                 queryClient.invalidateQueries(trpc.quests.pathFilter()),
+                queryClient.invalidateQueries(trpc.codebases.pathFilter()),
             ]);
             queryClient.removeQueries(trpc.credentials.getOne.queryFilter({ id: data.id }));
             toast.success(`${data.name} deleted`);

@@ -13,6 +13,7 @@ import {
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { cn } from "@/lib/utils"
+import { codebaseOptions } from "@/features/codebases/client/queries"
 import { ALL_FILES } from "@/features/documents/types"
 import { useTRPC } from "@/trpc/client"
 import { CAMPAIGN_PAGES, CAMPAIGNS } from "./campaigns"
@@ -67,7 +68,7 @@ function trailFor([section, second, third, fourth]: string[], names: Names): Cru
             const path = `${campaign.url}/${third}`
             const page = third ? (CAMPAIGN_PAGES[path] ?? names.plan) : undefined
             if (!page) return [root, crumb]
-            // A file someone talks to Pika about has a page of its own, named after the file. So has a language.
+            // A file someone talks to Pika about has a page of its own, named after the file. So have a language and a codebase.
             return fourth && names.part
                 ? [root, crumb, { label: page, href: path }, { label: names.part }]
                 : [root, crumb, { label: page }]
@@ -98,9 +99,10 @@ export function AppBreadcrumbs() {
     const publicId = parts[0] === "explore" && parts[1] ? parts[1] : ""
     const userId = parts[0] === "people" && parts[1] ? parts[1] : ""
     const [learning = "", part = ""] = parts[0] === "campaigns" && parts[1] === "learning" ? parts.slice(2) : []
-    const planId = learning === "files" || learning === "languages" ? "" : learning
+    const planId = ["files", "languages", "codebases"].includes(learning) ? "" : learning
     const fileId = learning === "files" ? part : ""
     const languageId = learning === "languages" ? part : ""
+    const codebaseId = learning === "codebases" ? part : ""
     // Each page has already loaded what it shows, so these only read what's there and never fetch.
     const credential = useCached(credentialId ? trpc.credentials.getOne.queryKey({ id: credentialId }) : null)
     const workflow = useCached(publicId ? trpc.explore.get.queryKey({ publicId }) : null)
@@ -108,6 +110,7 @@ export function AppBreadcrumbs() {
     const plan = useCached(planId ? trpc.learning.get.queryKey({ planId }) : null)
     const file = useCached(fileId && fileId !== ALL_FILES ? trpc.files.get.queryKey({ id: fileId }) : null)
     const languages = useCached(languageId ? trpc.languages.list.queryKey() : null)
+    const codebase = useCached(codebaseId ? codebaseOptions(codebaseId).queryKey : null)
     const trail = trailFor(parts, {
         credential: credential?.name,
         workflow: workflow?.name,
@@ -120,7 +123,9 @@ export function AppBreadcrumbs() {
                   ? (file?.name ?? "File")
                   : languageId
                     ? (languages?.find(({ language }) => language === languageId)?.name ?? "Language")
-                    : undefined,
+                    : codebaseId
+                      ? (codebase?.name ?? "Codebase")
+                      : undefined,
     })
     if (!trail.length) return null
     // A longer trail needs more room beside the sidebar.

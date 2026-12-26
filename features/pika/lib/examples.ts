@@ -58,6 +58,15 @@ const BY_PAGE: [RegExp, string[]][] = [
     ],
   ],
   [
+    /^\/campaigns\/learning\/codebases/,
+    [
+      "How do codebases work?",
+      "How do I make a database?",
+      "How do I connect an AI?",
+      "Open my files",
+    ],
+  ],
+  [
     /^\/campaigns\/learning\/files\/./,
     [
       "Explain this file",

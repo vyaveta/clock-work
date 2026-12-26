@@ -57,6 +57,41 @@ export const databaseOf = <T extends Connected>(
     ({ id, address }) => id === credentialId && address === database
   ) ?? connected.find(({ address }) => address === database)
 
+/** Whether there is a database for something that has one place for all of it, and if not, what is missing. */
+export type Home =
+  /** Nothing is connected yet. */
+  | { kind: "none" }
+  /** There are several, and none was chosen. */
+  | { kind: "choose" }
+  /** The one it is in is not connected any more. */
+  | { kind: "lost"; address: string }
+  | { kind: "ready"; database: Connected }
+
+/** The database that `kept` names. Without one, the only one there is. */
+export function homeIn(
+  kept: Partial<Place> | null,
+  databases: Saved[]
+): { found: Saved | undefined; home: Home } {
+  const found = kept?.database
+    ? databaseOf(
+        { credentialId: kept.credentialId ?? "", database: kept.database },
+        databases
+      )
+    : databases.length === 1
+      ? databases[0]
+      : undefined
+  if (found) {
+    const { id, name, address } = found
+    return { found, home: { kind: "ready", database: { id, name, address } } }
+  }
+  return {
+    found,
+    home: kept?.database
+      ? { kind: "lost", address: kept.database }
+      : { kind: databases.length ? "choose" : "none" },
+  }
+}
+
 export type Opened = { url: string; address: string; id: string }
 
 /** The connection URL of a saved database. It never leaves the server. */

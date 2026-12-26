@@ -8,7 +8,7 @@ import { ArrowLeftIcon } from "lucide-react"
 import type { CredentialType } from "@/lib/generated/prisma/enums"
 import { languageOf } from "@/features/languages/lib/catalog"
 import { talkPage } from "@/features/languages/lib/pages"
-import { FILES_PAGE } from "@/features/pika/lib/guides"
+import { CODEBASES_PAGE, FILES_PAGE } from "@/features/pika/lib/guides"
 import { SERVICES, readNeed, type Job } from "@/features/pika/services"
 import { MOVE_QUESTS, QUESTS_PAGE } from "@/features/quests/options"
 import { CREDENTIAL_TYPES } from "../credential-types"
@@ -33,8 +33,9 @@ function talkNeed(wanted: string | null, type: CredentialType | null) {
 }
 
 /**
- * What is waiting for the new key: something Pika does (`?for=speak:gemini`), someone's files (`?for=files`) or
- * quests (`?for=quests`, or `?for=quests:move` to take them to another database), or a conversation in a language.
+ * What is waiting for the new key: something Pika does (`?for=speak:gemini`), someone's files (`?for=files`),
+ * codebases (`?for=codebases`) or quests (`?for=quests`, or `?for=quests:move` to take them to another database), or a
+ * conversation in a language.
  */
 function needOf(wanted: string | null, type: CredentialType | null) {
     if (wanted === "files" && type) {
@@ -45,6 +46,16 @@ function needOf(wanted: string | null, type: CredentialType | null) {
                 : type === "VECTOR_DB" ? "The text of your files is kept here. Once it is saved, you go back and add your first file."
                     : null,
             href: ai ? `${FILES_PAGE}?use=think:${ai.id}` : FILES_PAGE,
+        }
+    }
+    if (wanted === "codebases" && type) {
+        const ai = SERVICES.think.find((service) => service.credential === type)
+        return {
+            back: { label: "Codebases", href: CODEBASES_PAGE },
+            purpose: ai ? "Pika starts using it as soon as it is saved, and you go back to your codebases."
+                : type === "VECTOR_DB" ? "Your code, its diagrams and what Pika says about them are kept here. Once it is saved, you go back and add some code."
+                    : null,
+            href: ai ? `${CODEBASES_PAGE}?use=think:${ai.id}` : CODEBASES_PAGE,
         }
     }
     if (wanted === "quests:move" && type === "VECTOR_DB") {

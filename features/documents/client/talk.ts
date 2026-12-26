@@ -78,6 +78,8 @@ export type TalkEnv = {
   unlock: () => void
   /** Pika has one voice: a conversation in its panel ends when this one goes on. */
   alone: () => void
+  /** Takes out of an answer what is only there to be pressed, before it is read aloud. */
+  plain?: (text: string) => string
 }
 
 /** An answer as it should be read out: without its marks and the lines of a table, and with "page 3" for "p. 3". */
@@ -103,6 +105,7 @@ export const START: TalkState = {
 }
 
 export function createTalk(env: TalkEnv) {
+  let about: Pick<TalkEnv, "ask" | "plain"> = env
   let state = START
   const listeners = new Set<() => void>()
   let asking: AbortController | null = null
@@ -172,7 +175,7 @@ export function createTalk(env: TalkEnv) {
   async function sayAloud(id: number, text: string, mine: number) {
     const { language, speed } = env.settings
     set({ phase: "speaking", reading: id })
-    saying = env.speak(forEars(text), {
+    saying = env.speak(forEars(about.plain?.(text) ?? text), {
       links: env.links("speak"),
       language,
       speed,
@@ -207,7 +210,7 @@ export function createTalk(env: TalkEnv) {
     let text = ""
     let ended = false
     try {
-      for await (const line of env.ask(
+      for await (const line of about.ask(
         { question: words, aim, aloud },
         stopping.signal
       )) {
@@ -335,6 +338,10 @@ export function createTalk(env: TalkEnv) {
     },
     ask,
     stop,
+    /** What the next question is about, when that changes on the way. */
+    turnTo(next: typeof about) {
+      about = next
+    },
     /** The microphone button. */
     toggleMic() {
       env.unlock()

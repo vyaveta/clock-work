@@ -18,6 +18,7 @@ import {
 import { CLEAR, CREDENTIAL_CHOICES, pick } from "./names"
 import { matches, rawOf, readWords, trimWords, type Word } from "./text"
 import { credentials } from "./topics/credentials"
+import { codebases, codeGuide } from "./topics/codebases"
 import { canPika, files, guides } from "./topics/files"
 import { languages } from "./topics/languages"
 import { learning, readPlan, WHAT_TO_LEARN } from "./topics/learning"
@@ -82,6 +83,8 @@ function one(words: Word[], scene: Scene): Understanding {
     refusals(words) ??
     theme(words) ??
     languages(words) ??
+    codeGuide(words) ??
+    codebases(words, scene) ??
     guides(words, scene) ??
     files(words, scene) ??
     questions(words) ??
@@ -240,6 +243,7 @@ export function understand(sentence: string, scene: Scene): Understanding {
   const steps =
     canPika(all) ??
     questGuide(words) ??
+    codeGuide(all) ??
     guides(words, scene) ??
     ticking(words, scene) ??
     // What someone has to do can have any word in it: "remind me to take the bins out and open a window".

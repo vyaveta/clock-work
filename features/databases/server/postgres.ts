@@ -330,7 +330,7 @@ export async function checkPostgres(
       ok: true,
       note: found.vector
         ? `Works: Postgres ${version} with pgvector ${found.vector}`
-        : `Works for quests: Postgres ${version}. Talking about files also needs pgvector, which it doesn't have.`,
+        : `Works for quests and codebases: Postgres ${version}. Talking about files also needs pgvector, which it doesn't have.`,
     }
   } catch (error) {
     return {

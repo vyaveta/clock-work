@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils"
 import { useEntitySearch } from "@/hooks/use-entity-search"
 import { RelativeTime } from "@/features/executions/components/history/client-bits"
 import { useFilesIn } from "@/features/documents/hooks/use-files-in"
+import { useCodebasesIn } from "@/features/codebases/hooks/use-codebases-in"
 import { useQuestsIn } from "@/features/quests/hooks/use-quests-in"
 import { usePikaUses } from "@/features/pika/hooks/use-pika-uses"
 import { listed } from "@/features/pika/lib/describe"
@@ -218,6 +219,7 @@ function UsageLine({ credential }: { credential: CredentialSummary }) {
     const pika = usePikaUses(credential.id)
     const files = useFilesIn(credential)
     const hasQuests = useQuestsIn(credential)
+    const hasCodebases = useCodebasesIn(credential)
     const { steps, workflows } = credential.usage
     const { pages, instagram, profiles } = credential.connected
     const used = steps ? ` · used by ${plural(steps, "step")}` : ""
@@ -227,7 +229,7 @@ function UsageLine({ credential }: { credential: CredentialSummary }) {
         : credential.type === "LINKEDIN_APP"
         ? [profiles > 0, `${profiles ? `${plural(profiles, "profile")} connected` : "No profile connected yet"}${used}`]
         : credential.type === "VECTOR_DB"
-        ? [hasQuests || files > 0, hasQuests || files ? `Holds ${listed([hasQuests ? "your quests" : "", files ? plural(files, "file") : ""].filter(Boolean))}` : "Nothing in it yet"]
+        ? [hasQuests || hasCodebases || files > 0, hasQuests || hasCodebases || files ? `Holds ${listed([hasQuests ? "your quests" : "", hasCodebases ? "your codebases" : "", files ? plural(files, "file") : ""].filter(Boolean))}` : "Nothing in it yet"]
         : [steps > 0 || pika.length > 0, pika.length || inSteps ? `Used by ${listed([pika.length ? "Pika" : "", inSteps].filter(Boolean))}` : "Not used yet"]
     return (
         <span className={cn("inline-flex min-w-0 items-center gap-1.5", active ? "text-foreground" : "text-muted-foreground")}>
@@ -247,6 +249,7 @@ function CredentialCard({ credential }: { credential: CredentialSummary }) {
     const pika = usePikaUses(credential.id)
     const files = useFilesIn(credential)
     const hasQuests = useQuestsIn(credential)
+    const hasCodebases = useCodebasesIn(credential)
     const check = useKeyCheck(credential.id)
 
     return (
@@ -311,6 +314,7 @@ function CredentialCard({ credential }: { credential: CredentialSummary }) {
                 pika={pika.length > 0}
                 files={files}
                 quests={hasQuests}
+                codebases={hasCodebases}
                 workflows={credential.usage.workflows}
                 pages={credential.connected.pages}
                 profiles={credential.connected.profiles}

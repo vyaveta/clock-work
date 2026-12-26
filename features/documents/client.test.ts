@@ -329,6 +329,24 @@ describe("talking about a file", () => {
     assert.ok(happened.includes("speech stopped"))
   })
 
+  it("can be about something else on the way", async () => {
+    const { talk, asked, said, lines } = stage({
+      answers: [answer("Two months [2].")],
+    })
+    await talk.ask("How high is the deposit?")
+    talk.turnTo({
+      ask: async function* () {
+        yield* answer("It is in login.ts:12.")
+      },
+      plain: (text) => text.replace(/ in login\.ts:\d+/, " there"),
+    })
+    await talk.ask("Where is the login?")
+    assert.equal(asked.length, 1)
+    assert.equal(lines().at(-1), "pika: It is in login.ts:12.")
+    await talk.readAloud(talk.state().lines.at(-1)!.id)
+    assert.deepEqual(said, ["It is there."])
+  })
+
   it("puts what was said before above what is there", async () => {
     const { talk, lines } = stage({ answers: [answer("Two.")] })
     await talk.ask("New?")
