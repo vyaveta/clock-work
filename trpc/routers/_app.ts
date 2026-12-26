@@ -17,6 +17,7 @@ import { announcementsRouter } from "@/features/notifications/server/admin-route
 import { codeRouter } from "@/features/executions/server/code-router"
 import { learningRouter } from "@/features/learning/server/routers"
 import { languagesRouter } from "@/features/languages/server/routers"
+import { codebasesRouter } from "@/features/codebases/server/routers"
 import { pikaRouter } from "@/features/pika/server/routers"
 import { filesRouter } from "@/features/documents/server/routers"
 import { questsRouter } from "@/features/quests/server/routers"
@@ -40,6 +41,7 @@ export const appRouter = createTRPCRouter({
   code: codeRouter,
   learning: learningRouter,
   languages: languagesRouter,
+  codebases: codebasesRouter,
   pika: pikaRouter,
   files: filesRouter,
   quests: questsRouter,

@@ -115,6 +115,17 @@ const PAGE_NAMES: Record<string, string[]> = {
     "file chat",
     "file chats",
   ],
+  "/campaigns/learning/codebases": [
+    "codebase",
+    "code base",
+    "code bases",
+    "codebase list",
+    "my code",
+    "source code",
+    "code map",
+    "code maps",
+    "code diagrams",
+  ],
   "/campaigns/quests": [
     "quests",
     "quest",
@@ -184,6 +195,7 @@ const PAGE_ABOUT: Record<string, string> = {
   "/campaigns/jobs": "their job list, sending applications, answers",
   "/campaigns/learning/languages":
     "words, practice and role-plays in languages they learn",
+  "/campaigns/learning/codebases": "diagrams of code they add",
   "/campaigns/quests":
     "what they want to get done in life, a timeline, reminders",
   "/campaigns/jobs/prepared": "applications and follow-ups still to send",

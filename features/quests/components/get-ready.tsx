@@ -1,11 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { DatabaseIcon } from "lucide-react"
-import { toast } from "sonner"
+import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
+import { PickDatabase } from "@/features/databases/components/pick-database"
 import {
   ConnectAi,
   DatabaseSteps,
@@ -33,40 +31,14 @@ export function DatabaseList({
 }) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
-  const use = useMutation({
-    mutationFn: (id: string) => changeDatabase(id, false),
-    onSuccess: () =>
-      queryClient.invalidateQueries(trpc.quests.overview.pathFilter()),
-    onError: (error) =>
-      toast.error("That database couldn't be used", {
-        description: error.message,
-      }),
-  })
   return (
-    <ul className="divide-y rounded-lg border">
-      {databases.map(({ id, name, address }) => (
-        <li key={id} className="flex items-center gap-3 px-3 py-2">
-          <DatabaseIcon
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground"
-          />
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="truncate font-medium">{name}</p>
-            <p className="truncate text-xs text-muted-foreground">{address}</p>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            aria-label={`Use this one: ${name}`}
-            disabled={use.isPending}
-            onClick={() => use.mutate(id)}
-          >
-            {use.isPending && use.variables === id && <Spinner />}
-            Use this one
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <PickDatabase
+      databases={databases}
+      use={(id) => changeDatabase(id, false)}
+      onUsed={() =>
+        queryClient.invalidateQueries(trpc.quests.overview.pathFilter())
+      }
+    />
   )
 }
 

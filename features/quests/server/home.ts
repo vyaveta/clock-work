@@ -1,10 +1,9 @@
 import "server-only"
 import {
-  databaseOf,
+  homeIn,
   openable,
   savedDatabases,
   type Connected,
-  type Saved,
 } from "@/features/databases/server/connected"
 import {
   PostgresError,
@@ -83,16 +82,6 @@ export const settingsOf = (home: HomeDoc | null): Settings => ({
   autoCalendar: home?.autoCalendar ?? false,
 })
 
-/** Whether there is a database for the quests, and if not, what is missing. */
-export type Place =
-  /** Nothing is connected yet. */
-  | { kind: "none" }
-  /** There are several, and none was chosen. */
-  | { kind: "choose" }
-  /** The one with the quests is not connected any more. */
-  | { kind: "lost"; address: string }
-  | { kind: "ready"; database: Connected }
-
 const plain = ({ id, name, address }: Connected): Connected => ({
   id,
   name,
@@ -104,19 +93,7 @@ async function locate(userId: string) {
     findHome(userId),
     savedDatabases(userId),
   ])
-  const found: Saved | undefined = home?.database
-    ? databaseOf(
-        { credentialId: home.credentialId ?? "", database: home.database },
-        databases
-      )
-    : databases.length === 1
-      ? databases[0]
-      : undefined
-  const place: Place = found
-    ? { kind: "ready", database: plain(found) }
-    : home?.database
-      ? { kind: "lost", address: home.database }
-      : { kind: databases.length ? "choose" : "none" }
+  const { found, home: place } = homeIn(home, databases)
   return { home, databases, found, place }
 }
 

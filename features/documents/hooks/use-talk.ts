@@ -8,10 +8,27 @@ import { stopPika, usePikaState } from "@/features/pika/client/session"
 import { speak } from "@/features/pika/client/speak"
 import { usableLinks, usePikaSetup } from "@/features/pika/hooks/use-pika-setup"
 import { askFiles } from "../client/api"
-import { createTalk, START } from "../client/talk"
+import { createTalk, START, type TalkEnv } from "../client/talk"
 
 /** A conversation about one file, or about all of them, for as long as its page is open. */
-export function useTalk(file: string) {
+export const useTalk = (file: string) =>
+  useTalkWith({
+    ask: (question, signal) => askFiles({ file, ...question }, signal),
+  })
+
+/** An AI that couldn't answer is resting from then on, and the page has to say so. */
+const watched = (ask: TalkEnv["ask"], onSwitched: () => void) =>
+  async function* (...question: Parameters<TalkEnv["ask"]>) {
+    let changed = false
+    for await (const line of ask(...question)) {
+      changed ||= line.kind === "switched"
+      yield line
+    }
+    if (changed) onSwitched()
+  }
+
+/** A conversation about something, for as long as its page is open. What it is about can change on the way. */
+export function useTalkWith({ ask, plain }: Pick<TalkEnv, "ask" | "plain">) {
   const setup = usePikaSetup()
   const { now, noteFailure, refresh } = setup
   const [talk] = useState(() =>
@@ -21,15 +38,8 @@ export function useTalk(file: string) {
         return now().settings
       },
       links: (job) => usableLinks(now(), job),
-      async *ask(question, signal) {
-        let changed = false
-        for await (const line of askFiles({ file, ...question }, signal)) {
-          changed ||= line.kind === "switched"
-          yield line
-        }
-        // An AI that couldn't answer is resting now, and the page says so.
-        if (changed) refresh()
-      },
+      ask: watched(ask, refresh),
+      plain,
       speak,
       listen,
       onFail: noteFailure,
@@ -39,6 +49,7 @@ export function useTalk(file: string) {
     })
   )
   const state = useSyncExternalStore(talk.subscribe, talk.state, () => START)
+  useEffect(() => talk.turnTo({ ask: watched(ask, refresh), plain }))
 
   useEffect(
     () => () => {

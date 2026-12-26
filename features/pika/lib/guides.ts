@@ -8,6 +8,7 @@ export type GuideId =
   | "neon"
   | "supabase"
   | "files"
+  | "codebases"
   | "quests"
   | "ai"
   | "computer"
@@ -33,10 +34,12 @@ export type Guide = {
 /** Where a new database is saved. `for`: what it is for, which opens afterwards. */
 export const NEW_DATABASE = "/credentials/new?type=VECTOR_DB"
 export const FILES_PAGE = "/campaigns/learning/files"
+export const CODEBASES_PAGE = "/campaigns/learning/codebases"
 
 /** The same from the page someone is on: they go back there once it is saved. */
 export function newDatabaseFrom(path: string) {
   if (path.startsWith(FILES_PAGE)) return `${NEW_DATABASE}&for=files`
+  if (path.startsWith(CODEBASES_PAGE)) return `${NEW_DATABASE}&for=codebases`
   if (path.startsWith(QUESTS_PAGE)) return `${NEW_DATABASE}&for=quests`
   return NEW_DATABASE
 }
@@ -49,7 +52,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     id: "neon",
     title: "Make a free database with Neon",
     intro:
-      "Your life quests, and the files you talk to me about, are kept in a database that is yours. Neon gives you one with 1 GB for free, without a card and without an end date.",
+      "Your life quests, the files you talk to me about and your codebases are kept in a database that is yours. Neon gives you one with 1 GB for free, without a card and without an end date.",
     steps: [
       "Open [Neon](https://console.neon.tech/signup) and sign up, for example with your Google account.",
       "Make a project: give it any name and leave the rest as it is.",
@@ -66,7 +69,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     id: "supabase",
     title: "Make a free database with Supabase",
     intro:
-      "Your life quests, and the files you talk to me about, are kept in a database that is yours. Supabase's free plan has room for 500 MB, and a project you already have works too.",
+      "Your life quests, the files you talk to me about and your codebases are kept in a database that is yours. Supabase's free plan has room for 500 MB, and a project you already have works too.",
     steps: [
       "Open [Supabase](https://supabase.com/dashboard) and make a project. Choose a database password and keep it: you need it in the last step.",
       "When the project is ready, press **Connect** at the top and pick **Session pooler**. The direct connection needs IPv6 on the free plan.",
@@ -96,6 +99,24 @@ export const GUIDES: Record<GuideId, Guide> = {
     open: { label: "Open Files", href: FILES_PAGE },
     other: { id: "neon", label: "Make a database" },
   },
+  codebases: {
+    id: "codebases",
+    title: "See how some code works",
+    intro:
+      "Give me code or a readme, and I draw how it fits together, explain each part, and answer your questions with the file and the line.",
+    steps: [
+      "Connect a database, once. It is free and it is yours: your code, and everything I say about it, is kept there.",
+      "Open **Codebases** in the Learning campaign and drop a folder or some files there. You can also paste code. A zip file has to be unpacked first.",
+      "Look at the map. It is made without an AI, so it costs nothing. Press a box to see what it has to do with the others.",
+      "Press **Explain it** to have it in plain words: for a beginner, for a developer, or to prepare for an interview. You see how much that takes before you press it.",
+      "Ask me anything about it under **Ask**.",
+    ],
+    after:
+      "Your code is only read, never run. What looks like a password or a key is taken out before anything leaves your computer, and the AI you connected only gets the parts it needs.",
+    say: "Connect a free database once, then open Codebases in the Learning campaign and drop a folder or some files there. I draw how it fits together, explain the parts you press on, and answer your questions about it.",
+    open: { label: "Open Codebases", href: CODEBASES_PAGE },
+    other: { id: "neon", label: "Make a database" },
+  },
   quests: {
     id: "quests",
     title: "Turn your life into quests",
@@ -118,7 +139,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     id: "ai",
     title: "Connect a free AI",
     intro:
-      "With an AI connected I can plan your life with you, explain your files and answer anything you ask. Google's Gemini has a free tier, and you don't need a card.",
+      "With an AI connected I can plan your life with you, explain your files and your code, and answer anything you ask. Google's Gemini has a free tier, and you don't need a card.",
     steps: [
       "Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in with your Google account.",
       "Press **Create API key** and copy the key.",

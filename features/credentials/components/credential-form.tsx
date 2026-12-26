@@ -8,7 +8,7 @@ import { TRPCClientError } from "@trpc/client"
 import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form"
 import z from "zod"
 import {
-    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, FileTextIcon, Loader2Icon, ScrollTextIcon, SendIcon, ShieldCheckIcon, SparklesIcon, Trash2Icon,
+    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, FileTextIcon, FolderCodeIcon, Loader2Icon, ScrollTextIcon, SendIcon, ShieldCheckIcon, SparklesIcon, Trash2Icon,
     TriangleAlertIcon, WorkflowIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -29,11 +29,12 @@ import { CopyRedirectUri, DEVELOPMENT_MODE_NOTE, MetaSetupSteps } from "@/featur
 import { LINKEDIN_CALLBACK_PATH, LinkedInSetupSteps, SIGN_IN_LIMIT_NOTE } from "@/features/linkedin/components/linkedin-setup"
 import { GuideSteps } from "@/features/pika/components/guide"
 import { useFilesIn } from "@/features/documents/hooks/use-files-in"
+import { useCodebasesIn } from "@/features/codebases/hooks/use-codebases-in"
 import { useQuestsIn } from "@/features/quests/hooks/use-quests-in"
 import { QUESTS_PAGE } from "@/features/quests/options"
 import { usePikaUses } from "@/features/pika/hooks/use-pika-uses"
 import { listed } from "@/features/pika/lib/describe"
-import { FILES_PAGE, GUIDES } from "@/features/pika/lib/guides"
+import { CODEBASES_PAGE, FILES_PAGE, GUIDES } from "@/features/pika/lib/guides"
 import {
     CLOUDFLARE_ACCOUNT_ID_PATTERN, CREDENTIAL_TYPES, LINKEDIN_CLIENT_ID_PATTERN, META_APP_ID_PATTERN, META_CONFIG_ID_PATTERN, META_SECRET_PATTERN, canCheck,
     isAppCredential, isWebhookCredential, nounOf, secretWord, withArticle,
@@ -922,6 +923,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
     const pika = usePikaUses(credential.id)
     const files = useFilesIn(credential)
     const hasQuests = useQuestsIn(credential)
+    const hasCodebases = useCodebasesIn(credential)
     const check = useKeyCheck(credential.id)
 
     const form = useForm<FormValues>({
@@ -1016,6 +1018,13 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                                         <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
                                         <span className="min-w-0 flex-1 truncate">Files you talk to Pika about</span>
                                         <span className="shrink-0 text-xs text-muted-foreground">{files || "none yet"}</span>
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href={CODEBASES_PAGE} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
+                                        <FolderCodeIcon className="size-4 shrink-0 text-muted-foreground" />
+                                        <span className="min-w-0 flex-1 truncate">Your codebases</span>
+                                        <span className="shrink-0 text-xs text-muted-foreground">{hasCodebases ? "in here" : "not in here"}</span>
                                     </Link>
                                 </li>
                             </ul>
@@ -1149,6 +1158,7 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                 pika={pika.length > 0}
                 files={files}
                 quests={hasQuests}
+                codebases={hasCodebases}
                 workflows={credential.workflows.length}
                 pages={credential.pages.length}
                 profiles={credential.profiles.length}

@@ -40,6 +40,7 @@ Then restart the app. This adds two tables and two kinds of credential (ElevenLa
 | "Explain my lease PDF", "What does my lease say about the deposit?" | Reads the [files you gave it](./FILE_CHATS.md), and says which page it is on |
 | "Help me plan my semester", "I need to renew my passport by March", "Remind me to call the bank tomorrow at 10" | Talks it through in [Life Quests](./LIFE_QUESTS.md), or adds the quest once you say yes |
 | "What's on my list today?", "I finished the eye test" | Reads it to you, or ticks it off once you say yes |
+| "Draw a diagram of my code", "How do codebases work?" | Opens [Codebases](./CODEBASES.md), or shows how it works |
 | "How do I make a free database?", "How do I connect an AI?" | Shows the steps, with a button to where they end |
 | "Play lo-fi", "Volume 30", "Dark mode", "Mute yourself" | Does it |
 
@@ -142,8 +143,9 @@ When there are several keys for one service, the newest is used unless you pick 
 | `features/pika/lib/screen.ts` | Names for what is on a page: finding one by what people say, and what an AI is told |
 | `features/pika/lib/chain.ts`, `client/{listen,speak}.ts` | Falling through to the next service |
 | `features/pika/services.ts` | The services, their models, voices and limits |
-| `features/pika/lib/guides.ts` | Setting things up step by step: a database, an AI, files, quests, your own computer |
+| `features/pika/lib/guides.ts` | Setting things up step by step: a database, an AI, files, codebases, quests, your own computer |
 | `features/documents/` | Files ([FILE_CHATS.md](./FILE_CHATS.md)) |
+| `features/codebases/` | Codebases ([CODEBASES.md](./CODEBASES.md)) |
 | `features/quests/` | Quests ([LIFE_QUESTS.md](./LIFE_QUESTS.md)) |
 | `features/languages/` | Languages, and Pika's part in a conversation ([LANGUAGES.md](./LANGUAGES.md)) |
 | `features/pika/server/`, `app/api/pika/` | Calls to the services, with the person's own key |

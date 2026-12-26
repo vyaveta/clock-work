@@ -57,6 +57,20 @@ export type Ask = {
   aloud: boolean
 }
 
+/** What a route says, a line of JSON at a time. */
+export async function* linesOf<Line>(response: Response): AsyncGenerator<Line> {
+  if (!response.body) return
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let rest = ""
+  for (;;) {
+    const { done, value = "" } = await reader.read()
+    const lines = (rest + value).split("\n")
+    rest = done ? "" : lines.pop()!
+    for (const line of lines) if (line.trim()) yield JSON.parse(line)
+    if (done) return
+  }
+}
+
 /** Asks about a file, and gives each line of the answer as it comes. */
 export async function* askFiles(
   ask: Ask,
@@ -68,17 +82,9 @@ export async function* askFiles(
     body: JSON.stringify(ask),
     signal,
   })
-  if (!response.ok || !response.body) {
+  if (!response.ok) {
     const problem = await response.json().catch(() => null)
     throw new Error(problem?.error ?? "Something went wrong. Try again.")
   }
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
-  let rest = ""
-  for (;;) {
-    const { done, value = "" } = await reader.read()
-    const lines = (rest + value).split("\n")
-    rest = done ? "" : lines.pop()!
-    for (const line of lines) if (line.trim()) yield JSON.parse(line)
-    if (done) return
-  }
+  yield* linesOf<AnswerLine>(response)
 }

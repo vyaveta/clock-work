@@ -1,5 +1,4 @@
 import "server-only"
-import { after } from "next/server"
 import { loadSetup } from "@/features/pika/server/setup"
 import { rest, wake } from "@/features/pika/server/state"
 import type { Message as Turn } from "@/features/pika/server/think"
@@ -12,6 +11,7 @@ import { databasesFor, inDatabase, inDatabases } from "./databases"
 import { embedQuestion } from "./embed"
 import { embeddersOf } from "./embedders"
 import * as library from "./library"
+import { lines } from "./lines"
 import { read, search, type Choice } from "./look"
 import { conversationId, filesOf } from "./service"
 
@@ -45,45 +45,16 @@ export type Question = {
   aloud: boolean
 }
 
-/** Sends lines as they come, and goes on to the end when nobody is listening any more. */
-function lines(
-  work: (send: (line: AnswerLine) => void, left: AbortSignal) => Promise<void>
-): Response {
-  const left = new AbortController()
-  const encoder = new TextEncoder()
-  let job = Promise.resolve()
-  const body = new ReadableStream<Uint8Array>({
-    start(controller) {
-      const send = (line: AnswerLine) => {
-        if (!left.signal.aborted)
-          controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`))
-      }
-      job = work(send, left.signal)
-        .catch((error: unknown) => {
-          console.error(
-            "Answering about a file failed",
-            error instanceof Error ? error.name : "Error"
-          )
-          send({ kind: "failed", message: "Something went wrong. Try again." })
-        })
-        .finally(() => {
-          if (!left.signal.aborted) controller.close()
-        })
-    },
-    cancel() {
-      left.abort()
-    },
-  })
-  after(() => job)
-  return new Response(body, {
-    headers: {
-      "Content-Type": "application/x-ndjson; charset=utf-8",
-      // Squeezing it together would hold the words back.
-      "Cache-Control": "no-store, no-transform",
-      "X-Accel-Buffering": "no",
-    },
-  })
-}
+/** Sends the lines of an answer as they come. */
+const stream = (work: Parameters<typeof lines<AnswerLine>>[1]) =>
+  lines(
+    "Answering about a file",
+    work,
+    (message): AnswerLine => ({
+      kind: "failed",
+      message,
+    })
+  )
 
 /** Where a passage is, without what it says. */
 const where = ({
@@ -221,9 +192,9 @@ export async function askAboutFiles(
     const saved = sources.length > 0 && (await keep("", null, sources))
     send({ kind: "done", saved, text: "", sources })
   }
-  if (!speakers.length) return lines(showFound)
+  if (!speakers.length) return stream(showFound)
 
-  return lines(async (send, left) => {
+  return stream(async (send, left) => {
     // Written down before the answer ends: the page asks then which services are left.
     const resting: Promise<void>[] = []
     const { passages, history, choice } = found

@@ -44,6 +44,59 @@ function Copy({ text }: { text: string }) {
   )
 }
 
+/** What can be done with an answer, and who gave it. */
+export function AnswerBar({
+  text,
+  about,
+  reading,
+  onRead,
+}: {
+  /** What is copied. */
+  text: string
+  about: string
+  reading: boolean
+  /** Null: there is no voice to read it with. */
+  onRead: (() => void) | null
+}) {
+  return (
+    <div className="-ml-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+      {onRead && (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="text-muted-foreground"
+          onClick={onRead}
+        >
+          {reading ? <SquareIcon className="fill-current" /> : <Volume2Icon />}
+          {reading ? "Stop reading" : "Read aloud"}
+        </Button>
+      )}
+      <Copy text={text} />
+      {about && <span className="px-2">{about}</span>}
+    </div>
+  )
+}
+
+/** Something in passing: another service took over, or the microphone heard nothing. */
+export function NoteLine({ text }: { text: string }) {
+  return (
+    <div className="flex gap-1.5 text-xs text-muted-foreground">
+      <InfoIcon aria-hidden className="mt-0.5 size-3 shrink-0" />
+      <span className="min-w-0 break-words">{text}</span>
+    </div>
+  )
+}
+
+/** What the person asked. */
+export function AskedLine({ text }: { text: string }) {
+  return (
+    <div className="ml-10 w-fit max-w-[85%] self-end rounded-2xl rounded-br-md bg-primary/12 px-3.5 py-2 text-sm break-words whitespace-pre-wrap">
+      <span className="sr-only">You: </span>
+      {text}
+    </div>
+  )
+}
+
 /** An answer in Pika's words, with the page behind each thing it says. */
 function Answer({
   line,
@@ -97,25 +150,12 @@ function Answer({
       <span className="sr-only">Pika: </span>
       <Markdown source={ownLinksOnly(text, file)} show={show} />
       {!writing && (
-        <div className="-ml-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-          {canRead && (
-            <Button
-              variant="ghost"
-              size="xs"
-              className="text-muted-foreground"
-              onClick={() => void talk.readAloud(line.id)}
-            >
-              {reading ? (
-                <SquareIcon className="fill-current" />
-              ) : (
-                <Volume2Icon />
-              )}
-              {reading ? "Stop reading" : "Read aloud"}
-            </Button>
-          )}
-          <Copy text={withoutCites(text)} />
-          {about && <span className="px-2">{about}</span>}
-        </div>
+        <AnswerBar
+          text={withoutCites(text)}
+          about={about}
+          reading={reading}
+          onRead={canRead ? () => void talk.readAloud(line.id) : null}
+        />
       )}
     </div>
   )
@@ -242,20 +282,8 @@ export function ThreadLine({
   canRead: boolean
   talk: Talk
 }) {
-  if (line.note)
-    return (
-      <div className="flex gap-1.5 text-xs text-muted-foreground">
-        <InfoIcon aria-hidden className="mt-0.5 size-3 shrink-0" />
-        <span className="min-w-0 break-words">{line.text}</span>
-      </div>
-    )
-  if (line.who === "you")
-    return (
-      <div className="ml-10 w-fit max-w-[85%] self-end rounded-2xl rounded-br-md bg-primary/12 px-3.5 py-2 text-sm break-words whitespace-pre-wrap">
-        <span className="sr-only">You: </span>
-        {line.text}
-      </div>
-    )
+  if (line.note) return <NoteLine text={line.text} />
+  if (line.who === "you") return <AskedLine text={line.text} />
   if (line.found)
     return <Found line={line} question={question} files={files} ai={ai} />
   return (

@@ -4,10 +4,11 @@
 
 No environment variable is needed, and plans are kept in MongoDB, beside the job campaign's data. The one thing to set up is for [searching YouTube](#searching-youtube) inside the app: a database migration and a key of your own.
 
-Beside the plans are two more tabs, each with a guide of its own:
+Beside the plans are three more tabs, each with a guide of its own:
 
 - **Languages**, for learning one word by word: [LANGUAGES.md](LANGUAGES.md).
 - **Files**, for talking to Pika about a PDF or a Word file: [FILE_CHATS.md](FILE_CHATS.md).
+- **Codebases**, for seeing how some code fits together, and having it explained: [CODEBASES.md](CODEBASES.md).
 
 ---
 

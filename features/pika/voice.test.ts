@@ -462,7 +462,7 @@ test("an AI is told what it can do, and only that", () => {
     }),
     /read: "Lease\.pdf", "Notes\.docx"\. They are looking at "Lease\.pdf"/
   )
-  assert.ok(prompt.length < 11_700, String(prompt.length))
+  assert.ok(prompt.length < 11_850, String(prompt.length))
 
   const functions = liveFunctions(false)
   const names = functions.map((item) => item.name)
