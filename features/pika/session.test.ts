@@ -2,11 +2,13 @@ import assert from "node:assert/strict"
 import { beforeEach, test } from "node:test"
 import { fail, type Link } from "./lib/chain"
 import type { Step } from "./lib/commands"
+import type { Chosen } from "./lib/finds"
 import type { Thought } from "./lib/prompt"
 import {
   choose,
   clearPika,
   connect,
+  giveWay,
   pikaState,
   send,
   startListening,
@@ -67,6 +69,7 @@ function set(
       isAdmin: false,
       today: "2026-12-23",
     }),
+    see: async () => {},
     loaded: async () => false,
     view: async () => ({
       path: "/workflows",
@@ -506,6 +509,33 @@ test("a new request drops the one before it", async () => {
     ["open_page"]
   )
   assert.ok(!lines().some((line) => line.includes("Too late")))
+})
+
+test("the person's own hands on a website go first", async () => {
+  let stopped = false
+  set({
+    run: (step, how) => {
+      done.push(step)
+      return new Promise((resolve) =>
+        how?.signal?.addEventListener("abort", () => {
+          stopped = true
+          resolve({ say: "Too late." })
+        })
+      )
+    },
+  })
+  const sent = send("scroll down and then open credentials")
+  await settle()
+  assert.equal(pikaState().phase, "thinking")
+  giveWay()
+  await sent
+  assert.ok(stopped)
+  assert.equal(done.length, 1)
+  assert.equal(pikaState().phase, "idle")
+  assert.equal(lines().at(-1), "note: You took over, so I stopped.")
+  // Nothing to stop, nothing to say.
+  giveWay()
+  assert.equal(lines().filter((line) => /took over/.test(line)).length, 1)
 })
 
 test("a microphone that can't be used is explained", async () => {
@@ -1104,4 +1134,83 @@ test("in a live conversation a page's own question needs the person's yes as wel
   assert.deepEqual(done.at(-1), step("press", { name: "Send it" }))
   assert.equal(pikaState().waiting, null)
   stopPika()
+})
+
+const FOUND: Chosen[] = [
+  {
+    number: 1,
+    name: "Home shirt",
+    price: "₹4,999",
+    site: "a.example",
+    address: "https://a.example/1",
+  },
+]
+/** A search in shops, for an AI that thinks as often as it is given thoughts. */
+const shopWith = (thoughts: Thought[]) => {
+  let round = 0
+  set({
+    services: { think: ["gemini"] },
+    think: async () => {
+      const thought = thoughts[round++]
+      if (!thought) throw fail("quota", "Used up.")
+      return thought
+    },
+    run: async (step, how) => {
+      done.push(step)
+      how?.note?.(`Doing ${step.do}…`)
+      return step.do === "find_products"
+        ? {
+            say: "",
+            tell: "1. Home shirt",
+            otherwise: {
+              do: "show_products",
+              with: { picks: [{ number: 1 }] },
+            },
+          }
+        : {
+            say: "Which one?",
+            answer: true,
+            finds: FOUND,
+            waiting: {
+              for: "choice",
+              question: "Which one?",
+              shown: true,
+              options: [
+                {
+                  label: "Home shirt",
+                  steps: [{ do: "open_product", with: { number: 1 } }],
+                },
+              ],
+            },
+          }
+    },
+  })
+}
+const FIND: Step = {
+  do: "find_products",
+  with: { what: "shirt", sites: ["a.example"] },
+}
+const SHOW: Step = { do: "show_products", with: { picks: [{ number: 1 }] } }
+
+test("a whole task: it looks in shops, chooses, and shows what it found", async () => {
+  shopWith([
+    { say: "", steps: [FIND] },
+    { say: "This one fits.", steps: [SHOW] },
+  ])
+  await send("I need a football shirt for my nephew, not too expensive")
+  assert.deepEqual(done, [FIND, SHOW])
+  assert.ok(lines().includes("note: Doing find_products…"))
+  assert.deepEqual(
+    pikaState().entries.flatMap(({ finds }) => finds ?? []),
+    FOUND
+  )
+  assert.equal(pikaState().waiting?.for, "choice")
+})
+
+test("what was found is shown when the AI doesn't answer any more", async () => {
+  shopWith([{ say: "", steps: [FIND] }])
+  await send("I need a football shirt for my nephew, not too expensive")
+  assert.deepEqual(done, [FIND, SHOW])
+  assert.match(lines().join("\n"), /best by name and price/)
+  assert.equal(pikaState().entries.filter(({ finds }) => finds).length, 1)
 })

@@ -98,6 +98,9 @@ export const finishRequest = z.union([
   z.object({ id: z.string().max(64), result: z.unknown() }),
 ])
 
+/** Someone in a browser on the same computer wants to see the live browser. Is this ticket from its owner? */
+export const viewerRequest = z.object({ ticket: short(1_000) })
+
 /** The program is being closed. */
 export const stopRequest = z.object({ session })
 

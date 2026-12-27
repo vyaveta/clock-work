@@ -7,6 +7,7 @@ import {
   ADMIN,
   APPROVALS,
   BILLING,
+  BROWSER,
   EXPLORE,
   FEEDBACK,
   NOTIFICATIONS,
@@ -65,6 +66,7 @@ const PAGE_NAMES: Record<string, string[]> = {
     "past runs",
   ],
   "/emails": ["emails", "sent mail", "sent mails", "outbox", "email history"],
+  "/browser": ["web browser", "live browser", "internet browser"],
   "/approvals": ["approval requests", "pending approvals", "things to approve"],
   "/campaigns/jobs": [
     "jobs",
@@ -188,6 +190,7 @@ const PAGE_ABOUT: Record<string, string> = {
   "/assets": "their pictures, videos and files for posts",
   "/executions": "past runs of all their workflows",
   "/emails": "emails their workflows sent",
+  "/browser": "opens websites, on their own computer",
   "/campaigns/jobs": "their job list, sending applications, answers",
   "/campaigns/learning/languages":
     "words, practice and role-plays in languages they learn",
@@ -266,7 +269,9 @@ const ADMIN_TAB_NAMES: Named[] = ADMIN_TABS.map(
     named(url, title, [called, title, ...names])
 )
 
-export const isAdminPage = (page: string) => page.startsWith(ADMIN.url)
+const inAdminPanel = (page: string) => page.startsWith(ADMIN.url)
+export const isAdminPage = (page: string) =>
+  inAdminPanel(page) || page === BROWSER.url
 
 export const PAGES: Named[] = [
   ...[
@@ -280,6 +285,7 @@ export const PAGES: Named[] = [
     BILLING,
     FEEDBACK,
     SETTINGS,
+    BROWSER,
     { url: "/profile", title: "Profile" },
     { url: HOME_PAGE, title: "Home" },
   ].map(({ url, title }) =>
@@ -339,7 +345,7 @@ export function pickPage(
     )
     if (there) return there
   }
-  const tab = isAdmin && isAdminPage(path) ? pick(said, ADMIN_TAB_NAMES) : null
+  const tab = isAdmin && inAdminPanel(path) ? pick(said, ADMIN_TAB_NAMES) : null
   if (tab && "item" in tab && tab.score > 0.94) return tab
   return pick(said, pagesFor(isAdmin))
 }

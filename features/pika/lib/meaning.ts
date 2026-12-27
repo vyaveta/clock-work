@@ -14,6 +14,10 @@ export type Scene = {
   today: string
   /** What is on the page now. Without it: the page isn't open yet, as in "open settings and turn on the minimap". */
   screen?: () => Screen
+  /** A website is open in the live browser, and `screen` is what is on that. */
+  site?: boolean
+  /** What Pika found in shops and has just shown, in that order. */
+  found?: { number: number; price: string }[] | null
   /** Something on the page was used right before, so a window can be open by now. */
   used?: boolean
 }

@@ -44,7 +44,7 @@ export function saysYes(said: string): boolean | null {
     : null
 }
 
-const ORDER = ["first", "second", "third", "fourth"]
+const ORDER = ["first", "second", "third", "fourth", "fifth"]
 
 /** The words of a label, also those within a name: "lease.docx" is "lease", "docx", and a "word" file. */
 const within = (label: string) =>

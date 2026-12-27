@@ -16,7 +16,7 @@ export function reasonOf(error: unknown) {
   return (cause?.message || cause?.code || error.message).split("\n")[0];
 }
 
-export type Call = <T>(action: "link" | "next" | "socket" | "finish" | "stop" | "unlink", body: object) => Promise<T>;
+export type Call = <T>(action: "link" | "next" | "socket" | "finish" | "viewer" | "stop" | "unlink", body: object) => Promise<T>;
 
 const passes = new Set([404, 408, 425, 429]);
 

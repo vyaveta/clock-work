@@ -3,6 +3,7 @@ import {
     BellIcon,
     CompassIcon,
     CreditCardIcon,
+    GlobeIcon,
     HistoryIcon,
     ImagesIcon,
     KeyRoundIcon,
@@ -31,6 +32,9 @@ export const CREDENTIALS: NavItem = { title: "Credentials", url: "/credentials",
 export const ASSETS: NavItem = { title: "Assets", url: "/assets", icon: ImagesIcon }
 export const EXECUTIONS: NavItem = { title: "Executions", url: "/executions", icon: HistoryIcon }
 export const EMAILS: NavItem = { title: "Sent emails", url: "/emails", icon: MailIcon }
+
+/** Only admins see it, as it isn't finished. The page checks too, and so does opening the browser. */
+export const BROWSER: NavItem = { title: "Browser", url: "/browser", icon: GlobeIcon }
 
 export const WORKSPACE: NavItem[] = [WORKFLOWS, CREDENTIALS, ASSETS, EXECUTIONS, EMAILS]
 

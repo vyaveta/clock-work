@@ -94,6 +94,68 @@ export function careToFill({
   return "free"
 }
 
+/* On websites, in the live browser. Anyone can have made those, so a button can say anything, in any language. */
+
+/** Money, orders and bookings, whatever else the button says. */
+const PAYS =
+  /\b(pay|payment|check ?out|purchase|donate|donation|withdraw)\b|\b(place|confirm|complete|submit|send|finish) (your |my |the )?(order|booking|reservation|bid)\b|\border (now|it|this|and)\b|^(book|reserve|subscribe|upgrade|renew|bid|deposit)\b|\b(proceed|continue|go) to (buy|order)\b/i
+const BUYS = /^(buy|order|shop|get)\b/i
+/** The same in some other languages. What isn't here is still asked about when an AI wants to press it. */
+const ELSEWHERE =
+  /\b(kaufen|bezahlen|zahlungspflichtig|bestellen|abonnieren|löschen|entfernen|anmelden|acheter|payer|commander|supprimer|comprar|pagar|suscribir|eliminar|borrar|finalizar|acquista|paga|ordina|elimina|kopen|betalen|afrekenen|verwijderen|excluir|assinar)\b|购买|購買|支付|付款|结算|結算|结账|結帳|下单|下單|订购|訂購|删除|刪除|登录|登入|注册|註冊|購入|注文|削除|구매|결제|주문|삭제|खरीद|भुगतान|купить|оплатить|удалить|заказать|شراء|دفع|حذف/iu
+const SIGNS =
+  /^((sign|log)[ -]?(in|up|out|off|on)|register|join|create (an? |your |my )?account|continue with|(link|connect) (your |my )?account)\b/i
+const SIGNS_OUT = /^(sign|log)[ -]?(out|off)\b/i
+const FILES = /^(upload|attach|install)\b|\b(choose|browse|select) files?\b/i
+/** What a site wants a yes to: cookies, terms, letters. */
+const AGREES =
+  /\b(i |we )?(accept|agree|consent|allow|terms|conditions|newsletter|marketing|offers by|contact me|keep me (posted|updated|informed))\b/i
+/** No to cookies, in the ways that sites put it. */
+const NO_COOKIES =
+  /^((reject|decline|refuse|deny)( (all|optional|non-?essential|additional|unnecessary|cookies))+|(only|use|allow|accept)? ?(strictly )?(necessary|essential|required)( cookies)?( only)?|continue without (accepting|agreeing|consent)(ing)?)$/i
+export const refusesCookies = (name: string) => NO_COOKIES.test(name)
+/** It can be taken out again, and nothing is bought by it. */
+const CART =
+  /^(add|put|save) (it |this |item )?(to|in|into|for) (the |my |your )?(cart|bag|basket|trolley|wish ?list|favou?rites|compare|comparison|later|list)\b/i
+
+/** Pressing it on a website. `byAi`: an AI picked it, and not the person by its name. */
+export function careToPressThere(control: Control, byAi: boolean): Care {
+  const { kind, name, goes } = control
+  if (control.secret || kind === "file") return "theirs"
+  if (kind === "field") return "free"
+  if (kind === "switch" || kind === "tick box") return careToFillThere(control)
+  if (DELETES.test(name)) return "never"
+  if (NO_COOKIES.test(name) || CART.test(name)) return "free"
+  if (PAYS.test(name) || FILES.test(name)) return "theirs"
+  // Many shops call the way to a product "Buy". That only opens a page.
+  if (BUYS.test(name)) return goes ? "free" : "theirs"
+  // The page to sign in is one to go to. Doing it is up to the person.
+  if (SIGNS.test(name)) return goes && !SIGNS_OUT.test(name) ? "free" : "theirs"
+  // Links are often called after a thing, and only what they begin with says what they do.
+  if (ELSEWHERE.test(goes ? name.split(/\s/)[0] : name)) return "theirs"
+  if (goes) return "free"
+  if (AGREES.test(name)) return "ask"
+  if (control.looksUp) return "free"
+  if (
+    kind === "list" ||
+    kind === "slider" ||
+    kind === "tab" ||
+    kind === "choice"
+  )
+    return "free"
+  if (control.submits) return "ask"
+  if (control.opens || QUIET.test(name)) return "free"
+  return LOUD.test(name) || byAi ? "ask" : "free"
+}
+
+/** Filling something in there. Nothing is sent by it. */
+export function careToFillThere({ kind, name, secret }: Control): Care {
+  if (secret || kind === "file") return "theirs"
+  if (kind === "switch" || kind === "tick box")
+    return AGREES.test(name) || PAYS.test(name) ? "ask" : "free"
+  return "free"
+}
+
 /** What an AI is told about: not what it can't use anyway. */
 export const forAi = (control: Control) =>
   control.kind === "field" || careToPress(control) !== "never"

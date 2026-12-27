@@ -226,6 +226,7 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 | [Code node](./documentation/CODE_NODE.md) | Running your own JavaScript: what it can read and return, what it can't do, limits, sharing, how the sandbox works and the one migration to run. |
 | [Job Scraper](./documentation/JOB_SCRAPER.md) | Where each job source is searched, the browser's settings and limits, which sites block automated visits, and adding a source. |
 | [Your computers](./documentation/MY_COMPUTER.md) | Why everyone's browser searches run on their own computer and never on yours: turning it on for your site, connecting a computer, the memory it uses, what happens when it is off, how it works, safety, limits, problems, and the one migration to run. |
+| [The live browser](./documentation/PIKA_BROWSER.md) | The Browser page, for admins only for now, which shows a real browser that runs on your own computer: using it yourself, having Pika use websites and find things in shops while you watch, what it can't do, safety, problems, how it works, and what comes next. |
 | [LinkedIn node](./documentation/LINKEDIN_NODE.md) | Posting to your own LinkedIn profile. |
 | [Approval node](./documentation/APPROVAL_NODE.md) | Pausing a run until someone approves or rejects it. |
 | [Discord and Slack nodes](./documentation/DISCORD_AND_SLACK_NODES.md) | Posting a message in a channel through a webhook. |
@@ -256,7 +257,7 @@ The guides are in [`documentation/`](./documentation). Put new ones there too.
 - `npm run start` — run the production build.
 - `npm run lint` — check the code with ESLint.
 - `npm run typecheck` — run the TypeScript type checker.
-- `npm run computer` — search the job boards that need a browser on this computer, while developing. `npm run build` packs the same program for the people who use your site.
+- `npm run computer` — search the job boards that need a browser on this computer, and run the live browser of the Browser page, while developing. `npm run build` packs the same program for the people who use your site.
 - `npm run format` — format TypeScript and TSX files.
 
 ## Credits

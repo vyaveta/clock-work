@@ -14,6 +14,8 @@ export type Waiting =
       for: "choice"
       question: string
       options: Option[]
+      /** They are shown as cards already, so they need no buttons. */
+      shown?: boolean
       /** What goes on after the one they pick. It isn't part of what they agree to by that. */
       after?: Step[]
       /** What a no does: a menu that was opened to pick from is closed again. */

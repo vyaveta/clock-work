@@ -314,7 +314,7 @@ function MissedSection({ basic }: { basic: boolean }) {
   )
 }
 
-export function PikaSetupPage() {
+export function PikaSetupPage({ isAdmin }: { isAdmin: boolean }) {
   const inBrowser = useIsClient()
   const setup = usePikaSetup()
   const { phase } = usePikaState()
@@ -414,7 +414,7 @@ export function PikaSetupPage() {
             description="These work without an AI, in your own words too. Pick one to try it."
           >
             <div className="px-5 py-4">
-              <Abilities onPick={openPanel} />
+              <Abilities isAdmin={isAdmin} onPick={openPanel} />
             </div>
           </Section>
         </>

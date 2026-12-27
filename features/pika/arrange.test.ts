@@ -9,7 +9,7 @@ import {
   turnOn,
 } from "./lib/arrange"
 import type { SavedKey } from "./lib/chain"
-import { COMMAND_IDS, COMMANDS } from "./lib/commands"
+import { COMMAND_IDS, COMMANDS, isForAdmins } from "./lib/commands"
 import { respond } from "./lib/conversation"
 import { ABILITIES, suggestionsFor } from "./lib/examples"
 import { defaultSettings, readSettings, type Slot } from "./settings"
@@ -103,7 +103,9 @@ test("what someone turned on by hand stays on", () => {
 
 test("everything Pika can do is in the list people see", () => {
   const shown = ABILITIES.flatMap(({ commands }) => commands)
-  assert.deepEqual([...shown, "help"].sort(), [...COMMAND_IDS].sort())
+  // What has no example is only for an AI, on the way to something else.
+  const known = COMMAND_IDS.filter((id) => COMMANDS[id].examples.length > 0)
+  assert.deepEqual([...shown, "help"].sort(), known.sort())
 })
 
 test("every example works without an AI", () => {
@@ -132,6 +134,7 @@ test("every example works without an AI", () => {
       "/campaigns/learning/codebases/abc",
       "/campaigns/quests",
       "/assets",
+      "/browser",
       "/admin",
       "/settings",
     ].flatMap((path) =>
@@ -144,7 +147,8 @@ test("every example works without an AI", () => {
       {
         path,
         canvas: /w1$/.test(path) ? canvas : null,
-        isAdmin: path === "/admin",
+        isAdmin:
+          /^\/(admin|browser)$/.test(path) || (id !== null && isForAdmins(id)),
         today: "2026-12-23",
       },
       null

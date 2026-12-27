@@ -22,6 +22,7 @@ import {
 } from "../lib/commands"
 import { respond, type Turn, type Waiting } from "../lib/conversation"
 import { listed, pageLabel, questionBefore } from "../lib/describe"
+import type { Chosen } from "../lib/finds"
 import { GUIDES, guideText, type GuideId } from "../lib/guides"
 import type { Option, Scene } from "../lib/meaning"
 import type { Thought, View } from "../lib/prompt"
@@ -62,6 +63,8 @@ export type Entry = {
   link?: { label: string; href: string }
   /** What an AI hears of it later on, where the text isn't for one. */
   later?: string
+  /** What Pika found in shops, shown as cards. */
+  finds?: Chosen[]
 }
 
 export type PikaState = {
@@ -85,6 +88,8 @@ export type Env = {
   /** The first one that has run out, or had too much to do, and can do it again by itself. */
   back: (job: Job) => { link: Link; until: Date } | null
   scene: () => Scene
+  /** Looks at the website that is open in the live browser, if there is one, for `scene` and `screen` to tell. */
+  see: () => Promise<void>
   /** Waits for a page that is still being loaded. False: there was nothing to wait for. */
   loaded: () => Promise<boolean>
   view: () => Promise<View>
@@ -180,6 +185,8 @@ type Work = {
   again: number
   /** The AI that is at it. */
   by: string
+  /** What to do with what there is, when no AI goes on. */
+  otherwise?: Step
 }
 /** Work that is held up by a question to the person. */
 let held: { waiting: Waiting; work: Work } | null = null
@@ -261,6 +268,15 @@ export function stopPika() {
   set({ phase: "idle", live: false, heard: "" })
 }
 
+/** The person goes on by themselves where Pika was at work. A live conversation stays: there the AI hears of it. */
+export function giveWay() {
+  if (talk || state.phase !== "thinking") return
+  begin()
+  held = null
+  set({ phase: "idle" })
+  note("You took over, so I stopped.")
+}
+
 export function clearPika() {
   stopPika()
   set({ entries: [], waiting: null })
@@ -295,14 +311,14 @@ type How = {
 } & Under
 
 /** What comes with something Pika said. */
-type Under = Pick<Entry, "help" | "guide" | "link" | "later">
+type Under = Pick<Entry, "help" | "guide" | "link" | "later" | "finds">
 
 async function reply(
   text: string,
-  { mine, aloud, by, heard = text, last, help, guide, link, later }: How
+  { mine, aloud, by, heard = text, last, help, guide, link, later, finds }: How
 ) {
   if (stale(mine) || !env) return
-  if (text) add({ who: "pika", text, by, help, guide, link, later })
+  if (text) add({ who: "pika", text, by, help, guide, link, later, finds })
   const { replies, language, speed, handsFree } = env.settings
   const speaks =
     Boolean(heard) &&
@@ -327,9 +343,12 @@ async function reply(
 }
 
 /** These take a while, so what an AI said it was going to do is shown meanwhile. */
-const isSlow = (step: Step) => step.do === "ask_files" || isPageStep(step)
+const isSlow = (step: Step) =>
+  /^(ask_files|open_site|search_web|use_browser|find_products|open_product)$/.test(
+    step.do
+  ) || isPageStep(step)
 /** After these an AI goes on with what it has seen. */
-const sees = (step: Step) => step.do === "look" || step.do === "read_page"
+const sees = (step: Step) => /^(look|read_page|find_products)$/.test(step.do)
 const LOOK: Step = { do: "look", with: {} }
 
 /** Enough for filling in a form on another page and sending it, with a few wrong turns. */
@@ -413,17 +432,32 @@ async function perform(
       signal: stopping.signal,
       agreed: index === 0 ? agreed : undefined,
       reader: work?.by,
+      said: ownWords(),
+      note: (text) => {
+        if (!stale(mine)) note(text)
+      },
     })
     if (stale(mine)) return
     const { waiting, asks, until } = outcome
     if (outcome.secret) keepToThem()
     if (work) {
+      work.otherwise =
+        step.do === "show_products"
+          ? undefined
+          : (outcome.otherwise ?? work.otherwise)
       const came = outcome.tell ?? withoutEmails(outcome.say)
       work.came.push(`${step.do}: ${came || "done"}`)
-      if (sees(step) && !outcome.failed && !asks) return carryOn(work)
+      if ((sees(step) || outcome.goesOn) && !outcome.failed && !asks)
+        return carryOn(work)
       // It got the name of a button wrong, say. That is for the AI to put right, a few times.
       const lost =
-        isPageStep(step) && outcome.failed && !outcome.over && !waiting
+        (isPageStep(step) ||
+          /^(find_products|show_products|open_product|open_site)$/.test(
+            step.do
+          )) &&
+        outcome.failed &&
+        !outcome.over &&
+        !waiting
       if (lost && ++work.failures < MOST_FAILURES) return carryOn(work)
     }
     // An AI has said what it is going to do; only what it couldn't know is added.
@@ -441,6 +475,7 @@ async function perform(
       help: outcome.help ?? under.help,
       guide: outcome.guide ?? under.guide,
       link: outcome.link ?? under.link,
+      finds: outcome.finds ?? under.finds,
     }
     if (asks) {
       wait(waitingOn(asks, rest), work, until)
@@ -476,7 +511,13 @@ async function goOn(work: Work, how: How): Promise<void> {
     return reply(question, { ...how, by: work.by })
   }
   work.since.push({ role: "user", content: cameOf(work.came) })
+  const { otherwise } = work
   if ((await think(work, how)) || stale(how.mine)) return
+  if (otherwise)
+    return perform([otherwise], {
+      ...how,
+      lead: "The AI doesn't answer any more, so these are the best by name and price.",
+    })
   await reply(
     "I got this far, and now the AI doesn't answer any more. Tell me how to go on, or try again in a moment.",
     how
@@ -591,6 +632,14 @@ function recent(): Message[] {
   const first = messages.findIndex((message) => message.role === "user")
   return messages.slice(Math.max(first, 0))
 }
+
+/** What the person has said themselves lately. */
+const ownWords = () =>
+  state.entries
+    .filter(({ who, note }) => who === "you" && !note)
+    .slice(-4)
+    .map(({ text }) => text)
+    .join("\n")
 
 /** Worth waiting for: a free plan only takes so much in a minute. */
 const SOON_MS = 45_000
@@ -726,6 +775,8 @@ export async function send(text: string, aloud = false): Promise<void> {
   const work = takeUp(waiting)
   set({ waiting: null, heard: "", phase: "thinking" })
   add({ who: "you", text: words })
+  await env.see()
+  if (stale(mine)) return
   let turn = respond(words, env.scene(), waiting)
   if (hangsOnPage(turn, words) && (await env.loaded())) {
     if (stale(mine)) return
@@ -868,16 +919,22 @@ async function startLive(link: Link) {
   }
 
   const carryOut = async (step: Step, agreed?: string) => {
-    const { say, tell, waiting, asks, until, failed, guide, link } =
+    const { say, tell, waiting, asks, until, failed, guide, link, finds } =
       await env!.run(step, {
         live: true,
         signal: leaving.signal,
         agreed,
         reader: by,
+        said: ownWords(),
+        note: (text) => {
+          if (!stale(mine)) note(text)
+        },
       })
     if (stale(mine)) return ""
     // Steps and buttons are easier to follow on the screen than by ear.
-    if (guide || link) add({ who: "pika", text: say, guide, link })
+    if (guide || link || finds)
+      add({ who: "pika", text: say, guide, link, finds })
+    if (finds) return tell ?? say
     if (asks) {
       const { question, yes, no } = asks
       const ask = askFor(
@@ -895,7 +952,10 @@ async function startLive(link: Link) {
     if (waiting?.for === "choice")
       return `${say} It could be ${listed(waiting.options.map((option) => option.label))}. Ask which one, then do it with that exact name.`
     const seen =
-      /^(look|press|open_step)$/.test(step.do) || (failed && isPageStep(step))
+      /^(look|press|open_step|open_site|open_product|search_web|go_back)$/.test(
+        step.do
+      ) ||
+      (failed && isPageStep(step))
         ? env!.screen()
         : ""
     const news = seen !== told || step.do === "look" ? seen : ""

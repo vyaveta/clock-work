@@ -64,6 +64,7 @@ import { Abilities, Example } from "./abilities"
 import { Afloat } from "./afloat"
 import { GuideSteps } from "./guide"
 import { Orb } from "./orb"
+import { ProductCards } from "./product-cards"
 
 const DOING: Record<Phase, string> = {
   idle: "",
@@ -194,6 +195,7 @@ function StepsPreview({ steps }: { steps: StepSpec[] }) {
 /** Buttons for what Pika asked, for those who would rather click than answer. */
 function Answers({ waiting }: { waiting: Waiting }) {
   if (waiting.for === "detail") return null
+  if (waiting.for === "choice" && waiting.shown) return null
   if (waiting.for === "choice")
     return (
       <div className="flex flex-wrap gap-1.5">
@@ -273,10 +275,12 @@ function Line({
   entry,
   onExample = () => {},
   smart = false,
+  isAdmin = false,
 }: {
   entry: Entry
   onExample?: (words: string) => void
   smart?: boolean
+  isAdmin?: boolean
 }) {
   if (entry.note)
     return (
@@ -306,6 +310,7 @@ function Line({
           </span>
         )}
       </p>
+      {entry.finds && <ProductCards finds={entry.finds} />}
       {entry.guide && <Guide id={entry.guide} />}
       {entry.link && (
         <Button asChild variant="outline" size="sm" className="max-w-full">
@@ -317,7 +322,7 @@ function Line({
       )}
       {entry.help && (
         <>
-          <Abilities onPick={onExample} />
+          <Abilities isAdmin={isAdmin} onPick={onExample} />
           {!smart && <ConnectAi />}
         </>
       )}
@@ -671,6 +676,7 @@ export function PikaPanel({
                 entry={entry}
                 onExample={write}
                 smart={mode !== "basic"}
+                isAdmin={isAdmin}
               />
             ))}
           </div>

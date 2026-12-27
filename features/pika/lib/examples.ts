@@ -33,6 +33,10 @@ export const ABILITIES: { title: string; commands: CommandId[] }[] = [
     title: "Any page",
     commands: ["look", "press", "fill_in", "open_step", "read_page", "scroll"],
   },
+  {
+    title: "Websites",
+    commands: ["find_products", "search_web", "open_site", "use_browser"],
+  },
   { title: "Your account", commands: ["check", "add_credential"] },
   {
     title: "Music, looks and voice",
@@ -136,6 +140,15 @@ const BY_PAGE: [RegExp, string[]][] = [
       "What can I do here?",
       "Open payments",
       "Open feedback",
+    ],
+  ],
+  [
+    /^\/browser/,
+    [
+      "Find a football shirt under ₹1,000 on decathlon.in",
+      "Open decathlon.in",
+      "Open the cheapest one",
+      "What can I do on this page?",
     ],
   ],
   [

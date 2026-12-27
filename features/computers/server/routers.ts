@@ -1,6 +1,11 @@
 import { TRPCError } from "@trpc/server"
 import z from "zod"
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init"
+import { makeTicket } from "@/features/live-browser/ticket"
+import {
+  createTRPCRouter,
+  adminProcedure,
+  protectedProcedure,
+} from "@/trpc/init"
 import {
   checkComputer,
   listComputers,
@@ -38,6 +43,11 @@ export const computersRouter = createTRPCRouter({
     .mutation(({ ctx, input }) =>
       said(checkComputer(ctx.auth.user.id, input.id))
     ),
+
+  /** Opens the live browser on the computer the admin is at (features/live-browser). Without a ticket nobody can. */
+  liveTicket: adminProcedure.mutation(({ ctx }) => ({
+    ticket: makeTicket(ctx.auth.user.id),
+  })),
 
   unlink: protectedProcedure
     .input(own)

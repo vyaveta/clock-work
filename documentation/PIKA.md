@@ -23,6 +23,8 @@ Then restart the app. This adds two tables and two kinds of credential (ElevenLa
 
 | Say, for example | What happens |
 | --- | --- |
+| "Find a football shirt under ₹1,000 on decathlon.in", "Compare yoga mats on amazon.in and decathlon.in" | Searches the shops while you watch, and [shows what fits](./PIKA_BROWSER.md#whole-tasks-find-something-to-buy) with links |
+| "Open decathlon.in and search for football shirts", "Open the cheapest one", "Click Add to cart" | Uses [websites](#using-websites) in a live browser while you watch |
 | "Create a workflow called Daily jobs with a schedule, job search and Gmail" | Shows the steps, and makes it once you say yes |
 | "Every weekday at 9 get the news, summarize it and send it to Slack" | The same, from a description. On a workflow that is still empty, the steps go straight onto it |
 | "Add a 10 minute delay, then Gmail", "Connect the delay to Gmail" | Changes the open canvas. Nothing is saved until you save |
@@ -60,6 +62,10 @@ Say it by what is on the page: "press Send", "type Hello in the title", "choose 
 | Paying, signing in, passwords and keys, picking a file | Leaves it to you, and shows you where it is |
 
 When there are more things with the same name, it asks which one you mean. When something isn't there, it says what is. A page that is still loading is waited for.
+
+### Using websites
+
+Only for admins for now. "Open decathlon.in" opens it on the **Browser** page, in a separate browser on your own computer. You see Pika's cursor go to each thing before it presses it. The rules are stricter than in the app, because anyone can have made a website. Everything about it is in [the live browser](./PIKA_BROWSER.md#let-pika-do-it).
 
 Under **Talking with Pika** on its settings page you choose when it answers aloud (when you talk, always or never), hands-free, the language and the speed.
 
@@ -124,6 +130,7 @@ When there are several keys for one service, the newest is used unless you pick 
 - **Keys stay on the server**, encrypted. Only a live conversation connects the browser to a service directly, with a token that works once and for half an hour.
 - **An AI gets** the last few messages, the page you are on, the time, and the names of your workflows, learning plans and languages, and the open workflow's steps. When you ask about a file, also the parts of it that matter. Your quests go to it only when you talk about them in Life Quests. Never a key or a run's data. A password or a key that you type to Pika isn't passed on either.
 - **To use a page, an AI is told what is on it:** the names of its buttons, fields and lists, and whether a field is filled in, not with what. The text of a page only after you say yes. It isn't told the names in lists of people, sent emails, runs and saved credentials, only how many there are. It learns one when you say it, or when you open a window about it.
+- **On a website in the live browser, an AI is told** its address, its title, and the names and prices of what is on it. Only when an AI is needed: "scroll down", "click Add to cart" and "open the cheapest one" work without. The page's text goes to it only after you say yes, and what is typed in fields never does.
 - **Your voice goes to the service that listens.** With **This browser** that is the browser's maker: Google, for Chrome. Kokoro speaks on your device and sends nothing.
 - Google may use what is said on Gemini's free tier to improve its products.
 
@@ -139,6 +146,7 @@ When there are several keys for one service, the newest is used unless you pick 
 | `features/pika/client/runner.ts` | Carries a command out, the way the button for it does |
 | `features/pika/client/page.ts` | Finds what is on a page, and presses, fills in and scrolls |
 | `features/pika/client/hands.ts` | What is said about that, and what is asked first |
+| `features/pika/client/site.ts`, `lib/site.ts`, `lib/topics/sites.ts` | The same for websites in the [live browser](./PIKA_BROWSER.md) |
 | `features/pika/lib/caution.ts` | What Pika may press by itself, asks about, leaves to the person, or never does |
 | `features/pika/lib/screen.ts` | Names for what is on a page: finding one by what people say, and what an AI is told |
 | `features/pika/lib/chain.ts`, `client/{listen,speak}.ts` | Falling through to the next service |
