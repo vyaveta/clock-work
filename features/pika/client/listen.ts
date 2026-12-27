@@ -22,15 +22,18 @@ type Watch = {
   onPhase: (phase: "opening" | "listening" | "hearing") => void
 }
 
+/** The longest is about what the server takes. */
+const THINKING = { pause: 2_500, patience: 25_000, longest: 110_000 }
+
 /** Records until the person stops talking. Null when nothing was said. */
 function record(
   signal: AbortSignal,
   finishing: AbortSignal,
+  listener: Listener,
   onOpen: () => void
 ) {
   return new Promise<Uint8Array<ArrayBuffer> | null>((resolve, reject) => {
     const chunks: Int16Array[] = []
-    const listener = new Listener()
     let level = 0
     let resampler: Resampler | null = null
     let over = false
@@ -78,10 +81,13 @@ export function listen(
     links,
     language,
     learning,
+    thinking = false,
     onFail,
   }: Omit<Walk, "speed"> & {
     /** They are learning this language, so what they say has mistakes that count. */
     learning?: boolean
+    /** They have to think about what they say, so a pause doesn't end it as soon. */
+    thinking?: boolean
   },
   { onWords, onPhase }: Watch
 ): Listening {
@@ -112,7 +118,12 @@ export function listen(
         // One recording does for every service that takes one, so nobody has to say it twice.
         if (!recording) {
           onPhase("opening")
-          recording = await record(signal, finishing.signal, open)
+          recording = await record(
+            signal,
+            finishing.signal,
+            new Listener(thinking ? THINKING : undefined),
+            open
+          )
           if (!recording) return ""
         }
         onPhase("hearing")

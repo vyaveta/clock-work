@@ -16,14 +16,14 @@ Beside the plans are three more tabs, each with a guide of its own:
 
 Press **New plan** and type what you want to learn. The rest has defaults:
 
-| Field | What it does |
-| --- | --- |
-| Level | Beginner, Intermediate or Advanced |
-| Depth | About 15, 30 or 50 topics |
-| Hours a week | Sets the daily goal and the module dates |
-| Finish by | Optional. Module dates are spread up to it |
-| Goal, what you already know | Optional. The AI shapes the plan around them |
-| AI | The service, key and model that write everything for this plan |
+| Field                       | What it does                                                   |
+| --------------------------- | -------------------------------------------------------------- |
+| Level                       | Beginner, Intermediate or Advanced                             |
+| Depth                       | About 15, 30 or 50 topics                                      |
+| Hours a week                | Sets the daily goal and the module dates                       |
+| Finish by                   | Optional. Module dates are spread up to it                     |
+| Goal, what you already know | Optional. The AI shapes the plan around them                   |
+| AI                          | The service, key and model that write everything for this plan |
 
 The AI returns modules, and for each topic a time estimate, a difficulty and the topics it builds on. A plan holds up to 14 modules and 120 topics, and one person up to 30 plans.
 
@@ -37,14 +37,15 @@ The AI returns modules, and for each topic a time estimate, a difficulty and the
 
 Opening a topic shows:
 
-| Tab | What it does |
-| --- | --- |
-| Learn | A lesson written when first asked for and then kept: key points, an example, practice, pitfalls and searches to run |
-| Videos | YouTube videos saved to the topic, played here (see [Videos](#videos)) |
-| Quiz | Five questions. 80% or more passes |
-| Explain it | Explain the topic in your own words; the AI says what is missing |
-| Ask a tutor | A short chat about this topic. It is not saved |
-| Notes | Your own notes, saved as you type |
+| Tab           | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Learn         | A lesson written when first asked for and then kept: key points, an example, practice, pitfalls and searches to run                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Videos        | YouTube videos saved to the topic, played here (see [Videos](#videos))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Quiz          | Five questions. 80% or more passes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Q&A with Pika | A one-on-one call for after a topic. Pika asks five questions aloud and you answer aloud. With Gemini Live turned on in Pika's settings it is one live conversation in the live voice you picked, which you can interrupt. Without it, Pika speaks and listens in turns with the services under Speaking and Listening. It never swaps the live voice for another without asking. The keyboard button is for equations and symbols. Leaving the tab, closing the topic or talking to Pika elsewhere puts the call on hold with the microphone off, reloading the page ends it. Afterwards the plan's AI marks it out of 10, with your mistakes, what to improve and a better answer for each question. The result is kept with the topic's notes (the last 30 calls), in the app only, not in Notion. 8 or more on a topic that is due counts as a good review |
+| Explain it    | Explain the topic in your own words; the AI says what is missing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Ask a tutor   | A short chat about this topic. It is not saved                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Notes         | Your own notes, saved as you type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 Below them are **Focus** (a timer that keeps running until you log it), **Add time**, **Too hard? Split it** (adds smaller topics to learn first) and remove.
 
@@ -93,10 +94,11 @@ It is free and needs no billing account. The daily quota allows about 100 search
 
 ## Focus music
 
-**Focus music**, at the top right of the Learning pages, is free and needs no key. Drag the button wherever you like, or focus it and use the arrow keys. It stays where you leave it.
+**Focus music**, at the top right of every page of the app, is free and needs no key. Drag the button wherever you like, or focus it and use the arrow keys. It stays where you leave it.
 
 - **Stations:** Lo-fi beats, Calm, Classical and Rain. **Search** finds other free audio (piano, jazz, ocean…).
-- Once a track is chosen, a small player goes with you to every page of the app until you close it. It can be dragged as well. Until you do, it sits in the bottom corner outside the Learning pages, and on a small screen. In an open topic, **Music** in the bottom bar plays and pauses it.
+- In the workflow editor the button is on the canvas, beside the one that adds a step. On a phone it is at the right edge.
+- Once a track is chosen, a small player goes with you to every page until you close it. It can be dragged as well. Until you do, it sits in the bottom corner on a small screen. In an open topic, **Music** in the bottom bar plays and pauses it.
 - One sound at a time: the music pauses while a video plays and comes back afterwards, unless you paused it yourself.
 - It never starts by itself. The station, shuffle and volume are remembered in the browser.
 
@@ -110,13 +112,13 @@ The browser fetches music and searches straight from Wikimedia, so Wikimedia see
 
 ## AI and cost
 
-| Service | Key | Cost |
-| --- | --- | --- |
-| Gemini | The app's, or yours | The app's key offers only the free-tier models |
-| Groq | The app's, or yours | Free tier. A large plan may be too long for a small model |
-| OpenRouter | Yours | Free models only |
-| NVIDIA, Cloudflare | Yours | Free allowance |
-| OpenAI, Anthropic | Yours | **Paid**: each request is billed to your account |
+| Service            | Key                 | Cost                                                      |
+| ------------------ | ------------------- | --------------------------------------------------------- |
+| Gemini             | The app's, or yours | The app's key offers only the free-tier models            |
+| Groq               | The app's, or yours | Free tier. A large plan may be too long for a small model |
+| OpenRouter         | Yours               | Free models only                                          |
+| NVIDIA, Cloudflare | Yours               | Free allowance                                            |
+| OpenAI, Anthropic  | Yours               | **Paid**: each request is billed to your account          |
 
 Gemini starts on 3.1 Flash-Lite. A request is given 60 seconds, which a larger or busy model may not make; if one does not answer, choose another under **Settings** (or on the new-plan form).
 

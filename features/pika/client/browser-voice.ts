@@ -123,6 +123,19 @@ export function onDeviceVoices(changed: () => void) {
   return () => speechSynthesis.removeEventListener("voiceschanged", changed)
 }
 
+/** Some browsers only know their voices a moment after they were asked. */
+export const voicesReady = () =>
+  new Promise<void>((resolve) => {
+    if (!canSpeak() || deviceVoices().length) return resolve()
+    const done = () => {
+      clearTimeout(waiting)
+      forget()
+      resolve()
+    }
+    const waiting = setTimeout(done, 1200)
+    const forget = onDeviceVoices(done)
+  })
+
 const sameLanguage = (voice: SpeechSynthesisVoice, language: string) =>
   voice.lang.replace("_", "-").split("-")[0].toLowerCase() ===
   language.split("-")[0].toLowerCase()

@@ -1,9 +1,10 @@
 /** Asking the server to run one of the person's services. A failure comes back as a ServiceError. */
 import { fail, ServiceError, type Failure, type Link } from "../lib/chain"
+import type { VivaLine } from "@/features/learning/types"
 import type { Thought, View } from "../lib/prompt"
 
 async function ask(
-  what: "chat" | "speak" | "listen" | "live",
+  what: "chat" | "speak" | "listen" | "live" | "viva",
   body: FormData | object,
   signal?: AbortSignal
 ): Promise<Response> {
@@ -89,6 +90,25 @@ export async function askForLive(
   const response = await ask(
     "live",
     { ...slotOf(link), voice: link.slot.voice, language, view },
+    signal
+  )
+  return (await response.json()) as { token: string; model: string }
+}
+
+/** The same for a one-on-one about a topic, where Pika is the examiner. */
+export async function askForViva(
+  link: Link,
+  about: {
+    planId: string
+    topicId: string
+    said: VivaLine[]
+    language: string
+  },
+  signal?: AbortSignal
+): Promise<{ token: string; model: string }> {
+  const response = await ask(
+    "viva",
+    { ...slotOf(link), voice: link.slot.voice, ...about },
     signal
   )
   return (await response.json()) as { token: string; model: string }

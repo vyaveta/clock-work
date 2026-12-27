@@ -58,11 +58,13 @@ import { DIFFICULTY_LABEL, STATUS_LABEL, StatusIcon } from "./status"
 import { saving, type Keep } from "./use-plan"
 import { dropVideo } from "./video-session"
 import { VideosTab } from "./videos-tab"
+import { VivaTab } from "./viva-tab"
 
 export const PANELS = [
   "learn",
   "videos",
   "quiz",
+  "viva",
   "explain",
   "ask",
   "notes",
@@ -73,6 +75,7 @@ const PANEL_LABEL: Record<Panel, string> = {
   learn: "Learn",
   videos: "Videos",
   quiz: "Quiz",
+  viva: "Q&A with Pika",
   explain: "Explain it",
   ask: "Ask a tutor",
   notes: "Notes",
@@ -285,6 +288,22 @@ function TopicPanel({
             />
           </TabsContent>
           <TabsContent
+            value="viva"
+            forceMount
+            className="data-[state=inactive]:hidden"
+          >
+            <VivaTab
+              plan={plan}
+              topic={topic}
+              reports={content.data?.vivas ?? []}
+              loading={content.isLoading}
+              active={panel === "viva"}
+              today={today}
+              keep={keep}
+              onNotes={() => onPanel("notes")}
+            />
+          </TabsContent>
+          <TabsContent
             value="explain"
             forceMount
             className="data-[state=inactive]:hidden"
@@ -303,7 +322,12 @@ function TopicPanel({
             forceMount
             className="data-[state=inactive]:hidden"
           >
-            <NotesTab plan={plan} topic={topic} keep={keep} />
+            <NotesTab
+              plan={plan}
+              topic={topic}
+              reports={content.data?.vivas ?? []}
+              keep={keep}
+            />
           </TabsContent>
         </div>
       </Tabs>

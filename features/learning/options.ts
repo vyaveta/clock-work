@@ -41,6 +41,19 @@ export const SUBJECT_IDEAS = [
   "Guitar fingerstyle",
 ]
 
+/** A one-on-one with Pika. */
+export const VIVA = {
+  questions: 5,
+  /** Answers needed before it can be ended early and marked. */
+  minimum: 2,
+  answer: 2000,
+  /** Reports kept for each topic. */
+  kept: 30,
+  /** The most that is taken of one conversation. */
+  lines: 160,
+  line: 4000,
+}
+
 export const PLAN_LIMITS = {
   subject: 200,
   goal: 500,

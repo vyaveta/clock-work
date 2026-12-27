@@ -4,11 +4,14 @@ import { PLAN_LIMITS } from "@/features/learning/options"
 import { learningRoute } from "@/features/learning/server/route"
 import {
   askTutor,
+  askViva,
   breakDown,
   explainTopic,
   lessonFor,
+  markViva,
   quizFor,
 } from "@/features/learning/server/service"
+import { saidShape } from "@/features/learning/server/viva-shape"
 
 export const maxDuration = 60
 
@@ -42,6 +45,17 @@ const request = z.discriminatedUnion("action", [
       .max(PLAN_LIMITS.explanation),
   }),
   z.object({
+    action: z.literal("viva-question"),
+    ...topic,
+    said: saidShape,
+  }),
+  z.object({
+    action: z.literal("viva-report"),
+    ...topic,
+    today,
+    said: saidShape,
+  }),
+  z.object({
     action: z.literal("ask"),
     ...topic,
     question: z
@@ -61,7 +75,7 @@ const request = z.discriminatedUnion("action", [
   }),
 ])
 
-/** Everything the AI does for one topic: its lesson, its quiz, smaller parts, checking an explanation, questions. */
+/** Everything the AI does for one topic: lesson, quiz, smaller parts, checking an explanation, questions both ways. */
 export const POST = learningRoute(request, async (userId, input) => {
   switch (input.action) {
     case "lesson":
@@ -84,6 +98,16 @@ export const POST = learningRoute(request, async (userId, input) => {
         input.planId,
         input.topicId,
         input.explanation,
+        input.today
+      )
+    case "viva-question":
+      return askViva(userId, input.planId, input.topicId, input.said)
+    case "viva-report":
+      return markViva(
+        userId,
+        input.planId,
+        input.topicId,
+        input.said,
         input.today
       )
     case "ask":

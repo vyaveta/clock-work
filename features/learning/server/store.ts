@@ -7,7 +7,9 @@ import type {
   Lesson,
   Quiz,
   TopicVideo,
+  VivaReport,
 } from "../types"
+import { VIVA } from "../options"
 import { LearningError, planNotFound } from "./errors"
 
 /**
@@ -24,6 +26,8 @@ type ContentDoc = {
   topicId: string
   lesson?: Lesson | null
   quiz?: Quiz | null
+  /** Reports of the one-on-ones with Pika, oldest first. */
+  vivas?: VivaReport[]
 }
 type ActivityDoc = Omit<ActivityDay, "byPlan"> & {
   _id: string
@@ -264,7 +268,28 @@ export async function findContent(
     _id: contentId(planId, topicId),
     userId,
   })
-  return { lesson: found?.lesson ?? null, quiz: found?.quiz ?? null }
+  return {
+    lesson: found?.lesson ?? null,
+    quiz: found?.quiz ?? null,
+    vivas: found?.vivas ?? [],
+  }
+}
+
+export async function addVivaReport(
+  userId: string,
+  planId: string,
+  topicId: string,
+  report: VivaReport
+) {
+  const { content } = await collections()
+  await content.updateOne(
+    { _id: contentId(planId, topicId) },
+    {
+      $push: { vivas: { $each: [report], $slice: -VIVA.kept } },
+      $setOnInsert: { userId, planId, topicId },
+    },
+    { upsert: true }
+  )
 }
 
 /** The lessons written for a plan, by topic id. */

@@ -7,6 +7,7 @@ import {
   toExplainReview,
   toLesson,
   toQuiz,
+  toVivaReport,
 } from "../lib/content"
 import { addDays } from "../lib/dates"
 import {
@@ -22,7 +23,8 @@ import {
   nextReview,
   planSchedule,
 } from "../lib/schedule"
-import { DEPTHS, PLAN_LIMITS } from "../options"
+import { canMark } from "../lib/viva"
+import { DEPTHS, PLAN_LIMITS, VIVA } from "../options"
 import type {
   AiSettings,
   ChatTurn,
@@ -32,12 +34,14 @@ import type {
   Targets,
   Topic,
   TopicStatus,
+  VivaLine,
 } from "../types"
 import { askForObject, askForText, resolveAi } from "./ai"
 import { LearningError, planNotFound, topicNotFound } from "./errors"
 import { pushLater, trashLater } from "./notion"
 import type { PushField } from "./notion-sync"
 import {
+  EXAMINER,
   TEACHER,
   breakdownPrompt,
   breakdownSchema,
@@ -50,9 +54,16 @@ import {
   roadmapPrompt,
   roadmapSchema,
   tutorSystem,
+  VIVA_FUNCTIONS,
+  vivaCallPrompt,
+  vivaQuestionPrompt,
+  vivaQuestionSchema,
+  vivaReportPrompt,
+  vivaReportSchema,
 } from "./prompts"
 import {
   addActivity,
+  addVivaReport,
   changePlan,
   countPlans,
   deletePlan,
@@ -240,6 +251,33 @@ export async function reviewTopic(
   return plan
 }
 
+/** A test of a topic starts it, and one on a topic that is due counts as its review. */
+function tested(topic: Topic, passed: boolean, today: string, at: string) {
+  const due =
+    topic.status === "done" &&
+    topic.review &&
+    topic.review.due <= today &&
+    topic.review.last !== today
+  return {
+    ...started(topic, today, at),
+    ...(due ? { review: nextReview(topic.review!, passed, today) } : {}),
+  }
+}
+
+/** Counts the test for the day, and sends Notion what it changed. */
+async function testDone(
+  userId: string,
+  today: string,
+  { plan, before, after }: Awaited<ReturnType<typeof changeTopic>>
+) {
+  await addActivity(userId, today, plan.id, { reviews: 1 })
+  const fields: PushField[] = []
+  if (before.status !== after.status) fields.push("status")
+  if (before.review?.due !== after.review?.due) fields.push("review")
+  pushLater(userId, plan, after.id, fields)
+  return plan
+}
+
 export async function recordQuiz(
   userId: string,
   planId: string,
@@ -248,37 +286,15 @@ export async function recordQuiz(
   today: string
 ) {
   const at = now()
-  const { plan, before, after } = await changeTopic(
-    userId,
-    planId,
-    topicId,
-    (topic) => {
-      const quiz = {
-        best: Math.max(score, topic.quiz?.best ?? 0),
-        attempts: (topic.quiz?.attempts ?? 0) + 1,
-        at,
-      }
-      // A quiz on a topic that is due counts as its review.
-      const due =
-        topic.status === "done" &&
-        topic.review &&
-        topic.review.due <= today &&
-        topic.review.last !== today
-      return {
-        ...started(topic, today, at),
-        quiz,
-        ...(due
-          ? { review: nextReview(topic.review!, score >= PASS_SCORE, today) }
-          : {}),
-      }
-    }
-  )
-  await addActivity(userId, today, planId, { reviews: 1 })
-  const fields: PushField[] = []
-  if (before.status !== after.status) fields.push("status")
-  if (before.review?.due !== after.review?.due) fields.push("review")
-  pushLater(userId, plan, topicId, fields)
-  return plan
+  const changed = await changeTopic(userId, planId, topicId, (topic) => ({
+    ...tested(topic, score >= PASS_SCORE, today, at),
+    quiz: {
+      best: Math.max(score, topic.quiz?.best ?? 0),
+      attempts: (topic.quiz?.attempts ?? 0) + 1,
+      at,
+    },
+  }))
+  return testDone(userId, today, changed)
 }
 
 export async function saveNotes(
@@ -530,4 +546,95 @@ export async function askTutor(
     messages,
     maxOutputTokens: 1500,
   })
+}
+
+/** Pika's next question in a one-on-one that isn't live. Nothing is saved until it is marked. */
+export async function askViva(
+  userId: string,
+  planId: string,
+  topicId: string,
+  said: VivaLine[]
+) {
+  const { plan, topic } = await getTopic(userId, planId, topicId)
+  const { lesson } = await findContent(userId, planId, topicId)
+  const ai = await resolveAi(userId, plan.ai)
+  const answer = await askForObject(ai, {
+    system: EXAMINER,
+    prompt: vivaQuestionPrompt(
+      plan,
+      topic,
+      lesson?.keyPoints ?? [],
+      said,
+      VIVA.questions
+    ),
+    schema: vivaQuestionSchema,
+    maxOutputTokens: 800,
+  })
+  const question = answer.question.trim().slice(0, 600)
+  if (!question)
+    throw new LearningError(
+      "The AI asked nothing. Try again, or choose another model.",
+      502
+    )
+  return { question, reaction: answer.reaction.trim().slice(0, 300) }
+}
+
+/** What Pika has to know to lead a live one-on-one. */
+export async function vivaCall(
+  userId: string,
+  planId: string,
+  topicId: string,
+  said: VivaLine[],
+  language: string
+) {
+  const { plan, topic } = await getTopic(userId, planId, topicId)
+  const { lesson } = await findContent(userId, planId, topicId)
+  return {
+    instructions: vivaCallPrompt(
+      plan,
+      topic,
+      lesson?.keyPoints ?? [],
+      said,
+      VIVA.questions,
+      language
+    ),
+    functions: VIVA_FUNCTIONS,
+  }
+}
+
+/** Marks a one-on-one, keeps the report, and counts it as a test of the topic. */
+export async function markViva(
+  userId: string,
+  planId: string,
+  topicId: string,
+  said: VivaLine[],
+  today: string
+) {
+  if (!canMark(said))
+    throw new LearningError(`Answer at least ${VIVA.minimum} questions first.`)
+  const { plan, topic } = await getTopic(userId, planId, topicId)
+  const { lesson } = await findContent(userId, planId, topicId)
+  const ai = await resolveAi(userId, plan.ai)
+  const answer = await askForObject(ai, {
+    system: EXAMINER,
+    prompt: vivaReportPrompt(plan, topic, lesson?.keyPoints ?? [], said),
+    schema: vivaReportSchema,
+    maxOutputTokens: 4500,
+  })
+  const at = now()
+  const report = toVivaReport(answer, {
+    id: createId(),
+    model: plan.ai.model,
+    createdAt: at,
+  })
+  if (!report)
+    throw new LearningError(
+      "The AI's report could not be used. Try again, or choose another model.",
+      502
+    )
+  await addVivaReport(userId, planId, topicId, report)
+  const changed = await changeTopic(userId, planId, topicId, (current) =>
+    tested(current, report.score * 10 >= PASS_SCORE, today, at)
+  )
+  return { plan: await testDone(userId, today, changed), report }
 }

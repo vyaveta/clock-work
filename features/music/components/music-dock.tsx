@@ -21,22 +21,27 @@ import { skip, stopMusic, toggleMusic, useMusic } from "./music-player"
 const SEEN = "music-seen"
 const CORNER = { right: 16, bottom: 16 }
 
+/** The workflow editor has a header of its own, full of buttons. */
+const EDITOR = /^\/workflows\/./
+
 /**
- * Where it sits on the learning pages until it is dragged: in the bar at the top, beside Pika, where it covers none of
- * a page's buttons. A phone has no room there, so it goes right below. The player with a track is wider, and needs a
- * wide screen for that; otherwise it stays in the bottom corner.
+ * Where it sits until it is dragged: in the bar at the top, beside Pika, where the header keeps room for it. The editor
+ * has none there, so it goes beside the button that adds a step. A phone's header has no room either, so there it is at
+ * the edge, above where a page has a field to write in or buttons that stay. The player with a track is wider, and needs
+ * a wide screen for the top; otherwise it stays in the bottom corner.
  */
-function topRight(width: number, player: boolean) {
-  if (width < (player ? 1152 : 640))
-    return player ? CORNER : { right: 8, top: 60 }
+function startPlace(width: number, player: boolean, editor: boolean) {
+  if (width < (player ? 1152 : 640) && (player || !editor))
+    return player ? CORNER : { right: 8, bottom: 96 }
+  if (editor) return { right: 64, top: 70 }
   // The bar's own buttons grow with the text size.
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
   return { right: Math.round(15 * rem), top: 7 }
 }
 
 /**
- * The music. It is offered at the top right of the learning pages, and once something is chosen it follows you around
- * the app until closed. It can be dragged anywhere, and stays there. For browser-only rendering.
+ * The music. It is offered at the top right of every page, and once something is chosen it plays on while the pages
+ * change, until closed. It can be dragged anywhere, and stays there. For browser-only rendering.
  */
 export function MusicDock() {
   const music = useMusic()
@@ -44,7 +49,7 @@ export function MusicDock() {
   const { timer } = useFocusTimer()
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(() => localStorage.getItem(SEEN) === "yes")
-  const learning = pathname.startsWith("/campaigns/learning")
+  const editor = EDITOR.test(pathname)
   // The focus timer's own pill sits in the same corner on its plan's page.
   const pill = timer && pathname === `/campaigns/learning/${timer.planId}`
   // Where a file is talked about, the next question is typed down there.
@@ -52,13 +57,9 @@ export function MusicDock() {
   const track = music.index >= 0 ? music.queue[music.index] : undefined
   const { style, box, handle } = useDraggable(
     "music-place",
-    (width) =>
-      learning ? topRight(width, track !== undefined && !open) : CORNER,
+    (width) => startPlace(width, track !== undefined && !open, editor),
     pill || talk ? 100 : 0
   )
-
-  if (!track && !open && !learning)
-    return null
 
   const show = () => {
     setOpen(true)
@@ -148,7 +149,7 @@ export function MusicDock() {
           onClick={show}
           title="Open the music player, or drag to move it"
           className={cn(
-            "flex cursor-grab touch-none items-center gap-2 select-none active:cursor-grabbing rounded-full border bg-popover py-2.5 pr-4 pl-3.5 text-sm font-medium text-popover-foreground shadow-lg transition-colors hover:border-primary/60",
+            "flex cursor-grab touch-none items-center gap-2 rounded-full border bg-popover py-2.5 pr-4 pl-3.5 text-sm font-medium text-popover-foreground shadow-lg transition-colors select-none hover:border-primary/60 active:cursor-grabbing",
             !seen && "border-primary/60 ring-4 ring-primary/20",
             "max-lg:px-3"
           )}

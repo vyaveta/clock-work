@@ -79,6 +79,7 @@ export function LessonTab({
       keep(next)
       queryClient.setQueryData(contentKey, (old) => ({
         quiz: old?.quiz ?? null,
+        vivas: old?.vivas ?? [],
         lesson: written,
       }))
     },
