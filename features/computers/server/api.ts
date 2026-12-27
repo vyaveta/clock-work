@@ -8,8 +8,10 @@ import {
   MAX_RESULT_BYTES,
   nextRequest,
   stopRequest,
+  viewerRequest,
   type SocketAnswer,
 } from "../protocol"
+import { isTicketOf } from "@/features/live-browser/ticket"
 import {
   computerOf,
   linkComputer,
@@ -85,6 +87,18 @@ const ACTIONS: Record<string, (request: Request) => Promise<object>> = {
       computer,
       await read(request, finishRequest, MAX_RESULT_BYTES)
     )
+    return {}
+  },
+
+  /** Whether whoever wants to see this computer's live browser is its owner (features/live-browser). */
+  async viewer(request) {
+    const computer = await computerOf(request)
+    const { ticket } = await read(request, viewerRequest)
+    if (!isTicketOf(computer.userId, ticket))
+      throw new ComputerError(
+        "The program on this computer belongs to another account, or this took too long. Try again.",
+        400
+      )
     return {}
   },
 

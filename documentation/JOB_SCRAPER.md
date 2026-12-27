@@ -47,6 +47,7 @@ One setup for every search ([`worker/browser.ts`](../worker/browser.ts)), so wha
 | Language | `en-IN`, also sent as `Accept-Language` |
 | Time zone | `Asia/Kolkata` |
 | Window and screen | 1366 × 768 |
+| Sandbox | On: Chromium keeps each website locked away from the computer. Playwright leaves it off unless it is asked for. The program doesn't run without it |
 | Permissions | None granted |
 | Service workers | Blocked, so every request follows the rules below |
 | Not downloaded | Images, video, fonts, anything that isn't `https`, and addresses on your computer or network |

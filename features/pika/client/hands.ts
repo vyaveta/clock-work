@@ -53,11 +53,11 @@ export type Around = {
 }
 
 /** Read out, more than this gets long. An AI can take in more. */
-const READ_OUT = 1_200
-const READ_BY_AI = 5_000
+export const READ_OUT = 1_200
+export const READ_BY_AI = 5_000
 
-const quoted = (name: string) => `“${name}”`
-const failed = (say: string): Outcome => ({ say, failed: true })
+export const quoted = (name: string) => `“${name}”`
+export const failed = (say: string): Outcome => ({ say, failed: true })
 
 /** Leaves something to the person, and shows where it is. */
 function theirs({ element, secret }: Found, say: string): Outcome {
@@ -104,7 +104,7 @@ function notFound(
 }
 
 /** More than one has that name. The person picks one, and an AI looks closer. */
-function whichOne(
+export function whichOne(
   options: string[],
   stepFor: (name: string) => Step,
   {
@@ -147,7 +147,7 @@ function whichOne(
  * Asks first, unless they have said yes to this very question already. `plain`: the question without names that an AI
  * isn't told.
  */
-const needsYes = (
+export const needsYes = (
   { agreed }: Asked,
   question: string,
   step: Step,
@@ -161,7 +161,7 @@ const needsYes = (
         asks: { question, yes: step },
       }
 
-const press = (name: string): Step => ({ do: "press", with: { name } })
+export const press = (name: string): Step => ({ do: "press", with: { name } })
 
 /** The app has a question of its own. Pika passes it on, and presses the button for the answer. */
 function passOn(
@@ -454,10 +454,10 @@ async function doLook({ watch, asked }: Around): Promise<Outcome> {
 }
 
 /** An AI has to ask before it gets to know this. */
-const READ_TO_THEM =
+export const READ_TO_THEM =
   "(You read it to them. You don't know what it says: for that there is read_page, and they have to agree.)"
 
-const shorten = (text: string, most: number) =>
+export const shorten = (text: string, most: number) =>
   text.length > most ? `${text.slice(0, most).trimEnd()}…` : text
 
 async function doRead(

@@ -1,5 +1,7 @@
 # Your computers: who runs the browser searches
 
+> The same program also runs the [live browser](./PIKA_BROWSER.md) of the **Browser** page, for its owner only.
+
 The [Job search](./JOB_SCRAPER.md) step reads four job boards (Internshala, Shine, Indeed and Naukri) with a real browser. It opens that browser on the computer of **the person whose search it is**. Their memory, processor and internet connection do the work, and nobody else's.
 
 ```text
@@ -53,7 +55,7 @@ The window says in plain words what the computer is doing:
 
 ```text
 20:20  This computer is now connected to the Clock Work account of Anna Apple.
-20:20  Ready. Your job searches from https://clock-work.example.com now run on this computer.
+20:20  Ready. Your job searches from https://clock-work.example.com now run on this computer, and so does its live browser.
 20:20  Leave this window open. To stop, press Ctrl+C.
 20:21  Searching Shine, Internshala for "React developer" in Bangalore
 20:21  Done in 15 s. Shine: 22, Internshala: 60
@@ -123,7 +125,7 @@ The result of the step names the computer in `{{jobSearch.computer}}`, and `{{jo
 4. The program searches with its browser, and sends back what it found.
 5. The app checks what came back, saves it and wakes the run. The run was asleep in the meantime, so waiting uses no server time.
 
-**The computer always asks. Nothing connects to it from outside**, so no port has to be opened, and nothing has to be changed in a router or firewall.
+**The computer always asks. Nothing connects to it from outside.** Only the [live browser](./PIKA_BROWSER.md#how-it-works) listens, and only to this same computer. So no port has to be opened, and nothing has to be changed in a router or firewall.
 
 ### How it hears of a search at once
 
@@ -161,7 +163,8 @@ The browser keeps nothing: every search starts without cookies or history.
 | --- | --- |
 | **Can someone else's search reach my computer?** | No. The app decides by the computer's key whose searches it gets, and every look into the line is limited to that person. Nothing in a request can name somebody else |
 | **Can someone else see or change what my computer found?** | No. Only the computer that was given a search can answer it, and the answer only goes to that run |
-| **Can the site make my computer do other things?** | The program can do two things: search those four boards, and read their listing pages. It refuses anything else itself, and its browser only visits those boards' own pages. A new version never installs itself |
+| **Can the site make my computer do other things?** | A workflow can ask it for two things: to search those four boards, and to read their listing pages. It refuses anything else itself, and the browser for that only visits those boards' own pages. The [live browser](./PIKA_BROWSER.md#safety) opens other websites, but only from the **Browser** page, on this same computer, in your account. A new version never installs itself |
+| **Could a harmful website break out of that browser?** | Chromium's sandbox is on, which is made to stop that, as in Chrome itself. On a Linux system that doesn't allow the sandbox, the program says so and doesn't start |
 | **What if someone gets hold of the key on my computer?** | They would be sent your job searches, and could answer them with made-up listings. They can't get into your account, workflows or credentials. **Disconnect** makes the key useless at once |
 | **What about the code?** | 12 letters, good once and for 15 minutes. A new one replaces the one before. The app keeps only its fingerprint |
 | **What do the job boards see?** | Your computer's internet address, as when you open them yourself, and a browser that says it is automated. See [the browser's settings](./JOB_SCRAPER.md#browser-settings) |
@@ -280,7 +283,8 @@ This runs the program from the project's folder, connected to the copy of the ap
 | --- | --- |
 | `worker/main.ts` | The program: its commands, connecting, downloading Chromium, stopping |
 | `worker/serve.ts` | Staying available: asking for work, the open connection, sending results |
-| `worker/tasks.ts` | The two things it can do |
+| `worker/tasks.ts` | The two things a workflow can ask it for |
+| `worker/live/` | The live browser, described in [its own guide](./PIKA_BROWSER.md#where-things-are) |
 | `worker/browser.ts` | The browser and its rules, described in [the Job Scraper guide](./JOB_SCRAPER.md#browser-settings) |
 | `worker/app.ts`, `settings.ts`, `log.ts` | Talking to the app, what the computer remembers, what the window says |
 | `worker/build.mjs`, `next.config.ts` | Packing the program, and giving it out under `/computer/<version>.tgz` |
@@ -307,6 +311,7 @@ Every call is a `POST` to `/api/computer/<action>`, and every one but `link` car
 | `finish` | Hands in a result, or says why there is none |
 | `stop` | Says goodbye. What it was working on goes back in line |
 | `unlink` | Disconnects this computer |
+| `viewer` | Asks whether someone who wants to see the live browser is this computer's owner |
 
 These answers end the program: 401 (not connected any more), 403 (banned), 409 (started again elsewhere) and 426 (too old or too new). After 410 it drops a result that nobody waits for any more. It tries again after 404, 408, 425, 429 and anything from 500 up.
 

@@ -60,6 +60,7 @@ import { editorAtom, runRequestedAtom } from "@/store/atoms"
 import { useTRPC, useTRPCClient } from "@/trpc/client"
 import { setUpHint, stepNamed, toNewSteps } from "../lib/canvas"
 import {
+  isForAdmins,
   isPageStep,
   usesScreen,
   type PageStep,
@@ -90,12 +91,25 @@ import {
   rank,
   type Named,
 } from "../lib/names"
+import type { Chosen } from "../lib/finds"
+import { isAddressBar } from "../lib/site"
 import { readWords, textOf } from "../lib/text"
 import { fileNames, openFileId } from "../lib/topics/files"
 import { doing } from "../lib/topics/quests"
 import { askedFirst, onPage } from "./hands"
 import { arrived, closeSidebar, loaded, settled, type Watch } from "./page"
+import { findProducts, openProduct, showProducts } from "./finds"
 import { besidePanel, shrinkPanel } from "./panel"
+import {
+  closeSite,
+  notThere,
+  onSite,
+  openSite,
+  searchWeb,
+  typeAddress,
+  siteOpen,
+  travel,
+} from "./site"
 
 export type Outcome = {
   say: string
@@ -134,6 +148,12 @@ export type Outcome = {
   guide?: GuideId
   /** Where there is more of it. */
   link?: { label: string; href: string }
+  /** What it found in shops. */
+  finds?: Chosen[]
+  /** An AI goes on from here. This is done when none can. */
+  otherwise?: Step
+  /** An AI has more to do here, with what is on the screen now. */
+  goesOn?: boolean
 }
 
 /** How a step was asked for. */
@@ -148,6 +168,10 @@ export type Asked = {
   agreed?: string | true
   /** The AI that wants it done, and that gets to know what comes of it. */
   reader?: string
+  /** What the person has said lately, in their own words. What an AI types into a website is held against it. */
+  said?: string
+  /** Says what it is doing right now, when it takes a while. */
+  note?: (text: string) => void
 }
 
 type File = FilesOverview["files"][number]
@@ -574,9 +598,41 @@ export function useRunner({
         })
 
       const doIt = async (): Promise<Outcome> => {
+        if (!isAdmin && isForAdmins(step.do))
+          return failed("I can't use other websites yet.")
+        if (
+          step.do === "fill_in" &&
+          siteOpen() &&
+          isAddressBar(step.with.field)
+        )
+          return typeAddress(step.with.text, { asked, signal }, goTo)
+        if (isPageStep(step) && siteOpen()) {
+          const there = await onSite(step, { asked, signal })
+          if (there) return there
+          const around = await onThisPage(step)
+          return around.failed && !around.over && step.do === "press"
+            ? notThere(step.with.name)
+            : around
+        }
         if (usesScreen(step)) await pageThere()
         if (isPageStep(step)) return onThisPage(step)
         switch (step.do) {
+          case "open_site":
+            return openSite(step.with.address, { asked, signal }, (href) =>
+              goTo(href)
+            )
+          case "search_web":
+            return searchWeb(step.with, { asked, signal }, goTo)
+          case "find_products":
+            return findProducts(step.with, { asked, signal }, goTo)
+          case "show_products":
+            return showProducts(step.with)
+          case "open_product":
+            return openProduct(step.with.number, { asked, signal }, goTo)
+          case "use_browser":
+            return step.with.action === "close"
+              ? closeSite({ asked, signal })
+              : travel(step.with.action, { asked, signal })
           case "open_page":
             return openPage(step.with.page)
 
@@ -1181,6 +1237,7 @@ export function useRunner({
             return { ...(await lookUp(step.with.what)), answer: true }
 
           case "go_back":
+            if (siteOpen()) return travel("back", { asked, signal })
             router.back()
             return { say: "Going back." }
 

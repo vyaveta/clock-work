@@ -1,5 +1,6 @@
 /**
- * The program that people run on their own computer, so that the job boards which need a browser are searched there.
+ * The program that people run on their own computer, so that the job boards which need a browser are searched there,
+ * and the live browser of the Browser page runs there.
  * `help` below says what it can do. While developing, `npm run computer` starts it from here.
  * See documentation/MY_COMPUTER.md.
  */
@@ -13,6 +14,7 @@ import { startCommand, type Latest } from "@/features/computers/command";
 import type { LinkAnswer } from "@/features/computers/protocol";
 import { createCall, readAddress, reasonOf, Refused } from "./app";
 import { createBrowserPool, type BrowserPool } from "./browser";
+import { startLive, type Live } from "./live/server";
 import { log as writeLog, say, silent } from "./log";
 import { serve } from "./serve";
 import { createSettings } from "./settings";
@@ -74,9 +76,14 @@ async function askForCode() {
 
 /** Starts the browser once, so a missing one is noticed now and not at the first search. */
 async function prepareBrowser(pool: BrowserPool) {
+  const check = () => pool.check().catch((error: unknown) => {
+    // Only on Linux: some systems, and running as root, don't let a program make one.
+    if (error instanceof Error && /sandbox/i.test(String(error.cause))) throw new Error("Chromium can't start its sandbox on this system, and this program doesn't run without it: it keeps websites away from your files. Don't run it as root. For Ubuntu, see \"No usable sandbox\" in Chromium's guide: https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md");
+    throw error;
+  });
   const missing = (error: unknown) => error instanceof Error && /Executable doesn't exist/i.test(String(error.cause));
   try {
-    return await pool.check();
+    return await check();
   } catch (error) {
     if (!missing(error)) throw error;
   }
@@ -86,7 +93,7 @@ async function prepareBrowser(pool: BrowserPool) {
     spawn(process.execPath, [cli, "install", "chromium", "--no-shell"], { stdio: "inherit" }).on("error", reject).on("exit", resolve);
   });
   if (code !== 0) throw new Error("Chromium could not be downloaded. Check your internet connection and start this again.");
-  return pool.check();
+  return check();
 }
 
 /** Says so when the app has a newer version of this program. */
@@ -104,11 +111,14 @@ async function start(app: string, verbose: boolean) {
   const log = verbose ? writeLog : silent;
   const pool = createBrowserPool({ log });
   let stopped = false;
+  let live: Live | undefined;
   try {
     await prepareBrowser(pool);
     // A search that is cut short still has something to say, which would only confuse after "Stopped".
     const perform = createTasks(pool, { say: (text) => { if (!stopped) say(text); }, log });
-    const program = serve({ call: createCall(app, key), perform, version, say, log });
+    const call = createCall(app, key);
+    live = await startLive({ app, verify: (ticket) => call("viewer", { ticket }), say: (text) => { if (!stopped) say(text); }, log });
+    const program = serve({ call, perform, version, say, log });
     let asked = 0;
     process.on("SIGINT", () => {
       asked += 1;
@@ -118,7 +128,8 @@ async function start(app: string, verbose: boolean) {
     // The window is being closed, or the system is shutting down: there is no time to finish anything.
     for (const signal of ["SIGTERM", "SIGHUP"] as const) process.on(signal, () => void program.stop({ now: true }));
 
-    say(`Ready. Your job searches from ${app} now run on this computer.`);
+    say(`Ready. Your job searches from ${app} now run on this computer, and so does its live browser.`);
+    if (!live.port) say("Other programs use every port that the live browser may have, so the Browser page won't find this computer. Job searches work.");
     say("Leave this window open. To stop, press Ctrl+C.");
     if (packed) {
       void lookForUpdate(app);
@@ -127,11 +138,12 @@ async function start(app: string, verbose: boolean) {
     await program.over;
     stopped = true;
     // Says it can be closed, because after Ctrl+C Windows leaves a question about a "batch job" there, from npx.cmd.
-    say("Stopped. Until you start it again, those job boards are not searched. You can close this window.");
+    say("Stopped. Until you start it again, those job boards are not searched and the live browser is closed. You can close this window.");
   } catch (error) {
     if (error instanceof Refused && error.status === 401) settings.forget(app);
     throw error;
   } finally {
+    await live?.close();
     await pool.close();
   }
 }

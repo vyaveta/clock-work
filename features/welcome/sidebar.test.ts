@@ -4,6 +4,7 @@ import { describe, it } from "node:test"
 import { CAMPAIGNS, CAMPAIGN_PAGES } from "@/components/layout/campaigns"
 import {
   APPROVALS,
+  BROWSER,
   CREDENTIALS,
   EXPLORE,
   WORKSPACE,
@@ -54,6 +55,8 @@ describe("the sidebar for each choice", () => {
       assert.equal(new Set(urls).size, urls.length)
       for (const page of [...WORKSPACE, APPROVALS, EXPLORE, ...CAMPAIGNS])
         assert.ok(urls.includes(page.url), page.title)
+      // Only for admins, who get it beside the admin panel.
+      assert.ok(!urls.includes(BROWSER.url))
       for (const item of all)
         assert.ok(
           existsSync(`app/(dashboard)/(rest)${pathOf(item)}/page.tsx`),

@@ -78,7 +78,7 @@ export function search(words: Word[], scene: Scene): Understanding | null {
     )
   )
     return say(
-      "I can only search inside Clock Work: your workflows, your credentials and the public templates.",
+      "Search sites turn automated browsers like mine away, so I can't search the whole web. Name a site, and I'll look there: “open decathlon.in and search for football shirts”.",
       GUESS
     )
 

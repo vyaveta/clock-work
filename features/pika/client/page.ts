@@ -623,6 +623,7 @@ export type Watch = {
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+export const pauseFor = pause
 
 const LOADING =
   '[aria-busy="true"], [data-slot="skeleton"], [data-slot="spinner"], .animate-spin'

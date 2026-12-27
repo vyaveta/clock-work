@@ -141,6 +141,64 @@ export const COMMANDS = define({
     input: z.object({ to: z.enum(["down", "up", "top", "bottom"]) }),
     examples: ["Scroll down"],
   },
+  open_site: {
+    about:
+      'Go to another website in the live browser, by its web `address`: also for "change the URL" and "try Adidas". Then press, fill_in, scroll, look, read_page and go_back are for that website. To search inside the one that is open: fill_in its search field, then press "enter".',
+    input: z.object({ address: text(2000) }),
+    examples: ["Open decathlon.in", "Go to en.wikipedia.org"],
+  },
+  search_web: {
+    about:
+      'Search the whole web, as in the browser\'s address bar. For "search it on Google", "google it", "search in the URL bar", or when no website is known. It leaves the website that is open. `engine`: only if they named one.',
+    input: z.object({
+      words: text(200),
+      engine: z.enum(["google", "bing", "duckduckgo"]).optional(),
+    }),
+    examples: ["Search the web for football boots"],
+  },
+  find_products: {
+    about:
+      'Find or compare things to buy: searches shops in the live browser and gives you what fits. `what`: only what the thing is, in the few words a shop would have in its name. `choices`: whatever is picked on the product\'s own page after finding it, each as they said it. Which is which depends on the thing, so think of how shops sell it. `sites`: up to three they named, else well-known ones that sell it in their country; leave it out for the shop that is open. `under`, `over`: price limits, such as "₹5,000".',
+    input: z.object({
+      what: text(120),
+      choices: z.array(text(60)).max(6).optional(),
+      sites: z.array(text(200)).min(1).max(3).optional(),
+      under: text(40).optional(),
+      over: text(40).optional(),
+      cheapest: z.boolean().optional(),
+    }),
+    examples: [
+      "Find a football shirt under ₹1,000 on decathlon.in",
+      "Compare yoga mats on amazon.in and decathlon.in",
+    ],
+  },
+  show_products: {
+    about:
+      "Show the best one to five that find_products found. `why`: a few words on why it fits, or what to check. Leave out what they didn't ask for.",
+    input: z.object({
+      picks: z
+        .array(
+          z.object({
+            number: z.number().int().min(1),
+            why: z.string().trim().max(160).optional(),
+          })
+        )
+        .min(1)
+        .max(10),
+    }),
+    examples: [],
+  },
+  open_product: {
+    about:
+      "Open one that find_products found, and make their choices there. To check what its name doesn't say, open it and look: two at most.",
+    input: z.object({ number: z.number().int().min(1) }),
+    examples: [],
+  },
+  use_browser: {
+    about: "Go forward, reload or close in the live browser.",
+    input: z.object({ action: z.enum(["forward", "reload", "close"]) }),
+    examples: ["Reload the website", "Close the browser"],
+  },
   open_step: {
     about:
       "Open the settings of a step on the canvas, to fill them in. `name` is the step.",
@@ -326,6 +384,19 @@ export type Step = {
 
 export const COMMAND_IDS = Object.keys(COMMANDS) as CommandId[]
 
+/** The live browser isn't finished, so only admins have these. */
+const FOR_ADMINS: ReadonlySet<CommandId> = new Set<CommandId>([
+  "open_site",
+  "search_web",
+  "find_products",
+  "show_products",
+  "open_product",
+  "use_browser",
+])
+export const isForAdmins = (id: CommandId) => FOR_ADMINS.has(id)
+export const commandsFor = (isAdmin: boolean) =>
+  COMMAND_IDS.filter((id) => isAdmin || !isForAdmins(id))
+
 /** Those that use the page that is open, whatever page that is. See client/hands.ts. */
 const PAGE_COMMANDS = [
   "look",
@@ -357,6 +428,7 @@ export const usesScreen = (step: Step) =>
 const ONLY_TOLD: ReadonlySet<CommandId> = new Set<CommandId>([
   "look",
   "read_page",
+  "show_products",
   "ask_files",
   "show_guide",
   "play_music",

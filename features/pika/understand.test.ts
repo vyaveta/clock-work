@@ -2,7 +2,13 @@ import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it } from "node:test"
-import { asksFirst, COMMAND_IDS, COMMANDS, toStep } from "./lib/commands"
+import {
+  asksFirst,
+  COMMAND_IDS,
+  COMMANDS,
+  isForAdmins,
+  toStep,
+} from "./lib/commands"
 import { respond, type Waiting } from "./lib/conversation"
 import { describeSpec, describeStep } from "./lib/describe"
 import type { Scene, Understanding } from "./lib/meaning"
@@ -827,7 +833,10 @@ describe("the command list", () => {
   it("understands its own examples", () => {
     for (const id of COMMAND_IDS)
       for (const example of COMMANDS[id].examples) {
-        const meant = understand(example, editor)
+        const meant = understand(example, {
+          ...editor,
+          isAdmin: isForAdmins(id),
+        })
         assert.ok(
           // What is on another page comes after opening that.
           meant.kind === "do" && meant.steps.at(-1)!.do === id,

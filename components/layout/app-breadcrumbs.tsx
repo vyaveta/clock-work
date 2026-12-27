@@ -25,6 +25,7 @@ const SECTIONS: Record<string, Crumb> = {
     credentials: { label: "Credentials", href: "/credentials" },
     executions: { label: "Executions", href: "/executions" },
     emails: { label: "Sent emails", href: "/emails" },
+    browser: { label: "Browser", href: "/browser" },
     // A folder in the sidebar, not a page of its own.
     campaigns: { label: "Campaigns" },
     admin: { label: "Admin", href: "/admin" },

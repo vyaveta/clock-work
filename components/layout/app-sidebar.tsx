@@ -36,7 +36,7 @@ import { useUnreadCount } from "@/features/notifications/hooks/use-notifications
 import { unreadLabel } from "@/features/notifications/lib/copy"
 import { homeOf, NO_FOCUS, type Focus } from "@/features/welcome/lib/focus"
 import { ExecutionMeter } from "./execution-meter"
-import { ADMIN, APPROVALS, BILLING, FEEDBACK, NOTIFICATIONS, PIKA, SETTINGS, type NavItem } from "./nav-items"
+import { ADMIN, APPROVALS, BILLING, BROWSER, FEEDBACK, NOTIFICATIONS, PIKA, SETTINGS, type NavItem } from "./nav-items"
 import { NavUser, type SidebarUser } from "./nav-user"
 import { isFolder, openItem, showsRuns, sidebarFor, type NavFolder } from "./sidebar-lists"
 
@@ -175,7 +175,7 @@ export const AppSidebar = ({ isAdmin = false, user, focus }: { isAdmin?: boolean
     const [unfolded, setUnfolded] = useState<Record<string, boolean>>({})
 
     const { tagline, groups } = sidebarFor(focus ?? NO_FOCUS)
-    const always = [ADMIN, PIKA, NOTIFICATIONS, BILLING, FEEDBACK, SETTINGS]
+    const always = [ADMIN, BROWSER, PIKA, NOTIFICATIONS, BILLING, FEEDBACK, SETTINGS]
     const current = openItem([...groups.flatMap(({ entries }) => entries.flatMap((entry) => (isFolder(entry) ? entry.items : entry))), ...always], pathname, tab)
     const counts: Counts = {
         [APPROVALS.url]: { many: waiting, what: "waiting" },
@@ -226,7 +226,7 @@ export const AppSidebar = ({ isAdmin = false, user, focus }: { isAdmin?: boolean
                 {isAdmin && (
                     <SidebarGroup>
                         <SidebarGroupLabel>Admin</SidebarGroupLabel>
-                        <SidebarMenu>{link(ADMIN)}</SidebarMenu>
+                        <SidebarMenu className="space-y-1">{[ADMIN, BROWSER].map(link)}</SidebarMenu>
                     </SidebarGroup>
                 )}
 

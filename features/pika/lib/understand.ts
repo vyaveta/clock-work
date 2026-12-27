@@ -42,6 +42,7 @@ import {
   steps,
   withTrigger,
 } from "./topics/steps"
+import { shopping, shopsIn, sites } from "./topics/sites"
 import { refusals, talk } from "./topics/talk"
 import { creating, openWorkflow } from "./topics/workflows"
 import {
@@ -74,11 +75,14 @@ function one(words: Word[], scene: Scene): Understanding {
       ? onScreen(words, scene, true)
       : null) ??
     talk(words) ??
+    sites(words, scene) ??
     (scene.used ? saveIt(words) : null) ??
     ticking(words, scene) ??
     foldable(words, scene) ??
-    // With a canvas open, "save" and "put a delay in here" are about that.
-    (inWindow || !scene.canvas ? onScreen(words, scene, inWindow) : null) ??
+    // With a canvas open, "save" and "put a delay in here" are about that. On a website, a name is enough.
+    (inWindow || !scene.canvas
+      ? onScreen(words, scene, inWindow || Boolean(scene.site))
+      : null) ??
     quests(words, scene) ??
     refusals(words) ??
     theme(words) ??
@@ -151,7 +155,7 @@ function clauses(words: Word[]) {
 
 /** Using the app the way they do. Whether there is such a thing on the page, shows when it is tried. */
 const byHand = ({ do: what }: Step) =>
-  /^(press|fill_in|open_page|look)$/.test(what)
+  /^(press|fill_in|open_page|open_site|look)$/.test(what)
 
 /** Steps that belong together become one: a new workflow takes in the steps added to it right after. */
 function merge(steps: Step[]): Step[] {
@@ -217,7 +221,10 @@ function several(parts: Word[][], scene: Scene): Understanding | null {
     if (meant.steps.some(({ do: what }) => /^(press|open_step)$/.test(what)))
       there = { ...there, used: true }
     const opens = meant.steps.findLast((step) => step.do === "open_page")
-    if (opens) there = { ...there, path: opens.with.page, used: false }
+    if (opens)
+      there = { ...there, path: opens.with.page, used: false, site: false }
+    if (meant.steps.some((step) => step.do === "open_site"))
+      there = { ...there, canvas: null, site: true }
   }
   return { kind: "do", steps: merge(done), sure }
 }
@@ -247,7 +254,8 @@ export function understand(sentence: string, scene: Scene): Understanding {
     guides(words, scene) ??
     ticking(words, scene) ??
     // What someone has to do can have any word in it: "remind me to take the bins out and open a window".
-    quests(words, scene, all)
+    quests(words, scene, all) ??
+    shopping(words, scene)
   if (steps) return steps
   const how = matches(
     words,
@@ -305,6 +313,16 @@ export function fill(
           with: { ...wanted.with, ...plan },
         })
       : again(WHAT_TO_LEARN)
+  }
+  if (wanted.field === "sites") {
+    const sites = shopsIn(
+      rawOf(trimWords(words, ["on", "in", "at", "look on", "look in", "try"]))
+    )
+    return sites
+      ? act({ do: "find_products", with: { ...wanted.with, sites } } as Step)
+      : again(
+          "I need the web address of a shop, such as decathlon.in. Which one shall I look in?"
+        )
   }
   if (wanted.field === "steps") {
     const { specs, between, missed } = readSpecs(words)

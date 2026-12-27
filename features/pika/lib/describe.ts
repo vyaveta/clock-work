@@ -4,6 +4,7 @@ import { clockHere } from "@/features/quests/lib/clock"
 import { NO_DAY, readQuest, whenOf } from "@/features/quests/lib/quick-add"
 import type { Step, StepSpec } from "./commands"
 import { GUIDES } from "./guides"
+import { ENGINES } from "./site"
 import {
   CREDENTIAL_CHOICES,
   NODE_CHOICES,
@@ -96,6 +97,22 @@ export function describeStep(step: Step): string {
         : "Read this page"
     case "scroll":
       return `Scroll ${/^(top|bottom)$/.test(step.with.to) ? "to the " : ""}${step.with.to}`
+    case "open_site":
+      return `Open ${short(step.with.address)}`
+    case "search_web":
+      return `Search ${step.with.engine ? ENGINES[step.with.engine].name : "the web"} for ${quoted(short(step.with.words))}`
+    case "find_products":
+      return `Find ${quoted(short(step.with.what))}${step.with.sites ? ` on ${listed(step.with.sites.map(short))}` : ""}`
+    case "show_products":
+      return "Show what was found"
+    case "open_product":
+      return "Open it"
+    case "use_browser":
+      return {
+        forward: "Go forward",
+        reload: "Reload the website",
+        close: "Close the browser",
+      }[step.with.action]
     case "open_step":
       return `Open the settings of ${step.with.name}`
     case "search":

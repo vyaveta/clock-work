@@ -4,6 +4,7 @@ import { useCallback, useEffect } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useStore } from "jotai"
 import { localDay } from "@/features/learning/lib/dates"
+import { onOwnUse } from "@/features/live-browser/client/current"
 import { hushMusic } from "@/features/music/components/music-player"
 import { editorAtom } from "@/store/atoms"
 import { useTRPC } from "@/trpc/client"
@@ -12,12 +13,20 @@ import { audioContext } from "../client/audio"
 import { deviceVoices } from "../client/browser-voice"
 import { startKokoro } from "../client/kokoro"
 import { listen } from "../client/listen"
+import { findsNow, forgetFinds } from "../client/finds"
 import { talkLive } from "../client/live"
 import { noteMissed } from "../client/missed"
 import { loaded, readScreen } from "../client/page"
 import { makeRoom } from "../client/panel"
 import { openWorkflowId, useRunner } from "../client/runner"
-import { connect, stopPika } from "../client/session"
+import { connect, giveWay, stopPika } from "../client/session"
+import {
+  ownHands,
+  seeSite,
+  siteOpen,
+  siteScreen,
+  startAtSite,
+} from "../client/site"
 import { speak } from "../client/speak"
 import { forAi } from "../lib/caution"
 import { showsOnPage } from "../lib/commands"
@@ -75,7 +84,8 @@ export function usePika({
       )
     }
 
-    const screen = () => screenText(readScreen(), forAi).slice(0, MOST_SCREEN)
+    const screen = () =>
+      screenText(siteScreen() ?? readScreen(), forAi).slice(0, MOST_SCREEN)
 
     const view = async (): Promise<View> => {
       const [workflows, plans, languages, files] = await Promise.all([
@@ -162,10 +172,16 @@ export function usePika({
           canvas: steps(),
           isAdmin,
           today: localDay(),
-          screen: () => (seen ??= readScreen()),
+          screen: () => (seen ??= siteScreen() ?? readScreen()),
+          site: siteOpen(),
+          found: findsNow(),
         }
       },
-      loaded,
+      see: () => {
+        startAtSite()
+        return seeSite()
+      },
+      loaded: async () => !siteOpen() && loaded(),
       view,
       screen,
       run: async (step, asked) => {
@@ -185,10 +201,20 @@ export function usePika({
     })
   }, [isAdmin, noteFailure, now, queryClient, run, store, trpc, userId, wake])
 
+  // On a website the person's own hands go first.
+  useEffect(
+    () =>
+      onOwnUse(() => {
+        if (ownHands()) giveWay()
+      }),
+    []
+  )
+
   // Closing it, or signing out, ends the conversation.
   useEffect(
     () => () => {
       stopPika()
+      forgetFinds()
       hushMusic(false)
     },
     []

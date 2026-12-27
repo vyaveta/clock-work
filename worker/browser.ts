@@ -59,6 +59,9 @@ export type PoolOptions = {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const launchChromium = () => chromium.launch({
+  // Playwright leaves this off. It keeps a page that breaks out of the browser away from the computer. Where it can't
+  // work, the browser doesn't start: there is no way around it on purpose.
+  chromiumSandbox: true,
   // The full Chromium build in its new headless mode, which renders like a window would.
   channel: "chromium",
   headless: true,
