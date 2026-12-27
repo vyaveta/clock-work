@@ -3,6 +3,7 @@
 import { Suspense, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { usePageOpen, WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { ErrorBoundary } from "react-error-boundary"
 import type { inferRouterOutputs } from "@trpc/server"
 import {
@@ -179,14 +180,22 @@ function ProfileHeader({ profile, photo }: { profile: Profile; photo: PhotoUploa
 }
 
 function Count({ href, icon: Icon, label, value }: { href: string; icon: LucideIcon; label: string; value: number }) {
-    return (
-        <Link href={href} className="group/count px-4 py-3 outline-none transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 sm:px-5">
+    // The number stays when an admin has hidden its page.
+    const isOpen = usePageOpen()(href)
+    const content = (
+        <>
             <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <Icon className="size-3.5" />{label}
             </p>
             <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums group-hover/count:text-primary">
                 {value.toLocaleString("en")}
             </p>
+        </>
+    )
+    if (!isOpen) return <div className="px-4 py-3 sm:px-5">{content}</div>
+    return (
+        <Link href={href} className="group/count px-4 py-3 outline-none transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 sm:px-5">
+            {content}
         </Link>
     )
 }
@@ -374,9 +383,11 @@ function PublicProfileSection({ userId, profile }: { userId: string; profile: Pr
             <div className="space-y-2 px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <p className="text-sm font-medium">Key skills</p>
-                    <Link href="/campaigns/jobs/profile?tab=details#skills" className="text-sm text-primary underline-offset-4 hover:underline">
-                        {profile.skills.length ? "Change in your career profile" : "Add in your career profile"}
-                    </Link>
+                    <WhenOpen page="/campaigns/jobs/profile">
+                        <Link href="/campaigns/jobs/profile?tab=details#skills" className="text-sm text-primary underline-offset-4 hover:underline">
+                            {profile.skills.length ? "Change in your career profile" : "Add in your career profile"}
+                        </Link>
+                    </WhenOpen>
                 </div>
                 {profile.skills.length
                     ? <KeySkills skills={profile.skills} heading={false} />

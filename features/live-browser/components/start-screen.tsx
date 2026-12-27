@@ -158,7 +158,7 @@ function Message({
 
 const SettingsLink = ({ children }: { children: ReactNode }) => (
   <Button asChild>
-    <Link href="/settings#computers">{children}</Link>
+    <Link href="/settings/computers">{children}</Link>
   </Button>
 )
 

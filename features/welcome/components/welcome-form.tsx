@@ -6,17 +6,17 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import { answerWelcome } from "../actions"
-import { FOCUSES, NO_FOCUS } from "../lib/focus"
+import { FOCUSES, NO_FOCUS, type Focus } from "../lib/focus"
 import { FOCUS_ICON } from "./focus-icon"
 
 /** Asks what someone came for. One press answers it, and opens the page that goes with it. */
-export function WelcomeForm() {
+export function WelcomeForm({ choices }: { choices: Focus[] }) {
   const [problem, answer, isSaving] = useActionState(answerWelcome, null)
   const [pressed, setPressed] = useState<string | null>(null)
   return (
     <form action={answer} className="space-y-4">
       <ul className="grid gap-3">
-        {FOCUSES.map(({ id, label, about }) => {
+        {FOCUSES.filter(({ id }) => choices.includes(id)).map(({ id, label, about }) => {
           const Icon = FOCUS_ICON[id]
           const isThis = isSaving && pressed === id
           return (

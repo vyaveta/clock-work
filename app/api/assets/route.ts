@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_THUMB_BYTES, megabytes } from "@/features/assets/lib/limits";
 import { AssetError, addFile } from "@/features/assets/server/store";
 
@@ -11,6 +12,8 @@ import { AssetError, addFile } from "@/features/assets/server/store";
 export async function POST(request: Request) {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) return Response.json({ error: "Sign in to add files." }, { status: 401 });
+    const refused = await refuseHidden(session.user.id, "/assets");
+    if (refused) return refused;
 
     const form = await request.formData().catch(() => null);
     const kind = form?.get("kind") === "document" ? "document" : "image";

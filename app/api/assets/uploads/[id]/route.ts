@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { MAX_THUMB_BYTES } from "@/features/assets/lib/limits";
 import { AssetError } from "@/features/assets/server/db";
 import { cancelUpload, finishUpload } from "@/features/assets/server/uploads";
@@ -10,6 +11,8 @@ type Context = { params: Promise<{ id: string }> };
 export async function POST(request: Request, { params }: Context) {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) return Response.json({ error: "Sign in to add files." }, { status: 401 });
+    const refused = await refuseHidden(session.user.id, "/assets");
+    if (refused) return refused;
 
     const { id } = await params;
     const form = await request.formData().catch(() => null);
@@ -31,6 +34,8 @@ export async function POST(request: Request, { params }: Context) {
 export async function DELETE(_request: Request, { params }: Context) {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) return Response.json({ error: "Sign in to add files." }, { status: 401 });
+    const refused = await refuseHidden(session.user.id, "/assets");
+    if (refused) return refused;
     await cancelUpload(session.user.id, (await params).id);
     return new Response(null, { status: 204 });
 }

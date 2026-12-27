@@ -5,6 +5,7 @@ import { cache } from 'react';
 import superjson from "superjson"
 import "server-only";
 import { isAdmin } from '@/lib/account-policy';
+import { isClosedTo, PAGE_CLOSED } from '@/lib/page-access';
 
 export const createTRPCContext = cache(async () => {
     const session = await auth.api.getSession({
@@ -60,6 +61,18 @@ export const protectedProcedure = baseProcedure.use(async ({ ctx, next }) => {
 
     return next({ ctx: { ...ctx, auth: session } });
 });
+
+/**
+ * For what belongs to a page, so that hiding the page takes it away too. With several pages it is there while one of
+ * them is. Which procedures use it is listed in documentation/HIDDEN_PAGES.md.
+ */
+export const pageProcedure = (...pages: string[]) =>
+    protectedProcedure.use(async ({ ctx, next }) => {
+        if (await isClosedTo(ctx.auth.user.id, ...pages)) {
+            throw new TRPCError({ code: "FORBIDDEN", message: PAGE_CLOSED });
+        }
+        return next();
+    });
 
 /** Only for admins. The role is read from the database on every call, so a change applies at once. */
 export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {

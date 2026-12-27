@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { Check, ChevronDown, CircleAlert, CircleCheck, Clock, LoaderCircle, MailCheck, Send, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -113,9 +114,11 @@ export function EmailQueue({ queue }: { queue: QueueSnapshot }) {
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {queue.counts.ready > 0 && (
-            <Button asChild size="sm" variant="outline">
-              <Link href="/campaigns/jobs/prepared"><MailCheck className="size-4" />Review drafts</Link>
-            </Button>
+            <WhenOpen page="/campaigns/jobs/prepared">
+              <Button asChild size="sm" variant="outline">
+                <Link href="/campaigns/jobs/prepared"><MailCheck className="size-4" />Review drafts</Link>
+              </Button>
+            </WhenOpen>
           )}
           <Button
             size="sm"

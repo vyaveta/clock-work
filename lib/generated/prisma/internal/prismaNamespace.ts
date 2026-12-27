@@ -387,6 +387,7 @@ export const ModelName = {
   User: 'User',
   Profile: 'Profile',
   UserFocus: 'UserFocus',
+  HiddenPage: 'HiddenPage',
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
@@ -438,7 +439,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "profile" | "userFocus" | "session" | "account" | "appSettings" | "fileLimits" | "userFileLimits" | "payment" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "follow" | "notification" | "notificationPreference" | "pushSubscription" | "announcement" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot" | "pikaSettings" | "pikaService" | "computer" | "computerTask"
+    modelProps: "user" | "profile" | "userFocus" | "hiddenPage" | "session" | "account" | "appSettings" | "fileLimits" | "userFileLimits" | "payment" | "waitlistEntry" | "verification" | "credential" | "workFlow" | "star" | "follow" | "notification" | "notificationPreference" | "pushSubscription" | "announcement" | "outreachTask" | "resumeAsset" | "sheetTriggerRow" | "schedulerOccurrence" | "rssTriggerState" | "gmailTriggerState" | "rssSeenItem" | "node" | "connection" | "execution" | "executionStep" | "metaPage" | "linkedInAccount" | "approval" | "feedback" | "feedbackScreenshot" | "pikaSettings" | "pikaService" | "computer" | "computerTask"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -661,6 +662,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserFocusCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserFocusCountAggregateOutputType> | number
+        }
+      }
+    }
+    HiddenPage: {
+      payload: Prisma.$HiddenPagePayload<ExtArgs>
+      fields: Prisma.HiddenPageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.HiddenPageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.HiddenPageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload>
+        }
+        findFirst: {
+          args: Prisma.HiddenPageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.HiddenPageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload>
+        }
+        findMany: {
+          args: Prisma.HiddenPageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload>[]
+        }
+        create: {
+          args: Prisma.HiddenPageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload>
+        }
+        createMany: {
+          args: Prisma.HiddenPageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.HiddenPageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload>[]
+        }
+        delete: {
+          args: Prisma.HiddenPageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload>
+        }
+        update: {
+          args: Prisma.HiddenPageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload>
+        }
+        deleteMany: {
+          args: Prisma.HiddenPageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.HiddenPageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.HiddenPageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload>[]
+        }
+        upsert: {
+          args: Prisma.HiddenPageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HiddenPagePayload>
+        }
+        aggregate: {
+          args: Prisma.HiddenPageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHiddenPage>
+        }
+        groupBy: {
+          args: Prisma.HiddenPageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiddenPageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.HiddenPageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HiddenPageCountAggregateOutputType> | number
         }
       }
     }
@@ -3411,11 +3486,20 @@ export type ProfileScalarFieldEnum = (typeof ProfileScalarFieldEnum)[keyof typeo
 export const UserFocusScalarFieldEnum = {
   userId: 'userId',
   focus: 'focus',
+  sidebar: 'sidebar',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserFocusScalarFieldEnum = (typeof UserFocusScalarFieldEnum)[keyof typeof UserFocusScalarFieldEnum]
+
+
+export const HiddenPageScalarFieldEnum = {
+  page: 'page',
+  createdAt: 'createdAt'
+} as const
+
+export type HiddenPageScalarFieldEnum = (typeof HiddenPageScalarFieldEnum)[keyof typeof HiddenPageScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {
@@ -4360,6 +4444,7 @@ export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   profile?: Prisma.ProfileOmit
   userFocus?: Prisma.UserFocusOmit
+  hiddenPage?: Prisma.HiddenPageOmit
   session?: Prisma.SessionOmit
   account?: Prisma.AccountOmit
   appSettings?: Prisma.AppSettingsOmit

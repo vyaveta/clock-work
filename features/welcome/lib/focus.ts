@@ -1,3 +1,5 @@
+import { isHidden } from "@/features/sidebar/lib/hidden"
+
 /**
  * What someone can say they use Clock Work for. They are asked once, after their first sign-in, and can change it in
  * Settings. It decides which pages lead their sidebar (components/layout/sidebar-lists.ts) and which one opens first.
@@ -45,6 +47,12 @@ export const NO_FOCUS: Focus = "everything"
 export const readFocus = (value: unknown): Focus | null =>
   FOCUSES.find(({ id }) => id === value)?.id ?? null
 
-/** The page that opens after signing in, and when the logo is pressed. */
+/** The answers that still lead somewhere, when an admin has hidden pages. "All of it" always does. */
+export const openFocuses = (hidden: readonly string[]): Focus[] =>
+  FOCUSES.filter(
+    ({ id, home }) => id === NO_FOCUS || !isHidden(home, hidden)
+  ).map(({ id }) => id)
+
+/** The page that opens after signing in, unless it is hidden from them: see homeIn in features/sidebar/lib/layout.ts. */
 export const homeOf = (focus: Focus | null): string =>
   FOCUSES.find(({ id }) => id === (focus ?? NO_FOCUS))!.home

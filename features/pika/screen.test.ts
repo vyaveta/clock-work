@@ -16,6 +16,7 @@ import {
   type Kind,
   type Screen,
 } from "./lib/screen"
+import { pagesFor, pagesForAi } from "./lib/names"
 import { SETTINGS } from "./lib/topics/screen"
 import { understand } from "./lib/understand"
 
@@ -404,7 +405,7 @@ describe("using a page without an AI", () => {
     ],
     // What is set on the settings page can be asked for from anywhere.
     "turn on the minimap": [
-      "open_page | /settings",
+      "open_page | /settings/editor",
       "fill_in | Show minimap | on",
     ],
     "make the text size large": [
@@ -686,11 +687,11 @@ describe("using a page without an AI", () => {
   it("shows and hides what there is a switch for", () => {
     const there = scene({ path: "/workflows", screen: () => screen([]) })
     assert.deepEqual(steps("hide the minimap", there), [
-      "open_page | /settings",
+      "open_page | /settings/editor",
       "fill_in | Show minimap | off",
     ])
     assert.deepEqual(steps("show the minimap", there), [
-      "open_page | /settings",
+      "open_page | /settings/editor",
       "fill_in | Show minimap | on",
     ])
     assert.deepEqual(steps("show my credentials", there), [
@@ -935,6 +936,7 @@ describe("using a page without an AI", () => {
     )
     assert.deepEqual(steps("open settings and turn on snap to grid", scene()), [
       "open_page | /settings",
+      "open_page | /settings/editor",
       "fill_in | Snap to grid | on",
     ])
   })
@@ -975,12 +977,26 @@ describe("using a page without an AI", () => {
     ])
   })
 
-  it("knows what the settings page calls its settings", () => {
-    const page = readFileSync(
-      join(import.meta.dirname, "../settings/components/settings-view.tsx"),
-      "utf8"
-    )
-    for (const { name } of SETTINGS)
-      assert.ok(page.includes(`label="${name}"`), name)
+  it("opens no page that an admin hid, except for an admin", () => {
+    const hidden = ["/campaigns/learning"]
+    const open = (isAdmin: boolean) =>
+      pagesFor(isAdmin, hidden).map(({ id }) => id)
+    assert.ok(!open(false).some((id) => id.startsWith(hidden[0])))
+    assert.ok(open(false).includes("/settings/sidebar"))
+    assert.ok(open(true).includes("/campaigns/learning/files"))
+    assert.ok(!pagesForAi(false, hidden).join().includes(hidden[0]))
+    assert.ok(!open(false).includes("/admin/pages"))
+  })
+
+  it("knows what the settings are called, and which page has them", () => {
+    const parts: Record<string, string> = {
+      "/settings": "appearance-settings",
+      "/settings/editor": "editor-settings",
+    }
+    for (const { name, page } of SETTINGS) {
+      const file = `../settings/components/${parts[page]}.tsx`
+      const source = readFileSync(join(import.meta.dirname, file), "utf8")
+      assert.ok(source.includes(`label="${name}"`), name)
+    }
   })
 })

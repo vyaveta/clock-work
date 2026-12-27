@@ -3,6 +3,7 @@ import { headers } from "next/headers"
 import { after } from "next/server"
 import z from "zod"
 import { auth } from "@/lib/auth"
+import { isClosedTo, PAGE_CLOSED } from "@/lib/page-access"
 import { fail, ServiceError, type Reason } from "../lib/chain"
 import { serviceFor, type Job, type Service } from "../services"
 import { keyOf, type Key } from "./keys"
@@ -20,10 +21,11 @@ const STATUS: Record<Reason, number> = {
 
 /**
  * A POST handler for one of Pika's services: signed in, and problems answered as a `failure` the browser can act on,
- * by going to the next service in the person's list.
+ * by going to the next service in the person's list. `pages`: it is there while one of them isn't hidden from them.
  */
 export function pikaRoute(
-  handle: (userId: string, request: Request) => Promise<Response>
+  handle: (userId: string, request: Request) => Promise<Response>,
+  pages: string[]
 ) {
   return async (request: Request) => {
     const session = await auth.api.getSession({ headers: await headers() })
@@ -33,6 +35,8 @@ export function pikaRoute(
         { status: 401 }
       )
     try {
+      if (await isClosedTo(session.user.id, ...pages))
+        throw fail("blocked", PAGE_CLOSED)
       return await handle(session.user.id, request)
     } catch (error) {
       if (error instanceof ServiceError)

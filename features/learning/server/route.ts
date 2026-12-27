@@ -2,9 +2,17 @@ import "server-only"
 import { headers } from "next/headers"
 import type z from "zod"
 import { auth } from "@/lib/auth"
+import { refuseHidden } from "@/lib/page-access"
 import { LearningError } from "./errors"
 
-/** A POST handler of the learning campaign: signed in, the body checked, and problems answered in plain words. */
+/** /api/campaign/learning/files/ask belongs to /campaigns/learning/files: they are named alike. */
+const pageOf = (request: Request) =>
+  new URL(request.url).pathname.replace("/api/campaign/", "/campaigns/")
+
+/**
+ * A POST handler of a campaign: signed in, its page not hidden from them, the body checked, and problems answered in
+ * plain words.
+ */
 export function learningRoute<S extends z.ZodType>(
   schema: S,
   /** What it gives back is sent as JSON, unless it is a response already. */
@@ -14,6 +22,8 @@ export function learningRoute<S extends z.ZodType>(
     const session = await auth.api.getSession({ headers: await headers() })
     if (!session)
       return Response.json({ error: "Sign in first." }, { status: 401 })
+    const refused = await refuseHidden(session.user.id, pageOf(request))
+    if (refused) return refused
 
     const parsed = schema.safeParse(await request.json().catch(() => null))
     if (!parsed.success)

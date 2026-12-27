@@ -1,17 +1,25 @@
 import {
     AudioLinesIcon,
     BellIcon,
+    CalendarDaysIcon,
+    CodeXmlIcon,
     CompassIcon,
     CreditCardIcon,
+    FileTextIcon,
     GlobeIcon,
     HistoryIcon,
+    IdCardIcon,
     ImagesIcon,
     KeyRoundIcon,
+    LanguagesIcon,
+    ListChecksIcon,
+    MailCheckIcon,
     MailIcon,
     MessageSquarePlusIcon,
     Settings2Icon,
     ShieldCheckIcon,
     UserCheckIcon,
+    UserRoundIcon,
     WorkflowIcon,
     type LucideIcon,
 } from "lucide-react"
@@ -48,3 +56,19 @@ export const NOTIFICATIONS: NavItem = { title: "Notifications", url: "/notificat
 export const BILLING: NavItem = { title: "Billing", url: "/billing", icon: CreditCardIcon }
 export const FEEDBACK: NavItem = { title: "Feedback", url: "/feedback", icon: MessageSquarePlusIcon }
 export const SETTINGS: NavItem = { title: "Settings", url: "/settings", icon: Settings2Icon }
+export const PROFILE: NavItem = { title: "Profile", url: "/profile", icon: UserRoundIcon }
+
+// Parts of the campaigns, for a sidebar of someone who wants them there by themselves.
+export const LANGUAGES: NavItem = { title: "Languages", url: "/campaigns/learning/languages", icon: LanguagesIcon }
+export const FILES: NavItem = { title: "Files", url: "/campaigns/learning/files", icon: FileTextIcon }
+export const CODEBASES: NavItem = { title: "Codebases", url: "/campaigns/learning/codebases", icon: CodeXmlIcon }
+export const DRAFTS: NavItem = { title: "Review drafts", url: "/campaigns/jobs/prepared", icon: MailCheckIcon }
+export const CAREER: NavItem = { title: "Career profile", url: "/campaigns/jobs/profile", icon: IdCardIcon }
+export const QUEST_LIST: NavItem = { title: "Quests", url: "/campaigns/quests?tab=quests", tab: "quests", icon: ListChecksIcon }
+export const TIMELINE: NavItem = { title: "Timeline", url: "/campaigns/quests?tab=timeline", tab: "timeline", icon: CalendarDaysIcon }
+
+/** What is at the bottom of the sidebar, under everything else, until someone moves it. */
+export const FOOT_PAGES: NavItem[] = [PIKA, SETTINGS]
+/** What starts in the folder Others. */
+export const OTHERS: NavItem[] = [NOTIFICATIONS, BILLING, FEEDBACK]
+export const ADMIN_ONLY: NavItem[] = [ADMIN, BROWSER]

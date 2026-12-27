@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 import { ApprovalsView } from "@/features/approvals/components/approvals-view"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 
 export const metadata: Metadata = { title: "Approvals" }
 
 export default async function ApprovalsPage() {
-    await requireAuth()
+    await requirePage("/approvals")
 
     return (
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">

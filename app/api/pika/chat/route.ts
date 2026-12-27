@@ -48,4 +48,4 @@ export const POST = pikaRoute(async (userId, request) => {
       )
   )
   return Response.json(thought)
-})
+}, ["/pika"])

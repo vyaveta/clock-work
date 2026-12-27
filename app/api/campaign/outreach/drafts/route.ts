@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { inngest } from "@/inngest/client";
 import { getOutreachCollection, listOutreachDrafts } from "@/lib/outreach";
 import { getContactedAddresses, getDoNotContact, getSendHistory } from "@/features/campaigns/server/send-guard";
@@ -9,6 +10,8 @@ import { MAX_DELETE } from "@/features/campaigns/draft-filter";
 export async function GET() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const drafts = await listOutreachDrafts(session.user.id);
   return Response.json(drafts.map(({ _id, userId: _userId, credentialId: _credentialId, ...draft }) => ({ id: _id, ...draft })));
 }
@@ -22,6 +25,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const userId = session.user.id;
   const { ids, anyway: sendAnyway } = await request.json() as { ids?: unknown; anyway?: unknown };
   if (!Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === "string")) return Response.json({ error: "Select prepared drafts to send." }, { status: 400 });
@@ -75,6 +80,8 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const body = await request.json().catch(() => ({})) as { ids?: unknown };
   const ids = body.ids;
   if (!Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === "string" && id)) return Response.json({ error: "Select drafts to delete." }, { status: 400 });

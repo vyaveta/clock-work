@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import prisma from "@/lib/db";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -7,6 +8,8 @@ const MAX_RESUME_BYTES = 10 * 1024 * 1024;
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in to upload a resume." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
 
   const formData = await request.formData();
   const file = formData.get("resume");

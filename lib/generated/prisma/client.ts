@@ -55,9 +55,15 @@ export type Profile = Prisma.ProfileModel
 /**
  * Model UserFocus
  * What someone uses Clock Work for, asked once after their first sign-in. It decides which pages lead their sidebar and
- * which one opens first. No row: not asked yet. See documentation/WELCOME_AND_SIDEBAR.md.
+ * which one opens first, until they arrange the sidebar themselves. No row: not asked yet. See
+ * documentation/WELCOME_AND_SIDEBAR.md.
  */
 export type UserFocus = Prisma.UserFocusModel
+/**
+ * Model HiddenPage
+ * A page an admin took away from everyone but admins. No row: everyone has it. See documentation/HIDDEN_PAGES.md.
+ */
+export type HiddenPage = Prisma.HiddenPageModel
 /**
  * Model Session
  * 

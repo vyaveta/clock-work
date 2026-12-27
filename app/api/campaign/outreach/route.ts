@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { ObjectId } from "mongodb";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { parseAiChoice } from "@/features/campaigns/ai-choice";
 import { QueueError, queueOutreach } from "@/features/campaigns/server/queue-outreach";
 
@@ -8,6 +9,8 @@ import { QueueError, queueOutreach } from "@/features/campaigns/server/queue-out
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const userId = session.user.id;
 
   const input = await request.json() as { jobIds?: unknown; provider?: unknown; model?: unknown; mode?: unknown; credentialId?: unknown; includeEmailed?: unknown };

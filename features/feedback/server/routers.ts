@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import z from "zod";
 import prisma from "@/lib/db";
 import { FeedbackStatus } from "@/lib/generated/prisma/enums";
-import { adminProcedure, createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import { adminProcedure, createTRPCRouter, pageProcedure } from "@/trpc/init";
 
 /** Everything but the pictures, which are loaded from /api/feedback/screenshots/<id>. */
 const report = {
@@ -12,7 +12,7 @@ const report = {
 
 /** Sending is a plain upload to /api/feedback; this reads reports and moves them along. */
 export const feedbackRouter = createTRPCRouter({
-    mine: protectedProcedure.query(({ ctx }) => prisma.feedback.findMany({
+    mine: pageProcedure("/feedback").query(({ ctx }) => prisma.feedback.findMany({
         where: { userId: ctx.auth.user.id },
         orderBy: { createdAt: "desc" },
         take: 50,

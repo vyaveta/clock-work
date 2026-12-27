@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server"
 import z from "zod"
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init"
+import { createTRPCRouter, pageProcedure } from "@/trpc/init"
 import { MAX_CODE_CHARS, MAX_TEST_DATA_CHARS } from "@/features/executions/components/code/config"
 import { runUserCode, type SandboxResult } from "@/features/executions/components/code/sandbox"
 
@@ -11,7 +11,7 @@ const notAnObject: SandboxResult = { ok: false, error: { message: 'The test data
 
 export const codeRouter = createTRPCRouter({
     /** Runs a Code node's code on made-up data, for the "Run test" button. The same sandbox a real run uses. */
-    test: protectedProcedure
+    test: pageProcedure("/workflows")
         .input(z.object({ code: z.string().min(1).max(MAX_CODE_CHARS), data: z.string().max(MAX_TEST_DATA_CHARS) }))
         .mutation(async ({ ctx, input }): Promise<SandboxResult> => {
             let data: unknown

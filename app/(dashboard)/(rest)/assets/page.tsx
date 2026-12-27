@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 import { AssetsView } from "@/features/assets/components/assets-view"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 
 export const metadata: Metadata = { title: "Assets" }
 
 export default async function AssetsPage() {
-    await requireAuth()
+    await requirePage("/assets")
 
     return (
         <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">

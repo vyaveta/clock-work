@@ -1,7 +1,7 @@
 import { CredentialsContainer, CredentialsError, CredentialsList, CredentialsLoading } from "@/features/credentials/components/credentials";
 import { credentialsParamsLoader } from "@/features/credentials/server/params-loader";
 import { prefetchCredentials } from "@/features/credentials/server/prefetch";
-import { requireAuth } from "@/lib/auth-utils";
+import { requirePage } from "@/lib/page-access";
 import { HydrateClient } from "@/trpc/server";
 import type { SearchParams } from "nuqs/server";
 import { Suspense } from "react";
@@ -15,7 +15,7 @@ type Props = {
 };
 
 const Credentials = async ({ searchParams }: Props) => {
-    await requireAuth();
+    await requirePage("/credentials");
 
     prefetchCredentials(await credentialsParamsLoader(searchParams));
 

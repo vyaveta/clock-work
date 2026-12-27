@@ -10,6 +10,7 @@ import { SPEAKERS } from "@/features/pika/server/speak"
 import { countGoogleCharacters } from "@/features/pika/server/state"
 import { usualVoice } from "@/features/pika/server/voices"
 import { LANGUAGE } from "@/features/pika/settings"
+import { VOICE_PAGES } from "@/features/sidebar/lib/hidden"
 
 export const maxDuration = 60
 
@@ -44,4 +45,4 @@ export const POST = pikaRoute(async (userId, request) => {
   return new Response(audio, {
     headers: { "Content-Type": type, "Cache-Control": "no-store" },
   })
-})
+}, VOICE_PAGES)

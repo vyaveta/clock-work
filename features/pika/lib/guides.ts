@@ -167,7 +167,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     after:
       "The first time it downloads a browser of about 320 MB. Without a computer, your job searches still run and leave those two boards out. The Browser page needs one too.",
     say: "Open Settings, go to Your computers, and press Connect my computer. You get a command to paste into PowerShell or Terminal. Then leave that window open while you want your computer to search. The steps are on your screen.",
-    open: { label: "Open Your computers", href: "/settings#computers" },
+    open: { label: "Open Your computers", href: "/settings/computers" },
   },
 }
 

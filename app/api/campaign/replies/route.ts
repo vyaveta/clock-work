@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { parseFollowUpDays } from "@/features/campaigns/replies";
 import { checkReplies, nextCheckDelay } from "@/features/campaigns/server/reply-check";
 import { armReplyCheck, replyMailbox, saveReplySettings } from "@/features/campaigns/server/reply-watch";
@@ -8,6 +9,8 @@ import { armReplyCheck, replyMailbox, saveReplySettings } from "@/features/campa
 export async function PUT(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const input = await request.json().catch(() => ({})) as { on?: unknown; followUpDays?: unknown };
   const followUpDays = parseFollowUpDays(input.followUpDays);
   if (typeof input.on !== "boolean" || followUpDays === null) return Response.json({ error: "Choose whether to look for replies and when to follow up." }, { status: 400 });
@@ -22,6 +25,8 @@ export async function PUT(request: Request) {
 export async function POST() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const result = await checkReplies(session.user.id);
   const delay = nextCheckDelay(result, Date.now());
   if (delay !== null) await armReplyCheck(session.user.id, delay);

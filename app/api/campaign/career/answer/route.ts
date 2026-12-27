@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { parseAnswerRequest } from "@/features/career/answer";
 import { CareerError } from "@/features/career/server/ai";
 import { writeAnswer } from "@/features/career/server/answer";
@@ -14,6 +15,8 @@ export const maxDuration = 60;
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs/profile");
+  if (refused) return refused;
 
   const input = await request.json().catch(() => null) as Record<string, unknown> | null;
   const checked = parseAnswerRequest(input);

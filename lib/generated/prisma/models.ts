@@ -11,6 +11,7 @@
 export type * from './models/User'
 export type * from './models/Profile'
 export type * from './models/UserFocus'
+export type * from './models/HiddenPage'
 export type * from './models/Session'
 export type * from './models/Account'
 export type * from './models/AppSettings'

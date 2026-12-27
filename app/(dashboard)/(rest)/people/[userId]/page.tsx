@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { TRPCError } from "@trpc/server"
 import { PersonView } from "@/features/people/components/person-view"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 import { getQueryClient, HydrateClient, prefetch, trpc } from "@/trpc/server"
 
 type Props = { params: Promise<{ userId: string }> }
@@ -18,13 +18,13 @@ async function loadPerson(userId: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    await requireAuth()
+    await requirePage("/people")
     const person = await loadPerson((await params).userId)
     return { title: person?.visible ? person.person.name : "Profile" }
 }
 
 export default async function PersonPage({ params }: Props) {
-    await requireAuth()
+    await requirePage("/people")
     const { userId } = await params
     const person = await loadPerson(userId)
     if (!person) notFound()

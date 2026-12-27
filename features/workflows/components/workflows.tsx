@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef } from "react"
 import Link from "next/link"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { useRouter } from "next/navigation"
 import { ErrorBoundary } from "react-error-boundary"
 import {
@@ -68,9 +69,11 @@ function WorkflowsHeader() {
                 </p>
             </div>
             <div className="flex gap-2">
-                <Button variant="outline" asChild>
-                    <Link href="/executions"><HistoryIcon className="size-4" />Run history</Link>
-                </Button>
+                <WhenOpen page="/executions">
+                    <Button variant="outline" asChild>
+                        <Link href="/executions"><HistoryIcon className="size-4" />Run history</Link>
+                    </Button>
+                </WhenOpen>
                 <Button onClick={create} disabled={pending}>
                     {pending ? <Loader2Icon className="size-4 animate-spin" /> : <PlusIcon className="size-4" />}
                     New workflow

@@ -1,7 +1,8 @@
 import Link from "next/link"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { ChevronLeftIcon, ChevronRightIcon, HistoryIcon, MailIcon, WorkflowIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 import { cn } from "@/lib/utils"
 import { getSentEmails } from "@/features/executions/server/sent-emails"
 import { hasEmailFilters, parseEmailFilters } from "@/features/executions/lib/email-filters"
@@ -24,7 +25,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: number; hint
 }
 
 export default async function SentEmailsPage({ searchParams }: Props) {
-    const session = await requireAuth()
+    const session = await requirePage("/emails")
     const rawParams = await searchParams
     const filters = parseEmailFilters(rawParams)
     const { items, total, all, sent, failed, sources, pageCount } = await getSentEmails(session.user.id, filters)
@@ -46,9 +47,11 @@ export default async function SentEmailsPage({ searchParams }: Props) {
                         Every email your workflows sent from your Gmail, and the ones that could not be sent. Open one to read it as it went out.
                     </p>
                 </div>
-                <Button variant="outline" asChild>
-                    <Link href="/executions"><HistoryIcon className="size-4" />All runs</Link>
-                </Button>
+                <WhenOpen page="/executions">
+                    <Button variant="outline" asChild>
+                        <Link href="/executions"><HistoryIcon className="size-4" />All runs</Link>
+                    </Button>
+                </WhenOpen>
             </header>
 
             <section className="grid grid-cols-3 divide-x rounded-xl border bg-card">

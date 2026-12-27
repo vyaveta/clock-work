@@ -5,7 +5,7 @@ import { keySkillsForProfile } from "@/features/career/server/store";
 import { AUTHOR_SELECT, author, avatarUrl, isProfilePublic } from "@/features/explore/server/public-data";
 import { notifyFollow } from "@/features/notifications/server/service";
 import { socialLinksOf } from "@/features/profile/lib/public-profile";
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import { createTRPCRouter, pageProcedure } from "@/trpc/init";
 
 /**
  * Other users' profiles. A private profile shows nothing but the fact that it's private; owners
@@ -25,7 +25,7 @@ const countFollowers = (userId: string) => prisma.follow.count({ where: { follow
 const countFollowing = (userId: string) => prisma.follow.count({ where: { followerId: userId, following: { banned: false } } });
 
 export const peopleRouter = createTRPCRouter({
-    get: protectedProcedure
+    get: pageProcedure("/explore")
         .input(userInput)
         .query(async ({ ctx, input }) => {
             const viewerId = ctx.auth.user.id;
@@ -83,7 +83,7 @@ export const peopleRouter = createTRPCRouter({
      * Follows or unfollows someone. Following is only possible for a profile the viewer can see, never for
      * yourself, and tells the person once. Unfollowing always works, even once the profile went private.
      */
-    setFollow: protectedProcedure
+    setFollow: pageProcedure("/explore")
         .input(userInput.extend({ following: z.boolean() }))
         .mutation(async ({ ctx, input }) => {
             const viewerId = ctx.auth.user.id;
@@ -110,7 +110,7 @@ export const peopleRouter = createTRPCRouter({
         }),
 
     /** Who follows a person, or who they follow, newest first. Others' private profiles are listed without a name. */
-    follows: protectedProcedure
+    follows: pageProcedure("/explore")
         .input(userInput.extend({
             direction: z.enum(["followers", "following"]),
             limit: z.number().int().min(1).max(100).default(20),

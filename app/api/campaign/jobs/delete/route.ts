@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { campaignWorkflows } from "@/features/campaigns/server/overview";
 import { deleteJobs, pickJobs, type JobSelection } from "@/features/campaigns/server/delete-jobs";
 import { CLEANUP, parseCleanupDays, parseJobIds } from "@/features/campaigns/job-cleanup";
@@ -12,6 +13,8 @@ import { MANUAL_WORKFLOW_ID } from "@/features/campaigns/manual-job";
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const userId = session.user.id;
 
   const input = await request.json().catch(() => null) as { ids?: unknown; olderThanDays?: unknown; keepEmailed?: unknown; dryRun?: unknown } | null;

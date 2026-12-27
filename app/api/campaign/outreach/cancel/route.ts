@@ -1,11 +1,14 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { getOutreachCollection } from "@/lib/outreach";
 
 /** Stops every email that is still waiting to go out. Written ones go back to the drafts. */
 export async function POST() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const collection = await getOutreachCollection();
   // "sendAt" leaves alone the tasks that only write drafts.
   const waiting = { userId: session.user.id, status: "queued" as const, sendAt: { $exists: true } };

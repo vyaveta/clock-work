@@ -15,6 +15,7 @@ export function AdminTabs() {
     const tabs = [
         { href: "/admin", label: "Accounts" },
         { href: "/admin/waitlist", label: "Waiting list", count: waiting, counted: "waiting" },
+        { href: "/admin/pages", label: "Pages" },
         { href: "/admin/payments", label: "Payments" },
         { href: "/admin/announcements", label: "What's new" },
         { href: "/admin/feedback", label: "Feedback", count: open, counted: "open" },
@@ -22,7 +23,7 @@ export function AdminTabs() {
 
     return (
         // The line under the tabs is on the wrapper, so the row can scroll sideways on a phone
-        // (five tabs are wider than it) without clipping the active tab's underline.
+        // (the tabs are wider than it) without clipping the active tab's underline.
         <div className="border-b">
             <nav aria-label="Admin pages" className="no-scrollbar relative -mb-px flex gap-1 overflow-x-auto">
                 {tabs.map(({ href, label, count, counted }) => (

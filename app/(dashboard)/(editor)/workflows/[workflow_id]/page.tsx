@@ -1,7 +1,7 @@
 import { Editor, EditorError, EditorLoading } from "@/features/editor/components/editor";
 import { EditorHeader } from "@/features/editor/components/editor-header";
 import { prefetchWorkflowById } from "@/features/workflows/server/prefetch";
-import { requireAuth } from "@/lib/auth-utils";
+import { requirePage } from "@/lib/page-access";
 import { HydrateClient, getQueryClient, trpc } from "@/trpc/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 const WorkflowId = async ({ params }: PageProps) => {
 
-  await requireAuth()
+  await requirePage("/workflows")
 
   const { workflow_id } = await params
   await prefetchWorkflowById(workflow_id)

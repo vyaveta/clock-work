@@ -481,12 +481,14 @@ export function PikaPanel({
   userId,
   isAdmin,
   home,
+  hidden,
 }: {
   userId: string
   isAdmin: boolean
   home: string
+  hidden: string[]
 }) {
-  const setup = usePika({ userId, isAdmin, home })
+  const setup = usePika({ userId, isAdmin, home, hidden })
   const { small, draft } = usePanel()
   const { entries, waiting, phase } = usePikaState()
   const path = usePathname()

@@ -21,6 +21,7 @@ import {
   CREDENTIAL_TYPES,
 } from "@/features/credentials/credential-types"
 import { STATIONS } from "@/features/music/lib/stations"
+import { isHidden } from "@/features/sidebar/lib/hidden"
 import {
   almost,
   matches,
@@ -32,6 +33,15 @@ import {
 } from "./text"
 
 export type Named = { id: string; label: string; names: string[] }
+
+/** The parts of Settings that have a page of their own. "Settings" is the first of them, for how the app looks. */
+const SETTINGS_PAGES = [
+  { url: "/settings/sidebar", title: "Sidebar settings" },
+  { url: "/settings/notifications", title: "Notification settings" },
+  { url: "/settings/computers", title: "Your computers" },
+  { url: "/settings/editor", title: "Editor settings" },
+  { url: "/settings/shortcuts", title: "Keyboard shortcuts" },
+]
 
 /** Whichever page opens first for them (features/welcome/lib/focus.ts). */
 export const HOME_PAGE = "/"
@@ -180,7 +190,24 @@ const PAGE_NAMES: Record<string, string[]> = {
     "report a problem",
     "suggestions",
   ],
-  "/settings": ["preferences", "options", "app settings"],
+  "/settings": [
+    "preferences",
+    "options",
+    "app settings",
+    "appearance settings",
+  ],
+  "/settings/sidebar": [
+    "customise sidebar",
+    "customize sidebar",
+    "customise my sidebar",
+    "customize my sidebar",
+    "sidebar layout",
+    "sidebar template",
+  ],
+  "/settings/notifications": ["notification preferences", "push settings"],
+  "/settings/computers": ["computer settings", "my computers", "computers"],
+  "/settings/editor": ["workflow editor settings", "canvas settings"],
+  "/settings/shortcuts": ["shortcuts", "shortcut list", "hotkeys"],
   "/profile": ["account", "account page", "user profile"],
 }
 
@@ -202,8 +229,12 @@ const PAGE_ABOUT: Record<string, string> = {
   "/explore": "workflows other people shared",
   "/pika": "your voice, your AI, how you answer",
   "/feedback": "report a problem or an idea",
-  "/settings":
-    "theme, colors, font, text size, canvas, which notifications they get, their computers",
+  "/settings": "theme, colors, font, text size, motion",
+  "/settings/sidebar":
+    "their favourites, which pages their sidebar shows and where, starting from a template",
+  "/settings/notifications": "which notifications they get, push messages",
+  "/settings/computers": "their own computers, for jobs that run there",
+  "/settings/editor": "snap to grid, minimap, canvas background",
   "/profile": "name, photo, public profile, sign-in methods, password",
 }
 
@@ -259,6 +290,13 @@ const ADMIN_TABS: {
     names: ["admin feedback", "user feedback", "feedback reports"],
     about: "problems and ideas people sent in",
   },
+  {
+    url: "/admin/pages",
+    title: "Hidden pages",
+    called: "Pages",
+    names: ["admin pages", "hide pages", "page visibility"],
+    about: "hide pages from everyone who isn't an admin, or show them again",
+  },
 ]
 
 export const ADMIN_PAGES: Named[] = ADMIN_TABS.map(({ url, title, names }) =>
@@ -285,6 +323,7 @@ export const PAGES: Named[] = [
     BILLING,
     FEEDBACK,
     SETTINGS,
+    ...SETTINGS_PAGES,
     BROWSER,
     { url: "/profile", title: "Profile" },
     { url: HOME_PAGE, title: "Home" },
@@ -301,11 +340,13 @@ const OPEN_TO_ALL = PAGES.filter(({ id }) => !isAdminPage(id)).map((page) =>
     : page
 )
 
-export const pagesFor = (isAdmin: boolean) => (isAdmin ? PAGES : OPEN_TO_ALL)
+/** `hidden`: what an admin hid, for someone who isn't one. */
+export const pagesFor = (isAdmin: boolean, hidden: readonly string[] = []) =>
+  isAdmin ? PAGES : OPEN_TO_ALL.filter(({ id }) => !isHidden(id, hidden))
 
 /** "/emails (Sent emails: emails their workflows sent)". */
-export const pagesForAi = (isAdmin: boolean) =>
-  pagesFor(isAdmin).map(({ id, label }) => {
+export const pagesForAi = (isAdmin: boolean, hidden: readonly string[] = []) =>
+  pagesFor(isAdmin, hidden).map(({ id, label }) => {
     const about =
       PAGE_ABOUT[id] ?? ADMIN_TABS.find(({ url }) => url === id)?.about
     return `${id} (${label}${about ? `: ${about}` : ""})`

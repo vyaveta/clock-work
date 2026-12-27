@@ -1,37 +1,21 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
-import Link from "next/link"
+import { useEffect, useSyncExternalStore } from "react"
+import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui"
-import { toast } from "sonner"
-import { CheckIcon, LaptopIcon, MoonIcon, RotateCcwIcon, SunIcon, UserRoundIcon } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Kbd, KbdGroup } from "@/components/ui/kbd"
+import { CheckIcon, LaptopIcon, MoonIcon, SunIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
-import {
-    ACCENTS,
-    CANVAS_BACKGROUNDS,
-    FONTS,
-    TEXT_SIZES,
-    isDefaultPreferences,
-    type Preferences,
-} from "@/lib/preferences"
-import { ComputerSettings } from "@/features/computers/components/computer-settings"
-import { NotificationSettings } from "@/features/notifications/components/notification-settings"
-import { FocusSettings } from "@/features/welcome/components/focus-settings"
-import type { Focus } from "@/features/welcome/lib/focus"
-import { resetPreferences, updatePreferences, usePreferences } from "../hooks/use-preferences"
-import { OptionCard, Section, Setting } from "./section"
+import { ACCENTS, FONTS, TEXT_SIZES, type Preferences } from "@/lib/preferences"
+import { updatePreferences, usePreferences } from "../hooks/use-preferences"
+import { OLD_ADDRESSES } from "../parts"
+import { ResetButton } from "./reset-button"
+import { OptionCard, Section, Segmented, Setting } from "./section"
 
 const noop = () => () => {}
 /** False on the server and during hydration, true after: for values only the browser knows. */
 const useIsClient = () => useSyncExternalStore(noop, () => true, () => false)
-const useIsMac = () => useSyncExternalStore(noop, () => /Mac|iPhone|iPad/.test(navigator.userAgent), () => false)
-
-/* ---------- Appearance ---------- */
 
 const THEMES = [
     { value: "light", label: "Light", icon: SunIcon },
@@ -137,87 +121,23 @@ function FontPicker({ value }: { value: Preferences["font"] }) {
     )
 }
 
-/** One choice out of a few, as a row of buttons. Clicking the chosen one again keeps it chosen. */
-function Segmented<T extends string>({ label, value, options, onChange }: {
-    label: string
-    value: T
-    options: readonly { id: T; label: string }[]
-    onChange: (value: T) => void
-}) {
-    return (
-        <ToggleGroup
-            type="single"
-            variant="outline"
-            spacing={0}
-            value={value}
-            onValueChange={(next) => { if (next) onChange(next as T) }}
-            aria-label={label}
-        >
-            {options.map((option) => (
-                <ToggleGroupItem key={option.id} value={option.id} className="px-3">
-                    {option.label}
-                </ToggleGroupItem>
-            ))}
-        </ToggleGroup>
-    )
-}
-
-/* ---------- Page ---------- */
-
-function Shortcut({ label, keys }: { label: string; keys: string[] }) {
-    return (
-        <div className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
-            <span>{label}</span>
-            <KbdGroup>
-                {keys.map((key) => <Kbd key={key}>{key}</Kbd>)}
-            </KbdGroup>
-        </div>
-    )
-}
-
-export function SettingsView({ focus }: { focus: Focus | null }) {
+/** Settings, "Appearance": how the app looks in this browser. */
+export function AppearanceSettings() {
     const preferences = usePreferences()
-    const { theme, setTheme } = useTheme()
-    const isClient = useIsClient()
-    const mod = useIsMac() ? "⌘" : "Ctrl"
-
-    const isDefault = isDefaultPreferences(preferences) && (!isClient || theme === "system")
-
-    const reset = () => {
-        const before = { preferences, theme }
-        resetPreferences()
-        setTheme("system")
-        toast.success("Settings are back to their defaults", {
-            action: {
-                label: "Undo",
-                onClick: () => {
-                    updatePreferences(before.preferences)
-                    if (before.theme) setTheme(before.theme)
-                },
-            },
-        })
-    }
+    const router = useRouter()
+    useEffect(() => {
+        const moved = OLD_ADDRESSES[window.location.hash]
+        if (moved) router.replace(moved)
+    }, [router])
 
     return (
-        // Pika can change what is only kept in this browser without asking first. The rest says otherwise below.
-        <div data-pika="free" className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-            <header className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
-                    <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-                        Make Clock Work look and work the way you like. Changes apply at once and are saved in this browser, except what you use Clock Work for, your notification choices and your computers, which are saved to your account.
-                    </p>
-                </div>
-                <Button variant="outline" data-pika="ask" onClick={reset} disabled={isDefault}>
-                    <RotateCcwIcon />Reset to defaults
-                </Button>
-            </header>
-
-            <div data-pika="ask">
-                <FocusSettings focus={focus} />
-            </div>
-
-            <Section title="Appearance" description="Theme, color and type.">
+        // Pika can change what is only kept in this browser without asking first.
+        <div data-pika="free" className="space-y-6">
+            <Section
+                title="Appearance"
+                description="Theme, color and type. Saved in this browser."
+                action={<ResetButton keys={["accent", "font", "textSize", "reduceMotion"]} withTheme />}
+            >
                 <Setting label="Theme" description="System follows your device's light or dark mode." wide>
                     <ThemePicker />
                 </Setting>
@@ -235,9 +155,6 @@ export function SettingsView({ focus }: { focus: Focus | null }) {
                         onChange={(textSize) => updatePreferences({ textSize })}
                     />
                 </Setting>
-            </Section>
-
-            <Section title="Accessibility" description="Comfort when using Clock Work.">
                 <Setting
                     label="Reduce motion"
                     htmlFor="reduce-motion"
@@ -250,54 +167,6 @@ export function SettingsView({ focus }: { focus: Focus | null }) {
                     />
                 </Setting>
             </Section>
-
-            <div data-pika="ask">
-                <NotificationSettings />
-            </div>
-
-            <div data-pika="ask">
-                <ComputerSettings />
-            </div>
-
-            <Section title="Workflow editor" description="How the canvas behaves while you build a workflow.">
-                <Setting label="Snap to grid" htmlFor="snap-to-grid" description="Nodes you drag line up on a 16px grid.">
-                    <Switch
-                        id="snap-to-grid"
-                        checked={preferences.snapToGrid}
-                        onCheckedChange={(snapToGrid) => updatePreferences({ snapToGrid })}
-                    />
-                </Setting>
-                <Setting label="Show minimap" htmlFor="show-minimap" description="A small overview of the whole workflow in the corner.">
-                    <Switch
-                        id="show-minimap"
-                        checked={preferences.minimap}
-                        onCheckedChange={(minimap) => updatePreferences({ minimap })}
-                    />
-                </Setting>
-                <Setting label="Canvas background">
-                    <Segmented
-                        label="Canvas background"
-                        value={preferences.canvasBackground}
-                        options={CANVAS_BACKGROUNDS}
-                        onChange={(canvasBackground) => updatePreferences({ canvasBackground })}
-                    />
-                </Setting>
-            </Section>
-
-            <Section title="Keyboard shortcuts" description="They work anywhere outside a text field.">
-                <Shortcut label="Open Pika, and talk to it once it is open" keys={[mod, "K"]} />
-                <Shortcut label="Switch between light and dark" keys={["D"]} />
-                <Shortcut label="Show or hide the sidebar" keys={[mod, "B"]} />
-                <Shortcut label="Add a node (workflow editor)" keys={["N"]} />
-                <Shortcut label="Delete the selected nodes (workflow editor)" keys={["Backspace"]} />
-            </Section>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-5 py-4">
-                <p className="text-sm text-muted-foreground">Your name, photo, password and signed-in devices are on your profile.</p>
-                <Button variant="outline" size="sm" asChild>
-                    <Link href="/profile"><UserRoundIcon />Open profile</Link>
-                </Button>
-            </div>
         </div>
     )
 }

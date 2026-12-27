@@ -1,7 +1,8 @@
 import { TRPCError } from "@trpc/server"
 import z from "zod"
 import { CREDENTIAL_TYPES } from "@/features/credentials/credential-types"
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init"
+import { createTRPCRouter, pageProcedure, protectedProcedure } from "@/trpc/init"
+import { VOICE_PAGES } from "@/features/sidebar/lib/hidden"
 import { ServiceError } from "../lib/chain"
 import { SERVICES, serviceFor, type Job, type Voice } from "../services"
 import { LANGUAGE, readSettings } from "../settings"
@@ -31,7 +32,7 @@ export const pikaRouter = createTRPCRouter({
   /** How the account has set up Pika, the keys it could use, and which services are resting. */
   setup: protectedProcedure.query(({ ctx }) => loadSetup(ctx.auth.user.id)),
 
-  save: protectedProcedure
+  save: pageProcedure(...VOICE_PAGES)
     .input(z.object({ settings: z.unknown() }))
     .mutation(async ({ ctx, input }) => {
       const settings = readSettings(input.settings)
@@ -45,14 +46,14 @@ export const pikaRouter = createTRPCRouter({
     }),
 
   /** Tries a resting service again now. */
-  wake: protectedProcedure
+  wake: pageProcedure(...VOICE_PAGES)
     .input(named)
     .mutation(({ ctx, input }) =>
       wake(ctx.auth.user.id, input.job, known(input))
     ),
 
   /** Notes what the browser found out by itself: a live conversation that ended because the allowance ran out. */
-  rest: protectedProcedure
+  rest: pageProcedure(...VOICE_PAGES)
     .input(
       named.extend({
         credentialId: z.string().max(100).nullable(),
@@ -67,7 +68,7 @@ export const pikaRouter = createTRPCRouter({
     ),
 
   /** The voices to pick from, for the services whose voices depend on the account. */
-  voices: protectedProcedure
+  voices: pageProcedure(...VOICE_PAGES)
     .input(
       z.object({
         service: z.enum(["elevenlabs", "google"]),

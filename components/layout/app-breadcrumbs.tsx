@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils"
 import { codebaseOptions } from "@/features/codebases/client/queries"
 import { ALL_FILES } from "@/features/documents/types"
+import { SETTINGS_PARTS } from "@/features/settings/parts"
 import { useTRPC } from "@/trpc/client"
 import { CAMPAIGN_PAGES, CAMPAIGNS } from "./campaigns"
 
@@ -60,7 +61,12 @@ function trailFor([section, second, third, fourth]: string[], names: Names): Cru
         case "admin":
             if (second === "feedback") return [root, { label: "Feedback" }]
             if (second === "announcements") return [root, { label: "What's new" }]
+            if (second === "pages") return [root, { label: "Pages" }]
             return second === "payments" ? [root, { label: "Payments" }] : [root]
+        case "settings": {
+            const part = SETTINGS_PARTS.find(({ href }) => href === `/settings/${second}`)
+            return part ? [root, { label: part.label }] : [root]
+        }
         case "campaigns": {
             const campaign = CAMPAIGNS.find((item) => item.url === `/campaigns/${second}`)
             if (!campaign) return [root]

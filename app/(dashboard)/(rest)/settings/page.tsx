@@ -1,13 +1,10 @@
 import type { Metadata } from "next"
-import { SettingsView } from "@/features/settings/components/settings-view"
-import { focusOf } from "@/features/welcome/server/focus"
+import { AppearanceSettings } from "@/features/settings/components/appearance-settings"
 import { requireAuth } from "@/lib/auth-utils"
 
 export const metadata: Metadata = { title: "Settings" }
 
-const Settings = async () => {
-    const { user } = await requireAuth()
-    return <SettingsView focus={await focusOf(user.id)} />
+export default async function AppearanceSettingsPage() {
+  await requireAuth()
+  return <AppearanceSettings />
 }
-
-export default Settings
