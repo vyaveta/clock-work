@@ -15,7 +15,8 @@ import type * as Prisma from "../internal/prismaNamespace"
 /**
  * Model UserFocus
  * What someone uses Clock Work for, asked once after their first sign-in. It decides which pages lead their sidebar and
- * which one opens first. No row: not asked yet. See documentation/WELCOME_AND_SIDEBAR.md.
+ * which one opens first, until they arrange the sidebar themselves. No row: not asked yet. See
+ * documentation/WELCOME_AND_SIDEBAR.md.
  */
 export type UserFocusModel = runtime.Types.Result.DefaultSelection<Prisma.$UserFocusPayload>
 
@@ -42,6 +43,7 @@ export type UserFocusMaxAggregateOutputType = {
 export type UserFocusCountAggregateOutputType = {
   userId: number
   focus: number
+  sidebar: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -65,6 +67,7 @@ export type UserFocusMaxAggregateInputType = {
 export type UserFocusCountAggregateInputType = {
   userId?: true
   focus?: true
+  sidebar?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -145,6 +148,7 @@ export type UserFocusGroupByArgs<ExtArgs extends runtime.Types.Extensions.Intern
 export type UserFocusGroupByOutputType = {
   userId: string
   focus: string
+  sidebar: runtime.JsonValue | null
   createdAt: Date
   updatedAt: Date
   _count: UserFocusCountAggregateOutputType | null
@@ -173,6 +177,7 @@ export type UserFocusWhereInput = {
   NOT?: Prisma.UserFocusWhereInput | Prisma.UserFocusWhereInput[]
   userId?: Prisma.StringFilter<"UserFocus"> | string
   focus?: Prisma.StringFilter<"UserFocus"> | string
+  sidebar?: Prisma.JsonNullableFilter<"UserFocus">
   createdAt?: Prisma.DateTimeFilter<"UserFocus"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserFocus"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -181,6 +186,7 @@ export type UserFocusWhereInput = {
 export type UserFocusOrderByWithRelationInput = {
   userId?: Prisma.SortOrder
   focus?: Prisma.SortOrder
+  sidebar?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -192,6 +198,7 @@ export type UserFocusWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.UserFocusWhereInput[]
   NOT?: Prisma.UserFocusWhereInput | Prisma.UserFocusWhereInput[]
   focus?: Prisma.StringFilter<"UserFocus"> | string
+  sidebar?: Prisma.JsonNullableFilter<"UserFocus">
   createdAt?: Prisma.DateTimeFilter<"UserFocus"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserFocus"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -200,6 +207,7 @@ export type UserFocusWhereUniqueInput = Prisma.AtLeast<{
 export type UserFocusOrderByWithAggregationInput = {
   userId?: Prisma.SortOrder
   focus?: Prisma.SortOrder
+  sidebar?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserFocusCountOrderByAggregateInput
@@ -213,12 +221,14 @@ export type UserFocusScalarWhereWithAggregatesInput = {
   NOT?: Prisma.UserFocusScalarWhereWithAggregatesInput | Prisma.UserFocusScalarWhereWithAggregatesInput[]
   userId?: Prisma.StringWithAggregatesFilter<"UserFocus"> | string
   focus?: Prisma.StringWithAggregatesFilter<"UserFocus"> | string
+  sidebar?: Prisma.JsonNullableWithAggregatesFilter<"UserFocus">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"UserFocus"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"UserFocus"> | Date | string
 }
 
 export type UserFocusCreateInput = {
   focus: string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutFocusInput
@@ -227,12 +237,14 @@ export type UserFocusCreateInput = {
 export type UserFocusUncheckedCreateInput = {
   userId: string
   focus: string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type UserFocusUpdateInput = {
   focus?: Prisma.StringFieldUpdateOperationsInput | string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutFocusNestedInput
@@ -241,6 +253,7 @@ export type UserFocusUpdateInput = {
 export type UserFocusUncheckedUpdateInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   focus?: Prisma.StringFieldUpdateOperationsInput | string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -248,12 +261,14 @@ export type UserFocusUncheckedUpdateInput = {
 export type UserFocusCreateManyInput = {
   userId: string
   focus: string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type UserFocusUpdateManyMutationInput = {
   focus?: Prisma.StringFieldUpdateOperationsInput | string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -261,6 +276,7 @@ export type UserFocusUpdateManyMutationInput = {
 export type UserFocusUncheckedUpdateManyInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   focus?: Prisma.StringFieldUpdateOperationsInput | string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -273,6 +289,7 @@ export type UserFocusNullableScalarRelationFilter = {
 export type UserFocusCountOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   focus?: Prisma.SortOrder
+  sidebar?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -325,12 +342,14 @@ export type UserFocusUncheckedUpdateOneWithoutUserNestedInput = {
 
 export type UserFocusCreateWithoutUserInput = {
   focus: string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type UserFocusUncheckedCreateWithoutUserInput = {
   focus: string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -353,12 +372,14 @@ export type UserFocusUpdateToOneWithWhereWithoutUserInput = {
 
 export type UserFocusUpdateWithoutUserInput = {
   focus?: Prisma.StringFieldUpdateOperationsInput | string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type UserFocusUncheckedUpdateWithoutUserInput = {
   focus?: Prisma.StringFieldUpdateOperationsInput | string
+  sidebar?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -368,6 +389,7 @@ export type UserFocusUncheckedUpdateWithoutUserInput = {
 export type UserFocusSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   userId?: boolean
   focus?: boolean
+  sidebar?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -376,6 +398,7 @@ export type UserFocusSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type UserFocusSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   userId?: boolean
   focus?: boolean
+  sidebar?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -384,6 +407,7 @@ export type UserFocusSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
 export type UserFocusSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   userId?: boolean
   focus?: boolean
+  sidebar?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -392,11 +416,12 @@ export type UserFocusSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
 export type UserFocusSelectScalar = {
   userId?: boolean
   focus?: boolean
+  sidebar?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserFocusOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"userId" | "focus" | "createdAt" | "updatedAt", ExtArgs["result"]["userFocus"]>
+export type UserFocusOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"userId" | "focus" | "sidebar" | "createdAt" | "updatedAt", ExtArgs["result"]["userFocus"]>
 export type UserFocusInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -418,6 +443,11 @@ export type $UserFocusPayload<ExtArgs extends runtime.Types.Extensions.InternalA
      * One of the ids in features/welcome/lib/focus.ts: "learning".
      */
     focus: string
+    /**
+     * Their favourites, and how they arranged their sidebar. The shape is `Saved` in features/sidebar/lib/layout.ts.
+     * Null: as the template for `focus` has it.
+     */
+    sidebar: runtime.JsonValue | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["userFocus"]>
@@ -846,6 +876,7 @@ export interface Prisma__UserFocusClient<T, Null = never, ExtArgs extends runtim
 export interface UserFocusFieldRefs {
   readonly userId: Prisma.FieldRef<"UserFocus", 'String'>
   readonly focus: Prisma.FieldRef<"UserFocus", 'String'>
+  readonly sidebar: Prisma.FieldRef<"UserFocus", 'Json'>
   readonly createdAt: Prisma.FieldRef<"UserFocus", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"UserFocus", 'DateTime'>
 }

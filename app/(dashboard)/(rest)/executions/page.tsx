@@ -1,7 +1,8 @@
 import Link from "next/link"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { ChevronLeftIcon, ChevronRightIcon, HistoryIcon, MailIcon, WorkflowIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 import { getExecutionUsage } from "@/lib/execution-limits"
 import { cn } from "@/lib/utils"
 import { blockingLimit } from "@/features/executions/limits"
@@ -83,7 +84,7 @@ function ExecutionRow({ execution }: { execution: ExecutionListItem }) {
 }
 
 export default async function ExecutionsPage({ searchParams }: Props) {
-    const session = await requireAuth()
+    const session = await requirePage("/executions")
     const rawParams = await searchParams
     const filters = parseFilters(rawParams)
     const [{ items, total, counts, emailTotal, sources, pageCount }, usage] = await Promise.all([
@@ -118,9 +119,11 @@ export default async function ExecutionsPage({ searchParams }: Props) {
                         Every workflow run and campaign email: what started it, what each step did, and every email that went out.
                     </p>
                 </div>
-                <Button variant="outline" asChild>
-                    <Link href="/workflows"><WorkflowIcon className="size-4" />Workflows</Link>
-                </Button>
+                <WhenOpen page="/workflows">
+                    <Button variant="outline" asChild>
+                        <Link href="/workflows"><WorkflowIcon className="size-4" />Workflows</Link>
+                    </Button>
+                </WhenOpen>
             </header>
 
             {limitHit && <LimitNotice hit={limitHit} now={now} upgrade={usage.upgrade} />}

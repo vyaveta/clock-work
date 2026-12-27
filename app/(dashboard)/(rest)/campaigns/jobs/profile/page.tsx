@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 import { getCareerPage } from "@/features/career/server/overview"
 import { careerIsEmpty } from "@/features/career/profile"
 import { CareerWorkspace } from "./career-workspace"
@@ -9,7 +9,7 @@ import type { Metadata } from "next"
 export const metadata: Metadata = { title: "Career profile" }
 
 export default async function CareerProfilePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
-  const session = await requireAuth()
+  const session = await requirePage("/campaigns/jobs/profile")
   const [{ career, resume, credentials, profilePublic }, { tab }] = await Promise.all([getCareerPage(session.user.id), searchParams])
   // Someone with nothing saved starts on their details; everyone else starts on the answers.
   const start = tab === "details" || tab === "answer" ? tab : careerIsEmpty(career) ? "details" : "answer"

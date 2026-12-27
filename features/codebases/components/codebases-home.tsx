@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { SparklesIcon } from "lucide-react"
@@ -152,13 +153,15 @@ export function CodebasesHome({ initial }: { initial: Overview }) {
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Add some code or a readme. Pika draws how it fits together, explains
           each part, and answers your questions about it.{" "}
-          <button
-            type="button"
-            className="font-medium text-primary hover:underline"
-            onClick={() => openPanel("How do codebases work?")}
-          >
-            Ask Pika how it works
-          </button>
+          <WhenOpen page="/pika">
+            <button
+              type="button"
+              className="font-medium text-primary hover:underline"
+              onClick={() => openPanel("How do codebases work?")}
+            >
+              Ask Pika how it works
+            </button>
+          </WhenOpen>
         </p>
       </header>
       {place.kind === "ready" ? (

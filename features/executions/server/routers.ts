@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server"
 import z from "zod"
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init"
+import { createTRPCRouter, pageProcedure, protectedProcedure } from "@/trpc/init"
 import { getExecutionUsage } from "@/lib/execution-limits"
 import { healPlan } from "@/lib/billing"
 import { triggerText } from "@/features/executions/components/history/meta"
@@ -43,7 +43,7 @@ export const executionsRouter = createTRPCRouter({
     }),
 
     /** The latest runs of one workflow, newest first, and how many runs ended each way. */
-    workflowRuns: protectedProcedure
+    workflowRuns: pageProcedure("/executions", "/workflows")
         .input(z.object({ workflowId: z.string(), limit: z.number().int().min(1).max(50).default(20) }))
         .query(async ({ ctx, input }) => {
             const { items, counts, total } = await getWorkflowRuns(ctx.auth.user.id, input.workflowId, input.limit)
@@ -55,7 +55,7 @@ export const executionsRouter = createTRPCRouter({
         }),
 
     /** One run with every step and its data, as the run page shows it. */
-    detail: protectedProcedure
+    detail: pageProcedure("/executions", "/workflows")
         .input(z.object({ id: z.string() }))
         .query(async ({ ctx, input }) => {
             const execution = await getExecutionDetail(ctx.auth.user.id, input.id)
@@ -64,7 +64,7 @@ export const executionsRouter = createTRPCRouter({
         }),
 
     /** Stops a run that is still going. The step it is in the middle of can't be cut off; nothing after it starts. */
-    stop: protectedProcedure
+    stop: pageProcedure("/executions", "/workflows")
         .input(z.object({ id: z.string() }))
         .mutation(async ({ ctx, input }) => {
             const outcome = await stopRun(ctx.auth.user.id, input.id)
@@ -76,7 +76,7 @@ export const executionsRouter = createTRPCRouter({
      * The newest run of a workflow, for the live console. It is read every second while a run
      * is going, so each step comes with a one-line preview of what it added, not all of its data.
      */
-    live: protectedProcedure
+    live: pageProcedure("/executions", "/workflows")
         .input(z.object({ workflowId: z.string() }))
         .query(async ({ ctx, input }) => {
             const execution = await getLatestWorkflowRun(ctx.auth.user.id, input.workflowId)

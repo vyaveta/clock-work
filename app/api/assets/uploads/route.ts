@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { AssetError } from "@/features/assets/server/db";
 import { startUpload } from "@/features/assets/server/uploads";
 
@@ -10,6 +11,8 @@ import { startUpload } from "@/features/assets/server/uploads";
 export async function POST(request: Request) {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) return Response.json({ error: "Sign in to add files." }, { status: 401 });
+    const refused = await refuseHidden(session.user.id, "/assets");
+    if (refused) return refused;
 
     const body = await request.json().catch(() => null) as Record<string, unknown> | null;
     if (!body || typeof body !== "object") return Response.json({ error: "The video's details are missing." }, { status: 400 });

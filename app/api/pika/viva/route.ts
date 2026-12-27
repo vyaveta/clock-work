@@ -40,4 +40,4 @@ export const POST = pikaRoute(async (userId, request) => {
     openLive({ key: key.value, model, voice: liveVoice(voice), ...exam })
   )
   return Response.json(door, { headers: { "Cache-Control": "no-store" } })
-})
+}, ["/campaigns/learning"])

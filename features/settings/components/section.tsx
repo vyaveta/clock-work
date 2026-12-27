@@ -1,15 +1,26 @@
 import { CheckIcon } from "lucide-react"
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui"
 import { Label } from "@/components/ui/label"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
 
 /** A titled card of settings, shared by every section of the Settings page. */
-export function Section({ id, title, description, children }: { id?: string; title: string; description: string; children: React.ReactNode }) {
+export function Section({ id, title, description, action, children }: {
+    id?: string
+    title: string
+    description: string
+    /** Beside the title. */
+    action?: React.ReactNode
+    children: React.ReactNode
+}) {
     return (
         <section id={id} className={cn("overflow-hidden rounded-xl border bg-card", id && "scroll-mt-6")}>
-            <header className="border-b px-5 py-4">
-                <h2 className="font-medium">{title}</h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+            <header className="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
+                <div className="min-w-0 flex-1 basis-60">
+                    <h2 className="font-medium">{title}</h2>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+                </div>
+                {action}
             </header>
             <div className="divide-y">{children}</div>
         </section>
@@ -62,5 +73,30 @@ export function OptionCard({ value, label, className, children }: {
                 <CheckIcon className="size-3" />
             </span>
         </RadioGroupPrimitive.Item>
+    )
+}
+
+/** One choice out of a few, as a row of buttons. Clicking the chosen one again keeps it chosen. */
+export function Segmented<T extends string>({ label, value, options, onChange }: {
+    label: string
+    value: T
+    options: readonly { id: T; label: string }[]
+    onChange: (value: T) => void
+}) {
+    return (
+        <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={0}
+            value={value}
+            onValueChange={(next) => { if (next) onChange(next as T) }}
+            aria-label={label}
+        >
+            {options.map((option) => (
+                <ToggleGroupItem key={option.id} value={option.id} className="px-3">
+                    {option.label}
+                </ToggleGroupItem>
+            ))}
+        </ToggleGroup>
     )
 }

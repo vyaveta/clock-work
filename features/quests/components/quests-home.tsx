@@ -1,6 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { aiStateOf } from "@/features/documents/components/get-ready"
 import { openPanel } from "@/features/pika/client/panel"
 import { useNewKey } from "@/features/pika/hooks/use-new-key"
@@ -31,13 +32,15 @@ export function QuestsHome({ initial }: { initial: QuestsOverview }) {
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           What you want to get done in life, as quests with small steps. Tick
           them off, earn points, and get reminded at the right time.{" "}
-          <button
-            type="button"
-            className="font-medium text-primary hover:underline"
-            onClick={() => openPanel("How do life quests work?")}
-          >
-            Ask Pika how it works
-          </button>
+          <WhenOpen page="/pika">
+            <button
+              type="button"
+              className="font-medium text-primary hover:underline"
+              onClick={() => openPanel("How do life quests work?")}
+            >
+              Ask Pika how it works
+            </button>
+          </WhenOpen>
         </p>
       </header>
       {place.kind === "ready" ? (

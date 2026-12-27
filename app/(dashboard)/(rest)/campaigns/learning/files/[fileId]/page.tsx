@@ -5,7 +5,7 @@ import { openFile } from "@/features/documents/server/service"
 import { listFiles } from "@/features/documents/server/store"
 import { ALL_FILES } from "@/features/documents/types"
 import { FILES_PAGE } from "@/features/pika/lib/guides"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 
 export const metadata: Metadata = { title: "Talk about a file" }
 
@@ -14,7 +14,7 @@ export default async function FileTalkPage({
 }: {
   params: Promise<{ fileId: string }>
 }) {
-  const session = await requireAuth()
+  const session = await requirePage("/campaigns/learning/files")
   const { fileId } = await params
   if (fileId === ALL_FILES) {
     const files = (await listFiles(session.user.id))

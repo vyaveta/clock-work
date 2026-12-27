@@ -102,16 +102,29 @@ model Profile {
 }
 
 /// What someone uses Clock Work for, asked once after their first sign-in. It decides which pages lead their sidebar and
-/// which one opens first. No row: not asked yet. See documentation/WELCOME_AND_SIDEBAR.md.
+/// which one opens first, until they arrange the sidebar themselves. No row: not asked yet. See
+/// documentation/WELCOME_AND_SIDEBAR.md.
 model UserFocus {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// One of the ids in features/welcome/lib/focus.ts: "learning".
   focus     String
+  /// Their favourites, and how they arranged their sidebar. The shape is `Saved` in features/sidebar/lib/layout.ts.
+  /// Null: as the template for `focus` has it.
+  sidebar   Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("user_focus")
+}
+
+/// A page an admin took away from everyone but admins. No row: everyone has it. See documentation/HIDDEN_PAGES.md.
+model HiddenPage {
+  /// The page's address, one of HIDEABLE in features/sidebar/lib/pages.ts: "/campaigns/learning".
+  page      String   @id
+  createdAt DateTime @default(now())
+
+  @@map("hidden_page")
 }
 
 model Session {

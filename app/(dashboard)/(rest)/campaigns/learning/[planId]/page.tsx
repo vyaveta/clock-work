@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { PlanView } from "@/features/learning/components/plan-view"
 import { addDays, localDay } from "@/features/learning/lib/dates"
 import { findPlan, listActivity } from "@/features/learning/server/store"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 
 export const metadata: Metadata = { title: "Learning plan" }
 
@@ -12,7 +12,7 @@ export default async function LearningPlanPage({
 }: {
   params: Promise<{ planId: string }>
 }) {
-  const session = await requireAuth()
+  const session = await requirePage("/campaigns/learning")
   const { planId } = await params
   const [plan, activity] = await Promise.all([
     findPlan(session.user.id, planId),

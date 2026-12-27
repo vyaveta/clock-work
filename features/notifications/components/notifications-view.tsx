@@ -45,7 +45,7 @@ export function NotificationsView() {
                         <CheckCheckIcon />Mark all as read
                     </Button>
                     <Button variant="outline" asChild>
-                        <Link href="/settings#notifications"><Settings2Icon />Choose what you get</Link>
+                        <Link href="/settings/notifications"><Settings2Icon />Choose what you get</Link>
                     </Button>
                 </div>
             </header>

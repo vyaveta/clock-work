@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import z from "zod";
 import prisma from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import { createTRPCRouter, pageProcedure } from "@/trpc/init";
 import { notifyStar } from "@/features/notifications/server/service";
 import { summarizeNodes } from "@/features/workflows/server/summary";
 import { normalizeTag } from "../lib/sharing";
@@ -36,7 +36,7 @@ const publicSummary = (nodes: { type: string; position: unknown; data: unknown }
     summarizeNodes(nodes.map((node) => ({ ...node, data: publicNodeData(node.data) })));
 
 export const exploreRouter = createTRPCRouter({
-    list: protectedProcedure
+    list: pageProcedure("/explore")
         .input(z.object({
             page: z.number().int().min(1).default(1),
             pageSize: z.number().int().min(1).max(48).default(EXPLORE_PAGE_SIZE),
@@ -113,7 +113,7 @@ export const exploreRouter = createTRPCRouter({
         }),
 
     /** The tags most public workflows use, for quick filters. */
-    tags: protectedProcedure.query(() => prisma.$queryRaw<{ tag: string; count: number }[]>`
+    tags: pageProcedure("/explore").query(() => prisma.$queryRaw<{ tag: string; count: number }[]>`
         SELECT t.tag, COUNT(*)::int AS count
         FROM "workflow" w
         JOIN "user" u ON u."id" = w."userId"
@@ -123,7 +123,7 @@ export const exploreRouter = createTRPCRouter({
         ORDER BY count DESC, t.tag ASC
         LIMIT 16`),
 
-    get: protectedProcedure
+    get: pageProcedure("/explore")
         .input(publicIdInput)
         .query(async ({ ctx, input }) => {
             const viewerId = ctx.auth.user.id;
@@ -167,7 +167,7 @@ export const exploreRouter = createTRPCRouter({
             };
         }),
 
-    setStar: protectedProcedure
+    setStar: pageProcedure("/explore")
         .input(publicIdInput.extend({ starred: z.boolean() }))
         .mutation(async ({ ctx, input }) => {
             const viewerId = ctx.auth.user.id;
@@ -202,7 +202,7 @@ export const exploreRouter = createTRPCRouter({
      * Copies a public workflow into the viewer's own workflows, private, with the page's cleaned
      * settings. Its schedule, sheet and feed triggers stay off until the new owner saves it.
      */
-    fork: protectedProcedure
+    fork: pageProcedure("/explore")
         .input(publicIdInput)
         .mutation(async ({ ctx, input }) => {
             const viewerId = ctx.auth.user.id;

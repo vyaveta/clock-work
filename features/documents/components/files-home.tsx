@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { SparklesIcon } from "lucide-react"
@@ -76,13 +77,15 @@ export function FilesHome({ initial }: { initial: FilesOverview }) {
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Add a PDF or a Word file. Pika explains it, answers your questions
           about it, and shows you the page each answer comes from.{" "}
-          <button
-            type="button"
-            className="font-medium text-primary hover:underline"
-            onClick={() => openPanel("How do I talk to you about a file?")}
-          >
-            Ask Pika how it works
-          </button>
+          <WhenOpen page="/pika">
+            <button
+              type="button"
+              className="font-medium text-primary hover:underline"
+              onClick={() => openPanel("How do I talk to you about a file?")}
+            >
+              Ask Pika how it works
+            </button>
+          </WhenOpen>
         </p>
       </header>
 

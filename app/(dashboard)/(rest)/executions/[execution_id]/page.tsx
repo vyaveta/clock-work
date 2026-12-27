@@ -2,7 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeftIcon, ArrowUpRightIcon, MailIcon, MegaphoneIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 import { cn } from "@/lib/utils"
 import { getExecutionDetail } from "@/features/executions/server/queries"
 import { buildTimeline } from "@/features/executions/lib/timeline"
@@ -54,7 +54,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 }
 
 export default async function ExecutionPage({ params }: Props) {
-    const session = await requireAuth()
+    const session = await requirePage("/executions")
     const { execution_id } = await params
     const execution = await getExecutionDetail(session.user.id, execution_id)
     if (!execution) notFound()

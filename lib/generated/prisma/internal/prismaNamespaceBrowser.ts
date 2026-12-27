@@ -54,6 +54,7 @@ export const ModelName = {
   User: 'User',
   Profile: 'Profile',
   UserFocus: 'UserFocus',
+  HiddenPage: 'HiddenPage',
   Session: 'Session',
   Account: 'Account',
   AppSettings: 'AppSettings',
@@ -152,11 +153,20 @@ export type ProfileScalarFieldEnum = (typeof ProfileScalarFieldEnum)[keyof typeo
 export const UserFocusScalarFieldEnum = {
   userId: 'userId',
   focus: 'focus',
+  sidebar: 'sidebar',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserFocusScalarFieldEnum = (typeof UserFocusScalarFieldEnum)[keyof typeof UserFocusScalarFieldEnum]
+
+
+export const HiddenPageScalarFieldEnum = {
+  page: 'page',
+  createdAt: 'createdAt'
+} as const
+
+export type HiddenPageScalarFieldEnum = (typeof HiddenPageScalarFieldEnum)[keyof typeof HiddenPageScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {

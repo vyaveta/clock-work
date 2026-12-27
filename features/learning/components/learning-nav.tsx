@@ -1,6 +1,9 @@
+"use client"
+
 import Link from "next/link"
 import { LANGUAGES_PAGE } from "@/features/languages/lib/pages"
 import { CODEBASES_PAGE, FILES_PAGE } from "@/features/pika/lib/guides"
+import { usePageOpen } from "@/features/sidebar/components/sidebar-context"
 import { cn } from "@/lib/utils"
 
 const PARTS = [
@@ -16,12 +19,13 @@ export function LearningNav({
 }: {
   current: (typeof PARTS)[number]["id"]
 }) {
+  const isOpen = usePageOpen()
   return (
     <nav
       aria-label="Learning campaign"
       className="flex w-fit gap-1 rounded-lg bg-muted p-1 text-sm"
     >
-      {PARTS.map(({ id, label, href }) => (
+      {PARTS.filter(({ href }) => isOpen(href)).map(({ id, label, href }) => (
         <Link
           key={id}
           href={href}

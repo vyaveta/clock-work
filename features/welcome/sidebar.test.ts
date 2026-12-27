@@ -50,7 +50,7 @@ describe("the choices", () => {
 describe("the sidebar for each choice", () => {
   for (const { id, home } of FOCUSES)
     it(`has every page once: ${id}`, () => {
-      const { all, shown } = listsOf(id)
+      const { all, shown, folders } = listsOf(id)
       const urls = all.map(({ url }) => url)
       assert.equal(new Set(urls).size, urls.length)
       for (const page of [...WORKSPACE, APPROVALS, EXPLORE, ...CAMPAIGNS])
@@ -64,44 +64,48 @@ describe("the sidebar for each choice", () => {
         )
       // Everything someone may come for needs keys.
       assert.ok(shown.includes(CREDENTIALS))
-      assert.ok(shown.some((item) => item.url === home))
+      // What they came for is in sight.
+      assert.ok(
+        folders.some(
+          ({ isOpen, items }) => isOpen && items.some(({ url }) => url === home)
+        )
+      )
     })
 
   it("leads with the parts of the Learning campaign for learners", () => {
-    const [first, second] = sidebarFor("learning").groups
+    const [lead, automation, campaigns, others] = listsOf("learning").folders
+    assert.equal(lead.isOpen, true)
     assert.deepEqual(
-      first.entries.map((entry) => entry.title),
-      ["Plans", "Languages", "Files", "Codebases"]
-    )
-    assert.deepEqual(
-      first.entries.map((entry) => !isFolder(entry) && entry.url),
-      ["/campaigns/learning", LANGUAGES_PAGE, FILES_PAGE, CODEBASES_PAGE]
-    )
-    assert.deepEqual(
-      second.entries.map((entry) => entry.title),
-      ["Credentials", "More tools"]
-    )
-    const [more] = listsOf("learning").folders
-    assert.equal(more.isOpen, false)
-    assert.deepEqual(
-      more.items.map(({ title }) => title),
+      lead.items.map(({ title, url }) => [title, url]),
       [
-        "Job Search",
-        "Life Quests",
-        "Workflows",
-        "Executions",
-        "Approvals",
-        "Assets",
-        "Sent emails",
-        "Explore",
+        ["Plans", "/campaigns/learning"],
+        ["Languages", LANGUAGES_PAGE],
+        ["Files", FILES_PAGE],
+        ["Codebases", CODEBASES_PAGE],
       ]
     )
+    const titles = [automation, campaigns, others].map(
+      ({ title, isOpen, items }) => [
+        title,
+        isOpen,
+        items.map((item) => item.title),
+      ]
+    )
+    assert.deepEqual(titles, [
+      [
+        "Automation",
+        false,
+        ["Workflows", "Executions", "Approvals", "Assets", "Sent emails"],
+      ],
+      ["Campaigns", false, ["Job Search", "Life Quests"]],
+      ["Others", false, ["Notifications", "Billing", "Feedback"]],
+    ])
   })
 
   it("names the pages of a campaign as the header does, or as its own buttons", () => {
-    const { shown } = listsOf("jobs")
+    const { all } = listsOf("jobs")
     for (const [url, title] of Object.entries(CAMPAIGN_PAGES)) {
-      const item = [...shown, ...listsOf("learning").shown].find(
+      const item = [...all, ...listsOf("learning").all].find(
         (one) => one.url === url
       )
       assert.ok(item, url)
@@ -110,30 +114,28 @@ describe("the sidebar for each choice", () => {
     }
   })
 
-  it("stays as it was for people who want all of it", () => {
+  it("has everything in its folder for people who want all of it", () => {
     const { groups } = sidebarFor("everything")
     assert.deepEqual(
-      groups.map(({ label, entries }) => [
-        label,
-        entries.map(({ title }) => title),
-      ]),
+      groups.map(({ entries }) => entries.map(({ title }) => title)),
       [
-        [
-          "Workspace",
-          [
-            "Workflows",
-            "Credentials",
-            "Assets",
-            "Executions",
-            "Sent emails",
-            "Approvals",
-            "Campaigns",
-          ],
-        ],
-        ["Community", ["Explore"]],
+        ["Automation", "Campaigns"],
+        ["Credentials", "Explore", "Others"],
       ]
     )
-    assert.equal(listsOf("everything").folders[0].isOpen, true)
+    assert.deepEqual(
+      listsOf("everything").folders.map(({ title, isOpen }) => [title, isOpen]),
+      [
+        ["Automation", true],
+        ["Campaigns", true],
+        ["Others", false],
+      ]
+    )
+  })
+
+  it("has Automation once for people who came for it", () => {
+    const titles = listsOf("automation").folders.map(({ title }) => title)
+    assert.deepEqual(titles, ["Automation", "Campaigns", "Others"])
   })
 
   it("counts runs only for people who see their workflows", () => {

@@ -24,11 +24,3 @@ export const focusOf = cache(async (userId: string): Promise<Focus | null> => {
     return NO_FOCUS
   }
 })
-
-export async function saveFocus(userId: string, focus: Focus) {
-  await prisma.userFocus.upsert({
-    where: { userId },
-    create: { userId, focus },
-    update: { focus },
-  })
-}

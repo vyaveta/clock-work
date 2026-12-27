@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import dynamic from "next/dynamic"
 import { ErrorBoundary } from "react-error-boundary"
 import { Button } from "@/components/ui/button"
@@ -30,13 +30,19 @@ export function PikaDock({
   userId,
   isAdmin,
   home,
+  hidden,
 }: {
   userId: string
   isAdmin: boolean
   /** The page that opens first for them. */
   home: string
+  /** Pages they can't open. */
+  hidden: string[]
 }) {
   const { open } = usePanel()
+  // The same list for as long as it says the same: the layout around this is drawn again with every change to it.
+  const said = hidden.join(" ")
+  const closed = useMemo(() => (said ? said.split(" ") : []), [said])
 
   useEffect(() => {
     if (open) return
@@ -72,7 +78,12 @@ export function PikaDock({
         </div>
       )}
     >
-      <PikaPanel userId={userId} isAdmin={isAdmin} home={home} />
+      <PikaPanel
+        userId={userId}
+        isAdmin={isAdmin}
+        home={home}
+        hidden={closed}
+      />
     </ErrorBoundary>
   )
 }

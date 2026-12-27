@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { cleanCareer } from "@/features/career/profile";
 import { saveCareer } from "@/features/career/server/store";
 
@@ -11,6 +12,8 @@ import { saveCareer } from "@/features/career/server/store";
 export async function PUT(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs/profile");
+  if (refused) return refused;
 
   const input = await request.json().catch(() => null) as unknown;
   if (!input || typeof input !== "object" || Array.isArray(input)) return Response.json({ error: "Fill in your details." }, { status: 400 });

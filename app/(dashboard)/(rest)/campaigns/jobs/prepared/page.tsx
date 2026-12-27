@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { ArrowLeft, ArrowUpRight, MailCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 import { getReviewDrafts } from "@/features/campaigns/server/review"
 import prisma from "@/lib/db"
 import { PreparedMailList } from "./prepared-mail-list"
@@ -10,7 +10,7 @@ import type { Metadata } from "next"
 export const metadata: Metadata = { title: "Review drafts" }
 
 export default async function PreparedMailsPage() {
-  const session = await requireAuth()
+  const session = await requirePage("/campaigns/jobs/prepared")
   // One card per job: a job with several HR addresses has one email, and its card lets you pick who gets it.
   const [editable, resume] = await Promise.all([
     getReviewDrafts(session.user.id),

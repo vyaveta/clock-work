@@ -54,11 +54,14 @@ export function usePika({
   userId,
   isAdmin,
   home,
+  hidden,
 }: {
   userId: string
   isAdmin: boolean
   /** The page that opens first for them. */
   home: string
+  /** Pages they can't open. */
+  hidden: string[]
 }) {
   const setup = usePikaSetup()
   const { now, noteFailure, save, wake } = setup
@@ -70,7 +73,7 @@ export function usePika({
     (on: boolean) => save({ replies: on ? "always" : "never" }),
     [save]
   )
-  const run = useRunner({ setSpeech, isAdmin, home })
+  const run = useRunner({ setSpeech, isAdmin, home, hidden })
 
   useEffect(() => {
     /** The steps on the canvas, in the order they are laid out. */
@@ -141,6 +144,7 @@ export function usePika({
         path: window.location.pathname.slice(0, 200),
         screen: screen(),
         admin: isAdmin,
+        hidden,
         now: `${new Date().toLocaleString("en", { dateStyle: "full", timeStyle: "short" })}, ${Intl.DateTimeFormat().resolvedOptions().timeZone}`,
         workflow: canvas && {
           name: open ? open.name.slice(0, 200) : "Untitled",
@@ -199,7 +203,7 @@ export function usePika({
       talkLive,
       onMissed: noteMissed,
     })
-  }, [isAdmin, noteFailure, now, queryClient, run, store, trpc, userId, wake])
+  }, [hidden, isAdmin, noteFailure, now, queryClient, run, store, trpc, userId, wake])
 
   // On a website the person's own hands go first.
   useEffect(

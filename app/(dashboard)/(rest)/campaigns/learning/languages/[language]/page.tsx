@@ -6,7 +6,7 @@ import { LANGUAGES_PAGE } from "@/features/languages/lib/pages"
 import { coursesOf } from "@/features/languages/server/service"
 import { addDays, localDay } from "@/features/learning/lib/dates"
 import { listActivity } from "@/features/learning/server/store"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 
 type Props = { params: Promise<{ language: string }> }
 
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function LanguagePage({ params }: Props) {
-  const session = await requireAuth()
+  const session = await requirePage("/campaigns/learning/languages")
   const { language } = await params
   if (!languageOf(language)) notFound()
   const today = localDay()

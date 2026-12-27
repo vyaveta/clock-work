@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { refuseHidden } from "@/lib/page-access";
 import { getOutreachCollection, type OutreachDraft } from "@/lib/outreach";
 import { choicesFor } from "@/features/campaigns/recipients";
 import { currentReason } from "@/features/campaigns/send-limits";
@@ -14,6 +15,8 @@ import { ownsUploadedFile } from "@/features/files/server/store";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const { id } = await params;
   const draft = await (await getOutreachCollection()).findOne({ _id: id, userId: session.user.id });
   if (!draft) return Response.json({ error: "Draft not found." }, { status: 404 });
@@ -52,6 +55,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return Response.json({ error: "Sign in first." }, { status: 401 });
+  const refused = await refuseHidden(session.user.id, "/campaigns/jobs");
+  if (refused) return refused;
   const userId = session.user.id;
   const { id } = await params;
   const { subject, body, attachment: rawAttachment, contactEmail: rawContact } = await request.json() as { subject?: unknown; body?: unknown; attachment?: { type?: unknown; fileId?: unknown; fileName?: unknown }; contactEmail?: unknown };

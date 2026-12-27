@@ -1,6 +1,7 @@
 "use client"
 
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { CheckIcon, ExternalLinkIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -138,17 +139,19 @@ export function WordSheet({
                 {know.isPending ? <Spinner /> : <CheckIcon />}I know it already
               </Button>
             )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                openPanel(
-                  `How do I use “${word.text}” (${word.meanings[0]}) in ${language.name}?`
-                )
-              }
-            >
-              Ask Pika
-            </Button>
+            <WhenOpen page="/pika">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  openPanel(
+                    `How do I use “${word.text}” (${word.meanings[0]}) in ${language.name}?`
+                  )
+                }
+              >
+                Ask Pika
+              </Button>
+            </WhenOpen>
             <Button
               variant="destructive"
               size="sm"

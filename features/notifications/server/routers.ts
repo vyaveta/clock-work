@@ -3,7 +3,7 @@ import z from "zod";
 import prisma from "@/lib/db";
 import { NotificationType } from "@/lib/generated/prisma/enums";
 import { AUTHOR_SELECT, author } from "@/features/explore/server/public-data";
-import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
+import { createTRPCRouter, fieldError, pageProcedure, protectedProcedure } from "@/trpc/init";
 import { MAX_PUSH_DEVICES, NOTIFICATIONS_MAX, NOTIFICATIONS_PAGE } from "../lib/constants";
 import { renderNotification } from "../lib/copy";
 import { MAX_ENDPOINT_LENGTH, isPushEndpoint, isSubscriptionKey } from "../lib/endpoint";
@@ -24,7 +24,7 @@ const TEST_GAP_MS = 5_000;
 const lastTest = new Map<string, number>();
 
 export const notificationsRouter = createTRPCRouter({
-    list: protectedProcedure
+    list: pageProcedure("/notifications")
         .input(z.object({
             filter: z.enum(["all", "unread"]).default("all"),
             limit: z.number().int().min(1).max(NOTIFICATIONS_MAX).default(NOTIFICATIONS_PAGE),
@@ -79,7 +79,7 @@ export const notificationsRouter = createTRPCRouter({
     unreadCount: protectedProcedure.query(({ ctx }) =>
         prisma.notification.count({ where: { userId: ctx.auth.user.id, readAt: null } })),
 
-    markRead: protectedProcedure
+    markRead: pageProcedure("/notifications")
         .input(z.object({ ids: z.array(id).min(1).max(100) }))
         .mutation(async ({ ctx, input }) => {
             // A read notification is closed: the next run of its workflow starts a new one instead of joining it.
@@ -90,7 +90,7 @@ export const notificationsRouter = createTRPCRouter({
             return { updated: done.count };
         }),
 
-    markAllRead: protectedProcedure.mutation(async ({ ctx }) => {
+    markAllRead: pageProcedure("/notifications").mutation(async ({ ctx }) => {
         const done = await prisma.notification.updateMany({
             where: { userId: ctx.auth.user.id, readAt: null },
             data: { readAt: new Date(), mergeKey: null },
@@ -98,7 +98,7 @@ export const notificationsRouter = createTRPCRouter({
         return { updated: done.count };
     }),
 
-    dismiss: protectedProcedure
+    dismiss: pageProcedure("/notifications")
         .input(z.object({ id }))
         .mutation(async ({ ctx, input }) => {
             await prisma.notification.deleteMany({ where: { id: input.id, userId: ctx.auth.user.id } });
@@ -197,7 +197,7 @@ export const notificationsRouter = createTRPCRouter({
         const result = await sendPushToUser(userId, {
             title: "Push notifications are on",
             body: "This is a test from Clock Work.",
-            url: "/settings#notifications",
+            url: "/settings/notifications",
             tag: "push-test",
         });
         if (!result.devices) throw new TRPCError({ code: "BAD_REQUEST", message: "Push isn't turned on for any of your devices yet." });

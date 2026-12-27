@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect } from "react"
 import Link from "next/link"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { ErrorBoundary } from "react-error-boundary"
 import { CompassIcon, Loader2Icon, SearchIcon, SearchXIcon, Share2Icon, StarIcon, XIcon } from "lucide-react"
 import { ErrorState } from "@/components/error/error-state"
@@ -33,11 +34,13 @@ export const ExploreContainer = ({ children }: { children: React.ReactNode }) =>
                     Workflows people have shared. Star the ones you like, or fork a copy and make it your own.
                 </p>
             </div>
-            <Button variant="outline" asChild>
-                <Link href="/workflows" title="Open a workflow's menu, or the workflow itself, and choose Share">
-                    <Share2Icon className="size-4" />Share yours
-                </Link>
-            </Button>
+            <WhenOpen page="/workflows">
+                <Button variant="outline" asChild>
+                    <Link href="/workflows" title="Open a workflow's menu, or the workflow itself, and choose Share">
+                        <Share2Icon className="size-4" />Share yours
+                    </Link>
+                </Button>
+            </WhenOpen>
         </header>
         <ExploreToolbar />
         <ErrorBoundary fallback={null}>

@@ -31,7 +31,7 @@ export function ComputerNote({ enabled }: { enabled: boolean }) {
           </span>
           {/* In a tab of its own: what was changed in the workflow isn't saved yet. */}
           <Link
-            href="/settings#computers"
+            href="/settings/computers"
             target="_blank"
             className="font-medium text-primary underline-offset-4 hover:underline"
           >

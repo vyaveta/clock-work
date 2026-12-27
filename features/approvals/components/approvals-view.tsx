@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowUpRightIcon, UserCheckIcon, WorkflowIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -58,9 +59,11 @@ export function ApprovalsView() {
                             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
                                 Add an Approval step to a workflow to have it stop and ask before it goes on. Its requests show up here.
                             </p>
-                            <Button variant="outline" className="mt-5" asChild>
-                                <Link href="/workflows"><WorkflowIcon />Open workflows</Link>
-                            </Button>
+                            <WhenOpen page="/workflows">
+                                <Button variant="outline" className="mt-5" asChild>
+                                    <Link href="/workflows"><WorkflowIcon />Open workflows</Link>
+                                </Button>
+                            </WhenOpen>
                         </div>
                     )}
             </section>
@@ -89,9 +92,11 @@ function Source({ request }: { request: ApprovalItem }) {
 }
 
 const RunLink = ({ id }: { id: string }) => (
-    <Link href={`/executions/${id}`} className="inline-flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline">
-        See the run<ArrowUpRightIcon className="size-3" />
-    </Link>
+    <WhenOpen page="/executions">
+        <Link href={`/executions/${id}`} className="inline-flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline">
+            See the run<ArrowUpRightIcon className="size-3" />
+        </Link>
+    </WhenOpen>
 )
 
 function PendingCard({ request, onDecide }: { request: ApprovalItem; onDecide: (answer: Answer) => Promise<string | undefined> }) {

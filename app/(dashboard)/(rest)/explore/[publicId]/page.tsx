@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { TRPCError } from "@trpc/server"
 import { PublicWorkflowView } from "@/features/explore/components/public-workflow"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 import { getQueryClient, HydrateClient, trpc } from "@/trpc/server"
 
 type Props = { params: Promise<{ publicId: string }> }
@@ -18,13 +18,13 @@ async function loadWorkflow(publicId: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    await requireAuth()
+    await requirePage("/explore")
     const workflow = await loadWorkflow((await params).publicId)
     return { title: workflow ? `${workflow.name} · Explore` : "Explore" }
 }
 
 export default async function PublicWorkflowPage({ params }: Props) {
-    await requireAuth()
+    await requirePage("/explore")
     const { publicId } = await params
     if (!await loadWorkflow(publicId)) notFound()
 

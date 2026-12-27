@@ -76,7 +76,3 @@ function save(next: Preferences) {
 export function updatePreferences(patch: Partial<Preferences>) {
     save({ ...snapshot(), ...patch })
 }
-
-export function resetPreferences() {
-    save(DEFAULT_PREFERENCES)
-}

@@ -1,7 +1,7 @@
 import { CredentialEditor } from "@/features/credentials/components/credential-form";
 import { CredentialsError, CredentialsLoading } from "@/features/credentials/components/credentials";
 import { prefetchCredential } from "@/features/credentials/server/prefetch";
-import { requireAuth } from "@/lib/auth-utils";
+import { requirePage } from "@/lib/page-access";
 import { HydrateClient } from "@/trpc/server";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -14,7 +14,7 @@ interface PageProps {
 }
 
 const CredentialPage = async ({ params }: PageProps) => {
-    await requireAuth();
+    await requirePage("/credentials");
 
     const { credential_id } = await params;
     prefetchCredential(credential_id);

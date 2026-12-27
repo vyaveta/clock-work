@@ -1,6 +1,6 @@
 import z from "zod"
 import { localDay } from "@/features/learning/lib/dates"
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init"
+import { createTRPCRouter, pageProcedure } from "@/trpc/init"
 import { coursesOf, wordsOf } from "./service"
 
 /** Quick reads. Whatever changes something, or asks the free sources, is a route handler instead. */
@@ -10,12 +10,12 @@ const PAGE = 50
 
 export const languagesRouter = createTRPCRouter({
   /** The languages someone learns, with how many words are due and new by day. */
-  list: protectedProcedure.query(({ ctx }) =>
+  list: pageProcedure("/campaigns/learning/languages").query(({ ctx }) =>
     coursesOf(ctx.auth.user.id, localDay())
   ),
 
   /** Their words in a language, a page at a time. */
-  words: protectedProcedure
+  words: pageProcedure("/campaigns/learning/languages")
     .input(
       z.object({
         language: z.string().min(1).max(20),

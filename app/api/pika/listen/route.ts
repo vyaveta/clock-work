@@ -8,6 +8,7 @@ import {
   withService,
 } from "@/features/pika/server/route"
 import { LANGUAGE } from "@/features/pika/settings"
+import { VOICE_PAGES } from "@/features/sidebar/lib/hidden"
 
 export const maxDuration = 60
 
@@ -45,4 +46,4 @@ export const POST = pikaRoute(async (userId, request) => {
     }
   )
   return Response.json({ text: heardText(text) })
-})
+}, VOICE_PAGES)

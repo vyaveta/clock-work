@@ -20,6 +20,8 @@ export const viewShape = z.object({
   screen: z.string().max(MOST_SCREEN).default(""),
   /** Admins have pages of their own. The server checks who they are when they use one. */
   admin: z.boolean().default(false),
+  /** Pages they can't open. The server checks that when one is opened. */
+  hidden: z.array(z.string().max(100)).max(40).optional(),
   /** Date, time and time zone, as the person's browser says them. */
   now: z.string().max(100),
   workflow: z
@@ -131,7 +133,7 @@ ${commandsFor(view.admin)
   .join("\n")}
 
 NODE is one of: ${NODES}.
-PAGE is one of: ${pagesForAi(view.admin).join(", ")}.
+PAGE is one of: ${pagesForAi(view.admin, view.hidden).join(", ")}.
 
 Example. "every weekday at 8 look for react jobs and mail them to me":
 {"say":"I'll set up a workflow that looks for jobs on weekday mornings and emails them to you.","steps":[{"do":"create_workflow","with":{"name":"React jobs","steps":[{"node":"SCHEDULE_TRIGGER","when":"every weekday at 8:00"},{"node":"JOB_SCRAPER"},{"node":"GMAIL_SEND"}]}}]}
@@ -165,7 +167,11 @@ type Declared = {
 }
 
 /** JSON Schema as Gemini's function declarations take it: types in capitals, and nothing they don't know. */
-function declared(schema: JsonSchema, isAdmin = false): object {
+function declared(
+  schema: JsonSchema,
+  isAdmin = false,
+  hidden: string[] = []
+): object {
   const type = Array.isArray(schema.type) ? schema.type[0] : schema.type
   return {
     type: (type ?? "string").toUpperCase(),
@@ -180,8 +186,8 @@ function declared(schema: JsonSchema, isAdmin = false): object {
               name === "page"
                 ? {
                     ...declared(field),
-                    enum: pagesFor(isAdmin).map(({ id }) => id),
-                    description: pagesForAi(isAdmin).join(", "),
+                    enum: pagesFor(isAdmin, hidden).map(({ id }) => id),
+                    description: pagesForAi(isAdmin, hidden).join(", "),
                   }
                 : declared(field),
             ])
@@ -192,14 +198,17 @@ function declared(schema: JsonSchema, isAdmin = false): object {
   }
 }
 
-export const liveFunctions = (isAdmin: boolean): Declared[] => [
+export const liveFunctions = (
+  isAdmin: boolean,
+  hidden: string[] = []
+): Declared[] => [
   ...commandsFor(isAdmin).map((id): Declared => {
     const schema = schemaOf(id)
     return {
       name: id,
       description: COMMANDS[id].about,
       ...(Object.keys(schema.properties ?? {}).length
-        ? { parameters: declared(schema, isAdmin) }
+        ? { parameters: declared(schema, isAdmin, hidden) }
         : {}),
     }
   }),

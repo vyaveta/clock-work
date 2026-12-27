@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server"
 import z from "zod"
 import { YOUTUBE_ID } from "@/features/youtube/config"
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init"
+import { createTRPCRouter, pageProcedure } from "@/trpc/init"
 import { PROVIDER_IDS } from "../ai-providers"
 import { addDays, isDay, isPlausibleToday, localDay } from "../lib/dates"
 import { ROADMAP_LIMITS } from "../lib/roadmap"
@@ -20,7 +20,7 @@ const CODES = {
   429: "TOO_MANY_REQUESTS",
 } as const
 
-const procedure = protectedProcedure.use(async ({ next }) => {
+const procedure = pageProcedure("/campaigns/learning").use(async ({ next }) => {
   const result = await next()
   if (!result.ok && result.error.cause instanceof LearningError) {
     const { status, message } = result.error.cause

@@ -266,7 +266,7 @@ The program itself is in npm's cache, in the folder `_npx`. Node.js can stay, or
 
 ### While developing
 
-`npm run dev:all` starts the app, Inngest and the program together. The first time, the program asks for a code: get one at [localhost:3000/settings](http://localhost:3000/settings#computers) under **Your computers**. On its own:
+`npm run dev:all` starts the app, Inngest and the program together. The first time, the program asks for a code: get one at [localhost:3000/settings/computers](http://localhost:3000/settings/computers) under **Your computers**. On its own:
 
 ```powershell
 npm run computer connect <CODE>

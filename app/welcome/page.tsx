@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import { redirect } from "next/navigation"
 import { WelcomeForm } from "@/features/welcome/components/welcome-form"
-import { homeOf } from "@/features/welcome/lib/focus"
-import { focusOf } from "@/features/welcome/server/focus"
+import { sidebarOf } from "@/features/sidebar/server/sidebar"
+import { openFocuses } from "@/features/welcome/lib/focus"
 import { requireAuth } from "@/lib/auth-utils"
 
 export const metadata: Metadata = { title: "Welcome" }
@@ -11,8 +11,8 @@ export const metadata: Metadata = { title: "Welcome" }
 /** Asked once, after the first sign-in. From then on the answer is changed in Settings. */
 export default async function WelcomePage() {
   const { user } = await requireAuth()
-  const focus = await focusOf(user.id)
-  if (focus) redirect(homeOf(focus))
+  const { focus, home, isAdmin, hidden } = await sidebarOf(user.id)
+  if (focus) redirect(home)
   return (
     <main className="flex min-h-svh items-center justify-center bg-muted p-4 py-10 md:p-10">
       <div className="flex w-full max-w-lg flex-col gap-8">
@@ -36,7 +36,7 @@ export default async function WelcomePage() {
             it in Settings at any time.
           </p>
         </header>
-        <WelcomeForm />
+        <WelcomeForm choices={openFocuses(isAdmin ? [] : hidden)} />
       </div>
     </main>
   )

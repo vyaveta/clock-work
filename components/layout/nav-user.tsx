@@ -10,6 +10,7 @@ import {
     LaptopIcon,
     LogOutIcon,
     MoonIcon,
+    PanelLeftIcon,
     Settings2Icon,
     SunIcon,
     SunMoonIcon,
@@ -123,6 +124,9 @@ export function NavUser({ user, isAdmin }: { user: SidebarUser; isAdmin: boolean
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                                 <Link href="/settings" onClick={closeOnPhone}><Settings2Icon />Settings</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                                <Link href="/settings/sidebar" onClick={closeOnPhone}><PanelLeftIcon />Customise sidebar</Link>
                             </DropdownMenuItem>
                             <DropdownMenuSub>
                                 <DropdownMenuSubTrigger><SunMoonIcon />Theme</DropdownMenuSubTrigger>

@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import z from "zod";
 import prisma from "@/lib/db";
 import { NodeType } from "@/lib/generated/prisma/enums";
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import { createTRPCRouter, pageProcedure } from "@/trpc/init";
 import { LINKS_PER_CHECK, MAX_LINK_CHARS, directLink, parseLinks } from "../lib/links";
 import { MAX_ASSETS, MAX_CAPTION, MAX_FOLDERS, MAX_FOLDER_NAME, MAX_NAME, MAX_STORAGE_BYTES } from "../lib/limits";
 import { createFolder, deleteFolder, listFolders, renameFolder } from "./folders";
@@ -33,13 +33,13 @@ async function checkLink(link: string): Promise<CheckedLink> {
 
 export const assetsRouter = createTRPCRouter({
     /** The assets, newest first, the folders, and what an account may keep. */
-    list: protectedProcedure.query(async ({ ctx }) => ({
+    list: pageProcedure("/assets", "/workflows").query(async ({ ctx }) => ({
         assets: await listAssets(ctx.auth.user.id),
         folders: await listFolders(ctx.auth.user.id),
         limits: { assets: MAX_ASSETS, bytes: MAX_STORAGE_BYTES, folders: MAX_FOLDERS },
     })),
 
-    update: protectedProcedure
+    update: pageProcedure("/assets")
         .input(z.object({
             id: z.string(),
             name: z.string().max(MAX_NAME).optional(),
@@ -49,35 +49,35 @@ export const assetsRouter = createTRPCRouter({
         }))
         .mutation(({ ctx, input }) => told(updateAsset(ctx.auth.user.id, input.id, { name: input.name, caption: input.caption, folderId: input.folderId }))),
 
-    move: protectedProcedure
+    move: pageProcedure("/assets")
         .input(z.object({ ids: z.array(z.string()).min(1).max(MAX_ASSETS), folderId: z.string().nullable() }))
         .mutation(({ ctx, input }) => told(moveAssets(ctx.auth.user.id, input.ids, input.folderId))),
 
-    setUsed: protectedProcedure
+    setUsed: pageProcedure("/assets")
         .input(z.object({ id: z.string(), used: z.boolean() }))
         .mutation(({ ctx, input }) => told(setAssetUsed(ctx.auth.user.id, input.id, input.used))),
 
-    resetUsage: protectedProcedure.mutation(async ({ ctx }) => ({ reset: await resetUsage(ctx.auth.user.id) })),
+    resetUsage: pageProcedure("/assets").mutation(async ({ ctx }) => ({ reset: await resetUsage(ctx.auth.user.id) })),
 
-    remove: protectedProcedure
+    remove: pageProcedure("/assets")
         .input(z.object({ id: z.string() }))
         .mutation(({ ctx, input }) => told(removeAsset(ctx.auth.user.id, input.id))),
 
-    createFolder: protectedProcedure
+    createFolder: pageProcedure("/assets")
         .input(z.object({ name: z.string().max(MAX_FOLDER_NAME * 2) }))
         .mutation(({ ctx, input }) => told(createFolder(ctx.auth.user.id, input.name))),
 
-    renameFolder: protectedProcedure
+    renameFolder: pageProcedure("/assets")
         .input(z.object({ id: z.string(), name: z.string().max(MAX_FOLDER_NAME * 2) }))
         .mutation(({ ctx, input }) => told(renameFolder(ctx.auth.user.id, input.id, input.name))),
 
     /** The folder goes; what was in it stays, without a folder. */
-    deleteFolder: protectedProcedure
+    deleteFolder: pageProcedure("/assets")
         .input(z.object({ id: z.string() }))
         .mutation(({ ctx, input }) => told(deleteFolder(ctx.auth.user.id, input.id))),
 
     /** Looks at files in the person's own storage, a few at a time, for the Assets step's "Check links" button. */
-    checkLinks: protectedProcedure
+    checkLinks: pageProcedure("/assets")
         .input(z.object({ links: z.array(z.string().min(1).max(MAX_LINK_CHARS)).min(1).max(LINKS_PER_CHECK) }))
         .mutation(({ input }) => Promise.all(input.links.map(checkLink))),
 
@@ -85,7 +85,7 @@ export const assetsRouter = createTRPCRouter({
      * Which of a step's links have been used. Only fingerprints of links are kept, so they are matched with the links
      * in the step as it was last saved. `total` also counts links a variable gave.
      */
-    linkUses: protectedProcedure
+    linkUses: pageProcedure("/assets")
         .input(z.object({ nodeId: z.string().max(100) }))
         .query(async ({ ctx, input }) => {
             const userId = ctx.auth.user.id;
@@ -102,7 +102,7 @@ export const assetsRouter = createTRPCRouter({
             };
         }),
 
-    resetLinkUses: protectedProcedure
+    resetLinkUses: pageProcedure("/assets")
         .input(z.object({ nodeId: z.string().max(100) }))
         .mutation(async ({ ctx, input }) => ({ reset: await resetLinkUses(ctx.auth.user.id, input.nodeId) })),
 });

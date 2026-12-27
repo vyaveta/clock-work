@@ -462,24 +462,27 @@ export function ticking(words: Word[], scene: Scene): Understanding | null {
   return chosen && done(turn(chosen, !off))
 }
 
-const setting = (kind: Kind, name: string): Control => ({
-  kind,
-  name,
-  within: "",
-})
-/** What is set on the settings page. These can be asked for from anywhere: "turn on snap to grid". */
-export const SETTINGS: Control[] = [
-  setting("list", "Accent color"),
-  setting("list", "Font"),
-  setting("list", "Text size"),
-  setting("list", "Canvas background"),
-  setting("switch", "Reduce motion"),
-  setting("switch", "Snap to grid"),
-  setting("switch", "Show minimap"),
+const LOOKS_PAGE = "/settings"
+const EDITOR_PAGE = "/settings/editor"
+const setting = (
+  page: string,
+  kind: Kind,
+  name: string
+): Control & { page: string } => ({ page, kind, name, within: "" })
+/** What is set in Settings, and on which of its pages. It can be asked for from anywhere: "turn on snap to grid". */
+export const SETTINGS = [
+  setting(LOOKS_PAGE, "list", "Accent color"),
+  setting(LOOKS_PAGE, "list", "Font"),
+  setting(LOOKS_PAGE, "list", "Text size"),
+  setting(LOOKS_PAGE, "switch", "Reduce motion"),
+  setting(EDITOR_PAGE, "list", "Canvas background"),
+  setting(EDITOR_PAGE, "switch", "Snap to grid"),
+  setting(EDITOR_PAGE, "switch", "Show minimap"),
 ]
-const SETTINGS_PAGE = "/settings"
+const settingsPageOf = (name: string) =>
+  SETTINGS.find((one) => one.name === name)?.page ?? LOOKS_PAGE
 
-/** Something that is on the settings page, asked for from any page. */
+/** Something that is in Settings, asked for from any page. */
 export function inSettings(words: Word[], scene: Scene): Understanding | null {
   for (const reading of readings(words)) {
     const { step } = reading
@@ -489,8 +492,8 @@ export function inSettings(words: Word[], scene: Scene): Understanding | null {
     const steps: Step[] = [
       { do: "fill_in", with: { ...step.with, field: found.item.name } },
     ]
-    if (scene.path !== SETTINGS_PAGE)
-      steps.unshift({ do: "open_page", with: { page: SETTINGS_PAGE } })
+    const page = settingsPageOf(found.item.name)
+    if (scene.path !== page) steps.unshift({ do: "open_page", with: { page } })
     return { kind: "do", steps, sure: SURE }
   }
   return null

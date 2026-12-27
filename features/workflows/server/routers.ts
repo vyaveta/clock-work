@@ -2,7 +2,7 @@ import { generateSlug } from "random-word-slugs"
 
 import { TRPCError } from "@trpc/server";
 import prisma from "@/lib/db";
-import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
+import { createTRPCRouter, fieldError, pageProcedure } from "@/trpc/init";
 import { recountPopularity } from "@/features/explore/server/popularity";
 import { MAX_DESCRIPTION_LENGTH, MAX_TAGS, normalizeDescription, normalizeTags } from "@/features/explore/lib/sharing";
 import z from "zod";
@@ -21,7 +21,7 @@ import { limitMessage } from "@/features/executions/limits";
 
 export const workflowsRouter = createTRPCRouter({
     /** An empty workflow, with a made-up name unless it is given one. */
-    create: protectedProcedure.input(z.object({ name: z.string().trim().min(1).max(80).optional() }).optional()).mutation(({ ctx, input }) => {
+    create: pageProcedure("/workflows").input(z.object({ name: z.string().trim().min(1).max(80).optional() }).optional()).mutation(({ ctx, input }) => {
         return prisma.workFlow.create({
             data: {
                 name: input?.name ?? generateSlug(3),
@@ -37,7 +37,7 @@ export const workflowsRouter = createTRPCRouter({
         })
     }),
 
-    remove: protectedProcedure.
+    remove: pageProcedure("/workflows").
         input(z.object({ id: z.string() })).
         mutation(async ({ ctx, input }) => {
             const workflow = await prisma.workFlow.delete({
@@ -55,7 +55,7 @@ export const workflowsRouter = createTRPCRouter({
      * Who can see the workflow, and how Explore describes it. The first time it's made public it
      * gets its public address, which stays the same if it's made private and public again.
      */
-    updateSharing: protectedProcedure
+    updateSharing: pageProcedure("/workflows")
         .input(z.object({
             id: z.string(),
             isPublic: z.boolean(),
@@ -90,7 +90,7 @@ export const workflowsRouter = createTRPCRouter({
             })
         }),
 
-    updateName: protectedProcedure.input(z.object({ id: z.string(), name: z.string() })).
+    updateName: pageProcedure("/workflows").input(z.object({ id: z.string(), name: z.string() })).
         mutation(({ ctx, input }) => {
             return prisma.workFlow.update({
                 where: {
@@ -102,7 +102,7 @@ export const workflowsRouter = createTRPCRouter({
                 }
             })
         }),
-    update: protectedProcedure.input(z.object({
+    update: pageProcedure("/workflows").input(z.object({
         id: z.string(),
         nodes: z.array(
             z.object({
@@ -202,7 +202,7 @@ export const workflowsRouter = createTRPCRouter({
             return savedWorkflow
         }),
 
-    getOne: protectedProcedure.
+    getOne: pageProcedure("/workflows").
         input(z.object({ id: z.string() })).
         query(async ({ ctx, input }) => {
             const workflow = await prisma.workFlow.findUniqueOrThrow({
@@ -236,7 +236,7 @@ export const workflowsRouter = createTRPCRouter({
             return { ...workflow, nodes, edges }
         }),
 
-    getMany: protectedProcedure
+    getMany: pageProcedure("/workflows")
         .input(
             z.object({
                 page: z.number().int().min(1).optional().default(PAGINATION.DEFAULT_PAGE),
@@ -320,7 +320,7 @@ export const workflowsRouter = createTRPCRouter({
         }),
 
     /** Copies a workflow with all its nodes, settings and connections. */
-    duplicate: protectedProcedure.
+    duplicate: pageProcedure("/workflows").
         input(z.object({ id: z.string() })).
         mutation(async ({ ctx, input }) => {
             const source = await prisma.workFlow.findUniqueOrThrow({
@@ -363,7 +363,7 @@ export const workflowsRouter = createTRPCRouter({
         }),
 
 
-    execute: protectedProcedure.
+    execute: pageProcedure("/workflows").
         input(z.object({ id: z.string(), triggerNodeId: z.string() })).
         mutation(async ({ ctx, input }) => {
            const workflow = await prisma.workFlow.findUniqueOrThrow({

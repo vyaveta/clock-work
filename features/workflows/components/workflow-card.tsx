@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 import Link from "next/link"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { useRouter } from "next/navigation"
 import {
     ArrowUpRightIcon, CalendarClockIcon, ChevronRightIcon, CopyIcon, GitForkIcon, GlobeIcon, HistoryIcon, InboxIcon, Loader2Icon, MoreHorizontalIcon, PencilIcon, PlusIcon,
@@ -156,7 +157,9 @@ export function WorkflowCard({ workflow }: { workflow: WorkflowSummary }) {
                         <DropdownMenuItem onSelect={() => { dialogAfterMenu.current = "rename" }}><PencilIcon />Rename</DropdownMenuItem>
                         <DropdownMenuItem onSelect={copy}><CopyIcon />Duplicate</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => { dialogAfterMenu.current = "share" }}><Share2Icon />Share…</DropdownMenuItem>
-                        <DropdownMenuItem asChild><Link href={`/executions?source=${workflow.id}`}><HistoryIcon />Run history</Link></DropdownMenuItem>
+                        <WhenOpen page="/executions">
+                            <DropdownMenuItem asChild><Link href={`/executions?source=${workflow.id}`}><HistoryIcon />Run history</Link></DropdownMenuItem>
+                        </WhenOpen>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" onSelect={() => { dialogAfterMenu.current = "delete" }}><Trash2Icon />Delete</DropdownMenuItem>
                     </DropdownMenuContent>

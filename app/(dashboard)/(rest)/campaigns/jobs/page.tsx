@@ -1,7 +1,8 @@
 import Link from "next/link"
+import { WhenOpen } from "@/features/sidebar/components/sidebar-context"
 import { ArrowUpRight, IdCard, MailCheck, Workflow } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { requireAuth } from "@/lib/auth-utils"
+import { requirePage } from "@/lib/page-access"
 import { getCampaignOverview } from "@/features/campaigns/server/overview"
 import { getEmailQueue } from "@/features/campaigns/server/queue"
 import { getReplyTracker } from "@/features/campaigns/server/reply-watch"
@@ -31,7 +32,7 @@ function Stat({ label, value, hint }: { label: string; value: number; hint: stri
 }
 
 export default async function JobSearchCampaignPage() {
-  const session = await requireAuth()
+  const session = await requirePage("/campaigns/jobs")
   const [overview, sending, queue, replies] = await Promise.all([
     getCampaignOverview(session.user.id),
     getSendStatus(session.user.id),
@@ -63,17 +64,23 @@ export default async function JobSearchCampaignPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <AddJob credentials={credentials} resumeName={resume?.fileName ?? null} profile={overview.profile} />
-          <Button variant="outline" asChild>
-            <Link href="/campaigns/jobs/profile"><IdCard className="size-4" />Career profile</Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/workflows"><Workflow className="size-4" />Workflows</Link>
-          </Button>
-          <Button variant={draftsWaiting ? "default" : "outline"} asChild>
-            <Link href="/campaigns/jobs/prepared">
-              <MailCheck className="size-4" />Review drafts{draftsWaiting ? ` (${draftsWaiting})` : ""}
-            </Link>
-          </Button>
+          <WhenOpen page="/campaigns/jobs/profile">
+            <Button variant="outline" asChild>
+              <Link href="/campaigns/jobs/profile"><IdCard className="size-4" />Career profile</Link>
+            </Button>
+          </WhenOpen>
+          <WhenOpen page="/workflows">
+            <Button variant="outline" asChild>
+              <Link href="/workflows"><Workflow className="size-4" />Workflows</Link>
+            </Button>
+          </WhenOpen>
+          <WhenOpen page="/campaigns/jobs/prepared">
+            <Button variant={draftsWaiting ? "default" : "outline"} asChild>
+              <Link href="/campaigns/jobs/prepared">
+                <MailCheck className="size-4" />Review drafts{draftsWaiting ? ` (${draftsWaiting})` : ""}
+              </Link>
+            </Button>
+          </WhenOpen>
         </div>
       </header>
 

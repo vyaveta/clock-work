@@ -2,7 +2,7 @@ import { WorkflowsContainer, WorkflowsError, WorkflowsList, WorkflowsLoading } f
 import { workflowsParamsLoader } from '@/features/workflows/server/params-loader'
 import { prefetchWorkflows } from '@/features/workflows/server/prefetch'
 import { focusOf } from '@/features/welcome/server/focus'
-import { requireAuth } from '@/lib/auth-utils'
+import { requirePage } from '@/lib/page-access'
 import { HydrateClient } from '@/trpc/server'
 import { redirect } from 'next/navigation'
 import { SearchParams } from 'nuqs/server'
@@ -18,7 +18,7 @@ type Props = {
 
 const WorkFlows = async ({ searchParams }: Props) => {
 
-  const { user } = await requireAuth()
+  const { user } = await requirePage("/workflows")
 
   // Everyone used to start here, and accounts from then still do. They are asked what they came for once too, but not
   // in the middle of something, such as a search.

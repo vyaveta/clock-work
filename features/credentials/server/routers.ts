@@ -24,7 +24,7 @@ import { maskGithubToken } from "@/features/github/config";
 import { checkGithubToken } from "@/features/github/server/api";
 import { checkMetaApp } from "@/features/meta/server/graph";
 import { checkYoutubeKey } from "@/features/youtube/server/api";
-import { createTRPCRouter, fieldError, protectedProcedure } from "@/trpc/init";
+import { createTRPCRouter, fieldError, pageProcedure, protectedProcedure } from "@/trpc/init";
 import { checkCredential } from "./check-credential";
 import { checkKey } from "./check-key";
 import {
@@ -263,7 +263,7 @@ const needsUpdate = (error: unknown): never => {
 };
 
 export const credentialsRouter = createTRPCRouter({
-    create: protectedProcedure
+    create: pageProcedure("/credentials")
         .input(createInput)
         .mutation(async ({ ctx, input }) => {
             const userId = ctx.auth.user.id;
@@ -404,7 +404,7 @@ export const credentialsRouter = createTRPCRouter({
             }).catch(needsUpdate);
         }),
 
-    remove: protectedProcedure
+    remove: pageProcedure("/credentials")
         .input(z.object({ id: z.string() }))
         .mutation(({ ctx, input }) => {
             // Steps that used it keep their settings but lose the link; accounts connected through an app are removed.
@@ -415,7 +415,7 @@ export const credentialsRouter = createTRPCRouter({
         }),
 
     // Type is fixed after creation so nodes already using the credential stay valid.
-    update: protectedProcedure
+    update: pageProcedure("/credentials")
         .input(z.object({
             id: z.string(),
             name: nameSchema,
@@ -569,7 +569,7 @@ export const credentialsRouter = createTRPCRouter({
         }),
 
     // Asks the service whether a saved key still works. It costs nothing and uses nothing up.
-    check: protectedProcedure
+    check: pageProcedure("/credentials")
         .input(z.object({ id: z.string() }))
         .mutation(async ({ ctx, input }) => {
             const credential = await prisma.credential.findFirst({ where: { id: input.id, userId: ctx.auth.user.id }, select: { type: true, value: true, details: true } });
@@ -584,7 +584,7 @@ export const credentialsRouter = createTRPCRouter({
         }),
 
     // Posts a short message through a saved webhook, so it can be tried before any workflow uses it.
-    sendTest: protectedProcedure
+    sendTest: pageProcedure("/credentials")
         .input(z.object({ id: z.string() }))
         .mutation(async ({ ctx, input }) => {
             const credential = await prisma.credential.findFirst({ where: { id: input.id, userId: ctx.auth.user.id }, select: { type: true, value: true } });
@@ -594,7 +594,7 @@ export const credentialsRouter = createTRPCRouter({
         }),
 
     // The chats that wrote to a Telegram bot lately, so a chat number can be picked instead of dug out of Telegram.
-    telegramChats: protectedProcedure
+    telegramChats: pageProcedure("/credentials", "/workflows")
         .input(z.object({ id: z.string() }))
         .mutation(async ({ ctx, input }) => {
             const credential = await prisma.credential.findFirst({ where: { id: input.id, userId: ctx.auth.user.id, type: CredentialType.TELEGRAM_BOT }, select: { value: true } });
@@ -610,7 +610,7 @@ export const credentialsRouter = createTRPCRouter({
             return { chats: found.chats };
         }),
 
-    getOne: protectedProcedure
+    getOne: pageProcedure("/credentials")
         .input(z.object({ id: z.string() }))
         .query(async ({ ctx, input }) => {
             const credential = await prisma.credential.findFirst({
@@ -640,7 +640,7 @@ export const credentialsRouter = createTRPCRouter({
             };
         }),
 
-    getMany: protectedProcedure
+    getMany: pageProcedure("/credentials")
         .input(z.object({
             page: z.number().int().min(1).optional().default(PAGINATION.DEFAULT_PAGE),
             pageSize: z
@@ -704,7 +704,7 @@ export const credentialsRouter = createTRPCRouter({
         }),
 
     // How many of each kind they have, to show beside the services when adding another.
-    owned: protectedProcedure.query(({ ctx }) => countOwned(ctx.auth.user.id)),
+    owned: pageProcedure("/credentials").query(({ ctx }) => countOwned(ctx.auth.user.id)),
 
     getByType: protectedProcedure
         .input(z.object({ type: z.enum(CredentialType) }))

@@ -33,8 +33,8 @@ export const POST = pikaRoute(async (userId, request) => {
       model,
       voice: liveVoice(voice),
       instructions: livePrompt(view, language),
-      functions: liveFunctions(view.admin),
+      functions: liveFunctions(view.admin, view.hidden),
     })
   )
   return Response.json(door, { headers: { "Cache-Control": "no-store" } })
-})
+}, ["/pika"])

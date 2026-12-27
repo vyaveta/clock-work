@@ -49,6 +49,7 @@ import { levelOf, streakOf } from "@/features/quests/lib/game"
 import { dueOn, nextStep, overdue } from "@/features/quests/lib/quest"
 import { NO_DAY, readQuest, whenOf } from "@/features/quests/lib/quick-add"
 import { QUESTS_PAGE } from "@/features/quests/options"
+import { isHidden } from "@/features/sidebar/lib/hidden"
 import type { Board } from "@/features/quests/types"
 import {
   useExecuteWorkflow,
@@ -268,11 +269,14 @@ export function useRunner({
   setSpeech,
   isAdmin,
   home,
+  hidden,
 }: {
   setSpeech: (on: boolean) => void
   isAdmin: boolean
   /** The page that opens first for them. */
   home: string
+  /** Pages they can't open. */
+  hidden: string[]
 }) {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -325,11 +329,13 @@ export function useRunner({
         return asking ?? goOn()
       }
 
-      const open = (href: string, say: string) =>
-        leaving(() => {
-          goTo(href)
-          return { say }
-        })
+      const open = async (href: string, say: string): Promise<Outcome> =>
+        isHidden(href, hidden)
+          ? failed("That page isn't available here.")
+          : leaving(() => {
+              goTo(href)
+              return { say }
+            })
 
       /** Opens a workflow and waits for its canvas. Null when that takes too long. */
       const openCanvas = async (
@@ -1448,6 +1454,7 @@ export function useRunner({
     [
       client,
       execute,
+      hidden,
       home,
       isAdmin,
       queryClient,
