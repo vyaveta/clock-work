@@ -180,6 +180,29 @@ export type ExplainReview = {
   followUp: string
 }
 
+/** One question of a one-on-one with Pika and what was answered. An empty answer is "I don't know". */
+/** Something that was said in a one-on-one. */
+export type VivaLine = { who: "you" | "pika"; text: string }
+export type VivaTurn = { question: string; answer: string }
+
+/** What Pika asks next, and what it says first about the answer before. No marks are given until the end. */
+export type VivaQuestion = { reaction: string; question: string }
+
+/** The result of a one-on-one, kept with the topic's notes. Marks are out of 10. */
+export type VivaReport = {
+  id: string
+  score: number
+  summary: string
+  answers: (VivaTurn & { score: number; feedback: string; better: string })[]
+  strengths: string[]
+  /** What they got wrong, each with what is right. Reports from before this was kept have none. */
+  mistakes?: string[]
+  improvements: string[]
+  nextSteps: string[]
+  model: string
+  createdAt: string
+}
+
 export type ChatTurn = { role: "you" | "tutor"; text: string }
 
 /** A YouTube video saved to a topic, and how far it has been watched. Times are in seconds. */

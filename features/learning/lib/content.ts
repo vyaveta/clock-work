@@ -1,4 +1,10 @@
-import type { ExplainReview, Lesson, Quiz, SearchKind } from "../types"
+import type {
+  ExplainReview,
+  Lesson,
+  Quiz,
+  SearchKind,
+  VivaReport,
+} from "../types"
 import { clampInt, clean } from "./roadmap"
 
 /** Holding the AI's lessons, quizzes and verdicts to size and shape before they are saved or shown. Pure. */
@@ -120,5 +126,59 @@ export function toExplainReview(raw: {
     strengths: list(raw.strengths, 500, 4),
     gaps: list(raw.gaps, 500, 4),
     followUp: block(raw.followUp, 600),
+  }
+}
+
+const mark = (value: unknown) => {
+  const score = Number(value)
+  return score > 0 ? Math.min(10, Math.round(score)) : 0
+}
+
+/**
+ * The report of a one-on-one, or null when the AI marked nothing. The overall mark is the average of the answers', so it
+ * can't disagree with them, and a question that wasn't answered gets nothing whatever the AI says.
+ */
+export function toVivaReport(
+  raw: {
+    summary: string
+    answers: {
+      question: string
+      answer: string
+      score: number
+      feedback: string
+      better: string
+    }[]
+    strengths: string[]
+    mistakes: string[]
+    improvements: string[]
+    nextSteps: string[]
+  },
+  made: { id: string; model: string; createdAt: string }
+): VivaReport | null {
+  const answers = (Array.isArray(raw.answers) ? raw.answers : [])
+    .map((item) => {
+      const answer = block(item.answer, 2000)
+      return {
+        question: block(item.question, 800),
+        answer,
+        score: answer ? mark(item.score) : 0,
+        feedback: block(item.feedback, 800),
+        better: block(item.better, 1200),
+      }
+    })
+    .filter((item) => item.question)
+    .slice(0, 12)
+  if (!answers.length) return null
+  return {
+    ...made,
+    score: Math.round(
+      answers.reduce((sum, item) => sum + item.score, 0) / answers.length
+    ),
+    summary: block(raw.summary, 1200),
+    answers,
+    strengths: list(raw.strengths, 500, 5),
+    mistakes: list(raw.mistakes, 500, 6),
+    improvements: list(raw.improvements, 500, 5),
+    nextSteps: list(raw.nextSteps, 500, 4),
   }
 }

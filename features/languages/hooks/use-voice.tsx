@@ -13,11 +13,11 @@ import {
 import { hushMusic } from "@/features/music/components/music-player"
 import { audioContext } from "@/features/pika/client/audio"
 import {
-  canSpeak,
   deviceVoices,
   isSilent,
   onDeviceVoices,
   sayInBrowser,
+  voicesReady,
 } from "@/features/pika/client/browser-voice"
 import { hurdleOf } from "@/features/pika/client/hurdle"
 import { stopPika, usePikaState } from "@/features/pika/client/session"
@@ -89,19 +89,6 @@ export function useDeviceVoices(language: Language) {
     [known, language]
   )
 }
-
-/** Some browsers only know their voices a moment after they were asked. */
-const voicesReady = () =>
-  new Promise<void>((resolve) => {
-    if (!canSpeak() || deviceVoices().length) return resolve()
-    const done = () => {
-      clearTimeout(waiting)
-      forget()
-      resolve()
-    }
-    const waiting = setTimeout(done, 1200)
-    const forget = onDeviceVoices(done)
-  })
 
 /** The services set up for Pika that can speak a language, each with a voice that does. */
 export const speakers = ({ settings, keys, statuses }: Setup, speech: string) =>

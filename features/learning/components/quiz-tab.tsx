@@ -61,6 +61,7 @@ export function QuizTab({
     onSuccess: ({ quiz: written }) => {
       queryClient.setQueryData(contentKey, (old) => ({
         lesson: old?.lesson ?? null,
+        vivas: old?.vivas ?? [],
         quiz: written,
       }))
     },

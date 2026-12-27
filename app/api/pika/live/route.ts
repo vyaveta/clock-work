@@ -4,19 +4,16 @@ import {
   livePrompt,
   viewShape,
 } from "@/features/pika/lib/prompt"
-import { openLive } from "@/features/pika/server/live"
+import { liveVoice, openLive } from "@/features/pika/server/live"
 import {
   pikaRoute,
   readInput,
   slotShape,
   withService,
 } from "@/features/pika/server/route"
-import { serviceFor } from "@/features/pika/services"
 import { LANGUAGE } from "@/features/pika/settings"
 
 export const maxDuration = 30
-
-const VOICES = serviceFor("live", "gemini")!.voices as { id: string }[]
 
 const input = slotShape.extend({
   voice: z.string().max(40).nullable(),
@@ -34,7 +31,7 @@ export const POST = pikaRoute(async (userId, request) => {
     openLive({
       key: key.value,
       model,
-      voice: VOICES.find((item) => item.id === voice)?.id ?? VOICES[0].id,
+      voice: liveVoice(voice),
       instructions: livePrompt(view, language),
       functions: liveFunctions(view.admin),
     })

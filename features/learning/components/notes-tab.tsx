@@ -5,17 +5,21 @@ import { useMutation } from "@tanstack/react-query"
 import { Textarea } from "@/components/ui/textarea"
 import { useTRPC } from "@/trpc/client"
 import { PLAN_LIMITS } from "../options"
-import type { LearningPlan, Topic } from "../types"
+import type { LearningPlan, Topic, VivaReport } from "../types"
 import { saving, type Keep } from "./use-plan"
+import { VivaNotes } from "./viva-report"
 
-/** The person's own notes on a topic, saved as they write. */
+/** The person's own notes on a topic, saved as they write, and Pika's from their one-on-ones. */
 export function NotesTab({
   plan,
   topic,
+  reports,
   keep,
 }: {
   plan: LearningPlan
   topic: Topic
+  /** Pika's, oldest first. */
+  reports: VivaReport[]
   keep: Keep
 }) {
   const trpc = useTRPC()
@@ -75,6 +79,7 @@ export function NotesTab({
                 ? "Saved"
                 : ""}
       </p>
+      <VivaNotes reports={reports} />
     </div>
   )
 }

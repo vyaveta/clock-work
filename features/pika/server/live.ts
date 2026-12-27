@@ -1,6 +1,13 @@
 import "server-only"
 import { fail } from "../lib/chain"
+import { serviceFor } from "../services"
 import { call, type Fetcher } from "./failure"
+
+const VOICES = serviceFor("live", "gemini")!.voices as { id: string }[]
+
+/** The voice someone picked, or the usual one where that is gone. */
+export const liveVoice = (picked: string | null) =>
+  VOICES.find((voice) => voice.id === picked)?.id ?? VOICES[0].id
 
 const MINUTE = 60_000
 /** Google allows up to 30 minutes on one token. */

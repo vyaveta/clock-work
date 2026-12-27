@@ -11,7 +11,8 @@ const AppHeader = ({ signedIn = false }: { signedIn?: boolean }) => {
       <SidebarTrigger className='-ml-1' />
       <Separator orientation='vertical' className='mr-1 data-[orientation=vertical]:h-4' />
       <AppBreadcrumbs />
-      <div className='ml-auto flex shrink-0 items-center gap-2'>
+      {/* On the left, room for the focus music's button, which floats there until it is dragged somewhere else. */}
+      <div className='ml-auto flex shrink-0 items-center gap-2 sm:pl-16 lg:pl-42'>
         {signedIn && <PikaButton />}
         <NotificationBell signedIn={signedIn} />
         <ThemeToggle />

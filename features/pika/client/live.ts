@@ -40,6 +40,12 @@ export type LiveTalk = {
   say: (words: string) => void
   end: () => void
 }
+export type LiveCall = LiveTalk & {
+  /** The microphone stays open, but only silence is sent. */
+  mute: (on: boolean) => void
+}
+/** What the server gives for one conversation. */
+export type Door = { token: string; model: string }
 
 type Call = { id?: string; name?: string; args?: unknown }
 type Told = {
@@ -80,11 +86,20 @@ function closing(code: number, reason: string): Failure {
   return { reason: "busy", message: "The connection to Gemini Live was lost." }
 }
 
-export function talkLive(
+/** Pika's usual conversation, about the page someone is on. */
+export const talkLive = (
   link: Link,
   { view, language }: { view: View; language: string },
   watch: LiveWatch
-): LiveTalk {
+): LiveTalk =>
+  callLive((signal) => askForLive(link, view, language, signal), watch)
+
+export function callLive(
+  askForDoor: (signal: AbortSignal) => Promise<Door>,
+  watch: LiveWatch,
+  /** Said to Pika as soon as it is there, for a conversation it begins. */
+  opener = ""
+): LiveCall {
   const opening = new AbortController()
   const player = new Player()
   let socket: WebSocket | null = null
@@ -92,6 +107,7 @@ export function talkLive(
   let level = 0
   let ready = false
   let over = false
+  let muted = false
   /** When something was last said, by either. */
   let active = Date.now()
 
@@ -148,6 +164,7 @@ export function talkLive(
       ready = true
       clearTimeout(starting)
       watch.onPhase("listening")
+      if (opener) send({ realtimeInput: { text: opener } })
     }
     const content = told.serverContent
     if (content) {
@@ -194,11 +211,13 @@ export function talkLive(
     let resampler: Resampler | null = null
     // Both at once: asking for the microphone may take the person a moment.
     const [door, opened] = await Promise.all([
-      askForLive(link, view, language, opening.signal),
+      askForDoor(opening.signal),
       openMic((samples, rate) => {
-        level = loudness(samples)
+        level = muted ? 0 : loudness(samples)
         resampler ??= new Resampler(rate)
         const pcm = toPcm16(resampler.push(samples))
+        // Silence, and not nothing: that is how it knows that a sentence is over.
+        if (muted) pcm.fill(0)
         // On a slow line, sound that is late already is better left out.
         if (!ready || !socket || socket.bufferedAmount > 200_000) return
         send({
@@ -249,6 +268,9 @@ export function talkLive(
       send({ realtimeInput: { text: words } })
     },
     end: () => finish(null),
+    mute(on) {
+      muted = on
+    },
   }
 }
 
