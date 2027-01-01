@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "computer": "tsx worker/main.ts --app http://localhost:3000",
     "computer:build": "node worker/build.mjs",
+    "test:money": "node --conditions=react-server --import tsx --test \"features/money/**/*.test.ts\"",
     "test:scraper": "node --conditions=react-server --import tsx --test \"features/executions/components/job-scraper/**/*.test.ts\" \"worker/b*.test.ts\"",
     "test:computers": "node --conditions=react-server --import tsx --test --test-timeout=30000 \"features/computers/**/*.test.ts\" \"worker/serve.test.ts\"",
     "test:live-browser": "node --conditions=react-server --import tsx --test --test-timeout=60000 \"features/live-browser/**/*.test.ts\" \"worker/live/*.test.ts\"",
@@ -30,6 +31,7 @@
     "test:welcome": "node --import tsx --test \"features/welcome/*.test.ts\"",
     "test:sidebar": "node --import tsx --test \"features/sidebar/*.test.ts\" && node --conditions=react-server --import tsx --test --test-timeout=60000 \"features/sidebar/server/*.test.ts\"",
     "test:quests": "node --conditions=react-server --import tsx --test \"features/quests/**/*.test.ts\"",
+    "test:keeper": "node --conditions=react-server --import tsx --test \"features/keeper/**/*.test.ts\"",
     "test:files": "node --import tsx --test \"features/documents/*.test.ts\" && node --conditions=react-server --import tsx --test \"features/documents/server/*.test.ts\"",
     "test:codebases": "node --import tsx --test \"features/codebases/*.test.ts\" && node --conditions=react-server --import tsx --test \"features/codebases/lib/*.test.ts\" \"features/codebases/server/*.test.ts\""
   },

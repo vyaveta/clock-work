@@ -4,6 +4,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs"
+import { COLLECTED, withoutKeys } from "./lib/sentry-report"
 
 Sentry.init({
   dsn: "https://b4123c116870ee09c89dabcdee2d1bad@o4512119528882176.ingest.de.sentry.io/4512119548346448",
@@ -11,7 +12,11 @@ Sentry.init({
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
   tracesSampleRate: 1,
 
+  beforeSend: withoutKeys,
+  beforeSendTransaction: withoutKeys,
+
   dataCollection: {
+    ...COLLECTED,
     // To disable sending user data and HTTP bodies, uncomment the lines below. For more info visit:
     // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#dataCollection
     // userInfo: false,

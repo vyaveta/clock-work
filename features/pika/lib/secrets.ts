@@ -10,18 +10,29 @@ function isKey(word: string) {
 }
 
 const NAME =
-  "(?:password|passcode|passphrase|pin code|api key|secret key|access token)"
-/** "Type hunter2 in the password", and "the password is hunter2". */
+  "(?:password|passwd|pwd|passcode|passphrase|pin code|pin|api key|secret key|access token)"
+/**
+ * "Type hunter2 in the password", "the password is hunter2", "my password for Goibibo is hunter2", and "hunter2 is my
+ * password".
+ */
 const SAID = [
   new RegExp(
     `\\b(?:type|enter|put|write|paste|fill)\\s+(?:in\\s+)?(.+?)\\s+(?:in|into|as|for|under)\\s+(?:\\S+\\s+){0,3}?${NAME}\\b`,
     "gi"
   ),
   new RegExp(`\\b${NAME}\\s*(?:field\\s+)?(?:is|to|with|:|=)\\s*(\\S+)`, "gi"),
+  new RegExp(
+    `\\b${NAME}\\s+(?:for|of|to|on|at|in)\\s+(?:\\S+\\s+){0,5}?\\S+?\\s*(?:\\bis|:|=)\\s+(\\S+)`,
+    "gi"
+  ),
+  new RegExp(
+    `(\\S+)\\s+is\\s+(?:my|the|our)\\s+(?:\\S+\\s+){0,3}?${NAME}\\b`,
+    "gi"
+  ),
 ]
 /** "Put my key in the API key field" has no key in it, and neither has "the password is wrong". */
 const PLAIN =
-  /^(?:(?:my|the|a|an|new|your|own|it|this|that|one|key|keys|password|token|text|something|nothing|not|wrong|incorrect|missing|empty|invalid|required|too|weak|rejected|be|in|on|for|of|work|working|use|add|change|reset|see|show|hide|where|what)[\s.,!?]*)+$/i
+  /^(?:(?:my|the|a|an|new|your|own|it|this|that|one|key|keys|password|token|text|something|nothing|not|wrong|incorrect|missing|empty|invalid|required|too|weak|rejected|be|in|on|for|of|work|working|use|add|change|reset|see|show|hide|where|what|whats|which|who|how|here|there|and|saved|stored|kept|safe|used|asked|needed)[\s.,!?]*)+$/i
 
 const HIDDEN = "(a password or key)"
 

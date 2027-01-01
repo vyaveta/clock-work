@@ -15,11 +15,13 @@ import {
     ListChecksIcon,
     MailCheckIcon,
     MailIcon,
+    MessageCircleIcon,
     MessageSquarePlusIcon,
     Settings2Icon,
     ShieldCheckIcon,
     UserCheckIcon,
     UserRoundIcon,
+    VaultIcon,
     WorkflowIcon,
     type LucideIcon,
 } from "lucide-react"
@@ -37,6 +39,7 @@ export type NavItem = { title: string; url: string; icon: LucideIcon; also?: str
  */
 export const WORKFLOWS: NavItem = { title: "Workflows", url: "/workflows", icon: WorkflowIcon }
 export const CREDENTIALS: NavItem = { title: "Credentials", url: "/credentials", icon: KeyRoundIcon }
+export const KEEPER: NavItem = { title: "Secret Keeper", url: "/secret-keeper", icon: VaultIcon }
 export const ASSETS: NavItem = { title: "Assets", url: "/assets", icon: ImagesIcon }
 export const EXECUTIONS: NavItem = { title: "Executions", url: "/executions", icon: HistoryIcon }
 export const EMAILS: NavItem = { title: "Sent emails", url: "/emails", icon: MailIcon }
@@ -66,6 +69,7 @@ export const DRAFTS: NavItem = { title: "Review drafts", url: "/campaigns/jobs/p
 export const CAREER: NavItem = { title: "Career profile", url: "/campaigns/jobs/profile", icon: IdCardIcon }
 export const QUEST_LIST: NavItem = { title: "Quests", url: "/campaigns/quests?tab=quests", tab: "quests", icon: ListChecksIcon }
 export const TIMELINE: NavItem = { title: "Timeline", url: "/campaigns/quests?tab=timeline", tab: "timeline", icon: CalendarDaysIcon }
+export const MONEY_CHAT: NavItem = { title: "Money chat", url: "/campaigns/money/chat", icon: MessageCircleIcon }
 
 /** What is at the bottom of the sidebar, under everything else, until someone moves it. */
 export const FOOT_PAGES: NavItem[] = [PIKA, SETTINGS]

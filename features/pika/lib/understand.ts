@@ -24,6 +24,7 @@ import { languages } from "./topics/languages"
 import { learning, readPlan, WHAT_TO_LEARN } from "./topics/learning"
 import { music, theme } from "./topics/music"
 import { pages, questions, search } from "./topics/pages"
+import { money } from "./topics/money"
 import { questGuide, quests, wish } from "./topics/quests"
 import {
   foldable,
@@ -83,6 +84,7 @@ function one(words: Word[], scene: Scene): Understanding {
     (inWindow || !scene.canvas
       ? onScreen(words, scene, inWindow || Boolean(scene.site))
       : null) ??
+    money(words) ??
     quests(words, scene) ??
     refusals(words) ??
     theme(words) ??
@@ -249,6 +251,7 @@ export function understand(sentence: string, scene: Scene): Understanding {
   if (needsCare(sentence)) return say(CARE_ANSWER)
   const steps =
     canPika(all) ??
+    money(words, all) ??
     questGuide(words) ??
     codeGuide(all) ??
     guides(words, scene) ??

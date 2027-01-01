@@ -22,7 +22,7 @@ Nothing is deleted. Each person's place for the page is kept, so it is back wher
 
 Admins still see and open every page. A hidden one has a crossed-out eye in their sidebar and a note at the top.
 
-Hiding a campaign hides its parts. Hiding **Explore** hides people's public profiles too, and hiding **Pika** turns the assistant off, while the voices inside Learning and Life Quests stay.
+Hiding a campaign hides its parts. Hiding **Explore** hides people's public profiles too, and hiding **Pika** turns the assistant off, while the voices inside Learning and Life Quests, and the Money chat, stay.
 
 ## What can't be hidden
 

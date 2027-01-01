@@ -19,6 +19,8 @@ export function AdminTabs() {
         { href: "/admin/payments", label: "Payments" },
         { href: "/admin/announcements", label: "What's new" },
         { href: "/admin/feedback", label: "Feedback", count: open, counted: "open" },
+        { href: "/admin/api", label: "API" },
+        { href: "/admin/documentation", label: "Documentation" },
     ]
 
     return (

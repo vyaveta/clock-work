@@ -2,7 +2,11 @@
 import { fail } from "../lib/chain"
 import { audioContext } from "./audio"
 
-export type Mic = { close: () => void }
+export type Mic = {
+  close: () => void
+  /** What the microphone hears, for whoever wants to keep it as a file. */
+  stream: MediaStream
+}
 
 const prepared = new WeakSet<AudioContext>()
 
@@ -62,6 +66,7 @@ export async function openMic(
     // Its output is silence, but a node that leads nowhere may not be run at all.
     node.connect(audio.destination)
     return {
+      stream,
       close() {
         node.port.onmessage = null
         source.disconnect()

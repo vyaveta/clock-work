@@ -42,6 +42,8 @@ import {
   tickItem,
 } from "@/features/quests/client/api"
 import { questsChanged } from "@/features/quests/client/board"
+import { tellSoon as tellMoney } from "@/features/money/client/told"
+import { CHAT_PAGE } from "@/features/money/options"
 import { tellSoon } from "@/features/quests/client/told"
 import { clockHere } from "@/features/quests/lib/clock"
 import { dayName } from "@/features/quests/lib/days"
@@ -945,6 +947,22 @@ export function useRunner({
                   ? "Let's look at it together, in Life Quests."
                   : "I'm listening. Tell me what is going on.",
                 tell: "The talk in Life Quests is open now, with what they said in it. An answer and quests to pick from come on that page. Tell them to look there.",
+              }
+            })
+          }
+
+          case "track_money": {
+            const { about } = step.with
+            return leaving(() => {
+              if (about) tellMoney(about)
+              // It goes on over there, and the panel would be in front of it.
+              shrinkPanel(true)
+              goTo(CHAT_PAGE)
+              return {
+                say: about
+                  ? "Let's look at it in Money."
+                  : "Tell me what you paid, or send me the screenshot.",
+                tell: "The chat in Money is open now, with what they said in it. The answer comes on that page. Tell them to look there.",
               }
             })
           }

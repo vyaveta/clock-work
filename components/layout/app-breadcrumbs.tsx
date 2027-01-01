@@ -24,6 +24,7 @@ type Crumb = { label: string; href?: string }
 const SECTIONS: Record<string, Crumb> = {
     workflows: { label: "Workflows", href: "/workflows" },
     credentials: { label: "Credentials", href: "/credentials" },
+    "secret-keeper": { label: "Secret Keeper", href: "/secret-keeper" },
     executions: { label: "Executions", href: "/executions" },
     emails: { label: "Sent emails", href: "/emails" },
     browser: { label: "Browser", href: "/browser" },
@@ -61,7 +62,9 @@ function trailFor([section, second, third, fourth]: string[], names: Names): Cru
         case "admin":
             if (second === "feedback") return [root, { label: "Feedback" }]
             if (second === "announcements") return [root, { label: "What's new" }]
+            if (second === "documentation") return [root, { label: "Documentation", href: "/admin/documentation" }]
             if (second === "pages") return [root, { label: "Pages" }]
+            if (second === "api") return [root, { label: "API" }]
             return second === "payments" ? [root, { label: "Payments" }] : [root]
         case "settings": {
             const part = SETTINGS_PARTS.find(({ href }) => href === `/settings/${second}`)

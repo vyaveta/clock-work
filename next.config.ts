@@ -31,12 +31,17 @@ const nextConfig: NextConfig = {
   // every Code step fails in a production build, though not in development (documentation/CODE_NODE.md).
   serverExternalPackages: ["quickjs-emscripten-core", "@jitl/quickjs-singlefile-mjs-release-sync"],
   // So it is read from disk while running. This makes sure its files are on the deployed server.
-  outputFileTracingIncludes: Object.fromEntries(["/api/inngest", "/api/trpc/**/*"].map((route) => [route, [
+  outputFileTracingIncludes: {
+    // The admins' Documentation page reads these from disk as well.
+    "/admin/documentation": ["./documentation/*.md", "./README.md"],
+    "/admin/documentation/**/*": ["./documentation/*.md", "./README.md"],
+    ...Object.fromEntries(["/api/inngest", "/api/trpc/**/*"].map((route) => [route, [
     "./features/executions/components/code/sandbox-worker.mjs",
     "./node_modules/quickjs-emscripten-core/**/*",
     "./node_modules/@jitl/quickjs-singlefile-mjs-release-sync/**/*",
     "./node_modules/@jitl/quickjs-ffi-types/**/*",
-  ]])),
+    ]])),
+  },
 }
 
 export default withSentryConfig(nextConfig, {

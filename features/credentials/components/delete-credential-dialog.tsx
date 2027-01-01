@@ -21,7 +21,7 @@ function usage(steps: number, workflows: number, type: CredentialType) {
 }
 
 /** Asks before deleting, says what stops working, and stays open until the credential is gone. */
-export function DeleteCredentialDialog({ credential, steps, pika = false, files = 0, quests = false, codebases = false, workflows, pages, profiles, open, onOpenChange, onDeleted }: {
+export function DeleteCredentialDialog({ credential, steps, pika = false, files = 0, quests = false, codebases = false, keeper = false, money = false, workflows, pages, profiles, open, onOpenChange, onDeleted }: {
     credential: { id: string; name: string; type: CredentialType }
     steps: number
     /** Pika uses it. */
@@ -32,6 +32,10 @@ export function DeleteCredentialDialog({ credential, steps, pika = false, files 
     quests?: boolean
     /** Their codebases are kept in this database. */
     codebases?: boolean
+    /** Their Secret Keeper vault is in this database. */
+    keeper?: boolean
+    /** Their payments are kept in this database. */
+    money?: boolean
     workflows: number
     /** Pages connected through a Meta app. */
     pages: number
@@ -66,7 +70,9 @@ export function DeleteCredentialDialog({ credential, steps, pika = false, files 
                                     {quests && <p>Your life quests are in it. You can&apos;t open them any more, and they don&apos;t remind you.</p>}
                                     {files > 0 && <p>Pika can&apos;t read the {plural(files, "file")} in it any more.</p>}
                                     {codebases && <p>Your codebases are in it. You can&apos;t open them any more.</p>}
-                                    <p>{quests || files || codebases ? "Everything stays in your database, and is back when you save its connection URL again." : "Nothing of Clock Work is kept in it."}</p>
+                                    {money && <p>Your payments are in it, with their screenshots and your chats with Pika. You can&apos;t open them any more.</p>}
+                                    {keeper && <p>Your Secret Keeper vault is in it. You can&apos;t open it any more.</p>}
+                                    <p>{quests || files || codebases || keeper || money ? "Everything stays in your database, and is back when you save its connection URL again." : "Nothing of Clock Work is kept in it."}</p>
                                 </>
                                 : <p>{steps > 0 ? usage(steps, workflows, credential.type) : "No step uses it."}</p>}
                             {pika && <p>Pika uses it too, and moves on to the next service in your list.</p>}

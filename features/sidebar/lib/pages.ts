@@ -13,7 +13,9 @@ import {
   FEEDBACK,
   FILES,
   FOOT_PAGES,
+  KEEPER,
   LANGUAGES,
+  MONEY_CHAT,
   NOTIFICATIONS,
   OTHERS,
   PIKA,
@@ -32,12 +34,14 @@ const PARTS = [
   CAREER,
   QUEST_LIST,
   TIMELINE,
+  MONEY_CHAT,
 ]
 
 /** What someone can put in their sidebar. A page is known by its address, which is what gets saved. */
 export const pagesOf = (isAdmin: boolean): NavItem[] => [
   ...WORKSPACE,
   APPROVALS,
+  KEEPER,
   ...CAMPAIGNS,
   ...PARTS,
   EXPLORE,
@@ -65,6 +69,10 @@ export const HIDEABLE: { page: NavItem; also?: string }[] = [
     page: APPROVALS,
     also: "Links in approval emails keep working, so no workflow gets stuck.",
   },
+  {
+    page: KEEPER,
+    also: "Vaults stay as they are, in people's own databases.",
+  },
   ...CAMPAIGNS.flatMap(({ url }) => {
     const parts = PARTS.filter((part) => !part.tab && part.url.startsWith(url))
     return [
@@ -80,7 +88,7 @@ export const HIDEABLE: { page: NavItem; also?: string }[] = [
   { page: EXPLORE, also: "People's public profiles too." },
   {
     page: PIKA,
-    also: "The assistant itself too: its button, its panel and its answers. Voices inside Learning and Life Quests stay.",
+    also: "The assistant itself too: its button, its panel and its answers. Voices inside Learning and Life Quests stay, and so does the chat in Money.",
   },
   {
     page: NOTIFICATIONS,

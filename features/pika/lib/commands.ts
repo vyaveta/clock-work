@@ -269,6 +269,15 @@ export const COMMANDS = define({
     examples: ["Mark call the dentist as done"],
     asksFirst: true,
   },
+  track_money: {
+    about:
+      "Write down something they paid, or find out what they paid: to the dentist, for rent, when, how much is left. It opens the chat in Money, where you have all of it, and where they can send screenshots of payments. `about`: what they said, in their words.",
+    input: z.object({ about: text(1000).optional() }),
+    examples: [
+      "I paid the dentist 500 today",
+      "Did I pay the rent for June?",
+    ],
+  },
   open_file: {
     about:
       "Open one of the PDFs or Word files they gave you to read, to talk about it one on one. Without a name: the one file they have, or the page with all of them, where new ones are added. `start` begins right away: explain all of it simply, give its key points, or quiz them on it.",
@@ -292,7 +301,7 @@ export const COMMANDS = define({
   },
   show_guide: {
     about:
-      "Show how to set something up, step by step: neon (a free database of their own, for quests, files and codebases, the easiest way), supabase (the same at Supabase), files (talking with you about a PDF or Word file), codebases (understanding code), quests (Life Quests), ai (connecting a free AI), computer (their own, for job searches). Use it whenever they ask how to do one of these.",
+      "Show how to set something up, step by step: neon (a free database of their own, for quests, payments, files and codebases, the easiest way), supabase (the same at Supabase), files (talking with you about a PDF or Word file), codebases (understanding code), quests (Life Quests), money (keeping track of payments), ai (connecting a free AI), computer (their own, for job searches). Use it whenever they ask how to do one of these.",
     input: z.object({
       topic: z.enum(Object.keys(GUIDES) as [GuideId, ...GuideId[]]),
     }),

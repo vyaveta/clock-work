@@ -390,6 +390,17 @@ describe("life quests", () => {
     "set a reminder": "ask add_quest.what",
     // These are for a workflow.
     "remind me when I get an email from my boss": "unknown",
+    "I paid the dentist 500 today": "track_money I paid the dentist 500 today",
+    "just paid 12000 for rent": "track_money just paid 12000 for rent",
+    "did I pay the rent for June?": "track_money did I pay the rent for June",
+    "how much have I paid the dentist":
+      "track_money how much have I paid the dentist",
+    "how much do i still owe the dentist":
+      "track_money how much do i still owe the dentist",
+    "how do I keep track of payments?": "show_guide money",
+    // Something to do, and not something done.
+    "remind me to pay the rent on the 5th":
+      "add_quest pay the rent on the 5th",
     "help me plan my week": "plan_life help me plan my week",
     "help me plan my semester, I have three exams in March":
       "plan_life help me plan my semester, I have three exams in March",

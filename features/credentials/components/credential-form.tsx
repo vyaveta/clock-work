@@ -8,7 +8,7 @@ import { TRPCClientError } from "@trpc/client"
 import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form"
 import z from "zod"
 import {
-    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, FileTextIcon, FolderCodeIcon, Loader2Icon, ScrollTextIcon, SendIcon, ShieldCheckIcon, SparklesIcon, Trash2Icon,
+    ArrowLeftIcon, ArrowUpRightIcon, CheckCircle2Icon, ChevronDownIcon, EyeIcon, EyeOffIcon, FileTextIcon, FolderCodeIcon, Loader2Icon, ScrollTextIcon, VaultIcon, WalletIcon, SendIcon, ShieldCheckIcon, SparklesIcon, Trash2Icon,
     TriangleAlertIcon, WorkflowIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -30,6 +30,10 @@ import { LINKEDIN_CALLBACK_PATH, LinkedInSetupSteps, SIGN_IN_LIMIT_NOTE } from "
 import { GuideSteps } from "@/features/pika/components/guide"
 import { useFilesIn } from "@/features/documents/hooks/use-files-in"
 import { useCodebasesIn } from "@/features/codebases/hooks/use-codebases-in"
+import { useKeeperIn } from "@/features/keeper/hooks/use-keeper-in"
+import { KEEPER_PAGE } from "@/features/keeper/options"
+import { useMoneyIn } from "@/features/money/hooks/use-money-in"
+import { MONEY_PAGE } from "@/features/money/options"
 import { useQuestsIn } from "@/features/quests/hooks/use-quests-in"
 import { QUESTS_PAGE } from "@/features/quests/options"
 import { usePikaUses } from "@/features/pika/hooks/use-pika-uses"
@@ -924,6 +928,8 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
     const files = useFilesIn(credential)
     const hasQuests = useQuestsIn(credential)
     const hasCodebases = useCodebasesIn(credential)
+    const hasKeeper = useKeeperIn(credential)
+    const hasMoney = useMoneyIn(credential)
     const check = useKeyCheck(credential.id)
 
     const form = useForm<FormValues>({
@@ -1011,6 +1017,20 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                                         <ScrollTextIcon className="size-4 shrink-0 text-muted-foreground" />
                                         <span className="min-w-0 flex-1 truncate">Your life quests</span>
                                         <span className="shrink-0 text-xs text-muted-foreground">{hasQuests ? "in here" : "not in here"}</span>
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href={MONEY_PAGE} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
+                                        <WalletIcon className="size-4 shrink-0 text-muted-foreground" />
+                                        <span className="min-w-0 flex-1 truncate">Your payments</span>
+                                        <span className="shrink-0 text-xs text-muted-foreground">{hasMoney ? "in here" : "not in here"}</span>
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href={KEEPER_PAGE} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors -mx-2 hover:bg-muted">
+                                        <VaultIcon className="size-4 shrink-0 text-muted-foreground" />
+                                        <span className="min-w-0 flex-1 truncate">Your Secret Keeper vault</span>
+                                        <span className="shrink-0 text-xs text-muted-foreground">{hasKeeper ? "in here" : "not in here"}</span>
                                     </Link>
                                 </li>
                                 <li>
@@ -1158,6 +1178,8 @@ function EditCredential({ credential }: { credential: SavedCredential }) {
                 pika={pika.length > 0}
                 files={files}
                 quests={hasQuests}
+                keeper={hasKeeper}
+                money={hasMoney}
                 codebases={hasCodebases}
                 workflows={credential.workflows.length}
                 pages={credential.pages.length}
