@@ -2,7 +2,7 @@
  * A talk with Pika about someone's life: what the AI is told, and reading what it answers. Whatever it suggests is only
  * a suggestion. It is checked here, shown, and saved when the person says so. Pure.
  */
-import { extractJson } from "@/features/learning/lib/json"
+import { readLoosely } from "@/features/learning/lib/json"
 import {
   AREA_IDS,
   AREAS,
@@ -442,59 +442,6 @@ function changeIn(value: unknown, told: Quest[], today: string): Change[] {
   }
 }
 
-/** A line break inside a text is the commonest mistake: JSON wants it written as \n. */
-function mendBreaks(json: string) {
-  let inText = false
-  let mended = ""
-  for (let at = 0; at < json.length; at++) {
-    const char = json[at]
-    if (inText && char === "\\") {
-      mended += char + (json[++at] ?? "")
-      continue
-    }
-    if (char === '"') inText = !inText
-    mended +=
-      inText && char === "\n" ? "\\n" : inText && char < " " ? " " : char
-  }
-  return mended
-}
-
-/** Closes what an answer that was cut off left open, without the piece it stopped in. */
-function closeUp(json: string): unknown {
-  let open: string[] = []
-  let inText = false
-  let whole = ""
-  for (let at = 0; at < json.length; at++) {
-    const char = json[at]
-    if (inText) {
-      if (char === "\\") at++
-      else if (char === '"') inText = false
-    } else if (char === '"') inText = true
-    else if (char === "{") open = ["}", ...open]
-    else if (char === "[") open = ["]", ...open]
-    else if (char === "}" || char === "]") {
-      open = open.slice(1)
-      whole = json.slice(0, at + 1) + open.join("")
-    }
-  }
-  try {
-    return JSON.parse(whole)
-  } catch {
-    return undefined
-  }
-}
-
-/** What stands behind one name, in an answer that isn't JSON as a whole. */
-function partOf(json: string, name: string): string {
-  const [, found] =
-    new RegExp(`"${name}"\\s*:\\s*("(?:[^"\\\\]|\\\\.)*")`).exec(json) ?? []
-  try {
-    return found ? String(JSON.parse(found)) : ""
-  } catch {
-    return ""
-  }
-}
-
 const tidy = (text: string) =>
   text
     .replace(/^(you|pika)\s*:\s*/i, "")
@@ -522,12 +469,7 @@ export function readPlan(
     about: string
   }
 ): Plan | null {
-  const text = answer.replace(/<think>[\s\S]*?<\/think>/gi, "").trim()
-  const start = text.indexOf("{")
-  const json = start < 0 ? "" : mendBreaks(text.slice(start))
-  const given = json
-    ? loose(extractJson(json) ?? closeUp(json) ?? { say: partOf(json, "say") })
-    : { say: text }
+  const given = loose(readLoosely(answer, "say"))
   const care = given.care === true
   const offered = care
     ? []

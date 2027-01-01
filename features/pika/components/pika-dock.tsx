@@ -2,8 +2,11 @@
 
 import { useEffect, useMemo } from "react"
 import dynamic from "next/dynamic"
+import { usePathname } from "next/navigation"
 import { ErrorBoundary } from "react-error-boundary"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { isKeeperPath } from "@/features/keeper/options"
 import { closePanel, openPanel, usePanel } from "../client/panel"
 import { FRAME } from "./frame"
 
@@ -44,6 +47,18 @@ export function PikaDock({
   const said = hidden.join(" ")
   const closed = useMemo(() => (said ? said.split(" ") : []), [said])
 
+  // Pika can send what it hears and sees to an online AI, so it is off where passwords are on the screen.
+  const isOff = isKeeperPath(usePathname())
+  useEffect(() => {
+    if (!isOff || !open) return
+    closePanel()
+    // The microphone too, and a live conversation. It is loaded already, as Pika was open.
+    void import("../client/session").then(({ stopPika }) => stopPika())
+    toast("Pika is off on this page", {
+      description: "So nothing in Secret Keeper can reach an online AI.",
+    })
+  }, [isOff, open])
+
   useEffect(() => {
     if (open) return
     const pressed = (event: KeyboardEvent) => {
@@ -60,7 +75,7 @@ export function PikaDock({
     return () => window.removeEventListener("keydown", pressed)
   }, [open])
 
-  if (!open) return null
+  if (!open || isOff) return null
   return (
     // Whatever goes wrong in Pika, the page behind it stays.
     <ErrorBoundary

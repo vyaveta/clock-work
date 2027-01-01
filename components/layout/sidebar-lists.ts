@@ -22,6 +22,7 @@ import {
     EXECUTIONS,
     EXPLORE,
     FILES,
+    KEEPER,
     LANGUAGES,
     OTHERS,
     QUEST_LIST,
@@ -118,7 +119,7 @@ const foldersFor = (leading: NavItem[], isOpen: boolean): NavFolder[] => {
 }
 const OTHERS_FOLDER: NavFolder = { id: "others", title: "Others", icon: LayoutGridIcon, items: OTHERS, isOpen: false }
 /** Whatever someone came for needs their keys, so those are never put in a folder. */
-const PLAIN = [CREDENTIALS, EXPLORE]
+const PLAIN = [CREDENTIALS, KEEPER, EXPLORE]
 
 /** Pika and Settings are under all of this, at the foot of the sidebar (features/sidebar/lib/layout.ts). */
 export function sidebarFor(focus: Focus): { tagline: string; groups: NavGroup[] } {

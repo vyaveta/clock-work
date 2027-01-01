@@ -264,9 +264,9 @@ export const CREDENTIAL_TYPES: Record<CredentialType, CredentialTypeInfo> = {
         logo: null,
         category: "data",
         cost: "free tier",
-        blurb: "Your life quests, files you talk to Pika about, and codebases",
-        also: "vector vectordb postgresql pgvector neon supabase sql rag pdf word docx embeddings learning goals to-do code codebase",
-        usedBy: "Your life quests are kept in it, the text of the files you talk to Pika about, and your codebases. Neon and Supabase both have a free plan.",
+        blurb: "Your life quests, payments, Secret Keeper vault, files you talk to Pika about, and codebases",
+        also: "passwords vault vector vectordb postgresql pgvector neon supabase sql rag pdf word docx embeddings learning goals to-do code codebase money payments rent expenses",
+        usedBy: "Your life quests, your payments and your locked Secret Keeper vault are kept in it, the text of the files you talk to Pika about, and your codebases. Neon and Supabase both have a free plan.",
         // Checked as an address (parsePostgresUrl), not by a loose shape.
         placeholder: "postgresql://user:password@host/database",
         getUrl: "https://console.neon.tech",

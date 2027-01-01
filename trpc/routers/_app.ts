@@ -21,6 +21,8 @@ import { codebasesRouter } from "@/features/codebases/server/routers"
 import { pikaRouter } from "@/features/pika/server/routers"
 import { filesRouter } from "@/features/documents/server/routers"
 import { questsRouter } from "@/features/quests/server/routers"
+import { keeperRouter } from "@/features/keeper/server/routers"
+import { moneyRouter } from "@/features/money/server/routers"
 import { computersRouter } from "@/features/computers/server/routers"
 import { pagesRouter } from "@/features/sidebar/server/routers"
 
@@ -46,6 +48,8 @@ export const appRouter = createTRPCRouter({
   pika: pikaRouter,
   files: filesRouter,
   quests: questsRouter,
+  keeper: keeperRouter,
+  money: moneyRouter,
   computers: computersRouter,
   pages: pagesRouter,
 })

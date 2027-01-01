@@ -64,3 +64,70 @@ export function fillMissing(shape: JsonShape, value: unknown): unknown {
       return value
   }
 }
+
+/* Answers of a talk, where the words matter most: as much as possible is read from one that is broken. */
+
+/** A line break inside a text is the commonest mistake: JSON wants it written as \n. */
+function mendBreaks(json: string) {
+  let inText = false
+  let mended = ""
+  for (let at = 0; at < json.length; at++) {
+    const char = json[at]
+    if (inText && char === "\\") {
+      mended += char + (json[++at] ?? "")
+      continue
+    }
+    if (char === '"') inText = !inText
+    mended +=
+      inText && char === "\n" ? "\\n" : inText && char < " " ? " " : char
+  }
+  return mended
+}
+
+/** Closes what an answer that was cut off left open, without the piece it stopped in. */
+function closeUp(json: string): unknown {
+  let open: string[] = []
+  let inText = false
+  let whole = ""
+  for (let at = 0; at < json.length; at++) {
+    const char = json[at]
+    if (inText) {
+      if (char === "\\") at++
+      else if (char === '"') inText = false
+    } else if (char === '"') inText = true
+    else if (char === "{") open = ["}", ...open]
+    else if (char === "[") open = ["]", ...open]
+    else if (char === "}" || char === "]") {
+      open = open.slice(1)
+      whole = json.slice(0, at + 1) + open.join("")
+    }
+  }
+  try {
+    return JSON.parse(whole)
+  } catch {
+    return undefined
+  }
+}
+
+/** What stands behind one name, in an answer that isn't JSON as a whole. */
+function partOf(json: string, name: string): string {
+  const [, found] =
+    new RegExp(`"${name}"\\s*:\\s*("(?:[^"\\\\]|\\\\.)*")`).exec(json) ?? []
+  try {
+    return found ? String(JSON.parse(found)) : ""
+  } catch {
+    return ""
+  }
+}
+
+/**
+ * An answer that should be one JSON object, however it was broken. `main` names the part with the words: it is all that
+ * is left of an answer that can't be read as a whole, or of one that isn't JSON at all.
+ */
+export function readLoosely(answer: string, main: string): unknown {
+  const text = answer.replace(/<think>[\s\S]*?<\/think>/gi, "").trim()
+  const start = text.indexOf("{")
+  if (start < 0) return { [main]: text }
+  const json = mendBreaks(text.slice(start))
+  return extractJson(json) ?? closeUp(json) ?? { [main]: partOf(json, main) }
+}

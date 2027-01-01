@@ -10,6 +10,8 @@ import { languageOf } from "@/features/languages/lib/catalog"
 import { talkPage } from "@/features/languages/lib/pages"
 import { CODEBASES_PAGE, FILES_PAGE } from "@/features/pika/lib/guides"
 import { SERVICES, readNeed, type Job } from "@/features/pika/services"
+import { KEEPER_PAGE } from "@/features/keeper/options"
+import { CHAT_PAGE, MONEY_PAGE } from "@/features/money/options"
 import { MOVE_QUESTS, QUESTS_PAGE } from "@/features/quests/options"
 import { CREDENTIAL_TYPES } from "../credential-types"
 import { useOwnedCredentials } from "../hooks/use-credentials"
@@ -34,7 +36,7 @@ function talkNeed(wanted: string | null, type: CredentialType | null) {
 
 /**
  * What is waiting for the new key: something Pika does (`?for=speak:gemini`), someone's files (`?for=files`),
- * codebases (`?for=codebases`) or quests (`?for=quests`, or `?for=quests:move` to take them to another database), or a
+ * codebases (`?for=codebases`), payments (`?for=money`) or quests (`?for=quests`, or `?for=quests:move` to take them to another database), or a
  * conversation in a language.
  */
 function needOf(wanted: string | null, type: CredentialType | null) {
@@ -63,6 +65,23 @@ function needOf(wanted: string | null, type: CredentialType | null) {
             back: { label: "Life Quests", href: `${QUESTS_PAGE}?tab=settings` },
             purpose: "Once it is saved, you go back and can bring your quests along.",
             href: MOVE_QUESTS,
+        }
+    }
+    if (wanted === "keeper" && type === "VECTOR_DB") {
+        return {
+            back: { label: "Secret Keeper", href: KEEPER_PAGE },
+            purpose: "Your vault is kept here, locked. Once it is saved, you go back and choose a master password.",
+            href: KEEPER_PAGE,
+        }
+    }
+    if (wanted === "money" && type) {
+        const ai = SERVICES.think.find((service) => service.credential === type)
+        return {
+            back: { label: "Money", href: MONEY_PAGE },
+            purpose: ai ? "Pika starts using it as soon as it is saved, and you go back to your chat."
+                : type === "VECTOR_DB" ? "Your payments, their screenshots and your chat with Pika are kept here. Once it is saved, you go back and start."
+                    : null,
+            href: ai ? `${CHAT_PAGE}?use=think:${ai.id}` : MONEY_PAGE,
         }
     }
     if (wanted === "quests" && type) {

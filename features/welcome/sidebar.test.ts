@@ -7,6 +7,7 @@ import {
   BROWSER,
   CREDENTIALS,
   EXPLORE,
+  MONEY_CHAT,
   WORKSPACE,
   type NavItem,
 } from "@/components/layout/nav-items"
@@ -97,7 +98,7 @@ describe("the sidebar for each choice", () => {
         false,
         ["Workflows", "Executions", "Approvals", "Assets", "Sent emails"],
       ],
-      ["Campaigns", false, ["Job Search", "Life Quests"]],
+      ["Campaigns", false, ["Job Search", "Life Quests", "Money"]],
       ["Others", false, ["Notifications", "Billing", "Feedback"]],
     ])
   })
@@ -105,7 +106,8 @@ describe("the sidebar for each choice", () => {
   it("names the pages of a campaign as the header does, or as its own buttons", () => {
     const { all } = listsOf("jobs")
     for (const [url, title] of Object.entries(CAMPAIGN_PAGES)) {
-      const item = [...all, ...listsOf("learning").all].find(
+      // Some are only there for people who add them to their own sidebar.
+      const item = [...all, ...listsOf("learning").all, MONEY_CHAT].find(
         (one) => one.url === url
       )
       assert.ok(item, url)
@@ -120,7 +122,7 @@ describe("the sidebar for each choice", () => {
       groups.map(({ entries }) => entries.map(({ title }) => title)),
       [
         ["Automation", "Campaigns"],
-        ["Credentials", "Explore", "Others"],
+        ["Credentials", "Secret Keeper", "Explore", "Others"],
       ]
     )
     assert.deepEqual(

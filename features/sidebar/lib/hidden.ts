@@ -7,7 +7,12 @@
 const BELONGS_TO: Record<string, string> = { "/people": "/explore" }
 
 /** Where people talk with Pika's voices and AI. Those are there while one of these pages is. */
-export const VOICE_PAGES = ["/pika", "/campaigns/learning", "/campaigns/quests"]
+export const VOICE_PAGES = [
+  "/pika",
+  "/campaigns/learning",
+  "/campaigns/quests",
+  "/campaigns/money",
+]
 
 const isUnder = (path: string, page: string) =>
   path === page || path.startsWith(`${page}/`)

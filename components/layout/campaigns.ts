@@ -1,4 +1,4 @@
-import { BriefcaseBusinessIcon, GraduationCapIcon, ScrollTextIcon, type LucideIcon } from "lucide-react"
+import { BriefcaseBusinessIcon, GraduationCapIcon, ScrollTextIcon, WalletIcon, type LucideIcon } from "lucide-react"
 
 export type Campaign = { title: string; url: string; icon: LucideIcon }
 
@@ -11,6 +11,7 @@ export const CAMPAIGNS: Campaign[] = [
     { title: "Job Search", url: "/campaigns/jobs", icon: BriefcaseBusinessIcon },
     { title: "Learning", url: "/campaigns/learning", icon: GraduationCapIcon },
     { title: "Life Quests", url: "/campaigns/quests", icon: ScrollTextIcon },
+    { title: "Money", url: "/campaigns/money", icon: WalletIcon },
 ]
 
 /** Names for pages inside a campaign, by path. */
@@ -20,4 +21,5 @@ export const CAMPAIGN_PAGES: Record<string, string> = {
     "/campaigns/learning/codebases": "Codebases",
     "/campaigns/learning/files": "Files",
     "/campaigns/learning/languages": "Languages",
+    "/campaigns/money/chat": "Money chat",
 }

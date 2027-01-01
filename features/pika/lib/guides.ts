@@ -2,6 +2,8 @@
  * How to set things up, step by step. Pika says these without an AI, tells them to one so that it doesn't have to
  * guess, and the pages where it is done show the same steps. The text is light Markdown: **bold**, `code` and links.
  */
+import { KEEPER_PAGE } from "@/features/keeper/options"
+import { CHAT_PAGE, MONEY_PAGE } from "@/features/money/options"
 import { QUESTS_PAGE } from "@/features/quests/options"
 
 export type GuideId =
@@ -10,6 +12,7 @@ export type GuideId =
   | "files"
   | "codebases"
   | "quests"
+  | "money"
   | "ai"
   | "computer"
 
@@ -40,6 +43,8 @@ export const CODEBASES_PAGE = "/campaigns/learning/codebases"
 export function newDatabaseFrom(path: string) {
   if (path.startsWith(FILES_PAGE)) return `${NEW_DATABASE}&for=files`
   if (path.startsWith(CODEBASES_PAGE)) return `${NEW_DATABASE}&for=codebases`
+  if (path.startsWith(KEEPER_PAGE)) return `${NEW_DATABASE}&for=keeper`
+  if (path.startsWith(MONEY_PAGE)) return `${NEW_DATABASE}&for=money`
   if (path.startsWith(QUESTS_PAGE)) return `${NEW_DATABASE}&for=quests`
   return NEW_DATABASE
 }
@@ -52,7 +57,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     id: "neon",
     title: "Make a free database with Neon",
     intro:
-      "Your life quests, the files you talk to me about and your codebases are kept in a database that is yours. Neon gives you one with 1 GB for free, without a card and without an end date.",
+      "Your life quests, your payments, the files you talk to me about and your codebases are kept in a database that is yours. Neon gives you one with 1 GB for free, without a card and without an end date.",
     steps: [
       "Open [Neon](https://console.neon.tech/signup) and sign up, for example with your Google account.",
       "Make a project: give it any name and leave the rest as it is.",
@@ -69,7 +74,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     id: "supabase",
     title: "Make a free database with Supabase",
     intro:
-      "Your life quests, the files you talk to me about and your codebases are kept in a database that is yours. Supabase's free plan has room for 500 MB, and a project you already have works too.",
+      "Your life quests, your payments, the files you talk to me about and your codebases are kept in a database that is yours. Supabase's free plan has room for 500 MB, and a project you already have works too.",
     steps: [
       "Open [Supabase](https://supabase.com/dashboard) and make a project. Choose a database password and keep it: you need it in the last step.",
       "When the project is ready, press **Connect** at the top and pick **Session pooler**. The direct connection needs IPv6 on the free plan.",
@@ -133,6 +138,24 @@ export const GUIDES: Record<GuideId, Guide> = {
       "To talk with me about it you need an AI. Gemini and Groq both have a free tier. Writing quests yourself works without one.",
     say: "Connect a free database once, then open Life Quests and tell me what is on your mind. I suggest quests with small steps, you tick them off for points, and I remind you on the devices you choose.",
     open: { label: "Open Life Quests", href: QUESTS_PAGE },
+    other: { id: "neon", label: "Make a database" },
+  },
+  money: {
+    id: "money",
+    title: "Keep track of what you paid",
+    intro:
+      "Send me the screenshot of a payment and say who it was for. I write down how much, when, and the transaction IDs, so you can show that June's rent was paid, or see what the dentist still gets.",
+    steps: [
+      "Connect a database, once. It is free and it is yours: your payments, the screenshots and our chat are kept there.",
+      "Open **Money** and add who you pay: a fixed amount that you pay off, like the dentist, or something that comes every month, like the rent. Or just tell me, and I suggest it.",
+      `Open the [chat](${CHAT_PAGE}) and send the screenshot. Hold the microphone to say who it was for, and let go to send it.`,
+      "Look at the card under my answer. It shows what I saved, and you can undo it or change it.",
+      "Press a name on the Money page to see every payment, which months are open, and the proof to send.",
+    ],
+    after:
+      "Chatting needs an AI, and not every AI can see pictures. Gemini and Groq both can, on their free plans. Writing payments down yourself works without one.",
+    say: "Connect a free database once, then open Money. Send me the screenshot of a payment, hold the microphone and say who it was for. I write down the amount, the time and the transaction IDs, and you see what is paid and what is open.",
+    open: { label: "Open Money", href: MONEY_PAGE },
     other: { id: "neon", label: "Make a database" },
   },
   ai: {

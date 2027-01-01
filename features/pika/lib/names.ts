@@ -66,6 +66,14 @@ const PAGE_NAMES: Record<string, string[]> = {
     "connected accounts",
     "saved keys",
   ],
+  "/secret-keeper": [
+    "password manager",
+    "password keeper",
+    "my passwords",
+    "passwords",
+    "vault",
+    "password vault",
+  ],
   "/assets": ["pictures", "images", "media", "uploads", "asset library"],
   "/executions": [
     "runs",
@@ -132,6 +140,23 @@ const PAGE_NAMES: Record<string, string[]> = {
     "code map",
     "code maps",
     "code diagrams",
+  ],
+  "/campaigns/money": [
+    "money",
+    "my money",
+    "money page",
+    "money tracker",
+    "money campaign",
+    "payment history",
+    "payment tracker",
+    "expenses",
+    "rent payments",
+    "rent history",
+  ],
+  "/campaigns/money/chat": [
+    "money chat",
+    "payment chat",
+    "chat about money",
   ],
   "/campaigns/quests": [
     "quests",
@@ -214,6 +239,8 @@ const PAGE_NAMES: Record<string, string[]> = {
 /** For an AI: what is on a page, where its title doesn't tell. */
 const PAGE_ABOUT: Record<string, string> = {
   [HOME_PAGE]: "their first page",
+  "/secret-keeper":
+    "their passwords and private notes, locked; you are off there and can't see or change anything",
   "/assets": "their pictures, videos and files for posts",
   "/executions": "past runs of all their workflows",
   "/emails": "emails their workflows sent",
@@ -222,6 +249,10 @@ const PAGE_ABOUT: Record<string, string> = {
   "/campaigns/learning/languages":
     "words, practice and role-plays in languages they learn",
   "/campaigns/learning/codebases": "diagrams of code they add",
+  "/campaigns/money":
+    "what they paid to the dentist, for rent and so on, when, and what is left",
+  "/campaigns/money/chat":
+    "a chat with you where they send screenshots and voice messages of payments",
   "/campaigns/quests":
     "what they want to get done in life, a timeline, reminders",
   "/campaigns/jobs/prepared": "applications and follow-ups still to send",
@@ -289,6 +320,26 @@ const ADMIN_TABS: {
     called: "Feedback",
     names: ["admin feedback", "user feedback", "feedback reports"],
     about: "problems and ideas people sent in",
+  },
+  {
+    url: "/admin/documentation",
+    title: "Documentation",
+    called: "Documentation",
+    names: ["docs", "admin docs", "admin documentation", "the documentation"],
+    about: "how every part of the app is set up, used and built",
+  },
+  {
+    url: "/admin/api",
+    title: "API for other apps",
+    called: "API",
+    names: [
+      "admin api",
+      "api documentation",
+      "api docs",
+      "money api",
+      "exposed apis",
+    ],
+    about: "the money API: its keys, and the guide to share with developers",
   },
   {
     url: "/admin/pages",

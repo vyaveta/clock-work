@@ -537,7 +537,7 @@ const LOST =
   "I don't know how to do that yet. Here's what I can do, or connect an AI in my settings and just tell me what you need."
 const LOST_WITH_AI = "I couldn't work that out. Can you say it another way?"
 const SECRET =
-  "That looks like a password or a key, and I never handle those. Keys go under Credentials, where you paste them yourself."
+  "That looks like a password or a key, and I never handle those. Keep passwords in Secret Keeper, where no AI sees them. Keys for your workflows go under Credentials."
 const NO_AI_NOW =
   "I need an AI for that, and yours isn't working right now. My settings show what is wrong. Until then, here's what I can do by myself."
 

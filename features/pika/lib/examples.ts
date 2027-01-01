@@ -22,7 +22,7 @@ export const ABILITIES: { title: string; commands: CommandId[] }[] = [
   },
   {
     title: "Your life",
-    commands: ["plan_life", "add_quest", "finish_quest"],
+    commands: ["plan_life", "add_quest", "finish_quest", "track_money"],
   },
   {
     title: "Your files",
@@ -52,6 +52,15 @@ const ANYWHERE = [
 ]
 
 const BY_PAGE: [RegExp, string[]][] = [
+  [
+    /^\/campaigns\/money/,
+    [
+      "I paid the dentist 500 today",
+      "Did I pay the rent for last month?",
+      "How much do I still owe the dentist?",
+      "How do I keep track of payments?",
+    ],
+  ],
   [
     /^\/campaigns\/quests/,
     [

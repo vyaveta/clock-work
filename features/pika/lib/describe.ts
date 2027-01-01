@@ -125,6 +125,8 @@ export function describeStep(step: Step): string {
       return `Open your ${step.with.name} plan`
     case "plan_life":
       return "Talk about it in Life Quests"
+    case "track_money":
+      return "Look at it in Money"
     case "add_quest": {
       const clock = clockHere()
       const quest = readQuest(step.with, clock)
